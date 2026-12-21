@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone: Lead history</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}
+.ph{width:402px;height:874px;box-sizing:border-box;background:#F7F5F0;color:#1C2230;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ph a{color:inherit;text-decoration:none}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E6573}
+.muted{color:#5E6573}
+.btn{min-height:44px;border:1px solid #8C8678;background:#FFFFFF;color:#1C2230;border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.btn.pri{background:#1C2230;border-color:#1C2230;color:#FFFFFF}
+.btn.act{min-height:48px;background:#2F4FB3;border-color:#2F4FB3;color:#FFFFFF}
+.btn.dash{border-style:dashed;border-color:#1C2230}
+.btn.late{color:#8F2A1E;border-color:#B83A2B}
+.card{background:#FFFFFF;border:1px solid #E3DFD5;border-radius:10px;padding:14px}
+.chip{border-radius:4px;padding:3px 8px;font-size:13px;font-weight:500;line-height:1.3;display:inline-flex;align-items:center;gap:4px}
+.c-blue{background:#E9EEFB;color:#1F3A8C}.c-green{background:#EAF4EE;color:#1F5C39}.c-sand{background:#EFECE4;color:#1C2230}.c-amber{background:#FFF6D6;color:#7A5208}.c-red{background:#FBECE9;color:#8F2A1E}
+.field{width:100%;min-height:44px;border:1px solid #8C8678;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;font-size:16px;color:#1C2230;outline:none}
+.field:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+.ph :focus-visible{outline:2px solid #2F4FB3;outline-offset:2px}
+.scroll>*{flex-shrink:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{padding:58px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;border-bottom:1px solid #E3DFD5}
+.hrow{display:flex;align-items:center;gap:10px}
+.ttl{font-size:22px;font-weight:700;line-height:1.15}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3DFD5;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:#FFFFFF;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #E3DFD5}
+.st{display:flex;align-items:baseline;gap:6px}
+.st .n{font-size:22px;font-weight:600}
+.st .k{font-size:13px;color:#5E6573}
+.tabs{height:83px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;justify-content:space-around;padding:3px 4px 34px;flex:0 0 auto}
+.tab{width:72px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#5E6573}
+.tab.on{background:#1C2230;color:#FFFFFF}
+.bar{padding:10px 16px 12px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;gap:8px;flex:0 0 auto}
+.bar.safe{padding-bottom:34px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(28,34,48,.14);padding:16px 16px 34px;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:600;font-size:16px;color:#2F4FB3}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid #E3DFD5}
+.seg{display:flex;gap:0;border:1px solid #8C8678;border-radius:8px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;min-height:44px;border:0;text-align:center;font-weight:600;font-size:15px;background:#FFFFFF}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+
+<div class="ph">
+<header class="hd">
+<div class="hrow"><a class="back" href="PhoneClinicList.dc.html"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Leads</a></div>
+<h1 style="margin:0;font-size:24px;font-weight:700;letter-spacing:-0.01em;line-height:1.15">Dana Whitfield</h1>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><span class="chip c-blue">Possible</span><span class="chip c-sand">Sponsor: Marcus Lee, brother</span><span class="chip c-green">Thu 5:30 pm booked</span></div>
+<div><span class="mono" style="font-size:15px">251-555-0163</span> · 2207 Hollow Bend Rd</div>
+</header>
+<div class="scroll" style="gap:8px">
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><a class="btn" href="#" style="padding:0 4px"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M5 3h3l1.5 4-2 1.2a10 10 0 0 0 4.3 4.3L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Call</a><a class="btn" href="PhoneFieldMap.dc.html" style="padding:0 4px"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 2l6 14-6-3-6 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Directions</a><a class="btn" href="#" style="padding:0 4px"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M4 3h12v14H4zM7 7h6M7 10h6M7 13h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Add note</a></div>
+<div class="seg" role="group" aria-label="Show"><sc-for list="{{filters}}" as="f" hint-placeholder-count="4"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="background:{{f.bg}};color:{{f.fg}};padding:0 4px">{{f.label}}</button></sc-for></div>
+<div class="card" style="padding:0">
+<sc-for list="{{items}}" as="e" hint-placeholder-count="7">
+<div style="display:grid;grid-template-columns:56px 74px 1fr;gap:8px;padding:10px 12px;border-top:1px solid #EFECE4;background:{{e.bg}};line-height:1.4">
+<span class="mono muted" style="font-size:12px">{{e.when}}</span>
+<span style="font-size:12px;font-weight:700;letter-spacing:.05em;color:{{e.kc}}">{{e.kind}}</span>
+<span style="min-width:0;font-size:15px">{{e.text}}<sc-if value="{{e.ai}}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:8px;margin-top:4px"><span class="chip c-amber" style="font-size:12px">Added by Claude</span><button onClick="{{e.undoAi}}" style="border:0;background:transparent;color:#2F4FB3;font-weight:600;min-height:44px;padding:0 8px;margin:-10px 0">Undo</button></span></sc-if><sc-if value="{{e.link}}" hint-placeholder-val="{{ false }}"><span class="muted" style="display:block;font-size:13px">Transcript is on your PC</span></sc-if></span>
+</div>
+</sc-for>
+</div>
+</div>
+<div class="bar"><input class="field" aria-label="Add a note" placeholder="Add a note about Dana" style="flex:1"><button class="btn pri">Save</button></div>
+<nav aria-label="Sections" class="tabs"><a href="PhoneClinicList.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M5 3h3l1.5 4-2 1.2a10 10 0 0 0 4.3 4.3L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Calls</a><a href="PhoneFieldToday.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 18s6-5.2 6-10a6 6 0 0 0-12 0c0 4.8 6 10 6 10zM10 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Field</a><a href="PhoneLeadHistory.dc.html" class="tab on" aria-current="page"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 17a5 5 0 0 1 10 0M14 5h4M14 9h4M14 13h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Leads</a><a href="#" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M3 10h2l2-5 3 10 2-6 1 1h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Review</a><a href="PhoneMore.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M4 10h.01M10 10h.01M16 10h.01" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>More</a></nav>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+
+  constructor(props) { super(props); this.state = { f: 'all', ai: true }; }
+  renderVals() {
+    const s = this.state;
+    const all = [
+      { t: 'visit', when: 'Thu 14 5:30 pm', kind: 'VISIT', kc: '#2B774B', text: 'Planned · 2207 Hollow Bend Rd · 35 min · spot it: red Nissan', bg: '#EAF4EE' },
+      { t: 'call', when: 'Mon 11 4:48 pm', kind: 'BOOKED', kc: '#2B774B', text: 'Thu, Jan 14 at 5:30 pm, with her husband' },
+      { t: 'call', when: 'Mon 11 4:08 pm', kind: 'CALL', kc: '#2F4FB3', text: 'Referral script · 6:48 · booked', link: true },
+      { t: 'note', when: 'Mon 11 4:05 pm', kind: 'NOTE', kc: '#5E6573', text: 'Husband home after 5, red Nissan, brick house' },
+      s.ai ? { t: 'note', when: 'Mon 11 9:12 am', kind: 'NOTE', kc: '#7A5208', text: 'Prefers evenings.', ai: true, bg: '#FFF6D6' } : null,
+      { t: 'call', when: 'Fri 8 6:10 pm', kind: 'CALL', kc: '#2F4FB3', text: 'No answer' },
+      { t: 'call', when: 'Fri 8 6:11 pm', kind: 'CALLBACK', kc: '#2F4FB3', text: 'Set for Mon 4:00 pm' },
+      { t: 'note', when: 'Thu 7 2:30 pm', kind: 'NOTE', kc: '#5E6573', text: 'Marcus Lee gave her name. Brother. They talked about coverage for the kids.' }
+    ].filter(Boolean);
+    const items = all.filter((e) => s.f === 'all' || e.t === s.f).map((e) => ({ bg: 'transparent', ai: false, link: false, undoAi: () => this.setState({ ai: false }), ...e }));
+    const filters = [['all', 'All'], ['call', 'Calls'], ['visit', 'Visits'], ['note', 'Notes']].map(([id, label]) => { const on = s.f === id; return { label, on: String(on), pick: () => this.setState({ f: id }), bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230' }; });
+    return { items, filters, undoAi: () => this.setState({ ai: false }) };
+  }
+
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "@fieldbook/foundation-models",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Tiny Capacitor plugin: asks Apple's on-device Foundation Models (iOS 26) whether it is available and for a short answer.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "ios/Sources",
+    "Package.swift"
+  ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^9.0.0"
+  }
+}

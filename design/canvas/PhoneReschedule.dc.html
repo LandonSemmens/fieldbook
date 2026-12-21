@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone: Reschedule a visit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}
+.ph{width:402px;height:874px;box-sizing:border-box;background:#F7F5F0;color:#1C2230;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ph a{color:inherit;text-decoration:none}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E6573}
+.muted{color:#5E6573}
+.btn{min-height:44px;border:1px solid #8C8678;background:#FFFFFF;color:#1C2230;border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.btn.pri{background:#1C2230;border-color:#1C2230;color:#FFFFFF}
+.btn.act{min-height:48px;background:#2F4FB3;border-color:#2F4FB3;color:#FFFFFF}
+.btn.dash{border-style:dashed;border-color:#1C2230}
+.btn.late{color:#8F2A1E;border-color:#B83A2B}
+.card{background:#FFFFFF;border:1px solid #E3DFD5;border-radius:10px;padding:14px}
+.chip{border-radius:4px;padding:3px 8px;font-size:13px;font-weight:500;line-height:1.3;display:inline-flex;align-items:center;gap:4px}
+.c-blue{background:#E9EEFB;color:#1F3A8C}.c-green{background:#EAF4EE;color:#1F5C39}.c-sand{background:#EFECE4;color:#1C2230}.c-amber{background:#FFF6D6;color:#7A5208}.c-red{background:#FBECE9;color:#8F2A1E}
+.field{width:100%;min-height:44px;border:1px solid #8C8678;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;font-size:16px;color:#1C2230;outline:none}
+.field:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+.ph :focus-visible{outline:2px solid #2F4FB3;outline-offset:2px}
+.scroll>*{flex-shrink:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{padding:58px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;border-bottom:1px solid #E3DFD5}
+.hrow{display:flex;align-items:center;gap:10px}
+.ttl{font-size:22px;font-weight:700;line-height:1.15}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3DFD5;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:#FFFFFF;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #E3DFD5}
+.st{display:flex;align-items:baseline;gap:6px}
+.st .n{font-size:22px;font-weight:600}
+.st .k{font-size:13px;color:#5E6573}
+.tabs{height:83px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;justify-content:space-around;padding:3px 4px 34px;flex:0 0 auto}
+.tab{width:72px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#5E6573}
+.tab.on{background:#1C2230;color:#FFFFFF}
+.bar{padding:10px 16px 12px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;gap:8px;flex:0 0 auto}
+.bar.safe{padding-bottom:34px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(28,34,48,.14);padding:16px 16px 34px;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:600;font-size:16px;color:#2F4FB3}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid #E3DFD5}
+.seg{display:flex;gap:0;border:1px solid #8C8678;border-radius:8px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;min-height:44px;border:0;text-align:center;font-weight:600;font-size:15px;background:#FFFFFF}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+
+<div class="ph">
+<header class="hd">
+<div class="hrow"><a class="back" href="PhoneVisitOutcome.dc.html"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Visit</a></div>
+<div class="ttl">Reschedule Jamal Price</div>
+<div class="muted" style="font-size:14px">Not home at 5:00 pm today · 4415 Oakleigh Dr</div>
+</header>
+<div class="scroll" style="gap:10px">
+<div class="seg" role="tablist" aria-label="How to reschedule"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button role="tab" onClick="{{t.pick}}" aria-selected="{{t.on}}" style="background:{{t.bg}};color:{{t.fg}}">{{t.label}}</button></sc-for></div>
+<sc-if value="{{isSeat}}" hint-placeholder-val="{{ true }}">
+
+<div class="seg" role="group" aria-label="Days on the board"><sc-for list="{{pairs}}" as="p" hint-placeholder-count="2"><button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="background:{{p.bg}};color:{{p.fg}}">{{p.label}}</button></sc-for></div>
+
+<div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#5E6573;align-items:center">
+<span style="display:flex;align-items:center;gap:5px"><span class="mono" style="width:22px;height:18px;border:1px solid #8C8678;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#1C2230">TR</span>Booked</span>
+<span style="display:flex;align-items:center;gap:5px"><span class="mono" style="width:22px;height:18px;border:1px dashed #8C8678;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px">+</span>Open</span>
+<span style="display:flex;align-items:center;gap:5px"><span class="mono" style="width:22px;height:18px;border:1px dashed #2B774B;background:#EAF4EE;color:#1F5C39;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600">3m</span>Close to a stop</span>
+<span style="display:flex;align-items:center;gap:5px"><span class="mono" style="width:32px;height:18px;border:1px solid #2F4FB3;background:#E9EEFB;color:#1F3A8C;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600">5:30</span>Matches your notes</span>
+</div>
+<div style="min-height:20px;font-size:14px;font-weight:500">{{peek}}</div>
+
+<div style="display:flex;gap:6px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="2">
+<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px">
+<div style="border-bottom:2px solid #1C2230;padding-bottom:4px"><div style="font-weight:700;font-size:16px">{{d.title}}</div><div class="muted" style="font-size:12px">{{d.sub}}</div></div>
+<sc-for list="{{d.slots}}" as="sl" hint-placeholder-count="7">
+<div style="display:grid;grid-template-columns:38px repeat(3,minmax(0,1fr));gap:4px;align-items:center">
+<span class="mono" style="font-size:12px;font-weight:600">{{sl.label}}</span>
+<sc-for list="{{sl.seats}}" as="se" hint-placeholder-count="3">
+<button class="mono" onClick="{{se.pick}}" aria-label="{{se.aria}}" style="height:44px;min-width:0;padding:0;text-align:center;border:1px {{se.bs}} {{se.border}};background:{{se.bg}};color:{{se.fg}};border-radius:6px;font-size:13px;font-weight:600">{{se.text}}</button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+<div style="height:96px"></div>
+</sc-if>
+<sc-if value="{{isCb}}" hint-placeholder-val="{{ false }}">
+<div class="lbl">Day</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{cbDays}}" as="d" hint-placeholder-count="6"><button class="btn" onClick="{{d.pick}}" style="background:{{d.bg}};color:{{d.fg}};padding:0 4px">{{d.label}}</button></sc-for></div>
+<div class="lbl">Time</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{cbTimes}}" as="d" hint-placeholder-count="6"><button class="btn mono" onClick="{{d.pick}}" style="background:{{d.bg}};color:{{d.fg}};padding:0 4px">{{d.label}}</button></sc-for></div>
+<label for="rnote" style="font-weight:600">Note for the call <span class="muted" style="font-weight:400">· optional</span></label>
+<input id="rnote" class="field" value="Wife works nights, try after 5">
+</sc-if>
+</div>
+<sc-if value="{{isCb}}" hint-placeholder-val="{{ false }}"><div class="bar safe"><button class="btn act" onClick="{{saveCb}}" style="flex:1">{{cbButton}}</button></div></sc-if>
+<sc-if value="{{showHint}}" hint-placeholder-val="{{ true }}"><div class="bar safe" style="flex-direction:column;gap:2px"><div style="font-weight:600">Tap a seat for Jamal Price.</div><div class="muted" style="font-size:14px">He goes on that day's sheet only when you confirm.</div></div></sc-if>
+<sc-if value="{{isBooked}}" hint-placeholder-val="{{ false }}">
+<div class="sheet" role="dialog" aria-label="Confirm the new time">
+<div style="font-size:18px;font-weight:700">{{bookedText}}</div>
+<div style="display:grid;grid-template-columns:96px 1fr;gap:8px"><div><label for="r-time" class="muted" style="font-size:13px">Exact time</label><input id="r-time" class="field mono" value="{{bookedTime}}" placeholder="4:30"></div><div><label for="r-addr" class="muted" style="font-size:13px">Address</label><input id="r-addr" class="field" value="4415 Oakleigh Dr"></div></div>
+<div style="display:flex;gap:8px"><button class="btn" onClick="{{undo}}" style="flex:1"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M4 8h8a4 4 0 1 1 0 8H8M4 8l3-3M4 8l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Undo</button><a class="btn act" href="PhoneFieldToday.dc.html" style="flex:2">Move appointment</a></div>
+</div>
+</sc-if>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+
+  plan() {
+    return {
+      Tue: { title: 'Tue, Jan 12', slots: { '12–3': [['Maria Lopez', 'Cedar Point']], '3–4': [['Kevin Shaw', 'Brookhaven']], '4–5': [], '5–6': [['Tasha Reed', 'Pine Hill'], ['Daniel Ruiz', 'Airport Blvd']], '6–7': [['Hollis Webb', 'Hollow Bend Rd']], '7–8': [], '8–9': [['Erin Cole', 'Moffett Rd']] }, near: { '6–7': '3 min from Hollis', '7–8': '3 min from Hollis' } },
+      Thu: { title: 'Thu, Jan 14', slots: { '12–3': [['Gary Nolan', 'Virtual']], '3–4': [], '4–5': [['Andrea Fuller', 'Magnolia Ct']], '5–6': [['Jamal Price', 'Oakleigh Dr']], '6–7': [['Polly & Ed Grant', 'Laurel Ln']], '7–8': [['Sean Bryant', 'Ridgeview Cir']], '8–9': [['Will Ames', 'Eastside Diner']] }, near: { '5–6': '6 min from Jamal', '6–7': '8 min from Polly' } },
+      Fri: { title: 'Fri, Jan 15', slots: { '12–3': [], '3–4': [['Lena Moss', 'Dauphin St']], '4–5': [], '5–6': [['Chris Dunn', 'Pine Hill']], '6–7': [], '7–8': [['Amy Fox', 'Cedar Point']], '8–9': [] }, near: { '4–5': '4 min from Lena', '6–7': '5 min from Chris' } },
+      Sat: { title: 'Sat, Jan 16', sub: '8 am–4 pm', slots: { '8–9': [['Brianna Cole', 'Spring Hill']], '9–10': [], '10–11': [['Hector Diaz', 'Tillmans Corner']], '11–12': [['Will Ames', 'Eastside Diner']], '12–1': [['Ray & Lena Fox', 'Dauphin St']], '1–2': [], '2–3': [['Tina Park', 'Hollow Bend Rd']], '3–4': [] }, near: { '1–2': '5 min from Ray & Lena', '3–4': '2 min from Tina' } },
+      Mon: { title: 'Mon, Jan 18', slots: { '12–3': [['Ed Ruiz', 'Virtual']], '3–4': [], '4–5': [['Nora Bell', 'Airport Blvd'], ['Sam Cho', 'Moffett Rd'], ['Ivy Long', 'Spring Hill']], '5–6': [['Pat Gill', 'Oakleigh Dr']], '6–7': [], '7–8': [], '8–9': [['Joy Kim', 'Laurel Ln']] }, near: { '3–4': '3 min from Nora', '5–6': '4 min from Pat' } }
+    };
+  }
+  initials(n) {
+    const p = String(n || '?').replace('&', ' ').split(/\s+/).filter(Boolean);
+    return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
+  }
+  slotOf(dk, h) { return dk === 'Sat' ? (h + '–' + (h % 12 + 1)) : ((h === 12 || h === 1 || h === 2) ? '12–3' : (h + '–' + (h + 1))); }
+  board(s, who, match) {
+    const PL = this.plan();
+    const pairs = { tt: ['Tue', 'Thu'], ts: ['Thu', 'Sat'], fs: ['Fri', 'Sat'], sm: ['Sat', 'Mon'] };
+    const sat = ['8–9', '9–10', '10–11', '11–12', '12–1', '1–2', '2–3', '3–4'];
+    const wk = ['12–3', '3–4', '4–5', '5–6', '6–7', '7–8', '8–9'];
+    const days = pairs[s.pair].map((dk) => {
+      const P = PL[dk];
+      let taken = 0;
+      const slots = (dk === 'Sat' ? sat : wk).map((sk) => {
+        const people = P.slots[sk] || [];
+        taken += people.length;
+        const seats = [0, 1, 2].map((i) => {
+          const mine = s.booked && s.booked.day === dk && s.booked.slot === sk;
+          if (i < people.length) {
+            const pp = people[i];
+            return { text: this.initials(pp[0]), bg: '#FFFFFF', fg: '#1C2230', border: '#8C8678', bs: 'solid', aria: pp[0] + ', ' + pp[1] + ', booked ' + P.title + ' ' + sk, pick: () => this.setState({ peek: pp[0] + ' · ' + pp[1] + ' · ' + P.title + ', ' + sk }) };
+          }
+          if (mine && i === people.length) return { text: this.initials(who), bg: '#1C2230', fg: '#FFFFFF', border: '#1C2230', bs: 'solid', aria: who + ', just added', pick: () => this.setState({ booked: null }) };
+          const first = i === people.length && !mine;
+          const near = first && P.near[sk];
+          const isMatch = first && match && match.day === dk && this.slotOf(dk, match.h) === sk;
+          const base = { aria: 'Book ' + who + ' ' + P.title + ' ' + sk, pick: () => this.setState({ booked: { day: dk, slot: sk, title: P.title, t: isMatch ? match.t : '' }, peek: '' }) };
+          if (isMatch) return Object.assign({}, base, { text: match.t, bg: '#E9EEFB', fg: '#1F3A8C', border: '#2F4FB3', bs: 'solid' });
+          if (near) return Object.assign({}, base, { text: near.split(' ')[0] + 'm', bg: '#EAF4EE', fg: '#1F5C39', border: '#2B774B', bs: 'dashed' });
+          return Object.assign({}, base, { text: '+', bg: 'transparent', fg: '#5E6573', border: '#8C8678', bs: 'dashed' });
+        });
+        return { label: sk, seats };
+      });
+      if (s.booked && s.booked.day === dk) taken += 1;
+      return { title: P.title, sub: (P.sub ? P.sub + ' · ' : '') + taken + ' booked', slots };
+    });
+    return days;
+  }
+  pairBtns(s) {
+    return Object.keys(this.pairLabels).map((id) => { const on = s.pair === id; return { label: this.pairLabels[id], on: String(on), pick: () => this.setState({ pair: id, booked: null, peek: '' }), bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230' }; });
+  }
+
+  constructor(props) {
+    super(props);
+    this.pairLabels = { fs: 'Fri & Sat', sm: 'Sat & Mon' };
+    this.state = { tab: 'seat', pair: 'fs', booked: null, peek: '', cbDay: 'Sat', cbTime: '12:00', saved: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const who = 'Jamal Price';
+    const tabs = [['seat', 'Pick a seat'], ['cb', 'Set a callback']].map(([id, label]) => { const on = s.tab === id; return { label, on: String(on), pick: () => this.setState({ tab: id, booked: null }), bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230' }; });
+    const mk = (list, key) => list.map((v) => { const on = s[key] === v; return { label: v, pick: () => this.setState({ [key]: v, saved: false }), bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230' }; });
+    const b = s.booked;
+    return {
+      tabs, pairs: this.pairBtns(s), days: this.board(s, who, null), peek: s.peek,
+      isSeat: s.tab === 'seat', isCb: s.tab === 'cb', isBooked: !!b, showHint: s.tab === 'seat' && !b,
+      bookedText: b ? who + ' · ' + b.title + ', ' + b.slot + ' pm' : '', bookedTime: b ? b.t : '',
+      undo: () => this.setState({ booked: null }),
+      cbDays: mk(['Today', 'Tomorrow', 'Fri', 'Sat', 'Mon', 'Tue'], 'cbDay'), cbTimes: mk(['9:00', '12:00', '3:00', '5:00', '6:30', '7:30'], 'cbTime'),
+      saveCb: () => this.setState({ saved: true }), cbButton: s.saved ? 'Callback set for ' + s.cbDay + ' ' + s.cbTime + '. Undo' : 'Set callback for ' + s.cbDay + ' ' + s.cbTime
+    };
+  }
+
+}
+</script>
+</body>
+</html>

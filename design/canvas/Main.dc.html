@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Idea A: Call Clinic on a call</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}a:hover{color:#1F3A8C}
+input.cell{width:100%;box-sizing:border-box;border:1px solid #2F4FB3;border-radius:4px;background:#fff;padding:5px 6px;font:inherit;color:#1C2230;outline:none}
+input.cell:focus{box-shadow:0 0 0 3px rgba(47,79,179,.22)}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; box-sizing: border-box; background: #F7F5F0; color: #1C2230; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 0 24px; min-height: 56px; background: #FFFFFF; border-bottom: 1px solid #E3DFD5">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -0.01em">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="19" rx="3" fill="none" stroke="#1C2230" stroke-width="1.6"/><path d="M5 8h12M5 12h12M5 16h8" stroke="#2F4FB3" stroke-width="1.6"/><path d="M8 1.5v19" stroke="#B83A2B" stroke-width="1.2"/></svg>
+Fieldbook
+</div>
+<nav aria-label="Sections" style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="Main.dc.html" style="padding: 8px 12px; border-radius: 6px; background: #1C2230; color: #FFFFFF; text-decoration: none; font-weight: 600">Call Clinic</a>
+<a href="#" style="padding: 8px 12px; border-radius: 6px; color: #1C2230; text-decoration: none">Field day</a>
+<a href="#" style="padding: 8px 12px; border-radius: 6px; color: #1C2230; text-decoration: none">Leads</a>
+<a href="ReviewSheet.dc.html" style="padding: 8px 12px; border-radius: 6px; color: #1C2230; text-decoration: none">Call Review</a>
+<a href="#" style="padding: 8px 12px; border-radius: 6px; color: #1C2230; text-decoration: none">Settings</a>
+</nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 14px; color: #5E6573">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #2E7D4F"></span>Synced with phone</span>
+<button style="border: 1px solid #D6D1C4; background: #FFFFFF; border-radius: 6px; padding: 7px 12px; font: inherit; color: #1C2230; cursor: pointer">Sheets to read · 2</button>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0">
+
+<aside aria-label="Call list" style="flex: 0 0 260px; box-sizing: border-box; padding: 18px 16px; border-right: 1px solid #E3DFD5; display: flex; flex-direction: column; gap: 14px">
+<div>
+<div style="font-size: 18px; font-weight: 700">Call list</div>
+<div style="color: #5E6573">Mon, Jan 11 · 22 to call</div>
+</div>
+<div style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5E6573">Callbacks due · 3</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{callbacks}}" as="c" hint-placeholder-count="3">
+<button style="text-align: left; border: 1px solid {{c.border}}; background: {{c.bg}}; border-radius: 8px; padding: 9px 10px; font: inherit; color: #1C2230; cursor: pointer; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600">{{c.name}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: {{c.whenColor}}">{{c.when}}</span></span>
+<span style="color: #5E6573; font-size: 12px">{{c.sub}}</span>
+</button>
+</sc-for>
+</div>
+<div style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5E6573">New from Thursday's sheet · 19</div>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{fresh}}" as="n" hint-placeholder-count="5">
+<div style="display: flex; justify-content: space-between; gap: 8px; padding: 8px 2px; border-bottom: 1px solid #E3DFD5">
+<span><span style="font-weight: 500">{{n.name}}</span><br><span style="color: #5E6573; font-size: 12px">{{n.sub}}</span></span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5E6573; align-self: center">{{n.phone}}</span>
+</div>
+</sc-for>
+</div>
+<div style="margin-top: auto; color: #5E6573; font-size: 12px; line-height: 1.5">Press <b style="font-family: 'IBM Plex Mono', monospace">Enter</b> to save and dial the next person.</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div>
+<div style="color: #5E6573">Booking into</div>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em">Thursday, Jan 14 sheet</h1>
+</div>
+<div role="tablist" aria-label="Day" style="margin-left: auto; display: flex; gap: 4px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="4">
+<button role="tab" style="border: 1px solid {{d.border}}; background: {{d.bg}}; color: {{d.fg}}; border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; text-align: center; line-height: 1.25">{{d.label}}<br><span style="font-size: 11px; opacity: 0.8">{{d.count}}</span></button>
+</sc-for>
+</div>
+</div>
+
+<div style="overflow-x: auto; background: #FFFFFF; border: 1px solid #E3DFD5; border-radius: 8px">
+<div style="min-width: 760px">
+<div style="display: grid; grid-template-columns: 70px 1.1fr 1.25fr 112px 1fr 1.3fr; background: #EFECE4; border-bottom: 1px solid #D6D1C4; font-weight: 600; font-size: 12px">
+<div style="padding: 8px 10px">Time</div><div style="padding: 8px 10px">Name</div><div style="padding: 8px 10px">Address</div><div style="padding: 8px 10px">Phone</div><div style="padding: 8px 10px">Sponsor</div><div style="padding: 8px 10px">Notes</div>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
+<sc-if value="{{r.active}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: 70px 1.1fr 1.25fr 112px 1fr 1.3fr; background: #FFF6D6; border-top: 1px solid {{r.line}}; align-items: center">
+<div style="padding: 4px 10px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600">{{r.time}}</div>
+<div style="padding: 4px 4px"><label for="f-name" style="position: absolute; left: -9999px">Name</label><input id="f-name" class="cell" value="{{f.name}}" onChange="{{onName}}"></div>
+<div style="padding: 4px 4px"><label for="f-addr" style="position: absolute; left: -9999px">Address</label><input id="f-addr" class="cell" value="{{f.addr}}" onChange="{{onAddr}}"></div>
+<div style="padding: 4px 4px"><label for="f-phone" style="position: absolute; left: -9999px">Phone</label><input id="f-phone" class="cell" value="{{f.phone}}" onChange="{{onPhone}}" style="font-family: 'IBM Plex Mono', monospace"></div>
+<div style="padding: 4px 4px"><label for="f-spon" style="position: absolute; left: -9999px">Sponsor</label><input id="f-spon" class="cell" value="{{f.sponsor}}" onChange="{{onSponsor}}"></div>
+<div style="padding: 4px 4px"><label for="f-notes" style="position: absolute; left: -9999px">Notes</label><input id="f-notes" class="cell" value="{{f.notes}}" onChange="{{onNotes}}"></div>
+</div>
+</sc-if>
+<sc-if value="{{r.plain}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: 70px 1.1fr 1.25fr 112px 1fr 1.3fr; border-top: 1px solid {{r.line}}; min-height: 34px; align-items: center; color: {{r.fg}}">
+<div style="padding: 6px 10px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #1C2230">{{r.time}}</div>
+<div style="padding: 6px 10px; font-weight: 500">{{r.name}}</div>
+<div style="padding: 6px 10px">{{r.addr}}</div>
+<div style="padding: 6px 10px; font-family: 'IBM Plex Mono', monospace; font-size: 12px">{{r.phone}}</div>
+<div style="padding: 6px 10px">{{r.sponsor}}</div>
+<div style="padding: 6px 10px; color: #5E6573">{{r.notes}}</div>
+</div>
+</sc-if>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #FFFFFF; border: 1px solid #E3DFD5; border-radius: 8px; padding: 10px 12px">
+<span style="font-weight: 600; margin-right: 4px">How did it go?</span>
+<sc-for list="{{outcomes}}" as="o" hint-placeholder-count="6">
+<button onClick="{{o.pick}}" style="display: flex; align-items: center; gap: 7px; min-height: 38px; border: 1px solid {{o.border}}; background: {{o.bg}}; color: {{o.fg}}; border-radius: 6px; padding: 6px 11px; font: inherit; font-weight: 500; cursor: pointer"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; border: 1px solid {{o.keyBorder}}; border-radius: 3px; padding: 0 4px">{{o.key}}</span>{{o.label}}</button>
+</sc-for>
+<span style="margin-left: auto; color: {{statusColor}}; font-weight: 500">{{status}}</span>
+</div>
+</main>
+
+<aside aria-label="This call" style="flex: 0 0 300px; box-sizing: border-box; padding: 18px 18px; border-left: 1px solid #E3DFD5; display: flex; flex-direction: column; gap: 14px">
+<section style="background: #1C2230; color: #FFFFFF; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 10px; height: 10px; border-radius: 50%; background: #E5574A"></span>
+<span style="font-weight: 600">Recording</span>
+<span style="margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 22px">03:12</span>
+</div>
+<div style="display: grid; grid-template-columns: 44px 1fr; gap: 6px 8px; align-items: center; font-size: 12px; color: #C9CFDB">
+<span>You</span><div style="height: 6px; background: #343C4E; border-radius: 3px"><div style="width: 62%; height: 6px; background: #7FA2FF; border-radius: 3px"></div></div>
+<span>Them</span><div style="height: 6px; background: #343C4E; border-radius: 3px"><div style="width: 38%; height: 6px; background: #F2C46B; border-radius: 3px"></div></div>
+</div>
+<div style="display: flex; gap: 8px">
+<button style="flex: 1; min-height: 40px; border: 0; border-radius: 6px; background: #343C4E; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Pause for SSN</button>
+<button style="flex: 1; min-height: 40px; border: 0; border-radius: 6px; background: #FFFFFF; color: #1C2230; font: inherit; font-weight: 600; cursor: pointer">Hang up &amp; save</button>
+</div>
+<div style="font-size: 12px; color: #C9CFDB">Started on its own when Phone Link connected.</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5E6573">On the line</div>
+<div style="font-size: 18px; font-weight: 700">Dana Whitfield</div>
+<div style="color: #5E6573">2nd call · last time no answer, Fri 6:10 pm</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px">
+<span style="background: #E9EEFB; color: #1F3A8C; border-radius: 4px; padding: 3px 8px; font-weight: 500">Possible</span>
+<span style="background: #EFECE4; border-radius: 4px; padding: 3px 8px">Sponsor: Marcus Lee, brother</span>
+</div>
+</section>
+
+<section style="border: 1px solid #E3DFD5; background: #FFFFFF; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5E6573">Your script · next step</div>
+<div style="font-weight: 600">Set the time</div>
+<div style="line-height: 1.5">“Marcus said you'd want to hear this too. Is 5:30 or 7:00 better for you and your husband?”</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5E6573; margin-bottom: 4px">History</div>
+<div style="display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #E3DFD5"><span>No answer</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5E6573">Fri 6:10 pm</span></div>
+<div style="display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #E3DFD5"><span>Added from sheet photo</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5E6573">Thu 8:40 pm</span></div>
+</section>
+</aside>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { name: 'Dana Whitfield', addr: '2207 Hollow Bend Rd', phone: '251-555-0163', sponsor: 'Marcus Lee (brother) · Pos', notes: 'Red Nissan · husband home after 5', outcome: '' };
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (k) => (e) => this.setState({ [k]: e.target.value });
+    const callbacks = [
+      { name: 'Dana Whitfield', when: 'On call', sub: 'Callback today 4:00 · Possible', on: true },
+      { name: 'Terrence Boyd', when: '6:30 pm', sub: 'Ref. Gina Boyd, mother' },
+      { name: 'Keisha Monroe', when: 'Overdue', sub: 'Was due Fri · Ref. Ray Monroe', late: true }
+    ].map((c) => ({ ...c, border: c.on ? '#2F4FB3' : '#E3DFD5', bg: c.on ? '#E9EEFB' : '#FFFFFF', whenColor: c.on ? '#2F4FB3' : (c.late ? '#B83A2B' : '#5E6573') }));
+    const fresh = [
+      { name: 'Luis Ortega', sub: 'Ref. Ana Ortega', phone: '555-0131' },
+      { name: 'Brandon Kell', sub: 'Ref. Sam Kell, dad', phone: '555-0156' },
+      { name: 'Marissa Tate', sub: 'Ref. Joy Tate · Possible', phone: '555-0104' },
+      { name: 'Curtis & Renee Hale', sub: 'Ref. Dale Hale', phone: '555-0172' },
+      { name: 'Omar Castillo', sub: 'Ref. Nina Castillo', phone: '555-0190' }
+    ];
+    const days = [
+      { label: 'Tue 12', count: '6 booked' }, { label: 'Wed 13', count: '4 booked' },
+      { label: 'Thu 14', count: '8 booked', on: true }, { label: 'Fri 15', count: '2 booked' }
+    ].map((d) => ({ ...d, border: d.on ? '#1C2230' : '#D6D1C4', bg: d.on ? '#1C2230' : '#FFFFFF', fg: d.on ? '#FFFFFF' : '#1C2230' }));
+    const E = { name: '', addr: '', phone: '', sponsor: '', notes: '' };
+    const raw = [
+      ['12–3 pm', { name: 'Gary Nolan', addr: '1180 Pinecrest Rd', phone: '251-555-0142', sponsor: 'Tom Nolan · Pos', notes: 'Virtual, video call' }],
+      ['', E],
+      ['3–4 pm', E], ['', E],
+      ['4–5 pm', { name: 'Andrea Fuller', addr: '908 Magnolia Ct', phone: '251-555-0177', sponsor: 'Kim Fuller, sister', notes: 'Blue Mazda · off at 3:30' }],
+      ['', E],
+      ['5–6 pm', { name: 'Jamal Price', addr: '4415 Oakleigh Dr', phone: '251-555-0119', sponsor: 'Pos', notes: 'Brick house, carport' }],
+      ['', null],
+      ['6–7 pm', { name: 'Polly & Ed Grant', addr: '3120 Laurel Ln', phone: '', sponsor: 'Pos', notes: 'Gray Toyota · gravel drive' }],
+      ['', E],
+      ['7–8 pm', { name: 'Sean Bryant', addr: '76 Ridgeview Cir', phone: '251-555-0185', sponsor: 'Dad', notes: 'House with big trailer' }],
+      ['8–9 pm', { name: 'Will Ames', addr: 'Meet at Eastside Diner', phone: '251-555-0128', sponsor: 'Call first', notes: '1 kid · has work coverage' }],
+      ['', E]
+    ];
+    const rows = raw.map(([time, d]) => ({
+      time, ...(d || E), active: d === null, plain: d !== null,
+      line: time ? '#D6D1C4' : '#EFECE4', fg: '#1C2230'
+    }));
+    const defs = [
+      ['1', 'No answer', 'Callback set for tomorrow, same time'],
+      ['2', 'Voicemail', 'Voicemail logged · try again Wed'],
+      ['3', 'Callback…', 'Pick a day: Tue · Wed · Thu · Fri'],
+      ['4', 'Booked', 'Booked Thu 5–6 pm · added to Thursday’s route'],
+      ['5', 'Not interested', 'Marked not interested · off the list'],
+      ['6', 'Wrong number', 'Number flagged · lead kept for a door knock']
+    ];
+    const outcomes = defs.map(([key, label, msg]) => {
+      const on = s.outcome === label;
+      const booked = label === 'Booked';
+      return {
+        key, label,
+        pick: () => this.setState({ outcome: label }),
+        border: on ? (booked ? '#2E7D4F' : '#1C2230') : '#D6D1C4',
+        bg: on ? (booked ? '#2E7D4F' : '#1C2230') : (booked ? '#EAF4EE' : '#FFFFFF'),
+        fg: on ? '#FFFFFF' : (booked ? '#1F5C39' : '#1C2230'),
+        keyBorder: on ? 'rgba(255,255,255,.6)' : '#C9C3B4'
+      };
+    });
+    const picked = defs.find((d) => d[1] === s.outcome);
+    return {
+      callbacks, fresh, days, rows, outcomes,
+      f: { name: s.name, addr: s.addr, phone: s.phone, sponsor: s.sponsor, notes: s.notes },
+      onName: set('name'), onAddr: set('addr'), onPhone: set('phone'), onSponsor: set('sponsor'), onNotes: set('notes'),
+      status: picked ? picked[2] : 'Tab moves across the row, like paper',
+      statusColor: picked ? (s.outcome === 'Booked' ? '#2E7D4F' : '#1C2230') : '#5E6573'
+    };
+  }
+}
+</script>
+</body>
+</html>

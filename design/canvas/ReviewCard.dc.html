@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Idea B: Call Review after the call</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F2B544}a:hover{color:#FFD27A}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; box-sizing: border-box; background: #0F1626; color: #E8ECF4; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Sections" style="flex: 0 0 84px; box-sizing: border-box; padding: 16px 8px; background: #0B111E; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div style="width: 40px; height: 40px; border-radius: 10px; background: #F2B544; color: #1B1404; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; display: flex; align-items: center; justify-content: center; margin-bottom: 14px">F</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+<a href="{{n.href}}" style="width: 68px; box-sizing: border-box; padding: 9px 4px; border-radius: 10px; background: {{n.bg}}; color: {{n.fg}}; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 500">
+<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="{{n.icon}}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{{n.label}}
+</a>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 26px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px">
+<div>
+<div style="color: #9AA6BE">Call Review · Today 4:08 pm · 6:48</div>
+<h1 style="margin: 2px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 600; letter-spacing: -0.02em">Dana Whitfield</h1>
+</div>
+<span style="background: #F2B544; color: #1B1404; border-radius: 999px; padding: 5px 12px; font-weight: 600; margin-bottom: 6px">Booked Thu 5:30 pm</span>
+<div style="margin-left: auto; display: flex; gap: 8px; margin-bottom: 4px">
+<a href="CallCard.dc.html" style="border: 1px solid #2A3554; background: #172036; border-radius: 10px; padding: 8px 12px; color: #E8ECF4; text-decoration: none">Open lead</a>
+<button style="border: 1px solid #2A3554; background: #172036; border-radius: 10px; padding: 8px 12px; font: inherit; color: #E8ECF4; cursor: pointer">Keep forever</button>
+</div>
+</div>
+
+<section aria-label="Recording" style="background: #172036; border: 1px solid #2A3554; border-radius: 18px; padding: 16px 18px; display: flex; align-items: center; gap: 16px">
+<button onClick="{{togglePlay}}" aria-label="{{playLabel}}" style="flex: 0 0 52px; width: 52px; height: 52px; border-radius: 50%; border: 0; background: #F2B544; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<sc-if value="{{playing}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v12M12 2v12" stroke="#1B1404" stroke-width="2.6"/></svg></sc-if>
+<sc-if value="{{paused}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z" fill="#1B1404"/></svg></sc-if>
+</button>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="position: relative; display: flex; flex-direction: column; gap: 3px">
+<div style="display: flex; align-items: flex-end; gap: 2px; height: 26px"><sc-for list="{{you}}" as="b" hint-placeholder-count="90"><div style="flex: 1; height: {{b.h}}px; background: {{b.c}}; border-radius: 1px"></div></sc-for></div>
+<div style="display: flex; align-items: flex-start; gap: 2px; height: 26px"><sc-for list="{{them}}" as="b" hint-placeholder-count="90"><div style="flex: 1; height: {{b.h}}px; background: {{b.c}}; border-radius: 1px"></div></sc-for></div>
+<div style="position: absolute; left: 54%; top: -4px; bottom: -4px; width: 2px; background: #F2B544"></div>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: #9AA6BE">
+<span style="font-family: 'Space Grotesk', sans-serif; color: #E8ECF4">3:41 / 6:48</span>
+<span style="display: flex; gap: 14px"><span style="color: #4CC3B0">You</span><span style="color: #B4A7F5">Them</span></span>
+</div>
+</div>
+</section>
+
+<section aria-label="Conversation" style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="7">
+<div style="display: flex; justify-content: {{l.side}}">
+<div style="max-width: 74%; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; gap: 8px; justify-content: {{l.side}}; font-size: 11px; color: #9AA6BE"><span style="color: {{l.wc}}; font-weight: 600">{{l.who}}</span><span style="font-family: 'Space Grotesk', sans-serif">{{l.t}}</span><span style="color: #F2B544; font-weight: 600">{{l.tag}}</span></div>
+<div style="background: {{l.bg}}; border: 1px solid {{l.border}}; border-radius: 14px; padding: 10px 14px; line-height: 1.5; font-size: 14px">{{l.text}}</div>
+</div>
+</div>
+</sc-for>
+</section>
+</main>
+
+<aside aria-label="Coach" style="flex: 0 0 330px; box-sizing: border-box; padding: 20px 20px; background: #121A2C; border-left: 1px solid #2A3554; display: flex; flex-direction: column; gap: 14px">
+<section style="background: #172036; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="color: #9AA6BE; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase">Talk share</div>
+<div style="display: flex; height: 10px; border-radius: 5px; overflow: hidden"><div style="width: 46%; background: #4CC3B0"></div><div style="width: 54%; background: #B4A7F5"></div></div>
+<div style="display: flex; justify-content: space-between; color: #C3CBDC"><span>You 46%</span><span>Them 54%</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 4px">
+<div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">7</div><div style="color: #9AA6BE; font-size: 11px">Questions</div></div>
+<div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">151</div><div style="color: #9AA6BE; font-size: 11px">Words/min</div></div>
+<div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">1</div><div style="color: #9AA6BE; font-size: 11px">Cut-ins</div></div>
+</div>
+</section>
+<section style="background: #172036; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; line-height: 1.5">
+<div style="color: #9AA6BE; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase">Coach notes</div>
+<div><span style="color: #4CC3B0; font-weight: 600">Went well.</span> You named Marcus in the first ten seconds and offered two times.</div>
+<div><span style="color: #F2B544; font-weight: 600">Work on next.</span> At 0:40 you moved past “we have coverage” fast. Try: “Good. What happens to it if he changes jobs?”</div>
+<div><span style="color: #B4A7F5; font-weight: 600">Practice.</span> Read the address back before you hang up.</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 6px">
+<div style="color: #9AA6BE; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase">Script check</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{checks}}" as="k" hint-placeholder-count="5">
+<span style="border-radius: 999px; padding: 5px 10px; background: {{k.bg}}; color: {{k.fg}}; border: 1px solid {{k.border}}">{{k.label}}</span>
+</sc-for>
+</div>
+</section>
+<section style="margin-top: auto; background: #173A3A; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px">
+<div style="color: #9BE3D6; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase">On Thursday's route</div>
+<div style="font-weight: 600; font-size: 14px">5:30 pm · 2207 Hollow Bend Rd</div>
+<div style="color: #9BE3D6">Spot it: red Nissan · brick house with carport</div>
+</section>
+</aside>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { playing: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const icons = {
+      calls: 'M5 3h3l1.5 4-2 1.2a10 10 0 0 0 4.3 4.3L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2z',
+      field: 'M10 18s6-5.2 6-10a6 6 0 0 0-12 0c0 4.8 6 10 6 10zM10 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+      leads: 'M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 17a5 5 0 0 1 10 0M14 5h4M14 9h4M14 13h3',
+      review: 'M3 10h2l2-5 3 10 2-6 1 1h4',
+      settings: 'M10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4'
+    };
+    const nav = [['Calls', 'CallCard.dc.html', 'calls'], ['Field', '#', 'field'], ['Leads', '#', 'leads'], ['Review', 'ReviewCard.dc.html', 'review', true], ['Settings', '#', 'settings']]
+      .map(([label, href, ic, on]) => ({ label, href, icon: icons[ic], bg: on ? '#1E2944' : 'transparent', fg: on ? '#F2B544' : '#9AA6BE' }));
+    const wave = (seed, color, light) => {
+      const out = [];
+      let x = seed;
+      for (let i = 0; i < 90; i++) {
+        x = (x * 9301 + 49297) % 233280;
+        const r = x / 233280;
+        const speaking = Math.sin(i / 6 + seed) > -0.1;
+        out.push({ h: speaking ? 5 + Math.round(r * 19) : 2 + Math.round(r * 3), c: i < 49 ? color : light });
+      }
+      return out;
+    };
+    const lines = [
+      ['0:04', 'You', 'Hi Dana, this is Landon. Marcus asked me to give you a call.'],
+      ['0:09', 'Them', 'Oh right, he said you might.'],
+      ['0:40', 'Them', 'We already have something through my husband’s job though.', 'Objection'],
+      ['0:46', 'You', 'That’s great, a lot of families do. The visit just makes sure it’s still there if he ever changes jobs.'],
+      ['3:41', 'You', 'Would 5:30 or 7:00 on Thursday work better for you and your husband?', 'Asked for the time'],
+      ['3:47', 'Them', 'Five thirty. He’s home by five.'],
+      ['4:05', 'Them', 'Sounds good. The red Nissan will be in the drive.']
+    ].map(([t, who, text, tag]) => {
+      const you = who === 'You';
+      return {
+        t, who, text, tag: tag || '', side: you ? 'flex-end' : 'flex-start',
+        wc: you ? '#4CC3B0' : '#B4A7F5',
+        bg: you ? '#153232' : '#1E2944',
+        border: tag ? '#F2B544' : (you ? '#24585A' : '#2A3554')
+      };
+    });
+    const checks = [['Sponsor named', true], ['Reason for visit', true], ['Handled coverage', true], ['Two times offered', true], ['Address confirmed', false]]
+      .map(([label, ok]) => ({ label: (ok ? '✓ ' : '✕ ') + label, bg: ok ? '#173A3A' : '#3A1E22', fg: ok ? '#9BE3D6' : '#F7A49B', border: ok ? '#24585A' : '#5C2C31' }));
+    return {
+      nav, lines, checks,
+      you: wave(3, '#4CC3B0', '#2C4A4E'),
+      them: wave(11, '#B4A7F5', '#3B3A5C'),
+      playing: s.playing, paused: !s.playing, playLabel: s.playing ? 'Pause' : 'Play',
+      togglePlay: () => this.setState({ playing: !s.playing })
+    };
+  }
+}
+</script>
+</body>
+</html>

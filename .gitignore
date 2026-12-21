@@ -1,0 +1,49 @@
+# Dependencies and build output
+node_modules/
+dist/
+dist-electron/
+build/
+out/
+*.tsbuildinfo
+coverage/
+
+# Env files and keys: only .env.example is committed.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.p8
+*.mobileprovision
+service-account*.json
+**/supabase/.temp/
+**/supabase/.branches/
+
+# Real prospect data never goes in git.
+# C:\Users\lando\FieldbookData holds the real sheet photos; never copy anything from it into this repo.
+FieldbookData/
+**/FieldbookData/
+test-sheets/
+*.heic
+*.HEIC
+
+# iPhone build output (the generated Xcode project itself is committed)
+apps/ios/ios/App/Pods/
+apps/ios/ios/App/build/
+apps/ios/ios/DerivedData/
+apps/ios/ios/App/App/public/
+apps/ios/ios/App/App/capacitor.config.json
+apps/ios/ios/App/App/config.xml
+xcuserdata/
+*.ipa
+Payload/
+bundle.zip
+
+# OS and editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log

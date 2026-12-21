@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone: Day sheet photo review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}
+.ph{width:402px;height:874px;box-sizing:border-box;background:#F7F5F0;color:#1C2230;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ph a{color:inherit;text-decoration:none}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E6573}
+.muted{color:#5E6573}
+.btn{min-height:44px;border:1px solid #8C8678;background:#FFFFFF;color:#1C2230;border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.btn.pri{background:#1C2230;border-color:#1C2230;color:#FFFFFF}
+.btn.act{min-height:48px;background:#2F4FB3;border-color:#2F4FB3;color:#FFFFFF}
+.btn.dash{border-style:dashed;border-color:#1C2230}
+.btn.late{color:#8F2A1E;border-color:#B83A2B}
+.card{background:#FFFFFF;border:1px solid #E3DFD5;border-radius:10px;padding:14px}
+.chip{border-radius:4px;padding:3px 8px;font-size:13px;font-weight:500;line-height:1.3;display:inline-flex;align-items:center;gap:4px}
+.c-blue{background:#E9EEFB;color:#1F3A8C}.c-green{background:#EAF4EE;color:#1F5C39}.c-sand{background:#EFECE4;color:#1C2230}.c-amber{background:#FFF6D6;color:#7A5208}.c-red{background:#FBECE9;color:#8F2A1E}
+.field{width:100%;min-height:44px;border:1px solid #8C8678;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;font-size:16px;color:#1C2230;outline:none}
+.field:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+.ph :focus-visible{outline:2px solid #2F4FB3;outline-offset:2px}
+.scroll>*{flex-shrink:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{padding:58px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;border-bottom:1px solid #E3DFD5}
+.hrow{display:flex;align-items:center;gap:10px}
+.ttl{font-size:22px;font-weight:700;line-height:1.15}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3DFD5;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:#FFFFFF;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #E3DFD5}
+.st{display:flex;align-items:baseline;gap:6px}
+.st .n{font-size:22px;font-weight:600}
+.st .k{font-size:13px;color:#5E6573}
+.tabs{height:83px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;justify-content:space-around;padding:3px 4px 34px;flex:0 0 auto}
+.tab{width:72px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#5E6573}
+.tab.on{background:#1C2230;color:#FFFFFF}
+.bar{padding:10px 16px 12px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;gap:8px;flex:0 0 auto}
+.bar.safe{padding-bottom:34px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(28,34,48,.14);padding:16px 16px 34px;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:600;font-size:16px;color:#2F4FB3}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid #E3DFD5}
+.seg{display:flex;gap:0;border:1px solid #8C8678;border-radius:8px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;min-height:44px;border:0;text-align:center;font-weight:600;font-size:15px;background:#FFFFFF}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+
+<div class="ph">
+<header class="hd">
+<div class="hrow"><a class="back" href="PhoneMore.dc.html"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>More</a><span style="flex:1"></span><span class="pill"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M3 6h3l1.5-2h5L14 6h3v10H3zM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>1 photo · 7 rows</span></div>
+<div class="ttl">Check the sheet</div>
+<div class="muted" style="font-size:14px">Each row next to the fields the reader found. Yellow fields need a look.</div>
+</header>
+<div class="scroll">
+<div class="card" style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:600">Which day is this sheet?</span><span class="chip {{dateCls}}">{{dateTag}}</span></div>
+<div class="seg" role="group" aria-label="Sheet date"><sc-for list="{{dates}}" as="d" hint-placeholder-count="3"><button onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="background:{{d.bg}};color:{{d.fg}}">{{d.label}}</button></sc-for></div>
+<div class="muted" style="font-size:14px">Read from the top of the photo. The photo is deleted 90 days after you confirm.</div>
+</div>
+<div class="card" style="padding:12px;display:flex;flex-direction:column;gap:10px"><div aria-label="Photo of the row: 4:00 Andrea Fuller 908 Magnolia Ct 251-555-0177 Kim Fuller sis." role="img" style="background:#FBF8EE;border:1px solid #D6D1C4;border-radius:4px;padding:6px 10px;font-family:Caveat,cursive;font-size:22px;line-height:1.2;color:#1F3A8C;background-image:repeating-linear-gradient(transparent 0 26px,#E0DBC9 26px 27px)"><div>4:00 Andrea Fuller</div><div>908 Magnolia Ct 251-555-0177 Kim Fuller sis.</div></div><div style="display:grid;grid-template-columns:136px 1fr;gap:8px"><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Time</span></div><button aria-label="Edit time" class="mono" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:15px">4:00 pm</button></div><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Name</span></div><button aria-label="Edit name" class="" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:16px">Andrea Fuller</button></div><div style="grid-column:1/-1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Address</span></div><button aria-label="Edit address" class="" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:16px">908 Magnolia Ct</button></div><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Phone</span><span class="chip c-amber" style="padding:0 6px;font-size:12px;font-weight:600">Check</span></div><button aria-label="Edit phone" class="mono" style="width:100%;min-height:44px;border:1px solid #B07A0A;background:#FFF6D6;border-radius:6px;padding:8px 10px;font-size:15px">251-555-0177</button></div><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Sponsor</span></div><button aria-label="Edit sponsor" class="" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:16px">Kim Fuller, sister</button></div><div style="grid-column:1/-1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Notes</span></div><button aria-label="Edit notes" class="" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:16px">Blue Mazda</button></div></div></div><div class="card" style="padding:12px;display:flex;flex-direction:column;gap:10px"><div aria-label="Photo of the row: 5:00 Jamal Price 4415 Oakleigh 251-555-0119 Pos" role="img" style="background:#FBF8EE;border:1px solid #D6D1C4;border-radius:4px;padding:6px 10px;font-family:Caveat,cursive;font-size:22px;line-height:1.2;color:#1F3A8C;background-image:repeating-linear-gradient(transparent 0 26px,#E0DBC9 26px 27px)"><div>5:00 Jamal Price</div><div>4415 Oakleigh 251-555-0119 Pos</div></div><sc-if value="{{dupOpen}}" hint-placeholder-val="{{ true }}"><div style="background:#FBECE9;border:1px solid #B83A2B;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px"><div style="font-weight:600;color:#8F2A1E">Possible duplicate: Jamal Price is already booked Thu 5:00 pm.</div><div style="display:flex;gap:8px"><button class="btn" onClick="{{dupMerge}}" style="flex:1;border-color:#8F2A1E;color:#8F2A1E;padding:0 6px">Same person, merge</button><button class="btn" onClick="{{dupBoth}}" style="flex:1;padding:0 6px">Keep both</button></div></div></sc-if>
+<sc-if value="{{dupDone}}" hint-placeholder-val="{{ false }}"><div style="background:#EAF4EE;border:1px solid #B9DCC6;border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px"><span style="flex:1;font-weight:600;color:#1F5C39">{{dupText}}</span><button class="btn" onClick="{{dupUndo}}" style="border-color:#1F5C39;color:#1F5C39">Undo</button></div></sc-if><div style="display:grid;grid-template-columns:136px 1fr;gap:8px"><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Time</span></div><button aria-label="Edit time" class="mono" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:15px">5:00 pm</button></div><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Name</span></div><button aria-label="Edit name" class="" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:16px">Jamal Price</button></div><div style="grid-column:1/-1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Address</span></div><button aria-label="Edit address" class="" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:16px">4415 Oakleigh Dr</button></div><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Phone</span></div><button aria-label="Edit phone" class="mono" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:15px">251-555-0119</button></div><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Sponsor</span></div><button aria-label="Edit sponsor" class="" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:16px">Possible</button></div><div style="grid-column:1/-1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Notes</span></div><button aria-label="Edit notes" class="" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:16px">Brick house</button></div></div></div><div class="card" style="padding:12px;display:flex;flex-direction:column;gap:10px"><div aria-label="Photo of the row: 6:15 Polly & Ed Grant 3120 Laurel Ln  Pos  gray Toyota" role="img" style="background:#FBF8EE;border:1px solid #D6D1C4;border-radius:4px;padding:6px 10px;font-family:Caveat,cursive;font-size:22px;line-height:1.2;color:#1F3A8C;background-image:repeating-linear-gradient(transparent 0 26px,#E0DBC9 26px 27px)"><div>6:15 Polly & Ed Grant</div><div>3120 Laurel Ln  Pos  gray Toyota</div></div><div style="display:grid;grid-template-columns:136px 1fr;gap:8px"><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Time</span></div><button aria-label="Edit time" class="mono" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:15px">6:15 pm</button></div><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Name</span></div><button aria-label="Edit name" class="" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:16px">Polly & Ed Grant</button></div><div style="grid-column:1/-1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Address</span></div><button aria-label="Edit address" class="" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:16px">3120 Laurel Ln</button></div><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Phone</span><span class="chip c-amber" style="padding:0 6px;font-size:12px;font-weight:600">Check</span></div><button aria-label="Edit phone" class="mono" style="width:100%;min-height:44px;border:1px solid #B07A0A;background:#FFF6D6;border-radius:6px;padding:8px 10px;font-size:15px"><span style="color:#7A5208">None written</span></button></div><div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Sponsor</span></div><button aria-label="Edit sponsor" class="" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:16px">Possible</button></div><div style="grid-column:1/-1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;min-height:20px"><span class="muted" style="font-size:13px">Notes</span></div><button aria-label="Edit notes" class="" style="width:100%;min-height:44px;border:1px solid #8C8678;background:#FFFFFF;border-radius:6px;padding:8px 10px;font-size:16px">Gray Toyota · one household, two names</button></div></div></div>
+<div class="muted" style="font-size:14px">4 more rows below, all clear.</div>
+</div>
+<div class="bar safe"><button class="btn act" onClick="{{confirm}}" style="flex:1;background:{{cbg}};border-color:{{cbg}};color:{{cfg}}">{{cLabel}}</button></div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+
+  constructor(props) { super(props); this.state = { date: 'Thu, Jan 14', ok: false, dup: 'open', sent: false }; }
+  renderVals() {
+    const s = this.state;
+    const dates = ['Wed, Jan 13', 'Thu, Jan 14', 'Fri, Jan 15'].map((d) => { const on = s.date === d; return { label: d, on: String(on), pick: () => this.setState({ date: d, ok: false }), bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230' }; });
+    const ready = s.ok && s.dup !== 'open';
+    return {
+      dates, dateTag: s.ok ? 'Confirmed' : 'Check', dateCls: s.ok ? 'c-green' : 'c-amber',
+      dupOpen: s.dup === 'open', dupDone: s.dup !== 'open', dupText: s.dup === 'merge' ? 'Merged with Thu 5:00 pm.' : 'Kept both. Jamal is booked twice at 5:00.',
+      dupMerge: () => this.setState({ dup: 'merge' }), dupBoth: () => this.setState({ dup: 'both' }), dupUndo: () => this.setState({ dup: 'open' }),
+      confirm: () => { if (!s.ok) this.setState({ ok: true }); else if (ready) this.setState({ sent: true }); },
+      cLabel: s.sent ? 'Added 7 rows to ' + s.date : (!s.ok ? 'Confirm the date first' : (ready ? 'Add 7 rows to ' + s.date : 'Settle the duplicate first')),
+      cbg: ready || !s.ok ? '#2F4FB3' : '#E3DFD5', cfg: ready || !s.ok ? '#FFFFFF' : '#5E6573'
+    };
+  }
+
+}
+</script>
+</body>
+</html>

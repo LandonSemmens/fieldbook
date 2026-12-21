@@ -1,0 +1,33 @@
+{
+  "name": "@fieldbook/ui",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Fieldbook design tokens (CSS variables), base components and screens, shared by the iPhone and Windows shells.",
+  "exports": {
+    "./fieldbook.css": "./src/fieldbook.css",
+    "./fonts": "./src/fonts.ts",
+    "./components/*": "./src/components/*.tsx",
+    "./screens/*": "./src/screens/*.tsx",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@fieldbook/core": "*",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2"
+  }
+}

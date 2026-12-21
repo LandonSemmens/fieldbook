@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone: Print or share the day sheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}
+.ph{width:402px;height:874px;box-sizing:border-box;background:#F7F5F0;color:#1C2230;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ph a{color:inherit;text-decoration:none}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E6573}
+.muted{color:#5E6573}
+.btn{min-height:44px;border:1px solid #8C8678;background:#FFFFFF;color:#1C2230;border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.btn.pri{background:#1C2230;border-color:#1C2230;color:#FFFFFF}
+.btn.act{min-height:48px;background:#2F4FB3;border-color:#2F4FB3;color:#FFFFFF}
+.btn.dash{border-style:dashed;border-color:#1C2230}
+.btn.late{color:#8F2A1E;border-color:#B83A2B}
+.card{background:#FFFFFF;border:1px solid #E3DFD5;border-radius:10px;padding:14px}
+.chip{border-radius:4px;padding:3px 8px;font-size:13px;font-weight:500;line-height:1.3;display:inline-flex;align-items:center;gap:4px}
+.c-blue{background:#E9EEFB;color:#1F3A8C}.c-green{background:#EAF4EE;color:#1F5C39}.c-sand{background:#EFECE4;color:#1C2230}.c-amber{background:#FFF6D6;color:#7A5208}.c-red{background:#FBECE9;color:#8F2A1E}
+.field{width:100%;min-height:44px;border:1px solid #8C8678;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;font-size:16px;color:#1C2230;outline:none}
+.field:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+.ph :focus-visible{outline:2px solid #2F4FB3;outline-offset:2px}
+.scroll>*{flex-shrink:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{padding:58px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;border-bottom:1px solid #E3DFD5}
+.hrow{display:flex;align-items:center;gap:10px}
+.ttl{font-size:22px;font-weight:700;line-height:1.15}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3DFD5;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:#FFFFFF;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #E3DFD5}
+.st{display:flex;align-items:baseline;gap:6px}
+.st .n{font-size:22px;font-weight:600}
+.st .k{font-size:13px;color:#5E6573}
+.tabs{height:83px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;justify-content:space-around;padding:3px 4px 34px;flex:0 0 auto}
+.tab{width:72px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#5E6573}
+.tab.on{background:#1C2230;color:#FFFFFF}
+.bar{padding:10px 16px 12px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;gap:8px;flex:0 0 auto}
+.bar.safe{padding-bottom:34px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(28,34,48,.14);padding:16px 16px 34px;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:600;font-size:16px;color:#2F4FB3}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid #E3DFD5}
+.seg{display:flex;gap:0;border:1px solid #8C8678;border-radius:8px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;min-height:44px;border:0;text-align:center;font-weight:600;font-size:15px;background:#FFFFFF}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+
+<div class="ph">
+<header class="hd">
+<div class="hrow"><a class="back" href="PhoneMore.dc.html"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>More</a></div>
+<div class="ttl">Print or share a sheet</div>
+<div class="muted" style="font-size:14px">A PDF that looks like your paper sheet. Letter, landscape.</div>
+</header>
+<div class="scroll" style="gap:10px">
+<div class="seg" role="group" aria-label="Day"><sc-for list="{{dayBtns}}" as="d" hint-placeholder-count="2"><button onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="background:{{d.bg}};color:{{d.fg}}">{{d.label}}</button></sc-for></div>
+<div class="seg" role="group" aria-label="Fill"><sc-for list="{{fillBtns}}" as="d" hint-placeholder-count="2"><button onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="background:{{d.bg}};color:{{d.fg}}">{{d.label}}</button></sc-for></div>
+<div style="width:370px;height:288px;background:#FFFFFF;border:1px solid #D6D1C4;border-radius:2px;overflow:hidden;position:relative" role="img" aria-label="Preview of the printed sheet">
+<div style="width:1056px;height:816px;transform:scale(0.35);transform-origin:0 0;padding:38px 44px 40px;box-sizing:border-box;color:#111111;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;height:30px"><span style="font-size:12px;color:#444444;width:200px">{{dateLine}}</span><span style="font-family:Georgia,serif;font-weight:700;font-size:18px">Your why:<span style="display:inline-block;min-width:220px;border-bottom:1.5px solid #111111;margin-left:6px;font-weight:400;font-style:italic">{{why}}</span></span><span style="width:200px"></span></div>
+<table style="width:100%;border-collapse:collapse;table-layout:fixed">
+<colgroup><col style="width:12%"><col style="width:16.5%"><col style="width:18.5%"><col style="width:14.5%"><col style="width:15%"><col style="width:23.5%"></colgroup>
+<thead><tr style="height:50px;font-family:Georgia,serif;font-size:20px;font-weight:700"><th style="border:1.5px solid #111111">Time</th><th style="border:1.5px solid #111111">Name</th><th style="border:1.5px solid #111111">Address</th><th style="border:1.5px solid #111111">Phone</th><th style="border:1.5px solid #111111">Sponsor</th><th style="border:1.5px solid #111111">Notes</th></tr></thead>
+<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="14"><tr style="height:{{r.h}}px;font-size:13px;line-height:1.3"><td style="border:1.5px solid #111111;padding:3px 8px;font-family:Georgia,serif;font-weight:700;font-size:17px;white-space:nowrap">{{r.time}}</td><td style="border:1.5px solid #111111;padding:3px 8px;font-weight:600">{{r.name}}</td><td style="border:1.5px solid #111111;padding:3px 8px">{{r.addr}}</td><td style="border:1.5px solid #111111;padding:3px 8px;white-space:nowrap">{{r.phone}}</td><td style="border:1.5px solid #111111;padding:3px 8px">{{r.sponsor}}</td><td style="border:1.5px solid #111111;padding:3px 8px">{{r.notes}}</td></tr></sc-for></tbody>
+</table></div></div>
+<div class="muted" style="font-size:14px">{{info}}</div>
+<div><label for="why" style="font-weight:600">Your why <span class="muted" style="font-weight:400">· prints at the top</span></label><input id="why" class="field" value="{{why}}" onChange="{{onWhy}}" placeholder="Type it once, it stays"></div>
+<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}"><div style="background:#EAF4EE;border:1px solid #B9DCC6;border-radius:10px;padding:10px 12px;color:#1F5C39;font-weight:600">{{fileName}} is ready. Choose Print, Save to Files or AirDrop.</div></sc-if>
+</div>
+<div class="bar safe"><button class="btn" onClick="{{share}}" style="flex:1"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M5 7V3h10v4M5 14H3V8h14v6h-2M5 12h10v6H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Print</button><button class="btn act" onClick="{{share}}" style="flex:1.3"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 12V3M6 6l4-4 4 4M4 10v7h12v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{shareLabel}}</button></div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+
+  constructor(props) { super(props); this.state = { sat: false, blank: false, why: '', sent: false }; }
+  renderVals() {
+    const s = this.state;
+    const E = ['', '', '', '', '', ''];
+    const wk = [
+      ['12pm-3pm', 'Gary Nolan', '1180 Pinecrest Rd', '251-555-0142', 'Tom Nolan · Pos', 'Virtual · 1:00'], ['12pm-3pm', ...E], ['3pm-4pm', ...E], ['3pm-4pm', ...E],
+      ['4pm-5pm', 'Andrea Fuller', '908 Magnolia Ct', '251-555-0177', 'Kim Fuller, sister', 'Blue Mazda · 4:00'], ['4pm-5pm', ...E],
+      ['5pm-6pm', 'Jamal Price', '4415 Oakleigh Dr', '251-555-0119', 'Pos', 'Brick house · 5:00'], ['5pm-6pm', 'Dana Whitfield', '2207 Hollow Bend Rd', '251-555-0163', 'Marcus Lee · Pos', 'Red Nissan · 5:30'],
+      ['6pm-7pm', 'Polly & Ed Grant', '3120 Laurel Ln', '', 'Pos', 'Gray Toyota · 6:15'], ['6pm-7pm', ...E],
+      ['7pm-8pm', 'Sean Bryant', '76 Ridgeview Cir', '251-555-0185', 'Dad', 'Big trailer · 7:00'], ['7pm-8pm', ...E],
+      ['8pm-9pm', 'Will Ames', 'Eastside Diner', '251-555-0128', 'Call first', '1 kid · 8:00'], ['8pm-9pm', ...E]
+    ];
+    const sat = [
+      ['8am-9am', 'Brianna Cole', '515 Spring Hill Ave', '251-555-0131', 'Pos', 'White Jeep · 8:30'], ['8am-9am', ...E], ['9am-10am', ...E], ['9am-10am', ...E],
+      ['10am-11am', 'Hector Diaz', '67 Tillmans Rd', '251-555-0154', 'Rosa Diaz, wife', '10:00'], ['10am-11am', ...E],
+      ['11am-12pm', 'Will Ames', 'Eastside Diner', '251-555-0128', 'Call first', 'Moved from Thu · 11:30'], ['11am-12pm', ...E],
+      ['12pm-1pm', 'Ray & Lena Fox', '1402 Dauphin St', '251-555-0170', 'Pos', 'Silver Honda · 12:15'], ['12pm-1pm', ...E], ['1pm-2pm', ...E], ['1pm-2pm', ...E],
+      ['2pm-3pm', 'Tina Park', '2290 Hollow Bend Rd', '251-555-0109', 'Dana Whitfield', '2:00'], ['2pm-3pm', ...E], ['3pm-4pm', ...E], ['3pm-4pm', ...E]
+    ];
+    const src = s.sat ? sat : wk;
+    const rows = src.map(([time, name, addr, phone, sponsor, notes]) => s.blank ? { h: s.sat ? 40 : 43, time, name: '', addr: '', phone: '', sponsor: '', notes: '' } : { h: s.sat ? 40 : 43, time, name, addr, phone, sponsor, notes });
+    const nPeople = src.filter((r) => r[1]).length;
+    const dayName = s.sat ? 'Sat, Jan 16' : 'Thu, Jan 14';
+    const mk = (pairs, key) => pairs.map(([v, label]) => { const on = s[key] === v; return { label, on: String(on), pick: () => this.setState({ [key]: v, sent: false }), bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230' }; });
+    return {
+      rows, h: s.sat ? 40 : 43, dateLine: s.blank ? '' : (s.sat ? 'Saturday, Jan 16' : 'Thursday, Jan 14'), why: s.why, onWhy: (e) => this.setState({ why: e.target.value }),
+      dayBtns: mk([[false, 'Thu, Jan 14'], [true, 'Sat, Jan 16']], 'sat'), fillBtns: mk([[false, 'Filled in'], [true, 'Blank']], 'blank'),
+      info: 'Letter landscape · 1 page · ' + (s.blank ? 'blank, ' + src.length + ' rows' : nPeople + ' people, ' + src.length + ' rows') + ' · ~90 KB',
+      sent: s.sent, fileName: 'Sheet ' + dayName + (s.blank ? ' (blank)' : '') + '.pdf', share: () => this.setState({ sent: true }), shareLabel: s.sent ? 'Share again' : 'Share PDF'
+    };
+  }
+
+}
+</script>
+</body>
+</html>

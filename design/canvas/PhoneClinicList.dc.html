@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone: Call Clinic callbacks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}
+.ph{width:402px;height:874px;box-sizing:border-box;background:#F7F5F0;color:#1C2230;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ph a{color:inherit;text-decoration:none}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E6573}
+.muted{color:#5E6573}
+.btn{min-height:44px;border:1px solid #8C8678;background:#FFFFFF;color:#1C2230;border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.btn.pri{background:#1C2230;border-color:#1C2230;color:#FFFFFF}
+.btn.act{min-height:48px;background:#2F4FB3;border-color:#2F4FB3;color:#FFFFFF}
+.btn.dash{border-style:dashed;border-color:#1C2230}
+.btn.late{color:#8F2A1E;border-color:#B83A2B}
+.card{background:#FFFFFF;border:1px solid #E3DFD5;border-radius:10px;padding:14px}
+.chip{border-radius:4px;padding:3px 8px;font-size:13px;font-weight:500;line-height:1.3;display:inline-flex;align-items:center;gap:4px}
+.c-blue{background:#E9EEFB;color:#1F3A8C}.c-green{background:#EAF4EE;color:#1F5C39}.c-sand{background:#EFECE4;color:#1C2230}.c-amber{background:#FFF6D6;color:#7A5208}.c-red{background:#FBECE9;color:#8F2A1E}
+.field{width:100%;min-height:44px;border:1px solid #8C8678;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;font-size:16px;color:#1C2230;outline:none}
+.field:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+.ph :focus-visible{outline:2px solid #2F4FB3;outline-offset:2px}
+.scroll>*{flex-shrink:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{padding:58px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;border-bottom:1px solid #E3DFD5}
+.hrow{display:flex;align-items:center;gap:10px}
+.ttl{font-size:22px;font-weight:700;line-height:1.15}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3DFD5;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:#FFFFFF;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #E3DFD5}
+.st{display:flex;align-items:baseline;gap:6px}
+.st .n{font-size:22px;font-weight:600}
+.st .k{font-size:13px;color:#5E6573}
+.tabs{height:83px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;justify-content:space-around;padding:3px 4px 34px;flex:0 0 auto}
+.tab{width:72px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#5E6573}
+.tab.on{background:#1C2230;color:#FFFFFF}
+.bar{padding:10px 16px 12px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;gap:8px;flex:0 0 auto}
+.bar.safe{padding-bottom:34px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(28,34,48,.14);padding:16px 16px 34px;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:600;font-size:16px;color:#2F4FB3}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid #E3DFD5}
+.seg{display:flex;gap:0;border:1px solid #8C8678;border-radius:8px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;min-height:44px;border:0;text-align:center;font-weight:600;font-size:15px;background:#FFFFFF}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+
+<div class="ph">
+<header class="hd">
+<div class="hrow"><svg width="28" height="28" viewBox="0 0 22 22" role="img" aria-label="Fieldbook" style="flex:0 0 auto"><rect x="1.5" y="1.5" width="19" height="19" rx="3" fill="none" stroke="#1C2230" stroke-width="1.6"/><path d="M5 8h12M5 12h12M5 16h8" stroke="#2F4FB3" stroke-width="1.6"/><path d="M8 1.5v19" stroke="#B83A2B" stroke-width="1.2"/></svg><div style="flex:1"><div class="ttl">Call Clinic</div><div class="muted" style="font-size:14px">Mon, Jan 11</div></div><span class="pill"><span class="dot" style="background:#8C8678"></span>Not recording</span></div>
+<div class="stats" aria-label="Today so far"><div class="st"><span class="mono n" style="color:#1C2230">23</span><span class="k">Dials</span></div><div class="st"><span class="mono n" style="color:#1C2230">9</span><span class="k">Talked</span></div><div class="st"><span class="mono n" style="color:#2B774B">5</span><span class="k">Booked</span></div></div>
+</header>
+<div class="scroll" style="gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lbl">Callbacks due</span><span class="muted" style="font-size:14px">3 due today</span></div>
+<sc-for list="{{due}}" as="c" hint-placeholder-count="3">
+<a href="PhoneOnCall.dc.html" class="card" style="display:flex;flex-direction:column;gap:2px;min-height:68px;justify-content:center;padding:10px 14px;background:{{c.bg}};border-color:{{c.bd}}">
+<span style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:17px;font-weight:600">{{c.name}}</span><span class="mono" style="font-size:14px;font-weight:600;color:{{c.wc}}">{{c.when}}</span></span>
+<span class="muted" style="font-size:14px">{{c.sub}}</span>
+</a>
+</sc-for>
+<div class="lbl" style="margin-top:8px">Later this week</div>
+<sc-for list="{{later}}" as="n" hint-placeholder-count="3">
+<div class="row" style="justify-content:space-between"><span><span style="font-weight:500;font-size:16px">{{n.name}}</span><br><span class="muted" style="font-size:14px">{{n.sub}}</span></span><span class="mono muted" style="font-size:13px">{{n.when}}</span></div>
+</sc-for>
+<div class="muted" style="font-size:14px;line-height:1.45;margin-top:6px">Calling someone from your company's lead app? Start a blank card. They're saved only if they book or ask for a callback.</div>
+</div>
+<div class="bar"><button class="btn dash" onClick="{{openNew}}" style="flex:1;min-height:48px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>New call</button></div>
+<nav aria-label="Sections" class="tabs"><a href="PhoneClinicList.dc.html" class="tab on" aria-current="page"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M5 3h3l1.5 4-2 1.2a10 10 0 0 0 4.3 4.3L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Calls</a><a href="PhoneFieldToday.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 18s6-5.2 6-10a6 6 0 0 0-12 0c0 4.8 6 10 6 10zM10 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Field</a><a href="PhoneLeadHistory.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 17a5 5 0 0 1 10 0M14 5h4M14 9h4M14 13h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Leads</a><a href="#" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M3 10h2l2-5 3 10 2-6 1 1h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Review</a><a href="PhoneMore.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M4 10h.01M10 10h.01M16 10h.01" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>More</a></nav>
+<sc-if value="{{newOpen}}" hint-placeholder-val="{{ false }}">
+<div class="sheet" role="dialog" aria-label="New call">
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="ttl" style="font-size:20px">New call</span><button class="btn" onClick="{{closeNew}}">Cancel</button></div>
+<div class="muted" style="font-size:14px">From your lead app. Fill in what you'd write on the sheet.</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<div><label for="n-name" class="muted" style="font-size:13px">Name</label><input id="n-name" class="field"></div>
+<div><label for="n-phone" class="muted" style="font-size:13px">Phone</label><input id="n-phone" class="field mono" placeholder="251-555-01"></div>
+<div><label for="n-addr" class="muted" style="font-size:13px">Address</label><input id="n-addr" class="field"></div>
+<div><label for="n-spon" class="muted" style="font-size:13px">Sponsor</label><input id="n-spon" class="field"></div>
+</div>
+<a class="btn act" href="PhoneOnCall.dc.html">Start call</a>
+</div>
+</sc-if>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+
+  constructor(props) { super(props); this.state = { newOpen: false }; }
+  renderVals() {
+    const due = [
+      { name: 'Dana Whitfield', when: '4:00 pm', sub: 'Callback 4:00 · Possible', on: true },
+      { name: 'Terrence Boyd', when: '6:30 pm', sub: 'Ref. Gina Boyd, mother' },
+      { name: 'Keisha Monroe', when: 'Overdue', sub: 'Was due Fri', late: true }
+    ].map((c) => ({ ...c, bg: c.on ? '#E9EEFB' : '#FFFFFF', bd: c.on ? '#2F4FB3' : '#E3DFD5', wc: c.on ? '#1F3A8C' : (c.late ? '#B83A2B' : '#5E6573') }));
+    const later = [{ name: 'Luis Ortega', sub: 'Asked for Wednesday', when: 'Wed' }, { name: 'Brandon Kell', sub: 'Call after his shift', when: 'Wed 7 pm' }, { name: 'Marissa Tate', sub: 'Possible · wants husband there', when: 'Fri' }];
+    return { due, later, newOpen: this.state.newOpen, openNew: () => this.setState({ newOpen: true }), closeNew: () => this.setState({ newOpen: false }) };
+  }
+
+}
+</script>
+</body>
+</html>

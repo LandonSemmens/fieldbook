@@ -1,0 +1,28 @@
+{
+  "name": "fieldbook",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.16.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/core",
+    "packages/ui",
+    "apps/ios",
+    "apps/ios/plugins/foundation-models",
+    "apps/desktop"
+  ],
+  "scripts": {
+    "test": "npm run test -w @fieldbook/core",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev:phone": "npm run dev -w @fieldbook/ios",
+    "dev:desktop": "npm run dev -w @fieldbook/desktop",
+    "build:phone": "npm run build -w @fieldbook/ios",
+    "build:desktop": "npm run build -w @fieldbook/desktop",
+    "desktop": "npm run start -w @fieldbook/desktop"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

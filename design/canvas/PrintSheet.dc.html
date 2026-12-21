@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>End-of-day sheet, printable</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:#111111}a:hover{color:#444444}
+table.sheet{width:100%;border-collapse:collapse;table-layout:fixed}
+table.sheet th,table.sheet td{border:1.5px solid #111111}
+</style>
+</helmet>
+<div style="width: 1056px; height: 816px; box-sizing: border-box; padding: 38px 44px 40px; background: #FFFFFF; color: #111111; font-family: Arial, Helvetica, sans-serif; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; height: 30px">
+<span style="font-size: 12px; color: #444444; width: 200px">{{dateLine}}</span>
+<span style="font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 18px">Your why:<span style="display: inline-block; width: 220px; border-bottom: 1.5px solid #111111; margin-left: 6px"></span></span>
+<span style="width: 200px"></span>
+</div>
+<table class="sheet">
+<colgroup><col style="width: 12%"><col style="width: 16.5%"><col style="width: 18.5%"><col style="width: 14.5%"><col style="width: 15%"><col style="width: 23.5%"></colgroup>
+<thead>
+<tr style="height: 50px; font-family: Georgia, 'Times New Roman', serif; font-size: 20px; font-weight: 700">
+<th scope="col">Time</th><th scope="col">Name</th><th scope="col">Address</th><th scope="col">Phone</th><th scope="col">Sponsor</th><th scope="col">Notes</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
+<tr style="height: {{r.h}}; font-size: 13px; line-height: 1.3">
+<td style="padding: 3px 8px; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 17px; line-height: 1.15; white-space: nowrap">{{r.time}}<sc-if value="{{r.hasExact}}" hint-placeholder-val="{{ false }}"><span style="display: block; font-family: Arial, Helvetica, sans-serif; font-weight: 400; font-size: 12px; color: #333333">at {{r.exact}}</span></sc-if></td>
+<td style="padding: 3px 8px; font-weight: 600">{{r.name}}</td>
+<td style="padding: 3px 8px">{{r.addr}}</td>
+<td style="padding: 3px 8px; white-space: nowrap">{{r.phone}}</td>
+<td style="padding: 3px 8px">{{r.sponsor}}</td>
+<td style="padding: 3px 8px">{{r.notes}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"blank":{"editor":"boolean","default":false},"saturday":{"editor":"boolean","default":false},"$preview":{"width":1056,"height":816}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const blank = this.props.blank ?? false;
+    const E = ['', '', '', '', '', ''];
+    const filled = [
+      ['12pm-3pm', 'Gary Nolan', '1180 Pinecrest Rd', '251-555-0142', 'Tom Nolan · Pos', 'Virtual · app taken', '1:00'],
+      ['12pm-3pm', ...E],
+      ['3pm-4pm', ...E],
+      ['3pm-4pm', ...E],
+      ['4pm-5pm', 'Andrea Fuller', '908 Magnolia Ct', '251-555-0177', 'Kim Fuller, sister', 'Blue Mazda · seen, CB Mon', '4:00'],
+      ['4pm-5pm', ...E],
+      ['5pm-6pm', 'Jamal Price', '4415 Oakleigh Dr', '251-555-0119', 'Pos', 'Brick house · not home, resched.', '5:00'],
+      ['5pm-6pm', 'Dana Whitfield', '2207 Hollow Bend Rd', '251-555-0163', 'Marcus Lee · Pos', 'Red Nissan · sold, 2 policies', '5:30'],
+      ['6pm-7pm', 'Polly & Ed Grant', '3120 Laurel Ln', '', 'Pos', 'Gray Toyota · seen, CB Tue', '6:15'],
+      ['6pm-7pm', ...E],
+      ['7pm-8pm', 'Sean Bryant', '76 Ridgeview Cir', '251-555-0185', 'Dad', 'Big trailer · no answer at door', '7:00'],
+      ['7pm-8pm', ...E],
+      ['8pm-9pm', 'Will Ames', 'Eastside Diner', '251-555-0128', 'Call first', '1 kid · rescheduled to Sat', '8:00'],
+      ['8pm-9pm', ...E]
+    ];
+    const sat = [
+      ['8am-9am', 'Brianna Cole', '515 Spring Hill Ave', '251-555-0131', 'Pos', 'White Jeep · seen, thinking it over', '8:30'],
+      ['8am-9am', ...E],
+      ['9am-10am', ...E],
+      ['9am-10am', ...E],
+      ['10am-11am', 'Hector Diaz', '67 Tillmans Rd', '251-555-0154', 'Rosa Diaz, wife', 'Sold · 1 policy', '10:00'],
+      ['10am-11am', ...E],
+      ['11am-12pm', 'Will Ames', 'Eastside Diner', '251-555-0128', 'Call first', 'Moved from Thu · seen', '11:30'],
+      ['11am-12pm', ...E],
+      ['12pm-1pm', 'Ray & Lena Fox', '1402 Dauphin St', '251-555-0170', 'Pos', 'Silver Honda · not home', '12:15'],
+      ['12pm-1pm', ...E],
+      ['1pm-2pm', ...E],
+      ['1pm-2pm', ...E],
+      ['2pm-3pm', 'Tina Park', '2290 Hollow Bend Rd', '251-555-0109', 'Dana Whitfield', 'Seen · CB Mon', '2:00'],
+      ['2pm-3pm', ...E],
+      ['3pm-4pm', ...E],
+      ['3pm-4pm', ...E]
+    ];
+    const isSat = this.props.saturday ?? false;
+    const h = isSat ? '40px' : '43px';
+    const rows = (isSat ? sat : filled).map(([time, name, addr, phone, sponsor, notes, exact]) => blank
+      ? { time, h, name: '', addr: '', phone: '', sponsor: '', notes: '', exact: '', hasExact: false }
+      : { time, h, name, addr, phone, sponsor, notes, exact: exact || '', hasExact: !!exact });
+    return { rows, dateLine: blank ? '' : (isSat ? 'Saturday, Jan 16' : 'Thursday, Jan 14') };
+  }
+}
+</script>
+</body>
+</html>

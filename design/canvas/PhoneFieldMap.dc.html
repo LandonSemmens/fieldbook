@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone: Field mode, map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}
+.ph{width:402px;height:874px;box-sizing:border-box;background:#F7F5F0;color:#1C2230;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ph a{color:inherit;text-decoration:none}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E6573}
+.muted{color:#5E6573}
+.btn{min-height:44px;border:1px solid #8C8678;background:#FFFFFF;color:#1C2230;border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.btn.pri{background:#1C2230;border-color:#1C2230;color:#FFFFFF}
+.btn.act{min-height:48px;background:#2F4FB3;border-color:#2F4FB3;color:#FFFFFF}
+.btn.dash{border-style:dashed;border-color:#1C2230}
+.btn.late{color:#8F2A1E;border-color:#B83A2B}
+.card{background:#FFFFFF;border:1px solid #E3DFD5;border-radius:10px;padding:14px}
+.chip{border-radius:4px;padding:3px 8px;font-size:13px;font-weight:500;line-height:1.3;display:inline-flex;align-items:center;gap:4px}
+.c-blue{background:#E9EEFB;color:#1F3A8C}.c-green{background:#EAF4EE;color:#1F5C39}.c-sand{background:#EFECE4;color:#1C2230}.c-amber{background:#FFF6D6;color:#7A5208}.c-red{background:#FBECE9;color:#8F2A1E}
+.field{width:100%;min-height:44px;border:1px solid #8C8678;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;font-size:16px;color:#1C2230;outline:none}
+.field:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+.ph :focus-visible{outline:2px solid #2F4FB3;outline-offset:2px}
+.scroll>*{flex-shrink:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{padding:58px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;border-bottom:1px solid #E3DFD5}
+.hrow{display:flex;align-items:center;gap:10px}
+.ttl{font-size:22px;font-weight:700;line-height:1.15}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3DFD5;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:#FFFFFF;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #E3DFD5}
+.st{display:flex;align-items:baseline;gap:6px}
+.st .n{font-size:22px;font-weight:600}
+.st .k{font-size:13px;color:#5E6573}
+.tabs{height:83px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;justify-content:space-around;padding:3px 4px 34px;flex:0 0 auto}
+.tab{width:72px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#5E6573}
+.tab.on{background:#1C2230;color:#FFFFFF}
+.bar{padding:10px 16px 12px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;gap:8px;flex:0 0 auto}
+.bar.safe{padding-bottom:34px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(28,34,48,.14);padding:16px 16px 34px;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:600;font-size:16px;color:#2F4FB3}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid #E3DFD5}
+.seg{display:flex;gap:0;border:1px solid #8C8678;border-radius:8px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;min-height:44px;border:0;text-align:center;font-weight:600;font-size:15px;background:#FFFFFF}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+
+<div class="ph" style="background:#ECE8DC">
+<svg width="402" height="874" viewBox="0 0 402 874" role="img" aria-label="Map of today's route with 6 stops" style="position:absolute;left:0;top:0">
+<rect width="402" height="874" fill="#ECE8DC"/>
+<path d="M-20 170 C80 230 140 300 200 420 S320 540 440 560" fill="none" stroke="#D3E0EA" stroke-width="38"/>
+<rect x="268" y="360" width="104" height="70" rx="10" fill="#E1E9D9"/>
+<g fill="none" stroke="#D6D1C4" stroke-width="12" stroke-linecap="round"><path d="M0 480 L402 400"/><path d="M0 330 L402 250"/><path d="M60 100 L130 600"/><path d="M200 110 L260 600"/><path d="M330 110 L300 600"/><path d="M0 200 L402 170"/><path d="M0 580 L402 520"/></g>
+<g fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"><path d="M0 480 L402 400"/><path d="M0 330 L402 250"/><path d="M60 100 L130 600"/><path d="M200 110 L260 600"/><path d="M330 110 L300 600"/><path d="M0 200 L402 170"/><path d="M0 580 L402 520"/></g>
+<path d="M62 520 L90 470 L118 432 L150 390 L176 366 L205 340 L238 322 L270 290 L298 262 L280 225 L252 196 L300 175 L338 160" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M62 520 L90 470 L118 432 L150 390 L176 366 L205 340 L238 322 L270 290 L298 262 L280 225 L252 196 L300 175 L338 160" fill="none" stroke="#2F4FB3" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<g font-family="IBM Plex Sans" font-size="12" fill="#5E6573"><text x="20" y="296" transform="rotate(-9 20 296)">Oakleigh Dr</text><text x="212" y="206" transform="rotate(-8 212 206)">Laurel Ln</text><text x="70" y="410" transform="rotate(-10 70 410)">Magnolia Ct</text><text x="296" y="480" transform="rotate(-10 296 480)">Hollow Bend Rd</text></g>
+<circle cx="62" cy="520" r="9" fill="#FFFFFF" stroke="#2F4FB3" stroke-width="4"/>
+</svg>
+<div style="position:absolute;top:58px;left:12px;right:12px;display:flex;gap:8px;align-items:center">
+<a class="btn" href="PhoneFieldToday.dc.html" style="background:#FFFFFF"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Today</a>
+<div class="pill" style="flex:1;min-height:44px;justify-content:center">Thu, Jan 14 · 6 stops · 56 min</div>
+</div>
+<div style="position:absolute;top:114px;right:12px;font-size:12px;color:#5E6573;background:rgba(255,255,255,.85);border-radius:4px;padding:2px 6px">Map © OpenFreeMap</div>
+<div style="position:absolute;left:30px;top:528px;font-size:12px;font-weight:600;color:#1C2230;background:rgba(255,255,255,.9);border-radius:4px;padding:1px 6px">You</div>
+<sc-for list="{{pins}}" as="p" hint-placeholder-count="6">
+<button onClick="{{p.pick}}" aria-label="{{p.aria}}" style="position:absolute;left:{{p.x}}px;top:{{p.y}}px;width:44px;height:44px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center"><span class="mono" style="width:{{p.d}}px;height:{{p.d}}px;border-radius:50%;background:{{p.bg}};color:{{p.fg}};border:3px solid {{p.bd}};font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center">{{p.n}}</span></button>
+</sc-for>
+<div class="card" style="position:absolute;left:12px;right:12px;bottom:91px;display:flex;flex-direction:column;gap:6px;padding:14px;box-shadow:0 -6px 24px rgba(28,34,48,.14)">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:18px;font-weight:700">{{c.n}}. {{c.name}}</span><span class="mono" style="font-size:16px;font-weight:600">{{c.time}}</span></div>
+<div style="font-size:15px">{{c.addr}}</div>
+<div class="muted mono" style="font-size:12px">{{c.meta}}</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px">
+<a class="btn pri" href="#" aria-label="Directions in Apple Maps" style="padding:0 4px">Apple Maps</a>
+<a class="btn" href="#" aria-label="Directions in Google Maps" style="padding:0 4px">Google Maps</a>
+<a class="btn" href="#" aria-label="Directions in Waze" style="padding:0 4px">Waze</a>
+</div>
+<div style="display:flex;gap:6px"><a class="btn" href="#" style="flex:1"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M5 3h3l1.5 4-2 1.2a10 10 0 0 0 4.3 4.3L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{c.phone}}</a><a class="btn act" href="PhoneVisitOutcome.dc.html" style="flex:1;min-height:44px">Visit outcome</a></div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0"><nav aria-label="Sections" class="tabs"><a href="PhoneClinicList.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M5 3h3l1.5 4-2 1.2a10 10 0 0 0 4.3 4.3L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Calls</a><a href="PhoneFieldToday.dc.html" class="tab on" aria-current="page"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 18s6-5.2 6-10a6 6 0 0 0-12 0c0 4.8 6 10 6 10zM10 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Field</a><a href="PhoneLeadHistory.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 17a5 5 0 0 1 10 0M14 5h4M14 9h4M14 13h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Leads</a><a href="#" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M3 10h2l2-5 3 10 2-6 1 1h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Review</a><a href="PhoneMore.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M4 10h.01M10 10h.01M16 10h.01" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>More</a></nav></div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+
+  constructor(props) { super(props); this.state = { sel: 0 }; }
+  renderVals() {
+    const s = this.state;
+    const names = ['Andrea Fuller', 'Jamal Price', 'Dana Whitfield', 'Polly & Ed Grant', 'Sean Bryant', 'Will Ames'];
+    const addr = ['908 Magnolia Ct', '4415 Oakleigh Dr', '2207 Hollow Bend Rd', '3120 Laurel Ln', '76 Ridgeview Cir', 'Eastside Diner'];
+    const time = ['4:00 pm', '5:00 pm', '5:30 pm', '6:15 pm', '7:00 pm', '8:00 pm'];
+    const meta = ['18 min · 7.4 mi from home · 45 min visit', '6 min · 2.1 mi · 25 min visit', '4 min · 1.2 mi · 35 min visit', '8 min · 3.3 mi · 40 min visit', '5 min · 1.9 mi · 30 min visit', '15 min · 6.0 mi · 30 min visit'];
+    const phone = ['251-555-0177', '251-555-0119', '251-555-0163', 'No phone', '251-555-0185', '251-555-0128'];
+    const xy = [[118, 432], [176, 366], [238, 322], [298, 262], [252, 196], [338, 160]];
+    const pins = xy.map(([x, y], i) => { const on = i === s.sel; return { n: i + 1, x: x - 22, y: y - 22, d: on ? 36 : 30, bg: on ? '#2F4FB3' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230', bd: on ? '#FFFFFF' : '#1C2230', aria: 'Stop ' + (i + 1) + ', ' + names[i] + ', ' + time[i], pick: () => this.setState({ sel: i }) }; });
+    const i = s.sel;
+    return { pins, c: { n: i + 1, name: names[i], time: time[i], addr: addr[i], meta: meta[i], phone: phone[i] } };
+  }
+
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone: Call Clinic, on a call</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}
+.ph{width:402px;height:874px;box-sizing:border-box;background:#F7F5F0;color:#1C2230;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ph a{color:inherit;text-decoration:none}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E6573}
+.muted{color:#5E6573}
+.btn{min-height:44px;border:1px solid #8C8678;background:#FFFFFF;color:#1C2230;border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.btn.pri{background:#1C2230;border-color:#1C2230;color:#FFFFFF}
+.btn.act{min-height:48px;background:#2F4FB3;border-color:#2F4FB3;color:#FFFFFF}
+.btn.dash{border-style:dashed;border-color:#1C2230}
+.btn.late{color:#8F2A1E;border-color:#B83A2B}
+.card{background:#FFFFFF;border:1px solid #E3DFD5;border-radius:10px;padding:14px}
+.chip{border-radius:4px;padding:3px 8px;font-size:13px;font-weight:500;line-height:1.3;display:inline-flex;align-items:center;gap:4px}
+.c-blue{background:#E9EEFB;color:#1F3A8C}.c-green{background:#EAF4EE;color:#1F5C39}.c-sand{background:#EFECE4;color:#1C2230}.c-amber{background:#FFF6D6;color:#7A5208}.c-red{background:#FBECE9;color:#8F2A1E}
+.field{width:100%;min-height:44px;border:1px solid #8C8678;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;font-size:16px;color:#1C2230;outline:none}
+.field:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+.ph :focus-visible{outline:2px solid #2F4FB3;outline-offset:2px}
+.scroll>*{flex-shrink:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{padding:58px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;border-bottom:1px solid #E3DFD5}
+.hrow{display:flex;align-items:center;gap:10px}
+.ttl{font-size:22px;font-weight:700;line-height:1.15}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3DFD5;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:#FFFFFF;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #E3DFD5}
+.st{display:flex;align-items:baseline;gap:6px}
+.st .n{font-size:22px;font-weight:600}
+.st .k{font-size:13px;color:#5E6573}
+.tabs{height:83px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;justify-content:space-around;padding:3px 4px 34px;flex:0 0 auto}
+.tab{width:72px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#5E6573}
+.tab.on{background:#1C2230;color:#FFFFFF}
+.bar{padding:10px 16px 12px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;gap:8px;flex:0 0 auto}
+.bar.safe{padding-bottom:34px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(28,34,48,.14);padding:16px 16px 34px;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:600;font-size:16px;color:#2F4FB3}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid #E3DFD5}
+.seg{display:flex;gap:0;border:1px solid #8C8678;border-radius:8px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;min-height:44px;border:0;text-align:center;font-weight:600;font-size:15px;background:#FFFFFF}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+
+<div class="ph">
+<header class="hd" style="padding-bottom:6px">
+<div class="hrow"><a class="back" href="PhoneClinicList.dc.html"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Calls</a><span style="flex:1"></span><span class="pill"><span class="dot" style="background:#B83A2B"></span>Recording <span class="mono">03:12</span></span></div>
+</header>
+<div class="scroll" style="gap:10px;padding-top:8px">
+<div class="card" style="display:flex;flex-direction:column;gap:6px;padding:12px">
+<h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-0.01em;line-height:1.15">Dana Whitfield</h1>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><span class="chip c-blue">Possible</span><span class="chip c-sand">Sponsor: Marcus Lee, brother</span><span class="chip c-sand">2nd call</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:2px 16px"><span class="mono" style="font-size:15px">251-555-0163</span><span>2207 Hollow Bend Rd</span></div>
+<div class="muted" style="font-size:14px">Last time: no answer, Fri 6:10 pm</div>
+</div>
+<div class="card" style="display:flex;flex-direction:column;gap:8px;padding:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lbl">Script</span><span class="muted" style="font-size:13px">Auto-picked: Referral</span></div>
+<div style="display:flex;gap:6px"><sc-for list="{{scripts}}" as="sc" hint-placeholder-count="4"><button class="btn" onClick="{{sc.pick}}" style="flex:1 1 auto;min-height:44px;font-size:14px;padding:0 6px;background:{{sc.bg}};color:{{sc.fg}};border-color:{{sc.bd}}">{{sc.name}}</button></sc-for></div>
+<div style="display:flex;align-items:center;gap:8px"><sc-for list="{{steps}}" as="st" hint-placeholder-count="4"><button class="mono" onClick="{{st.pick}}" aria-label="{{st.aria}}" style="width:44px;height:44px;border:{{st.bw}} solid {{st.bd}};background:{{st.bg}};color:#1C2230;border-radius:6px;font-size:16px;font-weight:600;text-align:center;padding:0">{{st.n}}</button></sc-for><span style="font-weight:600;margin-left:4px">{{stepTitle}}</span></div>
+<div style="font-size:16px;line-height:1.45;background:#F7F5F0;border-radius:6px;padding:8px 10px">{{line}}</div>
+</div>
+<div class="card" style="display:flex;flex-direction:column;gap:6px">
+<label for="talk" style="font-weight:600">Notes from the call <span class="muted" style="font-weight:400">· type it how you'd write it</span></label>
+<input id="talk" class="field" value="{{notes}}" onChange="{{onNotes}}">
+<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{chips}}" as="c" hint-placeholder-count="3"><span class="chip {{c.cls}}"><span style="font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;opacity:.75">{{c.kind}}</span>{{c.text}}</span></sc-for></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-weight:600">No time picked?</span>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{outcomes}}" as="o" hint-placeholder-count="5"><button onClick="{{o.pick}}" style="min-height:44px;border:1px solid {{o.bd}};background:{{o.bg}};color:{{o.fg}};border-radius:6px;padding:0 12px;font-weight:500;font-size:15px;display:flex;align-items:center;gap:7px"><span class="mono" style="font-size:12px;border:1px solid {{o.kb}};border-radius:3px;padding:0 4px">{{o.key}}</span>{{o.label}}</button></sc-for></div>
+<sc-if value="{{hasStatus}}" hint-placeholder-val="{{ false }}"><div style="font-weight:500">{{status}}</div></sc-if>
+</div>
+</div>
+<div class="bar safe"><a href="PhoneTwoDay.dc.html" class="btn act" style="flex:1">Pick a time</a></div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+
+  chipsFrom(notes) {
+    const DAY = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat' };
+    let match = null;
+    const chips = [];
+    String(notes || '').split(/[,;]+/).map((p) => p.trim()).filter(Boolean).forEach((p) => {
+      const pl = p.toLowerCase();
+      const dm = pl.match(/\b(mon|tue|wed|thu|fri|sat)[a-z]*/);
+      const tm = pl.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/);
+      if (dm && tm) { const h = parseInt(tm[1], 10); const d = DAY[dm[1]]; match = { day: d, h, t: h + ':' + (tm[2] || '00') }; chips.push({ kind: 'Time', text: d + ' ' + match.t + ((d === 'Sat' && h >= 8 && h <= 11) ? ' am' : ' pm'), cls: 'c-blue' }); return; }
+      if (/^pos(sible)?$/.test(pl)) { chips.push({ kind: 'Interest', text: 'Possible', cls: 'c-blue' }); return; }
+      if (/\b(red|blue|white|black|gr[ae]y|silver|green)\s+\w+|\b(house|trailer|brick|carport)\b/.test(pl)) { chips.push({ kind: 'Spot it', text: p, cls: 'c-green' }); return; }
+      chips.push({ kind: 'Note', text: p, cls: 'c-sand' });
+    });
+    return { match, chips };
+  }
+
+  constructor(props) { super(props); this.state = { notes: 'husband home after 5, red nissan, brick house, pos, thu 5:30', script: 'ref', step: 1, outcome: '' }; }
+  renderVals() {
+    const s = this.state;
+    const SC = {
+      ref: { name: 'Referral', steps: [['Intro', '“Hi Dana, this is Landon. Marcus asked me to give you a call.”'], ['Why I’m calling', '“He wanted to make sure you heard about the same coverage he looked at.”'], ['Set the time', '“Is 5:30 or 7:00 better for you and your husband?”'], ['Confirm', '“Let me read your address back to you…”']] },
+      pos: { name: 'POS', steps: [['Intro', '“Hi, this is Landon, I’m the agent checking in on your policy.”'], ['Review', '“I just need about 20 minutes to go over what you have.”'], ['Set the time', '“Would this week or next work better?”'], ['Confirm', '“I’ll see you then. Who else should be there?”']] },
+      cb: { name: 'Callback', steps: [['Intro', '“Hi, it’s Landon. You asked me to call back today.”'], ['Set the time', '“Do evenings work better for you?”'], ['Confirm', '“Perfect, I’ll put you down.”']] },
+      res: { name: 'Reschedule', steps: [['Intro', '“Hi, it’s Landon. I missed you on Thursday, no problem.”'], ['Set the time', '“What’s a better day this week?”'], ['Confirm', '“Got it. Same address?”']] }
+    };
+    const cur = SC[s.script];
+    const idx = Math.min(s.step, cur.steps.length - 1);
+    const scripts = Object.keys(SC).map((id) => { const on = id === s.script; return { name: SC[id].name, pick: () => this.setState({ script: id, step: 0 }), bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230', bd: on ? '#1C2230' : '#8C8678' }; });
+    const steps = cur.steps.map((t, i) => { const on = i === idx; return { n: i + 1, aria: 'Step ' + (i + 1) + ', ' + t[0], pick: () => this.setState({ step: i }), bg: on ? '#E9EEFB' : '#FFFFFF', bd: on ? '#2F4FB3' : '#8C8678', bw: on ? '2px' : '1px' }; });
+    const r = this.chipsFrom(s.notes);
+    const defs = [['1', 'No answer', 'Trying again tomorrow, same time'], ['2', 'Voicemail', 'Voicemail logged · next try Wed'], ['3', 'Callback', 'Pick a day for the callback'], ['4', 'Not interested', 'Off the list · sponsor kept'], ['5', 'Wrong number', 'Number flagged · keep for a door knock']];
+    const outcomes = defs.map(([key, label]) => { const on = s.outcome === label; return { key, label, pick: () => this.setState({ outcome: label }), bd: on ? '#1C2230' : '#8C8678', bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230', kb: on ? 'rgba(255,255,255,.6)' : '#8C8678' }; });
+    const picked = defs.find((d) => d[1] === s.outcome);
+    return { scripts, steps, stepTitle: (idx + 1) + '. ' + cur.steps[idx][0], line: cur.steps[idx][1], chips: r.chips, notes: s.notes, onNotes: (e) => this.setState({ notes: e.target.value }), outcomes, status: picked ? picked[2] : '', hasStatus: !!picked };
+  }
+
+}
+</script>
+</body>
+</html>

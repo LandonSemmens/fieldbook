@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Idea B: Call Clinic on a call</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F2B544}a:hover{color:#FFD27A}
+textarea.talk{width:100%;box-sizing:border-box;min-height:84px;resize:vertical;border:1px solid #3A4870;border-radius:10px;background:#0F1626;color:#E8ECF4;padding:12px 14px;font:15px/1.5 Inter,system-ui,sans-serif;outline:none}
+textarea.talk:focus{border-color:#F2B544;box-shadow:0 0 0 3px rgba(242,181,68,.25)}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; box-sizing: border-box; background: #0F1626; color: #E8ECF4; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Sections" style="flex: 0 0 84px; box-sizing: border-box; padding: 16px 8px; background: #0B111E; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div style="width: 40px; height: 40px; border-radius: 10px; background: #F2B544; color: #1B1404; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; display: flex; align-items: center; justify-content: center; margin-bottom: 14px">F</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+<a href="{{n.href}}" style="width: 68px; box-sizing: border-box; padding: 9px 4px; border-radius: 10px; background: {{n.bg}}; color: {{n.fg}}; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 500">
+<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="{{n.icon}}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{{n.label}}
+</a>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 26px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+<div style="color: #9AA6BE">Call Clinic · Mon, Jan 11 · <span style="color: #E8ECF4; font-weight: 600">7 of 22</span></div>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: #172036; border: 1px solid #2A3554; border-radius: 999px; padding: 6px 8px 6px 14px">
+<span style="width: 9px; height: 9px; border-radius: 50%; background: #F06A5D"></span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">03:12</span>
+<span style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #9AA6BE">You<span style="width: 40px; height: 5px; border-radius: 3px; background: #2A3554"><span style="display: block; width: 62%; height: 5px; border-radius: 3px; background: #4CC3B0"></span></span></span>
+<span style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #9AA6BE">Them<span style="width: 40px; height: 5px; border-radius: 3px; background: #2A3554"><span style="display: block; width: 38%; height: 5px; border-radius: 3px; background: #B4A7F5"></span></span></span>
+<button style="border: 0; border-radius: 999px; background: #2A3554; color: #E8ECF4; padding: 7px 12px; font: inherit; font-weight: 600; cursor: pointer">Pause for SSN</button>
+</div>
+</div>
+
+<section aria-label="On the line" style="background: #172036; border: 1px solid #2A3554; border-radius: 18px; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px">
+<div>
+<div style="color: #9AA6BE; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase">On the line</div>
+<h1 style="margin: 2px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 36px; font-weight: 600; letter-spacing: -0.02em">Dana Whitfield</h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px">
+<span style="background: #3B3220; color: #F2D08A; border-radius: 999px; padding: 4px 10px; font-weight: 500">Possible</span>
+<span style="background: #1E2944; border-radius: 999px; padding: 4px 10px">Sponsor: Marcus Lee, brother</span>
+<span style="background: #1E2944; border-radius: 999px; padding: 4px 10px">2nd call</span>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 22px; color: #C3CBDC; font-size: 14px">
+<span style="font-family: 'Space Grotesk', sans-serif">251-555-0163</span>
+<span>2207 Hollow Bend Rd</span>
+<span style="color: #9AA6BE">Last time: no answer, Fri 6:10 pm</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="talk" style="font-weight: 600; font-size: 14px">Type as you talk <span style="font-weight: 400; color: #9AA6BE">· the way you'd scribble it on paper</span></label>
+<textarea id="talk" class="talk" value="{{notes}}" onChange="{{onNotes}}"></textarea>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="color: #9AA6BE">Fieldbook picked out:</span>
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="4">
+<span style="display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; padding: 6px 10px; background: {{c.bg}}; color: {{c.fg}}; border: 1px solid {{c.border}}"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.8">{{c.kind}}</span>{{c.text}}</span>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section aria-label="Pick a slot" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; gap: 10px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">{{dayTitle}}</span><span style="color: #9AA6BE">3 seats per slot · tap to pick</span></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{slots}}" as="s" hint-placeholder-count="7">
+<button onClick="{{s.pick}}" style="min-height: 84px; border-radius: 12px; border: 1px solid {{s.border}}; background: {{s.bg}}; color: #E8ECF4; font: inherit; cursor: pointer; padding: 10px 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 600">{{s.label}}</span>
+<span style="display: flex; gap: 4px"><sc-for list="{{s.dots}}" as="d" hint-placeholder-count="3"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{d.c}}; border: 1px solid {{d.b}}"></span></sc-for></span>
+<span style="font-size: 11px; color: {{s.hintColor}}; line-height: 1.3">{{s.hint}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<sc-for list="{{outcomes}}" as="o" hint-placeholder-count="5">
+<button onClick="{{o.pick}}" style="min-height: 48px; border-radius: 12px; border: 1px solid {{o.border}}; background: {{o.bg}}; color: {{o.fg}}; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px"><span style="font-size: 11px; opacity: 0.7; border: 1px solid currentColor; border-radius: 4px; padding: 0 5px">{{o.key}}</span>{{o.label}}</button>
+</sc-for>
+<span style="margin-left: auto; color: {{statusColor}}; font-weight: 500">{{status}}</span>
+</div>
+</main>
+
+<aside aria-label="Up next" style="flex: 0 0 330px; box-sizing: border-box; padding: 20px 20px; background: #121A2C; border-left: 1px solid #2A3554; display: flex; flex-direction: column; gap: 16px">
+<section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{today}}" as="t" hint-placeholder-count="3">
+<div style="background: #172036; border-radius: 12px; padding: 10px 12px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 600; color: {{t.c}}">{{t.v}}</div>
+<div style="color: #9AA6BE; font-size: 12px">{{t.k}}</div>
+</div>
+</sc-for>
+</section>
+<section style="background: #172036; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="color: #9AA6BE; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase">Your script · next step</div>
+<div style="font-weight: 600; font-size: 14px">Set the time</div>
+<div style="line-height: 1.5; color: #C3CBDC">“Is 5:30 or 7:00 better for you and your husband?”</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="color: #9AA6BE; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase">Up next</div>
+<sc-for list="{{queue}}" as="q" hint-placeholder-count="4">
+<div style="background: #172036; border: 1px solid #2A3554; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600">{{q.name}}</span><span style="font-size: 12px; color: {{q.wc}}">{{q.why}}</span></div>
+<div style="color: #9AA6BE; font-size: 12px">{{q.sub}}</div>
+</div>
+</sc-for>
+</section>
+<div style="margin-top: auto; color: #9AA6BE; font-size: 12px; line-height: 1.5">Hang up and the next call card opens. Call Review saves the recording to this person on its own.</div>
+</aside>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { notes: 'thu 5:30, husband home after 5, red nissan, brick house w carport, pos', slot: null, outcome: '' };
+  }
+  parse(txt) {
+    const D = { mon: ['Mon', 'Jan 11'], tue: ['Tue', 'Jan 12'], wed: ['Wed', 'Jan 13'], thu: ['Thu', 'Jan 14'], fri: ['Fri', 'Jan 15'], sat: ['Sat', 'Jan 16'] };
+    const out = { appt: null, cb: null, pos: false, spot: [], notes: [] };
+    String(txt || '').split(/[,;\n]+/).map((p) => p.trim()).filter(Boolean).forEach((p) => {
+      const pl = p.toLowerCase();
+      const cb = pl.match(/\b(?:cb|call ?back)\s+(mon|tue|wed|thu|fri|sat)/);
+      if (cb) { out.cb = D[cb[1]]; return; }
+      if (/^p\.?o\.?s\.?(sible)?$/.test(pl)) { out.pos = true; return; }
+      const dm = pl.match(/\b(mon|tue|wed|thu|fri|sat)[a-z]*/);
+      const tm = pl.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/);
+      if (dm && tm && !out.appt) {
+        let h = parseInt(tm[1], 10);
+        const m = tm[2] || '00';
+        const ap = tm[3] || (h >= 1 && h <= 9 ? 'pm' : (h === 12 ? 'pm' : 'am'));
+        out.appt = { day: D[dm[1]], h, time: h + ':' + m + ' ' + ap };
+        const rest = p.replace(dm[0], '').replace(tm[0], '').trim();
+        if (rest) out.notes.push(rest);
+        return;
+      }
+      if (/\b(red|blue|white|black|gr[ae]y|silver|green|tan|gold)\s+(nissan|toyota|ford|chevy|honda|mazda|jeep|dodge|kia|hyundai|truck|car|suv|van)\b/.test(pl) || /\b(house|trailer|duplex|carport|porch|gate|brick)\b/.test(pl)) { out.spot.push(p); return; }
+      out.notes.push(p);
+    });
+    return out;
+  }
+  renderVals() {
+    const s = this.state;
+    const P = this.parse(s.notes);
+    const icons = {
+      calls: 'M5 3h3l1.5 4-2 1.2a10 10 0 0 0 4.3 4.3L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2z',
+      field: 'M10 18s6-5.2 6-10a6 6 0 0 0-12 0c0 4.8 6 10 6 10zM10 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+      leads: 'M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 17a5 5 0 0 1 10 0M14 5h4M14 9h4M14 13h3',
+      review: 'M3 10h2l2-5 3 10 2-6 1 1h4',
+      settings: 'M10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4'
+    };
+    const nav = [['Calls', 'CallCard.dc.html', 'calls', true], ['Field', '#', 'field'], ['Leads', '#', 'leads'], ['Review', 'ReviewCard.dc.html', 'review'], ['Settings', '#', 'settings']]
+      .map(([label, href, ic, on]) => ({ label, href, icon: icons[ic], bg: on ? '#1E2944' : 'transparent', fg: on ? '#F2B544' : '#9AA6BE' }));
+    const chips = [];
+    if (P.appt) chips.push({ kind: 'Appointment', text: P.appt.day[0] + ' ' + P.appt.day[1] + ' · ' + P.appt.time, bg: '#F2B544', fg: '#1B1404', border: '#F2B544' });
+    if (P.cb) chips.push({ kind: 'Callback', text: P.cb[0] + ' ' + P.cb[1], bg: '#1E2944', fg: '#E8ECF4', border: '#3A4870' });
+    if (P.pos) chips.push({ kind: 'Interest', text: 'Possible', bg: '#3B3220', fg: '#F2D08A', border: '#5A4A26' });
+    if (P.spot.length) chips.push({ kind: 'Spot it', text: P.spot.join(' · '), bg: '#173A3A', fg: '#9BE3D6', border: '#24585A' });
+    P.notes.forEach((n) => chips.push({ kind: 'Note', text: n, bg: '#1E2944', fg: '#E8ECF4', border: '#3A4870' }));
+    const slotDefs = [['12–3', [12, 1, 2], 1], ['3–4', [3], 0], ['4–5', [4], 1], ['5–6', [5], 1], ['6–7', [6], 1], ['7–8', [7], 1], ['8–9', [8], 1]];
+    const autoSlot = P.appt ? (slotDefs.find((d) => d[1].indexOf(P.appt.h) >= 0) || [null])[0] : null;
+    const chosen = s.slot || autoSlot;
+    const booked = s.outcome === 'Book';
+    const slots = slotDefs.map(([label, hrs, n]) => {
+      const on = label === chosen;
+      const taken = n + (on && booked ? 1 : 0);
+      const dots = [0, 1, 2].map((i) => i < taken ? { c: on && booked && i === taken - 1 ? '#F2B544' : '#9AA6BE', b: 'transparent' } : { c: 'transparent', b: '#4A5880' });
+      const near = label === '5–6';
+      return {
+        label, dots, pick: () => this.setState({ slot: label }),
+        border: on ? '#F2B544' : '#2A3554', bg: on ? '#2A2717' : '#172036',
+        hint: near ? 'Jamal Price is 6 min away' : (taken === 0 ? 'Open' : taken + ' booked'),
+        hintColor: near ? '#9BE3D6' : '#9AA6BE'
+      };
+    });
+    const bookLabel = P.appt ? 'Book ' + P.appt.day[0] + ' ' + P.appt.time : 'Book…';
+    const defs = [['1', 'No answer', 'none'], ['2', 'Voicemail', 'vm'], ['3', 'Callback', 'cb'], ['4', bookLabel, 'Book'], ['5', 'Not interested', 'ni']];
+    const outcomes = defs.map(([key, label, id]) => {
+      const primary = id === 'Book';
+      const on = s.outcome === id;
+      return {
+        key, label, pick: () => this.setState({ outcome: id }),
+        bg: primary ? (on ? '#FFD27A' : '#F2B544') : (on ? '#E8ECF4' : '#172036'),
+        fg: primary || on ? '#1B1404' : '#E8ECF4',
+        border: primary ? '#F2B544' : (on ? '#E8ECF4' : '#2A3554')
+      };
+    });
+    const msg = {
+      none: 'Trying again tomorrow, same time', vm: 'Voicemail logged · next try Wed',
+      cb: P.cb ? 'Callback set for ' + P.cb[0] + ' ' + P.cb[1] : 'Type “cb wed” or pick a day',
+      Book: P.appt ? 'Booked · on ' + P.appt.day[0] + '’s route with the spot-it notes' : 'Type a day and time first',
+      ni: 'Off the list · sponsor kept for referrals'
+    };
+    const dayTitle = P.appt ? (P.appt.day[0] === 'Thu' ? 'Thursday' : P.appt.day[0]) + ', ' + P.appt.day[1] : 'Thursday, Jan 14';
+    return {
+      nav, chips, slots, outcomes, dayTitle,
+      notes: s.notes, onNotes: (e) => this.setState({ notes: e.target.value, slot: null }),
+      status: s.outcome ? msg[s.outcome] : 'Number keys work too: 1–5',
+      statusColor: s.outcome === 'Book' ? '#F2B544' : (s.outcome ? '#E8ECF4' : '#9AA6BE'),
+      today: [{ v: '23', k: 'Dials', c: '#E8ECF4' }, { v: '9', k: 'Talked', c: '#E8ECF4' }, { v: booked ? '5' : '4', k: 'Booked', c: '#F2B544' }],
+      queue: [
+        { name: 'Terrence Boyd', why: 'Callback 6:30', wc: '#F2B544', sub: 'Ref. Gina Boyd, mother' },
+        { name: 'Keisha Monroe', why: 'Overdue', wc: '#F06A5D', sub: 'Was due Fri · ref. Ray Monroe' },
+        { name: 'Luis Ortega', why: 'New', wc: '#9AA6BE', sub: 'From Thursday’s sheet · ref. Ana Ortega' },
+        { name: 'Brandon Kell', why: 'New', wc: '#9AA6BE', sub: 'Ref. Sam Kell, dad' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
