@@ -6,7 +6,7 @@
   "description": "Fieldbook for Windows: a minimal Electron shell around the shared UI. Call Review joins in Phase 7.",
   "main": "electron/main.cjs",
   "scripts": {
-    "dev": "vite --port 5174 --strictPort",
+    "dev": "vite --port 5184 --strictPort",
     "build": "vite build",
     "start": "electron .",
     "snapshot": "electron . --snapshot",

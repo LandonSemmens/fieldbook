@@ -5,9 +5,9 @@
   "type": "module",
   "description": "Fieldbook for iPhone: Capacitor shell around the shared UI. Built into an unsigned IPA by GitHub Actions.",
   "scripts": {
-    "dev": "vite --port 5173 --strictPort",
+    "dev": "vite --port 5183 --strictPort",
     "build": "vite build",
-    "preview": "vite preview --port 5173",
+    "preview": "vite preview --port 5183",
     "sync": "cap sync ios",
     "typecheck": "tsc -p ."
   },
