@@ -1,0 +1,21 @@
+# PowerSync sync rules for Fieldbook.
+# Paste this into the PowerSync dashboard (Sync Rules) for the Fieldbook instance.
+#
+# One bucket per signed-in user: a device gets exactly the rows whose owner_id
+# is the Supabase user in its token (request.user_id() is the JWT `sub`).
+# Postgres row-level security enforces the same rule on every upload.
+bucket_definitions:
+  by_owner:
+    parameters: SELECT request.user_id() AS owner_id
+    data:
+      - SELECT * FROM leads WHERE owner_id = bucket.owner_id
+      - SELECT * FROM call_attempts WHERE owner_id = bucket.owner_id
+      - SELECT * FROM callbacks WHERE owner_id = bucket.owner_id
+      - SELECT * FROM appointments WHERE owner_id = bucket.owner_id
+      - SELECT * FROM visits WHERE owner_id = bucket.owner_id
+      - SELECT * FROM source_docs WHERE owner_id = bucket.owner_id
+      - SELECT * FROM route_days WHERE owner_id = bucket.owner_id
+      - SELECT * FROM route_stops WHERE owner_id = bucket.owner_id
+      - SELECT * FROM scripts WHERE owner_id = bucket.owner_id
+      - SELECT * FROM script_steps WHERE owner_id = bucket.owner_id
+      - SELECT * FROM day_sheets WHERE owner_id = bucket.owner_id
