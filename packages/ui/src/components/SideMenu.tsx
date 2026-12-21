@@ -1,0 +1,33 @@
+import { memo } from 'react';
+import { DESKTOP_SECTIONS, type DesktopSection } from '../sections';
+import { Icon } from './icons';
+import { Logo } from './Logo';
+
+/** Desktop: 84 px left rail, logo then six 68 px tiles. Active = ink fill. */
+export const SideMenu = memo(function SideMenu({
+  active,
+  onSelect,
+}: {
+  active: DesktopSection;
+  onSelect: (id: DesktopSection) => void;
+}) {
+  return (
+    <nav aria-label="Sections" className="fb-sidemenu">
+      <span className="fb-sidemenu__logo">
+        <Logo size={34} />
+      </span>
+      {DESKTOP_SECTIONS.map((s) => (
+        <button
+          key={s.id}
+          type="button"
+          className="fb-sidemenu__item"
+          aria-current={s.id === active ? 'page' : undefined}
+          onClick={() => onSelect(s.id)}
+        >
+          <Icon name={s.icon} />
+          {s.label}
+        </button>
+      ))}
+    </nav>
+  );
+});
