@@ -20,12 +20,13 @@ export function MessageMaker({ templates, now }: { templates: readonly MessageTe
   const id = useId();
   const [counts, setCounts] = useState({ adp: 1, dc: 1, wk: 0, refs: 5 });
   const [bb, setBb] = useState('13.15');
+  const [paper, setPaper] = useState(false);
   const [ottn, setOttn] = useState(true);
   /** His edited version, until a count changes. */
   const [edited, setEdited] = useState<string | null>(null);
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
 
-  const written = buildMessage({ outcome: 'closed', ...counts, bb: Number.parseFloat(bb) || 0, ottn }, templateFor('closed', templates));
+  const written = buildMessage({ outcome: 'closed', ...counts, paper, bb: Number.parseFloat(bb) || 0, ottn }, templateFor('closed', templates));
   const text = edited ?? written;
 
   const change = (fn: () => void) => {
@@ -39,7 +40,19 @@ export function MessageMaker({ templates, now }: { templates: readonly MessageTe
     <div className="fb-stack">
       <section className="fb-card" style={{ padding: '2px 14px' }}>
         {COUNTS.map(([key, name]) => (
-          <Counter key={key} name={name} value={counts[key]} onChange={(n) => change(() => setCounts({ ...counts, [key]: n }))} />
+          <Counter
+            key={key}
+            name={name}
+            value={counts[key]}
+            onChange={(n) => change(() => setCounts({ ...counts, [key]: n }))}
+            extra={
+              key === 'refs' ? (
+                <Button variant={paper ? 'primary' : 'secondary'} aria-label="Paper referrals" aria-pressed={paper} style={{ padding: '0 12px' }} onClick={() => change(() => setPaper(!paper))}>
+                  Paper
+                </Button>
+              ) : null
+            }
+          />
         ))}
         <div className="fb-phone__row" style={{ minHeight: 56, gap: 8 }}>
           <label htmlFor={`${id}bb`} style={{ flex: 1, fontWeight: 600 }}>

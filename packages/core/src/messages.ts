@@ -6,7 +6,7 @@
  *  - a line that starts with a number field goes away when the number is
  *    empty or 0 ("{adp} adp");
  *  - anywhere else, only the word holding the empty field goes away
- *    ("{slot} ns" becomes "ns", "COD signed +{bb}bb" becomes "COD signed").
+ *    ("{slot} ns" becomes "ns"), and a line left with no words goes too ("+{bb}bb").
  */
 import { RuleError } from './booking';
 import { dayShort, type HHMM, type ISODate } from './dates';
@@ -22,7 +22,7 @@ export const DEFAULT_TEMPLATES: Record<VisitOutcome, string> = {
   no_show: '{slot} ns\n{ottn}',
   thinking: '{slot}\ncb {day}\n{ottn}',
   reschedule: '{slot} rescheduled\n{ottn}',
-  cod_signed: 'COD signed +{bb}bb\n{ottn}',
+  cod_signed: 'COD signed\n+{bb}bb\n{ottn}',
   opai_signed: 'Opai signed\n{bb} bb\n{ottn}',
 };
 
@@ -36,6 +36,8 @@ export interface MessageInput {
   dc?: number;
   wk?: number;
   refs?: number;
+  /** The referrals were written on paper: "5 paper referrals". */
+  paper?: boolean;
   bb?: number | null;
   /** The day to call back (Thinking), written like "Thu". */
   callbackDay?: ISODate | null;
@@ -85,6 +87,7 @@ export function buildMessage(input: MessageInput, template: string = DEFAULT_TEM
       .join(' ');
     // "1 refs" reads "1 ref".
     if (first === 'refs' && values.refs === '1') text = text.replace(/^(1 \w+?)s\b/, '$1');
+    if (first === 'refs' && input.paper) text = text.replace(/^(\d+) ref(s?)\b/, '$1 referral$2').replace(/^(\d+) /, '$1 paper ');
     if (text) out.push(text);
   }
   return out.join('\n');

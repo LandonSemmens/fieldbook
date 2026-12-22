@@ -16,6 +16,12 @@ describe('Closed', () => {
     );
   });
 
+  it('says when the referrals are on paper', () => {
+    const refs = (n: number, body?: string) => buildMessage({ outcome: 'closed', refs: n, paper: true, bb: 5 }, body);
+    expect([refs(250), refs(1), refs(0)]).toEqual(['250 paper referrals\n5 bb', '1 paper referral\n5 bb', '5 bb']);
+    expect(refs(3, '{refs} referrals')).toBe('3 paper referrals');
+  });
+
   it('leaves zeros out, down to nothing', () => {
     expect(buildMessage({ outcome: 'closed', adp: 0, dc: 0, wk: 0, refs: 0, bb: null })).toBe('');
   });
@@ -27,7 +33,7 @@ describe('the other outcomes', () => {
     [{ outcome: 'no_show' }, 'ns'],
     [{ outcome: 'thinking', slot, callbackDay: '2027-01-21', ottn: true }, '4-5\ncb Thu\nottn'],
     [{ outcome: 'reschedule', slot, ottn: true }, '4-5 rescheduled\nottn'],
-    [{ outcome: 'cod_signed', bb: 50 }, 'COD signed +50bb'],
+    [{ outcome: 'cod_signed', bb: 50 }, 'COD signed\n+50bb'],
     [{ outcome: 'cod_signed' }, 'COD signed'],
     [{ outcome: 'opai_signed', bb: 5.44 }, 'Opai signed\n5.44 bb'],
   ] as const)('%o', (input, text) => {

@@ -98,7 +98,7 @@ The new screens are the "New 1" to "New 4" rows at the top of the canvas. They k
 **Closed, and the message**
 - Outcomes after any visit or virtual: **Closed, No show, Thinking, Reschedule, COD signed, OPAI signed.**
 - **Closed** asks for the counts (adp, dc, wk, refs) and the bb, and the message is already written as he goes. He can type each amount (referrals can run high) or use − and +. One button copies it. He can edit it first.
-- Format: one item per line, zeros left out. Optional line: ottn. No buttons for the time slot or virt (he took them off 2026-12-21).
+- Format: one item per line, zeros left out. Referrals can be marked **Paper**, and the line then reads "5 paper referrals" (Phase 6 saves that with the sale). Optional line: ottn. No buttons for the time slot or virt (he took them off 2026-12-21).
   ```
   1 adp
   1 dc
@@ -106,7 +106,7 @@ The new screens are the "New 1" to "New 4" rows at the top of the canvas. They k
   13.15 bb
   ottn
   ```
-- The other outcomes get a short message the same way ("4-5 ns", "COD signed +50bb", "Opai signed"), each with its own Copy button. He picks the time slot, the callback day or the amount first. The wording is editable in Scripts and messages.
+- The other outcomes get a short message the same way ("4-5 ns", "COD signed" with "+50bb" under it, "Opai signed"), each with its own Copy button. He picks the time slot, the callback day or the amount first. The wording is editable in Scripts and messages.
 - The app only copies. He pastes it into the group himself.
 - **COD letter came** on a client adds "COD form to sign" to a day, until he taps COD signed.
 - The counts feed the day and week totals.

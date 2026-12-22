@@ -1,15 +1,16 @@
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 import { Button } from './Button';
 import { Icon } from './icons';
 
 /** Full name, minus, a number he can type over, plus. Never goes below zero. */
-export function Counter({ name, value, onChange }: { name: string; value: number; onChange: (n: number) => void }) {
+export function Counter({ name, value, onChange, extra }: { name: string; value: number; onChange: (n: number) => void; extra?: ReactNode }) {
   const id = useId();
   return (
     <div className="fb-counter">
       <label className="fb-counter__name" htmlFor={id}>
         {name}
       </label>
+      {extra}
       <Button className="fb-btn--square" aria-label={`One less ${name}`} disabled={value === 0} onClick={() => onChange(value - 1)}>
         <Icon name="minus" strokeWidth={2.2} />
       </Button>
