@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   completeOrder,
+  directionsUrl,
   DEFAULT_SETTINGS,
   GROUPS,
   groupProblem,
@@ -37,8 +38,8 @@ describe('reading what is stored', () => {
     for (const bad of ['{', 'null', '[]', '"x"', '123', '{"schedule":5,"look":"dark","menus":[],"printed":{"blankRows":"two"}}']) expect(resolveSettings(bad)).toEqual(DEFAULT_SETTINGS);
   });
   it('keeps the groups it can read when another is broken', () => {
-    const s = resolveSettings(JSON.stringify({ look: { theme: 'dark' }, schedule: { days: 'all' }, reminders: { minutes: 25 } }));
-    expect(s.look.theme).toBe('dark');
+    const s = resolveSettings(JSON.stringify({ look: { accent: 'teal' }, schedule: { days: 'all' }, reminders: { minutes: 25 } }));
+    expect(s.look.accent).toBe('teal');
     expect(s.reminders.minutes).toBe(25);
     expect(s.schedule).toEqual(DEFAULT_SETTINGS.schedule);
   });
@@ -106,8 +107,8 @@ describe('outcomes', () => {
 });
 
 describe('driving', () => {
-  it('keeps a start point only with an address', () => {
-    expect(resolveSettings(JSON.stringify({ driving: { startAddress: '', startLat: 30.1, startLng: -88 } })).driving.startLat).toBeNull();
+  it('keeps a start point only when it is a real place on earth', () => {
+    expect(resolveSettings(JSON.stringify({ driving: { startLat: 300, startLng: -88 } })).driving.startLat).toBeNull();
     const d = resolveSettings(JSON.stringify({ driving: { startAddress: '1 Main St', startLat: 30.1, startLng: -88, mapApp: 'waze', extraMinutes: 5 } })).driving;
     expect([d.startLat, d.startLng, d.mapApp, d.extraMinutes]).toEqual([30.1, -88, 'waze', 5]);
   });
@@ -116,16 +117,16 @@ describe('driving', () => {
 describe('saving', () => {
   it('stores only what he changed', () => {
     expect(settingsBody(DEFAULT_SETTINGS)).toBe('{}');
-    const { rows } = saveGroup([], 'look', { ...DEFAULT_SETTINGS.look, theme: 'dark' }, ctx());
-    expect(JSON.parse(rows[0]!.body)).toEqual({ look: { ...DEFAULT_SETTINGS.look, theme: 'dark' } });
+    const { rows } = saveGroup([], 'look', { ...DEFAULT_SETTINGS.look, accent: 'teal' }, ctx());
+    expect(JSON.parse(rows[0]!.body)).toEqual({ look: { ...DEFAULT_SETTINGS.look, accent: 'teal' } });
     expect(rows[0]).toMatchObject({ owner_id: 'o1', id: 'id-0' });
   });
   it('writes one row, and updates it the next time', () => {
-    const a = saveGroup([], 'look', { ...DEFAULT_SETTINGS.look, theme: 'dark' }, ctx(0));
+    const a = saveGroup([], 'look', { ...DEFAULT_SETTINGS.look, accent: 'teal' }, ctx(0));
     const b = saveGroup(a.rows, 'printed', { ...DEFAULT_SETTINGS.printed, name: 'Alex' }, ctx(1));
     expect(b.rows).toHaveLength(1);
     expect(b.rows[0]!.id).toBe('id-0');
-    expect(b.settings.look.theme).toBe('dark');
+    expect(b.settings.look.accent).toBe('teal');
     expect(b.settings.printed.name).toBe('Alex');
   });
   it('says why a group cannot be saved, in plain words, and saves nothing', () => {
@@ -135,7 +136,7 @@ describe('saving', () => {
     expect(groupProblem('messages', { ...DEFAULT_SETTINGS.messages, virtWord: 'two words' })).toMatch(/one word/);
   });
   it('resets one group and leaves the others', () => {
-    const a = saveGroup([], 'look', { ...DEFAULT_SETTINGS.look, theme: 'dark' }, ctx(0));
+    const a = saveGroup([], 'look', { ...DEFAULT_SETTINGS.look, accent: 'teal' }, ctx(0));
     const b = saveGroup(a.rows, 'reminders', { ...DEFAULT_SETTINGS.reminders, minutes: 30 }, ctx(1));
     const c = resetGroup(b.rows, 'look', ctx(2));
     expect(c.settings.look).toEqual(DEFAULT_SETTINGS.look);
@@ -143,13 +144,13 @@ describe('saving', () => {
     expect(JSON.parse(c.rows[0]!.body)).toEqual({ reminders: { ...DEFAULT_SETTINGS.reminders, minutes: 30 } });
   });
   it('is the same object until a row changes, so screens do not redraw', () => {
-    const { rows } = saveGroup([], 'look', { ...DEFAULT_SETTINGS.look, theme: 'dark' }, ctx());
+    const { rows } = saveGroup([], 'look', { ...DEFAULT_SETTINGS.look, accent: 'teal' }, ctx());
     expect(settingsOf(rows)).toBe(settingsOf(rows));
     expect(scheduleFor(settingsOf(rows))).toBe(scheduleFor(settingsOf(rows)));
   });
   it('uses the newest row if two devices each made one', () => {
-    const row = (id: string, at: string, theme: string): Setting => ({ id, owner_id: 'o1', created_at: at, updated_at: at, body: JSON.stringify({ look: { theme } }) });
-    expect(settingsOf([row('a', '2027-01-01T00:00:00Z', 'dark'), row('b', '2027-01-02T00:00:00Z', 'light')]).look.theme).toBe('light');
+    const row = (id: string, at: string, theme: string): Setting => ({ id, owner_id: 'o1', created_at: at, updated_at: at, body: JSON.stringify({ look: { accent: theme } }) });
+    expect(settingsOf([row('a', '2027-01-01T00:00:00Z', 'teal'), row('b', '2027-01-02T00:00:00Z', 'purple')]).look.accent).toBe('purple');
   });
 });
 
@@ -165,5 +166,18 @@ describe('the schedule he sets', () => {
   it('takes the printed sheet’s blank rows with it', () => {
     const { settings } = saveGroup([], 'printed', { ...DEFAULT_SETTINGS.printed, blankRows: 4 }, ctx());
     expect(scheduleOf(settings).blankRows).toBe(4);
+  });
+});
+
+describe('directions', () => {
+  const to = '12 Oak Ln, Mobile';
+  it('open Google Maps the way they always did, until he changes it', () => {
+    expect(directionsUrl(DEFAULT_SETTINGS.driving, to)).toBe('https://www.google.com/maps/search/?api=1&query=12%20Oak%20Ln%2C%20Mobile');
+  });
+  it('open the map app he picked, from where his day starts', () => {
+    const d = { ...DEFAULT_SETTINGS.driving, startAddress: '1 Main St' };
+    expect(directionsUrl(d, to)).toContain('origin=1%20Main%20St&destination=12%20Oak');
+    expect(directionsUrl({ ...d, mapApp: 'apple' }, to)).toBe('https://maps.apple.com/?daddr=12%20Oak%20Ln%2C%20Mobile&saddr=1%20Main%20St');
+    expect(directionsUrl({ ...d, mapApp: 'waze' }, to)).toBe('https://waze.com/ul?q=12%20Oak%20Ln%2C%20Mobile&navigate=yes');
   });
 });

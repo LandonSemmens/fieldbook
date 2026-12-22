@@ -11,6 +11,7 @@
  * and the database refuses an AI app's write (limit_ai_apps).
  */
 import { isHHMM, toMinutes } from './dates';
+import type { ReminderOptions } from './reminders';
 import type { Setting, VisitOutcome } from './schema';
 import { MOST_SEATS, type Schedule, scheduleProblem, type SlotRange } from './slots';
 
@@ -51,15 +52,14 @@ export interface ReminderSettings {
   virtuals: boolean;
   callbacks: boolean;
   visits: boolean;
-  /** Days ahead of the 1-year date that someone shows up for a check-in. */
+  /** Days before the 1-year date that someone already shows as due for a check-in. 0 is on the date. */
   checkinDays: number;
 }
-export const THEMES = ['light', 'dark', 'system'] as const;
 export const TEXT_SIZES = ['small', 'normal', 'large', 'larger'] as const;
 export const DENSITIES = ['roomy', 'compact'] as const;
-export const ACCENTS = ['blue', 'teal', 'purple', 'rust', 'ink'] as const;
+export const ACCENTS = ['blue', 'teal', 'purple', 'graphite'] as const;
+/** Light or dark is kept on each device (theme.ts): the phone in the sun and the PC at night can differ. */
 export interface LookSettings {
-  theme: (typeof THEMES)[number];
   textSize: (typeof TEXT_SIZES)[number];
   accent: (typeof ACCENTS)[number];
   density: (typeof DENSITIES)[number];
@@ -75,7 +75,7 @@ export interface MenuSettings {
   desktopHidden: string[];
   desktopFirst: string;
 }
-export const LEAD_COLUMNS = ['phone', 'where', 'status'] as const;
+export const LEAD_COLUMNS = ['phone', 'where', 'status', 'has', 'ask'] as const;
 export const STAT_IDS = ['dials', 'talked', 'booked'] as const;
 export interface ListSettings {
   leadColumns: string[];
@@ -124,8 +124,8 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 export const DEFAULT_SETTINGS: Settings = {
   schedule: { days: [1, 2, 3, 4, 5, 6], weekday: [{ start: '12:00', end: '15:00' }, ...[15, 16, 17, 18, 19, 20].map((h) => ({ start: `${h}:00`, end: `${h + 1}:00` }))], weekend: [8, 9, 10, 11, 12, 13, 14, 15].map((h) => ({ start: `${String(h).padStart(2, '0')}:00`, end: `${String(h + 1).padStart(2, '0')}:00` })), seats: 3, visitMinutes: 45 },
   messages: { ottn: 'ask', virtWord: 'virt', ottnWord: 'ottn' },
-  reminders: { minutes: 10, virtuals: true, callbacks: true, visits: true, checkinDays: 0 },
-  look: { theme: 'light', textSize: 'normal', accent: 'blue', density: 'roomy' },
+  reminders: { minutes: 10, virtuals: true, callbacks: false, visits: false, checkinDays: 0 },
+  look: { textSize: 'normal', accent: 'blue', density: 'roomy' },
   menus: {
     phoneOrder: [...PHONE_TAB_IDS],
     phoneHidden: [],
@@ -161,6 +161,17 @@ export function completeOrder(order: unknown, all: readonly string[]): string[] 
   return [...got, ...all.filter((x) => !got.includes(x))];
 }
 
+/** What each after-visit button says until he renames it. */
+export const OUTCOME_NAMES: Record<VisitOutcome, string> = {
+  closed: 'Closed',
+  no_show: 'No show',
+  thinking: 'Thinking',
+  reschedule: 'Reschedule',
+  cod_signed: 'COD signed',
+  opai_signed: 'OPAI signed',
+};
+export const outcomeName = (s: OutcomeSettings, o: VisitOutcome): string => s.names[o] ?? OUTCOME_NAMES[o];
+
 const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
   schedule(raw) {
     const d = DEFAULT_SETTINGS.schedule;
@@ -193,7 +204,7 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
   look(raw) {
     const d = DEFAULT_SETTINGS.look;
     const o = isObj(raw) ? raw : {};
-    return { theme: oneOf(o.theme, THEMES, d.theme), textSize: oneOf(o.textSize, TEXT_SIZES, d.textSize), accent: oneOf(o.accent, ACCENTS, d.accent), density: oneOf(o.density, DENSITIES, d.density) };
+    return { textSize: oneOf(o.textSize, TEXT_SIZES, d.textSize), accent: oneOf(o.accent, ACCENTS, d.accent), density: oneOf(o.density, DENSITIES, d.density) };
   },
   menus(raw) {
     const d = DEFAULT_SETTINGS.menus;
@@ -243,7 +254,7 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
     const lat = num(o.startLat, -90, 90);
     const lng = num(o.startLng, -180, 180);
     const address = text(o.startAddress, 200, d.startAddress);
-    return { mapApp: oneOf(o.mapApp, MAP_APPS, d.mapApp), startAddress: address, startLat: address && lat !== null && lng !== null ? lat : null, startLng: address && lat !== null && lng !== null ? lng : null, extraMinutes: int(o.extraMinutes, 0, 60, d.extraMinutes) };
+    return { mapApp: oneOf(o.mapApp, MAP_APPS, d.mapApp), startAddress: address, startLat: lat !== null && lng !== null ? lat : null, startLng: lat !== null && lng !== null ? lng : null, extraMinutes: int(o.extraMinutes, 0, 60, d.extraMinutes) };
   },
   printed(raw) {
     const d = DEFAULT_SETTINGS.printed;
@@ -345,4 +356,20 @@ function writeRows(rows: readonly Setting[], settings: Settings, ctx: { ownerId:
   const mine = [...rows].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
   if (!mine) return [{ id: ctx.newId(), owner_id: ctx.ownerId, created_at: iso, updated_at: iso, body }];
   return rows.map((r) => (r.id === mine.id ? { ...r, body, updated_at: iso } : r));
+}
+
+/** His reminder choices as the reminder rules read them. */
+export function reminderOptions(s: Settings, callbackRows?: ReminderOptions['callbackRows']): ReminderOptions {
+  const r = s.reminders;
+  return { minutes: r.minutes, virtuals: r.virtuals, callbacks: r.callbacks, visits: r.visits, callbackRows };
+}
+
+/** The link that opens the map app he chose. With no starting address set and Google Maps, it is the same link as before settings. */
+export function directionsUrl(d: DrivingSettings, address: string): string {
+  const to = encodeURIComponent(address);
+  const from = d.startAddress.trim() ? encodeURIComponent(d.startAddress.trim()) : '';
+  if (d.mapApp === 'apple') return `https://maps.apple.com/?daddr=${to}${from ? `&saddr=${from}` : ''}`;
+  // Waze starts from where the phone is.
+  if (d.mapApp === 'waze') return `https://waze.com/ul?q=${to}&navigate=yes`;
+  return from ? `https://www.google.com/maps/dir/?api=1&origin=${from}&destination=${to}` : `https://www.google.com/maps/search/?api=1&query=${to}`;
 }

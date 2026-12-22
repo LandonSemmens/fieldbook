@@ -1,36 +1,37 @@
 import { addDays, formatDay, type ISODate, toISODate } from '@fieldbook/core/dates';
 import { sheetMeta, sheetRows } from '@fieldbook/core/printsheet';
 import { holdsSeat, isBookingDay, nextBookingDays } from '@fieldbook/core/slots';
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../components/Button';
 import { Icon } from '../components/icons';
 import { Segments } from '../components/Segments';
 import { type AppData, scheduleOfData } from '../data';
+import { useSettings } from '../settings';
 import { PrintSheet } from './PrintSheet';
 import './calls.css';
 
-const WHY_KEY = 'fieldbook.why';
-const NAME_KEY = 'fieldbook.name';
+/** Before there were settings, these two stayed on one device. They are read from there once, then kept in his settings. */
+const LEGACY = { name: 'fieldbook.name', why: 'fieldbook.why' } as const;
+const legacy = (field: 'name' | 'why') => {
+  try {
+    return localStorage.getItem(LEGACY[field]) ?? '';
+  } catch {
+    return '';
+  }
+};
 
-/** His name and "Your why" are typed once and stay on this device. */
-function useKept(key: string): [string, (v: string) => void] {
-  const [why, setWhy] = useState(() => {
-    try {
-      return localStorage.getItem(key) ?? '';
-    } catch {
-      return '';
-    }
-  });
-  const save = useCallback((v: string) => {
-    setWhy(v);
-    try {
-      localStorage.setItem(key, v);
-    } catch {
-      /* Private mode: it just is not remembered. */
-    }
-  }, [key]);
-  return [why, save];
+/** His name or "Your why": typed here, kept in Settings (Printed sheet). Saved when he leaves the box, not on every letter. */
+function usePrinted(field: 'name' | 'why'): [string, (v: string) => void, () => void] {
+  const { settings, save } = useSettings();
+  const kept = settings.printed[field] || legacy(field);
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null || draft === settings.printed[field]) return setDraft(null);
+    save('printed', { ...settings.printed, [field]: draft });
+    setDraft(null);
+  };
+  return [draft ?? kept, setDraft, commit];
 }
 
 /** Days worth printing: today, the days he has booked people on, and the next bookable days. */
@@ -51,8 +52,8 @@ export function PrintPage({ data, now, layout }: { data: AppData; now: Date; lay
   const [day, setDay] = useState<ISODate>(() => (isBookingDay(today, schedule) ? today : usual[0]!));
   const days = usual.includes(day) ? usual : [...usual, day].sort();
   const [fill, setFill] = useState<'filled' | 'blank'>('filled');
-  const [why, setWhy] = useKept(WHY_KEY);
-  const [name, setName] = useKept(NAME_KEY);
+  const [why, setWhy, keepWhy] = usePrinted('why');
+  const [name, setName, keepName] = usePrinted('name');
   const whyId = useId();
   const nameId = useId();
   const leadsById = useMemo(() => new Map(data.leads.map((l) => [l.id, l])), [data.leads]);
@@ -107,13 +108,13 @@ export function PrintPage({ data, now, layout }: { data: AppData; now: Date; lay
         <label htmlFor={nameId} className="fb-field-label" style={{ fontWeight: 600, fontSize: 'var(--fb-size-13)', color: 'var(--fb-ink)' }}>
           Your name <span style={{ fontWeight: 400, color: 'var(--fb-muted)' }}>· prints at the top</span>
         </label>
-        <input id={nameId} className="fb-field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Type it once, it stays" autoComplete="name" />
+        <input id={nameId} className="fb-field" value={name} onChange={(e) => setName(e.target.value)} onBlur={keepName} placeholder="Kept in Settings" autoComplete="name" />
       </div>
       <div>
         <label htmlFor={whyId} className="fb-field-label" style={{ fontWeight: 600, fontSize: 'var(--fb-size-13)', color: 'var(--fb-ink)' }}>
           Your why <span style={{ fontWeight: 400, color: 'var(--fb-muted)' }}>· prints at the top</span>
         </label>
-        <input id={whyId} className="fb-field" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Type it once, it stays" autoComplete="off" />
+        <input id={whyId} className="fb-field" value={why} onChange={(e) => setWhy(e.target.value)} onBlur={keepWhy} placeholder="Kept in Settings" autoComplete="off" />
       </div>
       <div className={phone ? 'fb-row fb-c-printbtns' : 'fb-row'}>
         {phone ? (

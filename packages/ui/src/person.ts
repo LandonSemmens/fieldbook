@@ -3,6 +3,7 @@ import { dayShort, formatDay, formatTime, parseTimestamp, toISODate } from '@fie
 import { askAbout } from '@fieldbook/core/facts';
 import { isClient } from '@fieldbook/core/forms';
 import type { Appointment, Callback, Fact, Lead } from '@fieldbook/core/schema';
+import { settingsOf } from '@fieldbook/core/settings';
 import type { ChipTone } from './components/Chip';
 import type { AppData } from './data';
 
@@ -48,6 +49,7 @@ export function sold(s: { adp: number; dc: number; wk: number; refs: number; bb:
 export function personPage(data: AppData, leadId: string, now: Date): PersonPageView | null {
   const lead = data.leads.find((l) => l.id === leadId);
   if (!lead) return null;
+  const settings = settingsOf(data.settings);
   const client = isClient(lead.id, data.sales);
   const chips: PersonChip[] = [];
   if (lead.do_not_contact) chips.push({ text: 'Do not contact', tone: 'late' });
@@ -62,7 +64,7 @@ export function personPage(data: AppData, leadId: string, now: Date): PersonPage
 
   const lines = [
     ...data.call_attempts.filter((c) => c.lead_id === lead.id).map((c) => ({ id: c.id, at: c.at, kind: 'Call', text: `${OUTCOME_WORDS[c.outcome]}${c.notes ? `. ${c.notes}` : ''}` })),
-    ...data.visits.filter((v) => v.lead_id === lead.id).map((v) => ({ id: v.id, at: v.at, kind: 'Visit', text: `${VISIT_WORDS[v.outcome]}${v.notes ? `. ${v.notes}` : ''}` })),
+    ...data.visits.filter((v) => v.lead_id === lead.id).map((v) => ({ id: v.id, at: v.at, kind: 'Visit', text: `${settings.outcomes.names[v.outcome] ?? VISIT_WORDS[v.outcome]}${v.notes ? `. ${v.notes}` : ''}` })),
     ...data.sales.filter((s) => s.lead_id === lead.id && sold(s)).map((s) => ({ id: s.id, at: s.at, kind: s.kind === 'cod' ? 'COD' : s.kind === 'opai' ? 'OPAI' : 'Sold', text: sold(s) })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 

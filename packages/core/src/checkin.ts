@@ -26,21 +26,23 @@ export interface CheckinRow<T> {
   date: ISODate;
 }
 export interface CheckinList<T> {
-  /** Today or earlier, longest waiting first. */
+  /** On the date or earlier (or a few days before it, when he asked for that), longest waiting first. */
   due: CheckinRow<T>[];
   /** The next 30 days. */
   soon: CheckinRow<T>[];
 }
 
-export function checkinList<T extends CheckinLead>(leads: readonly T[], today: ISODate): CheckinList<T> {
+/** `early`: days before the date that someone already counts as due (his setting; 0 is on the date). */
+export function checkinList<T extends CheckinLead>(leads: readonly T[], today: ISODate, early = 0): CheckinList<T> {
   const limit = addDays(today, 30);
+  const dueBy = addDays(today, early);
   const due: CheckinRow<T>[] = [];
   const soon: CheckinRow<T>[] = [];
   for (const lead of leads) {
     if (lead.do_not_contact || lead.archived_at) continue;
     const date = checkinDate(lead);
     if (!date || date > limit) continue;
-    (date <= today ? due : soon).push({ lead, date });
+    (date <= dueBy ? due : soon).push({ lead, date });
   }
   const byDate = (a: CheckinRow<T>, b: CheckinRow<T>) => a.date.localeCompare(b.date);
   return { due: due.sort(byDate), soon: soon.sort(byDate) };

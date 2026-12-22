@@ -27,6 +27,7 @@ export const DEFAULT_TEMPLATES: Record<VisitOutcome, string> = {
 };
 
 export interface MessageInput {
+  /** Which message. A button he added himself has no outcome here: pass its own text to buildMessage. */
   outcome: VisitOutcome;
   /** "Add 4-5": the time slot. Leave out for no slot. */
   slot?: { day: ISODate; key: HHMM } | null;
@@ -34,6 +35,8 @@ export interface MessageInput {
   schedule?: Schedule;
   virtual?: boolean;
   ottn?: boolean;
+  /** His short words for {virt} and {ottn}. Left out: virt and ottn. */
+  words?: { virt?: string; ottn?: string };
   adp?: number;
   dc?: number;
   wk?: number;
@@ -66,8 +69,8 @@ export function buildMessage(input: MessageInput, template: string = DEFAULT_TEM
   const count = (n: number | undefined) => (n ? String(n) : '');
   const values: Record<MessageField, string> = {
     slot: input.slot ? slotShort(input.slot.day, input.slot.key, input.schedule) : '',
-    virt: input.virtual ? 'virt' : '',
-    ottn: input.ottn ? 'ottn' : '',
+    virt: input.virtual ? (input.words?.virt ?? 'virt') : '',
+    ottn: input.ottn ? (input.words?.ottn ?? 'ottn') : '',
     adp: count(input.adp),
     dc: count(input.dc),
     wk: count(input.wk),

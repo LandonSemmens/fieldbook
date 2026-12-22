@@ -3,10 +3,10 @@ import { PHONE_TABS, type PhoneTab } from '../sections';
 import { Icon } from './icons';
 
 /** Phone: the left menu becomes a bottom tab bar. 49 pt bar over the safe area, 24 px icons. */
-export const TabBar = memo(function TabBar({ active, onSelect }: { active: PhoneTab; onSelect: (id: PhoneTab) => void }) {
+export const TabBar = memo(function TabBar({ active, onSelect, tabs = PHONE_TABS }: { active: PhoneTab; onSelect: (id: PhoneTab) => void; /** His tabs, in his order. Left out: all of them. */ tabs?: readonly (typeof PHONE_TABS)[number][] }) {
   return (
     <nav aria-label="Sections" className="fb-tabbar">
-      {PHONE_TABS.map((t) => (
+      {tabs.map((t) => (
         <button
           key={t.id}
           type="button"

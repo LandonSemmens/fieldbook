@@ -1,0 +1,785 @@
+/**
+ * The nine groups of Settings. Each one is a few controls with a line of plain words under them.
+ * A choice (a switch, a step, a pick) saves at once. Typing saves when he stops or leaves the box.
+ * Something that has to be right as a whole (the time slots) saves with its own button.
+ * "Put back the usual" is at the bottom of every group and asks twice.
+ */
+import { fromMinutes, toISODate, toMinutes } from '@fieldbook/core/dates';
+import { buildMessage, checkTemplate, DEFAULT_TEMPLATES, MESSAGE_FIELDS, templateFor } from '@fieldbook/core/messages';
+import { RuleError } from '@fieldbook/core/booking';
+import { VISIT_OUTCOMES, type VisitOutcome } from '@fieldbook/core/schema';
+import {
+  type ExtraOutcome,
+  type GroupId,
+  groupProblem,
+  GROUP_WORDS,
+  OUTCOME_NAMES,
+  outcomeName,
+  type Settings,
+} from '@fieldbook/core/settings';
+import { type SlotRange, slotsForDay } from '@fieldbook/core/slots';
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Button } from '../components/Button';
+import { Choices } from '../components/Choices';
+import { Icon } from '../components/icons';
+import { Segments } from '../components/Segments';
+import { Stepper } from '../components/Stepper';
+import { SwitchRow } from '../components/Switch';
+import { ThemePicker } from '../components/ThemePicker';
+import { type AppData, makeCtx } from '../data';
+import type { LiveData } from '../live';
+import { DESKTOP_SECTIONS, PHONE_TABS } from '../sections';
+import { useSettings } from '../settings';
+
+export interface GroupProps {
+  data: AppData;
+  now: Date;
+  live: Pick<LiveData, 'update' | 'now'>;
+  layout: 'phone' | 'desktop';
+}
+
+// ---------------------------------------------------------------- the small parts
+
+/** One thing to set: its name, a line of what it does, then the control. */
+function Setting({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="fb-settings__section">
+      <div className="fb-settings__head">{title}</div>
+      {hint ? <p className="fb-settings__hint fb-muted">{hint}</p> : null}
+      {children}
+    </section>
+  );
+}
+
+/** Saves a group and keeps the sentence when it can't. */
+function useGroup<G extends GroupId>(group: G) {
+  const { settings, save } = useSettings();
+  const [problem, setProblem] = useState<string | null>(null);
+  const put = (patch: Partial<Settings[G]>) => {
+    try {
+      save(group, { ...settings[group], ...patch });
+      setProblem(null);
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : 'That can’t be saved.');
+    }
+  };
+  return { value: settings[group], put, problem, setProblem };
+}
+
+const Problem = ({ text }: { text: string | null }) => (text ? <p className="fb-settings__problem" role="alert">{text}</p> : null);
+
+/** A line of typing. Saves 0.6 seconds after he stops, and when he leaves the box. */
+function TextSetting({
+  label,
+  value,
+  onCommit,
+  placeholder,
+  multiline = false,
+  rows = 3,
+  mono = false,
+  max = 200,
+}: {
+  label: string;
+  value: string;
+  onCommit: (v: string) => void;
+  placeholder?: string;
+  multiline?: boolean;
+  rows?: number;
+  mono?: boolean;
+  max?: number;
+}) {
+  const id = useId();
+  const [draft, setDraft] = useState(value);
+  const dirty = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const latest = useRef({ draft, onCommit });
+  latest.current = { draft, onCommit };
+  // A change from somewhere else (another device) shows, unless he is in the middle of typing.
+  useEffect(() => {
+    if (!dirty.current) setDraft(value);
+  }, [value]);
+  const flush = () => {
+    clearTimeout(timer.current);
+    if (!dirty.current) return;
+    dirty.current = false;
+    latest.current.onCommit(latest.current.draft);
+  };
+  // Leaving the page counts as leaving the box.
+  useEffect(() => flush, []);
+  const change = (v: string) => {
+    dirty.current = true;
+    setDraft(v);
+    latest.current = { ...latest.current, draft: v };
+    clearTimeout(timer.current);
+    timer.current = setTimeout(flush, 600);
+  };
+  const common = {
+    id,
+    className: `fb-field${mono ? ' fb-mono' : ''}`,
+    value: draft,
+    placeholder,
+    maxLength: max,
+    autoComplete: 'off',
+    onBlur: flush,
+    style: { minHeight: 'var(--fb-target)' } as const,
+  };
+  return (
+    <div>
+      <label className="fb-field-label" htmlFor={id}>
+        {label}
+      </label>
+      {multiline ? <textarea {...common} rows={rows} onChange={(e) => change(e.target.value)} /> : <input {...common} onChange={(e) => change(e.target.value)} />}
+    </div>
+  );
+}
+
+/** Asks twice, so a slip of the thumb doesn't throw away a group of settings. */
+function ResetGroup({ group, onReset }: { group: GroupId; onReset: () => void }) {
+  const [sure, setSure] = useState(false);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const t = setTimeout(() => setSure(false), 5000);
+    return () => clearTimeout(t);
+  }, [sure]);
+  return (
+    <div className="fb-settings__reset">
+      <Button
+        variant={sure ? 'late' : 'secondary'}
+        onClick={() => {
+          if (!sure) return setSure(true);
+          onReset();
+          setSure(false);
+          setDone(true);
+        }}
+      >
+        <Icon name="undo" size={16} />
+        {sure ? 'Tap again to put it back' : `Put back the usual ${GROUP_WORDS[group].title.toLowerCase()}`}
+      </Button>
+      <span className="fb-muted fb-small" role="status">
+        {done ? 'Back to the usual.' : 'Everything on this page goes back to how Fieldbook started.'}
+      </span>
+    </div>
+  );
+}
+
+function Group({ group, onReset, children }: { group: GroupId; onReset: () => void; children: ReactNode }) {
+  return (
+    <div className="fb-settings__group">
+      <p className="fb-settings__intro fb-muted">{GROUP_WORDS[group].line}</p>
+      <div className="fb-card" style={{ paddingTop: 0, paddingBottom: 0 }}>
+        {children}
+      </div>
+      <ResetGroup group={group} onReset={onReset} />
+    </div>
+  );
+}
+
+const minutesWords = (n: number) => `${n} min`;
+
+// ---------------------------------------------------------------- Schedule
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
+
+function Hours({ title, hint, ranges, onChange }: { title: string; hint: string; ranges: SlotRange[]; onChange: (r: SlotRange[]) => void }) {
+  const [from, setFrom] = useState('12:00');
+  const [to, setTo] = useState('20:00');
+  const set = (i: number, patch: Partial<SlotRange>) => onChange(ranges.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const add = () => {
+    const last = ranges.at(-1);
+    const start = last ? last.end : '12:00';
+    const end = fromMinutes(Math.min(toMinutes(start) + 60, 23 * 60 + 59));
+    onChange([...ranges, { start, end }]);
+  };
+  const hourly = () => {
+    const out: SlotRange[] = [];
+    for (let m = toMinutes(from); m + 60 <= toMinutes(to); m += 60) out.push({ start: fromMinutes(m), end: fromMinutes(m + 60) });
+    if (out.length) onChange(out);
+  };
+  return (
+    <Setting title={title} hint={hint}>
+      <div className="fb-hours">
+        {ranges.length === 0 ? <p className="fb-muted fb-small">No slots. Nobody can be booked on these days.</p> : null}
+        {ranges.map((r, i) => (
+          <div className="fb-hours__row" key={i}>
+            <input className="fb-field" type="time" aria-label={`${title}, slot ${i + 1} starts`} value={r.start} onChange={(e) => e.target.value && set(i, { start: e.target.value })} />
+            <span className="fb-hours__to">to</span>
+            <input className="fb-field" type="time" aria-label={`${title}, slot ${i + 1} ends`} value={r.end} onChange={(e) => e.target.value && set(i, { end: e.target.value })} />
+            <Button className="fb-btn--square" aria-label={`Take out slot ${i + 1}`} onClick={() => onChange(ranges.filter((_, j) => j !== i))}>
+              <Icon name="minus" strokeWidth={2.2} />
+            </Button>
+          </div>
+        ))}
+        <Button variant="dashed" onClick={add}>
+          <Icon name="plus" size={16} /> Add a slot
+        </Button>
+        <div className="fb-hours__row">
+          <input className="fb-field" type="time" aria-label="Make slots from" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} />
+          <span className="fb-hours__to">to</span>
+          <input className="fb-field" type="time" aria-label="Make slots until" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} />
+          <Button onClick={hourly}>1-hour slots</Button>
+        </div>
+      </div>
+    </Setting>
+  );
+}
+
+function ScheduleGroup() {
+  const { value, put, problem, setProblem } = useGroup('schedule');
+  const { reset } = useSettings();
+  const [weekday, setWeekday] = useState(value.weekday);
+  const [weekend, setWeekend] = useState(value.weekend);
+  // Saved slots from elsewhere (another device, or Put back the usual) show here.
+  useEffect(() => {
+    setWeekday(value.weekday);
+    setWeekend(value.weekend);
+  }, [value.weekday, value.weekend]);
+  const changed = JSON.stringify([weekday, weekend]) !== JSON.stringify([value.weekday, value.weekend]);
+  const draftProblem = useMemo(() => groupProblem('schedule', { ...value, weekday, weekend }), [value, weekday, weekend]);
+  const toggle = (d: number) => {
+    const has = value.days.includes(d);
+    if (has && value.days.length === 1) return setProblem('Keep at least one day you book on.');
+    put({ days: has ? value.days.filter((x) => x !== d) : [...value.days, d].sort() });
+  };
+  return (
+    <Group group="schedule" onReset={() => (reset('schedule'), setProblem(null))}>
+      <Setting title="Days you book" hint="The booking board shows these days, and only these are picked for “next”.">
+        <div className="fb-days" role="group" aria-label="Days you book">
+          {DAY_ORDER.map((d) => (
+            <button key={d} type="button" className="fb-choice" aria-pressed={value.days.includes(d)} onClick={() => toggle(d)}>
+              {DAY_NAMES[d]}
+            </button>
+          ))}
+        </div>
+      </Setting>
+      <Setting title="People per slot" hint="How many people you will book into the same time slot. These are the seats on the board.">
+        <Stepper name="people per slot" value={value.seats} min={1} max={6} onChange={(n) => put({ seats: n })} words={(n) => `${n} ${n === 1 ? 'seat' : 'seats'}`} />
+      </Setting>
+      <Setting title="Usual visit length" hint="Used for the day list and the drive plan when a visit doesn’t say how long.">
+        <Stepper name="visit length" value={value.visitMinutes} min={15} max={180} step={5} words={minutesWords} onChange={(n) => put({ visitMinutes: n })} />
+      </Setting>
+      <Hours title="Monday to Friday slots" hint="Your time slots on weekdays. Set when each slot starts and ends. A slot that starts at 4 and ends at 5 shows as 4–5 on the board." ranges={weekday} onChange={setWeekday} />
+      <Hours title="Saturday and Sunday slots" hint="Your time slots on weekends." ranges={weekend} onChange={setWeekend} />
+      <div className="fb-settings__section">
+        <p className="fb-settings__hint fb-muted">People already booked stay exactly where they are, even if their time is no longer one of your slots.</p>
+        <Problem text={draftProblem && changed ? draftProblem : problem} />
+        <div className="fb-settings__actions">
+          <Button variant="action" disabled={!changed || Boolean(draftProblem)} onClick={() => put({ weekday, weekend })}>
+            Save slots
+          </Button>
+          {changed ? (
+            <Button onClick={() => (setWeekday(value.weekday), setWeekend(value.weekend))}>Don’t change them</Button>
+          ) : null}
+        </div>
+      </div>
+    </Group>
+  );
+}
+
+// ---------------------------------------------------------------- GroupMe messages
+
+const FIELD_WORDS: Record<(typeof MESSAGE_FIELDS)[number], string> = {
+  slot: 'the time slot, like 4-5',
+  virt: 'your short word for a virtual',
+  adp: 'accidental death policies',
+  dc: 'discount cards',
+  wk: 'will kits',
+  refs: 'referrals',
+  bb: 'the amount',
+  day: 'the day to call back',
+  ottn: 'your short word for ottn',
+};
+
+function TemplateEditor({ outcome, data, now, live }: { outcome: VisitOutcome; data: AppData; now: Date; live: GroupProps['live'] }) {
+  const { settings, schedule } = useSettings();
+  const body = templateFor(outcome, data.message_templates);
+  const usual = DEFAULT_TEMPLATES[outcome];
+  const [problem, setProblem] = useState<string | null>(null);
+  const today = toISODate(now);
+  const sample = slotsForDay(today, schedule)[1] ?? slotsForDay(today, schedule)[0] ?? null;
+  const preview = buildMessage(
+    {
+      outcome,
+      slot: sample ? { day: today, key: sample.start } : null,
+      schedule,
+      ottn: settings.messages.ottn !== 'never',
+      words: { virt: settings.messages.virtWord, ottn: settings.messages.ottnWord },
+      adp: 1,
+      dc: 1,
+      wk: 0,
+      refs: 5,
+      bb: 13.15,
+      callbackDay: toISODate(new Date(now.getTime() + 2 * 86_400_000)),
+    },
+    body,
+  );
+  const write = (text: string) => {
+    try {
+      const clean = checkTemplate(text);
+      live.update((d) => {
+        const mine = d.message_templates.find((t) => t.outcome === outcome);
+        const iso = live.now().toISOString();
+        if (mine) return { ...d, message_templates: d.message_templates.map((t) => (t.id === mine.id ? { ...t, body: clean, updated_at: iso } : t)) };
+        const ctx = makeCtx(d, live.now());
+        return { ...d, message_templates: [...d.message_templates, { id: ctx.newId(), owner_id: d.ownerId, created_at: iso, updated_at: iso, outcome, body: clean }] };
+      });
+      setProblem(null);
+    } catch (e) {
+      if (!(e instanceof RuleError)) throw e;
+      setProblem(e.message);
+    }
+  };
+  return (
+    <div className="fb-stack" style={{ gap: 6 }}>
+      <TextSetting label={outcomeName(settings.outcomes, outcome)} value={body} onCommit={write} multiline rows={Math.max(3, body.split('\n').length)} mono max={400} />
+      <Problem text={problem} />
+      <div className="fb-message" aria-label={`${outcomeName(settings.outcomes, outcome)}, as it will read`}>
+        {preview || 'Nothing: every line is left out.'}
+      </div>
+      {body !== usual ? (
+        <Button onClick={() => write(usual)} style={{ alignSelf: 'flex-start' }}>
+          Use the usual wording
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function MessagesGroup({ data, now, live }: GroupProps) {
+  const { value, put, problem } = useGroup('messages');
+  const { reset } = useSettings();
+  return (
+    <Group
+      group="messages"
+      onReset={() => {
+        reset('messages');
+        // His own wording goes too: it is part of this page.
+        live.update((d) => ({ ...d, message_templates: [] }));
+      }}
+    >
+      <Setting title="ottn on the message" hint="ottn is added on its own line. Pick whether you want to be asked each time.">
+        <Segments
+          label="ottn"
+          value={value.ottn}
+          onChange={(ottn) => put({ ottn })}
+          options={[
+            { id: 'ask', label: 'Ask me' },
+            { id: 'always', label: 'Always' },
+            { id: 'never', label: 'Never' },
+          ]}
+        />
+      </Setting>
+      <Setting title="Your short words" hint="What a virtual and ottn are called in your messages. One word each.">
+        <TextSetting label="Virtual" value={value.virtWord} onCommit={(v) => put({ virtWord: v.trim() })} max={20} />
+        <TextSetting label="ottn" value={value.ottnWord} onCommit={(v) => put({ ottnWord: v.trim() })} max={20} />
+        <Problem text={problem} />
+      </Setting>
+      <Setting
+        title="The words of each message"
+        hint={
+          <>
+            One line of the message per line here. Move a line to move it in the message. A line is left out when what it needs is empty. Fields:{' '}
+            {MESSAGE_FIELDS.map((f) => `{${f}}`).join(' ')}
+          </>
+        }
+      >
+        <details>
+          <summary className="fb-small fb-muted" style={{ minHeight: 'var(--fb-target)', display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+            What each field means
+          </summary>
+          <ul className="fb-small fb-muted" style={{ margin: 0, paddingLeft: 18 }}>
+            {MESSAGE_FIELDS.map((f) => (
+              <li key={f}>
+                <span className="fb-mono">{`{${f}}`}</span> is {FIELD_WORDS[f]}
+              </li>
+            ))}
+          </ul>
+        </details>
+        {VISIT_OUTCOMES.map((o) => (
+          <TemplateEditor key={o} outcome={o} data={data} now={now} live={live} />
+        ))}
+      </Setting>
+    </Group>
+  );
+}
+
+// ---------------------------------------------------------------- Reminders
+
+function RemindersGroup() {
+  const { value, put } = useGroup('reminders');
+  const { reset } = useSettings();
+  return (
+    <Group group="reminders" onReset={() => reset('reminders')}>
+      <Setting title="How early" hint="A reminder this long before, and one at the time for a virtual. With 0 you only get the one at the time.">
+        <Stepper name="minutes before" value={value.minutes} min={0} max={120} step={5} words={(n) => (n === 0 ? 'At the time' : `${n} min before`)} onChange={(n) => put({ minutes: n })} />
+      </Setting>
+      <Setting title="What to remind you about">
+        <SwitchRow label="Virtual calls" hint={value.virtuals ? 'You get a reminder.' : 'No reminder.'} on={value.virtuals} onChange={(virtuals) => put({ virtuals })} />
+        <SwitchRow label="Visits" hint={value.visits ? 'You get a reminder before each booked visit.' : 'No reminder.'} on={value.visits} onChange={(visits) => put({ visits })} />
+        <SwitchRow label="Callbacks with a time" hint={value.callbacks ? 'You get a reminder before a callback that has a time.' : 'No reminder.'} on={value.callbacks} onChange={(callbacks) => put({ callbacks })} />
+        <p className="fb-settings__hint fb-muted">On the iPhone the app sets these each time you open it. On the PC they come while Fieldbook is open.</p>
+      </Setting>
+      <Setting title="1-year check-ins" hint="Someone comes up for a check-in a year after you met. Pick how many days before that day they should already show.">
+        <Stepper name="days early" value={value.checkinDays} min={0} max={60} words={(n) => (n === 0 ? 'On the day' : `${n} ${n === 1 ? 'day' : 'days'} early`)} onChange={(n) => put({ checkinDays: n })} />
+      </Setting>
+    </Group>
+  );
+}
+
+// ---------------------------------------------------------------- Look
+
+function LookGroup({ layout }: { layout: 'phone' | 'desktop' }) {
+  const { value, put } = useGroup('look');
+  const { reset } = useSettings();
+  return (
+    <Group group="look" onReset={() => reset('look')}>
+      <div className="fb-settings__section" style={{ paddingTop: 0 }}>
+        <ThemePicker device={layout === 'phone' ? 'phone' : 'PC'} />
+      </div>
+      <Setting title="Text size" hint="Everything on screen gets bigger or smaller. The printed sheet stays the same.">
+        <Choices
+          label="Text size"
+          value={value.textSize}
+          onChange={(textSize) => put({ textSize })}
+          options={[
+            { id: 'small', label: 'Small' },
+            { id: 'normal', label: 'Usual' },
+            { id: 'large', label: 'Large' },
+            { id: 'larger', label: 'Larger' },
+          ]}
+        />
+      </Setting>
+      <Setting title="Color" hint="The color of links, the main button and what is selected. Red, green and yellow always keep their meaning.">
+        <Choices
+          label="Color"
+          value={value.accent}
+          onChange={(accent) => put({ accent })}
+          options={[
+            { id: 'blue', label: 'Blue', dot: 'blue' },
+            { id: 'teal', label: 'Teal', dot: 'teal' },
+            { id: 'purple', label: 'Purple', dot: 'purple' },
+            { id: 'graphite', label: 'Graphite', dot: 'graphite' },
+          ]}
+        />
+      </Setting>
+      <Setting title="How close the lists sit" hint="Roomy is easier to tap. Compact fits more on the screen, and keeps a finger-sized target on the phone.">
+        <Segments
+          label="List spacing"
+          value={value.density}
+          onChange={(density) => put({ density })}
+          options={[
+            { id: 'roomy', label: 'Roomy' },
+            { id: 'compact', label: 'Compact' },
+          ]}
+        />
+      </Setting>
+    </Group>
+  );
+}
+
+// ---------------------------------------------------------------- Menus
+
+interface MenuList {
+  title: string;
+  hint: string;
+  order: string[];
+  hidden: string[];
+  first: string;
+  names: ReadonlyMap<string, string>;
+  /** Never hidden. */
+  always?: string;
+  onOrder: (order: string[]) => void;
+  onHidden: (hidden: string[]) => void;
+  onFirst: (first: string) => void;
+}
+
+function MenuEditor({ m }: { m: MenuList }) {
+  const id = useId();
+  const move = (i: number, by: -1 | 1) => {
+    const next = [...m.order];
+    const j = i + by;
+    if (j < 0 || j >= next.length) return;
+    [next[i], next[j]] = [next[j]!, next[i]!];
+    m.onOrder(next);
+  };
+  const shown = m.order.filter((x) => !m.hidden.includes(x));
+  return (
+    <Setting title={m.title} hint={m.hint}>
+      <div>
+        {m.order.map((tab, i) => {
+          const off = m.hidden.includes(tab);
+          const name = m.names.get(tab) ?? tab;
+          return (
+            <div className={`fb-menurow${off ? ' fb-menurow--off' : ''}`} key={tab}>
+              <span className="fb-menurow__name">{name}</span>
+              <Button className="fb-btn--square" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => move(i, -1)}>
+                <span style={{ display: 'flex', transform: 'rotate(90deg)' }}><Icon name="back" strokeWidth={2} /></span>
+              </Button>
+              <Button className="fb-btn--square" aria-label={`Move ${name} down`} disabled={i === m.order.length - 1} onClick={() => move(i, 1)}>
+                <span style={{ display: 'flex', transform: 'rotate(-90deg)' }}><Icon name="back" strokeWidth={2} /></span>
+              </Button>
+              {tab === m.always ? (
+                <span className="fb-muted fb-small" style={{ width: 52, textAlign: 'center' }}>Always</span>
+              ) : (
+                <button
+                  type="button"
+                  role="switch"
+                  className="fb-switch"
+                  aria-checked={!off}
+                  aria-label={`Show ${name}`}
+                  disabled={!off && shown.length <= 1}
+                  onClick={() => m.onHidden(off ? m.hidden.filter((x) => x !== tab) : [...m.hidden, tab])}
+                >
+                  <span className="fb-switch__track">
+                    <span className="fb-switch__knob" />
+                  </span>
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div>
+        <label className="fb-field-label" htmlFor={id}>
+          Opens first
+        </label>
+        <select id={id} className="fb-field" style={{ minHeight: 'var(--fb-target)' }} value={m.first} onChange={(e) => m.onFirst(e.target.value)}>
+          {shown.map((tab) => (
+            <option key={tab} value={tab}>
+              {m.names.get(tab) ?? tab}
+            </option>
+          ))}
+        </select>
+      </div>
+    </Setting>
+  );
+}
+
+const PHONE_NAMES = new Map<string, string>(PHONE_TABS.map((t) => [t.id, t.label]));
+const DESKTOP_NAMES = new Map<string, string>(DESKTOP_SECTIONS.map((s) => [s.id, s.label]));
+
+function MenusGroup() {
+  const { value, put } = useGroup('menus');
+  const { reset } = useSettings();
+  return (
+    <Group group="menus" onReset={() => reset('menus')}>
+      <MenuEditor
+        m={{
+          title: 'On the phone',
+          hint: 'The tabs along the bottom. More is always last, and Settings is inside it. A tab you hide is only a switch away here.',
+          order: value.phoneOrder,
+          hidden: value.phoneHidden,
+          first: value.phoneFirst,
+          names: PHONE_NAMES,
+          onOrder: (phoneOrder) => put({ phoneOrder }),
+          onHidden: (phoneHidden) => put({ phoneHidden }),
+          onFirst: (phoneFirst) => put({ phoneFirst }),
+        }}
+      />
+      <MenuEditor
+        m={{
+          title: 'On the PC',
+          hint: 'The menu down the left side. Settings stays so you can always get back here.',
+          order: value.desktopOrder,
+          hidden: value.desktopHidden,
+          first: value.desktopFirst,
+          names: DESKTOP_NAMES,
+          always: 'settings',
+          onOrder: (desktopOrder) => put({ desktopOrder }),
+          onHidden: (desktopHidden) => put({ desktopHidden }),
+          onFirst: (desktopFirst) => put({ desktopFirst }),
+        }}
+      />
+    </Group>
+  );
+}
+
+// ---------------------------------------------------------------- Lists and stats
+
+const COLUMN_WORDS: [string, string, string][] = [
+  ['phone', 'Phone number', 'In the people table on the PC, and the 1 year table.'],
+  ['where', 'Where', 'The address or note under a name (phone and PC).'],
+  ['status', 'Status', 'The Booked, Met, Client mark (phone and PC).'],
+  ['has', 'What they have', 'In the 1 year table on the PC.'],
+  ['ask', 'Ask about', 'In the 1 year table on the PC.'],
+];
+const STAT_WORDS: [string, string, string][] = [
+  ['dials', 'Dials', 'How many calls you made today.'],
+  ['talked', 'Talked', 'How many of them you talked to.'],
+  ['booked', 'Booked', 'How many you booked today.'],
+];
+
+function ListsGroup() {
+  const { value, put } = useGroup('lists');
+  const { reset } = useSettings();
+  const flip = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  return (
+    <Group group="lists" onReset={() => reset('lists')}>
+      <Setting title="Columns in your people lists" hint="The name is always there.">
+        {COLUMN_WORDS.map(([id, label, hint]) => (
+          <SwitchRow key={id} label={label} hint={hint} on={value.leadColumns.includes(id)} onChange={() => put({ leadColumns: flip(value.leadColumns, id) })} />
+        ))}
+      </Setting>
+      <Setting title="Numbers at the top of Calls">
+        {STAT_WORDS.map(([id, label, hint]) => (
+          <SwitchRow key={id} label={label} hint={hint} on={value.stats.includes(id)} onChange={() => put({ stats: flip(value.stats, id) })} />
+        ))}
+      </Setting>
+    </Group>
+  );
+}
+
+// ---------------------------------------------------------------- Outcomes
+
+function OutcomesGroup() {
+  const { value, put, problem, setProblem } = useGroup('outcomes');
+  const { reset } = useSettings();
+  const setName = (o: VisitOutcome, name: string) => {
+    const names = { ...value.names };
+    if (name.trim() && name.trim() !== OUTCOME_NAMES[o]) names[o] = name.trim();
+    else delete names[o];
+    put({ names });
+  };
+  const flipHidden = (o: VisitOutcome) => put({ hidden: value.hidden.includes(o) ? value.hidden.filter((x) => x !== o) : [...value.hidden, o] });
+  const setExtra = (id: string, patch: Partial<ExtraOutcome>) => put({ extra: value.extra.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
+  return (
+    <Group group="outcomes" onReset={() => (reset('outcomes'), setProblem(null))}>
+      <Setting title="The buttons" hint="Rename a button, or hide the ones you never use. Closed is the message with the counts; the rest are the short ones.">
+        {VISIT_OUTCOMES.map((o) => (
+          <div key={o} className="fb-settings__row">
+            <TextSetting label={`${OUTCOME_NAMES[o]}`} value={outcomeName(value, o)} placeholder={OUTCOME_NAMES[o]} onCommit={(v) => setName(o, v)} max={30} />
+            <button
+              type="button"
+              role="switch"
+              className="fb-switch"
+              aria-checked={!value.hidden.includes(o)}
+              aria-label={`Show ${outcomeName(value, o)}`}
+              onClick={() => flipHidden(o)}
+            >
+              <span className="fb-switch__track">
+                <span className="fb-switch__knob" />
+              </span>
+            </button>
+          </div>
+        ))}
+        <Problem text={problem} />
+      </Setting>
+      <Setting title="Buttons you add" hint="Your own short message. Use the same fields as the others, like {slot} and {ottn}. It shows with the other messages on the GroupMe page.">
+        {value.extra.map((e) => (
+          <div key={e.id} className="fb-stack" style={{ borderBottom: '1px solid var(--fb-rule)', paddingBottom: 12 }}>
+            <TextSetting label="Button name" value={e.label} onCommit={(v) => v.trim() && setExtra(e.id, { label: v.trim() })} max={30} />
+            <TextSetting label="Message" value={e.body} onCommit={(v) => v.trim() && setExtra(e.id, { body: v })} multiline rows={3} mono max={400} />
+            <Button style={{ alignSelf: 'flex-start' }} onClick={() => put({ extra: value.extra.filter((x) => x.id !== e.id) })}>
+              Take this button out
+            </Button>
+          </div>
+        ))}
+        {value.extra.length < 6 ? (
+          <Button variant="dashed" onClick={() => put({ extra: [...value.extra, { id: crypto.randomUUID(), label: 'New button', body: '{slot} sent info\n{ottn}' }] })}>
+            <Icon name="plus" size={16} /> Add a button
+          </Button>
+        ) : (
+          <p className="fb-muted fb-small">Six is the most.</p>
+        )}
+      </Setting>
+    </Group>
+  );
+}
+
+// ---------------------------------------------------------------- Driving
+
+function DrivingGroup() {
+  const { value, put } = useGroup('driving');
+  const { reset } = useSettings();
+  const [where, setWhere] = useState<string | null>(null);
+  const locate = () => {
+    if (!('geolocation' in navigator)) return setWhere('This device can’t say where it is.');
+    setWhere('Finding you…');
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        put({ startLat: Math.round(p.coords.latitude * 1e4) / 1e4, startLng: Math.round(p.coords.longitude * 1e4) / 1e4 });
+        setWhere('Saved where you are right now.');
+      },
+      () => setWhere('It didn’t work. Allow location for Fieldbook and try again.'),
+      { timeout: 10_000 },
+    );
+  };
+  const hasPoint = value.startLat !== null && value.startLng !== null;
+  return (
+    <Group group="driving" onReset={() => (reset('driving'), setWhere(null))}>
+      <Setting title="Map app for Directions" hint="Directions on a person opens this one.">
+        <Segments
+          label="Map app"
+          value={value.mapApp}
+          onChange={(mapApp) => put({ mapApp })}
+          options={[
+            { id: 'google', label: 'Google' },
+            { id: 'apple', label: 'Apple' },
+            { id: 'waze', label: 'Waze' },
+          ]}
+        />
+      </Setting>
+      <Setting title="Where your day starts" hint="Directions start here instead of where you are. Waze always starts from where you are.">
+        <TextSetting label="Starting address" value={value.startAddress} placeholder="Where you leave from" onCommit={(v) => put({ startAddress: v.trim() })} max={200} />
+      </Setting>
+      <Setting title="Drive times from your start" hint="So the day’s drive times begin from the right place, Fieldbook needs a point on the map. This takes it from where this device is right now, only when you tap. Do it where your day starts.">
+        <div className="fb-settings__actions">
+          <Button onClick={locate}>Use where I am now</Button>
+          {hasPoint ? <Button onClick={() => (put({ startLat: null, startLng: null }), setWhere('Cleared.'))}>Clear it</Button> : null}
+        </div>
+        <p className="fb-settings__hint fb-muted" role="status">
+          {where ?? (hasPoint ? 'A start point is saved.' : 'None saved. The first drive of the day isn’t counted.')}
+        </p>
+      </Setting>
+      <Setting title="Extra time between stops" hint="Added to every drive in your day list, for parking, walking up, or a slower car.">
+        <Stepper name="extra minutes" value={value.extraMinutes} min={0} max={30} step={1} words={(n) => (n === 0 ? 'None' : `+${n} min`)} onChange={(n) => put({ extraMinutes: n })} />
+      </Setting>
+    </Group>
+  );
+}
+
+// ---------------------------------------------------------------- Printed sheet
+
+function PrintedGroup() {
+  const { value, put } = useGroup('printed');
+  const { reset } = useSettings();
+  return (
+    <Group group="printed" onReset={() => reset('printed')}>
+      <Setting title="Your name" hint="Printed at the top of the day sheet. You can also type it on the print page.">
+        <TextSetting label="Name" value={value.name} onCommit={(v) => put({ name: v.trim() })} max={60} />
+      </Setting>
+      <Setting title="Your why" hint="A line printed at the top of the sheet to read before you start.">
+        <TextSetting label="Your why" value={value.why} onCommit={(v) => put({ why: v.trim() })} max={200} />
+      </Setting>
+      <Setting title="Blank rows in each slot" hint="Space to write in people who aren’t booked yet.">
+        <Stepper name="blank rows" value={value.blankRows} min={1} max={6} words={(n) => `${n} ${n === 1 ? 'row' : 'rows'}`} onChange={(n) => put({ blankRows: n })} />
+      </Setting>
+    </Group>
+  );
+}
+
+// ---------------------------------------------------------------- the one export
+
+export function SettingsGroup({ group, ...ctx }: GroupProps & { group: GroupId }) {
+  switch (group) {
+    case 'schedule':
+      return <ScheduleGroup />;
+    case 'messages':
+      return <MessagesGroup {...ctx} />;
+    case 'reminders':
+      return <RemindersGroup />;
+    case 'look':
+      return <LookGroup layout={ctx.layout} />;
+    case 'menus':
+      return <MenusGroup />;
+    case 'lists':
+      return <ListsGroup />;
+    case 'outcomes':
+      return <OutcomesGroup />;
+    case 'driving':
+      return <DrivingGroup />;
+    case 'printed':
+      return <PrintedGroup />;
+  }
+}

@@ -6,6 +6,7 @@
  * open). The iPhone's real device is apps/ios/src/reminders.ts.
  */
 import { type ReminderDevice, reminderPlan, syncReminders } from '@fieldbook/core/reminders';
+import { reminderOptions, settingsOf } from '@fieldbook/core/settings';
 import { useEffect, useMemo } from 'react';
 import type { AppData } from '../data';
 
@@ -57,7 +58,11 @@ export function askForNotifications() {
 export function useVirtualReminders(data: AppData, now: Date, device: ReminderDevice | undefined) {
   const dev = device ?? sharedWeb();
   const leadsById = useMemo(() => new Map(data.leads.map((l) => [l.id, l])), [data.leads]);
-  const plan = useMemo(() => reminderPlan(data.appointments, leadsById, now), [data.appointments, leadsById, now]);
+  const settings = settingsOf(data.settings);
+  const plan = useMemo(
+    () => reminderPlan(data.appointments, leadsById, now, undefined, reminderOptions(settings, data.callbacks)),
+    [data.appointments, data.callbacks, leadsById, now, settings],
+  );
   // Only the keys matter: the clock ticking does not change what should be waiting.
   const keys = plan.map((p) => p.key).join('|');
   useEffect(() => {

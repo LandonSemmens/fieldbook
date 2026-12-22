@@ -2,6 +2,7 @@
 import { formatTime, fromMinutes, type HHMM, type ISODate, toISODate, toMinutes } from '@fieldbook/core/dates';
 import { type TryAgain, tryAgainList, tryAgainNear } from '@fieldbook/core/knock';
 import { roughRoute, type RouteInput } from '@fieldbook/core/route';
+import { settingsOf } from '@fieldbook/core/settings';
 import type { Appointment, AppointmentKind, Lead } from '@fieldbook/core/schema';
 import type { ChipTone } from './components/Chip';
 import type { IconName } from './components/icons';
@@ -68,7 +69,10 @@ export function fieldView(data: AppData, now: Date, onDay?: ISODate): FieldView 
     .filter((a) => a.day === today && a.status !== 'cancelled' && a.status !== 'rescheduled')
     .sort((a, b) => timeOf(a).localeCompare(timeOf(b)));
 
+  const { driving } = settingsOf(data.settings);
   const route = roughRoute({
+    start: driving.startLat !== null && driving.startLng !== null ? { lat: driving.startLat, lng: driving.startLng } : null,
+    extraMinutes: driving.extraMinutes,
     stops: todays.map((a): RouteInput => {
       const lead = leads.get(a.lead_id);
       const at = lead && lead.lat !== null && lead.lng !== null ? { lat: lead.lat, lng: lead.lng } : null;

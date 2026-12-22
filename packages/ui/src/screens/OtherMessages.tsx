@@ -5,17 +5,30 @@ import { type Slot, slotAt, slotForTime } from '@fieldbook/core/slots';
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '../components/Button';
 import { type CopyResult, copyWords, useGroupMeCopy } from '../groupme';
-import { useSchedule } from '../settings';
+import { type ExtraOutcome, outcomeName } from '@fieldbook/core/settings';
+import { useSchedule, useSettings } from '../settings';
 
 type Other = Exclude<VisitOutcome, 'closed'>;
 /** What each one needs from him besides the shared ottn. */
-const OTHERS: [Other, string, 'time' | 'time and day' | 'amount'][] = [
-  ['no_show', 'No show', 'time'],
-  ['thinking', 'Thinking', 'time and day'],
-  ['reschedule', 'Reschedule', 'time'],
-  ['cod_signed', 'COD signed', 'amount'],
-  ['opai_signed', 'OPAI signed', 'amount'],
+type Needs = 'time' | 'time and day' | 'amount';
+const OTHERS: [Other, Needs][] = [
+  ['no_show', 'time'],
+  ['thinking', 'time and day'],
+  ['reschedule', 'time'],
+  ['cod_signed', 'amount'],
+  ['opai_signed', 'amount'],
 ];
+/** A button he added asks for whatever its words use. */
+const needsOf = (body: string): Needs => (/\{day\}/.test(body) ? 'time and day' : /\{bb\}/.test(body) ? 'amount' : 'time');
+
+interface Button_ {
+  key: string;
+  label: string;
+  needs: Needs;
+  outcome: Other;
+  /** His own words, for a button he added. */
+  body?: string;
+}
 
 export async function copyText(text: string): Promise<boolean> {
   try {
@@ -33,22 +46,29 @@ const HOURS = Array.from({ length: 15 }, (_, i) => `${String(i + 8).padStart(2, 
 export function OtherMessages({ templates, now, ottn }: { templates: readonly MessageTemplate[]; now: Date; ottn: boolean }) {
   const today = toISODate(now);
   const schedule = useSchedule();
+  const { settings } = useSettings();
+  const { outcomes } = settings;
+  const { virtWord, ottnWord } = settings.messages;
+  const buttons: Button_[] = [
+    ...OTHERS.filter(([o]) => !outcomes.hidden.includes(o)).map(([o, needs]) => ({ key: o, label: outcomeName(outcomes, o), needs, outcome: o })),
+    ...outcomes.extra.map((e: ExtraOutcome) => ({ key: e.id, label: e.label, needs: needsOf(e.body), outcome: 'no_show' as Other, body: e.body })),
+  ];
   const slots = HOURS.map((h) => slotAt(today, h, schedule)).filter((s): s is Slot => s !== null);
   /** Null until he picks one: the time slot it is now. An empty pick leaves the time out. */
   const [picked, setPicked] = useState<string | null>(null);
   const slot = picked ?? slotForTime(today, clockOf(now), schedule)?.key ?? '';
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i + 1));
   const [day, setDay] = useState(days[0]!);
-  const [amounts, setAmounts] = useState<Partial<Record<Other, string>>>({});
-  const [copied, setCopied] = useState<{ outcome: Other; text: string; result: CopyResult } | null>(null);
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const [copied, setCopied] = useState<{ outcome: string; text: string; result: CopyResult } | null>(null);
   const { copy: copyOut, opens } = useGroupMeCopy();
 
   return (
     <section className="fb-card" style={{ padding: '0 14px' }} aria-label="The other messages">
-      {OTHERS.map(([outcome, label, needs]) => {
+      {buttons.map(({ key: outcome, label, needs, outcome: kind, body }) => {
         const text = buildMessage(
-          { outcome, slot: slot ? { day: today, key: slot } : null, schedule, ottn, bb: Number.parseFloat(amounts[outcome] ?? '') || 0, callbackDay: day },
-          templateFor(outcome, templates),
+          { outcome: kind, slot: slot ? { day: today, key: slot } : null, schedule, ottn, words: { virt: virtWord, ottn: ottnWord }, bb: Number.parseFloat(amounts[outcome] ?? '') || 0, callbackDay: day },
+          body ?? templateFor(kind, templates),
         );
         // Changing anything makes "Copied" untrue.
         const last = copied?.outcome === outcome && copied.text === text ? copied : null;

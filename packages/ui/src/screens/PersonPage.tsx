@@ -15,6 +15,8 @@ import { type AppData, makeCtx } from '../data';
 import type { LiveData } from '../live';
 import { bookingLine, callbackLine, FACT_KIND_WORDS, personPage, type PersonPageView } from '../person';
 import { SheetFrame } from '../sheet/Frame';
+import { directionsUrl } from '@fieldbook/core/settings';
+import { useSettings } from '../settings';
 
 /** Opens someone's page from anywhere a name is shown. Left as nothing where no page can open. */
 export type OpenPerson = (leadId: string) => void;
@@ -73,6 +75,7 @@ export function PersonPage({
   backLabel: string;
   onBack: () => void;
 }) {
+  const { settings } = useSettings();
   const view = useMemo(() => personPage(data, leadId, now), [data, leadId, now]);
   const [editing, setEditing] = useState<Editing>(null);
   const { last, problem, save, undo, clear } = useSaver(data, live);
@@ -112,7 +115,7 @@ export function PersonPage({
             <Button disabled>{lead.do_not_contact ? 'Do not contact' : lead.do_not_call ? 'Do not call' : 'No phone yet'}</Button>
           )}
           {lead.address ? (
-            <a className="fb-btn" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.address)}`} target="_blank" rel="noreferrer">
+            <a className="fb-btn" href={directionsUrl(settings.driving, lead.address)} target="_blank" rel="noreferrer">
               Directions
             </a>
           ) : (

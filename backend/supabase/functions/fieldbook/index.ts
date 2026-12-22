@@ -2718,15 +2718,17 @@ function checkinDate(lead) {
 	const later = lead.checkin_later_until;
 	return later && later > year ? later : year;
 }
-function checkinList(leads, today) {
+/** `early`: days before the date that someone already counts as due (his setting; 0 is on the date). */
+function checkinList(leads, today, early = 0) {
 	const limit = addDays(today, 30);
+	const dueBy = addDays(today, early);
 	const due = [];
 	const soon = [];
 	for (const lead of leads) {
 		if (lead.do_not_contact || lead.archived_at) continue;
 		const date = checkinDate(lead);
 		if (!date || date > limit) continue;
-		(date <= today ? due : soon).push({
+		(date <= dueBy ? due : soon).push({
 			lead,
 			date
 		});
@@ -4910,11 +4912,6 @@ const GROUPS = [
 	"driving",
 	"printed"
 ];
-const THEMES = [
-	"light",
-	"dark",
-	"system"
-];
 const TEXT_SIZES = [
 	"small",
 	"normal",
@@ -4926,8 +4923,7 @@ const ACCENTS = [
 	"blue",
 	"teal",
 	"purple",
-	"rust",
-	"ink"
+	"graphite"
 ];
 const PHONE_TAB_IDS = [
 	"calls",
@@ -4949,7 +4945,9 @@ const DESKTOP_SECTION_IDS = [
 const LEAD_COLUMNS = [
 	"phone",
 	"where",
-	"status"
+	"status",
+	"has",
+	"ask"
 ];
 const STAT_IDS = [
 	"dials",
@@ -5011,12 +5009,11 @@ const DEFAULT_SETTINGS = {
 	reminders: {
 		minutes: 10,
 		virtuals: true,
-		callbacks: true,
-		visits: true,
+		callbacks: false,
+		visits: false,
 		checkinDays: 0
 	},
 	look: {
-		theme: "light",
 		textSize: "normal",
 		accent: "blue",
 		density: "roomy"
@@ -5115,7 +5112,6 @@ const readers = {
 		const d = DEFAULT_SETTINGS.look;
 		const o = isObj(raw) ? raw : {};
 		return {
-			theme: oneOf(o.theme, THEMES, d.theme),
 			textSize: oneOf(o.textSize, TEXT_SIZES, d.textSize),
 			accent: oneOf(o.accent, ACCENTS, d.accent),
 			density: oneOf(o.density, DENSITIES, d.density)
@@ -5178,8 +5174,8 @@ const readers = {
 		return {
 			mapApp: oneOf(o.mapApp, MAP_APPS, d.mapApp),
 			startAddress: address,
-			startLat: address && lat !== null && lng !== null ? lat : null,
-			startLng: address && lat !== null && lng !== null ? lng : null,
+			startLat: lat !== null && lng !== null ? lat : null,
+			startLng: lat !== null && lng !== null ? lng : null,
 			extraMinutes: int(o.extraMinutes, 0, 60, d.extraMinutes)
 		};
 	},

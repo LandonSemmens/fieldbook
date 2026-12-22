@@ -11,8 +11,20 @@
  * scheduled and the rest are filled in each time the app opens.
  */
 import { formatTime } from './dates';
-import type { Appointment, Lead } from './schema';
+import type { Appointment, Callback, Lead } from './schema';
+import { atTime } from './dates';
 import { REMIND_MINUTES_BEFORE, startsAt, virtualReminders } from './virtual';
+
+/** What he wants reminders for. Today's behavior: virtuals only, 10 minutes ahead. */
+export interface ReminderOptions {
+  minutes: number;
+  virtuals: boolean;
+  callbacks: boolean;
+  visits: boolean;
+  /** Open callbacks with a time. Only used when `callbacks` is on. */
+  callbackRows?: readonly Pick<Callback, 'id' | 'lead_id' | 'status' | 'due_date' | 'due_time'>[];
+}
+export const DEFAULT_REMINDER_OPTIONS: ReminderOptions = { minutes: REMIND_MINUTES_BEFORE, virtuals: true, callbacks: false, visits: false };
 
 export const MAX_WAITING_REMINDERS = 64;
 /** Left for the other kinds (callbacks, 1-year check-ins), so virtuals never use all 64. */
@@ -26,6 +38,7 @@ export interface PlannedReminder {
   at: Date;
   title: string;
   body: string;
+  /** The booking or callback it is for. */
   appointmentId: string;
   when: 'before' | 'now';
 }
@@ -56,30 +69,48 @@ export function reminderPlan(
   leadsById: ReadonlyMap<string, Pick<Lead, 'name' | 'do_not_call' | 'do_not_contact'>>,
   now: Date,
   limit = VIRTUAL_REMINDER_BUDGET,
+  options: ReminderOptions = DEFAULT_REMINDER_OPTIONS,
 ): PlannedReminder[] {
   const out: PlannedReminder[] = [];
+  const minutes = options.minutes;
+  const ahead = minutes === 1 ? '1 minute' : `${minutes} minutes`;
   for (const a of appointments) {
-    if (a.kind !== 'virtual' || a.status !== 'booked') continue;
+    const isVirtual = a.kind === 'virtual';
+    if (a.status !== 'booked' || !(isVirtual ? options.virtuals : options.visits && a.kind === 'visit')) continue;
     const lead = leadsById.get(a.lead_id);
     if (lead?.do_not_call || lead?.do_not_contact) continue;
     const start = startsAt(a);
     if (!start) continue;
     const name = lead?.name ?? 'Your virtual call';
     const time = formatTime(`${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`);
-    for (const at of virtualReminders(a, now)) {
+    // A visit is not a phone call: it has one reminder, ahead of the time (or at it, with 0 minutes).
+    const times = isVirtual ? virtualReminders(a, now, minutes) : [new Date(start.getTime() - minutes * 60_000)].filter((d) => d > now);
+    for (const at of times) {
       const before = at.getTime() < start.getTime();
-      const key = `virtual:${a.id}:${at.getTime()}`;
+      const key = `${isVirtual ? 'virtual' : 'visit'}:${a.id}:${at.getTime()}`;
       out.push({
         key,
         id: reminderId(key),
         at,
-        title: before ? `Virtual in ${REMIND_MINUTES_BEFORE} minutes` : 'Virtual call now',
-        body: before ? `${name} at ${time}` : `Call ${name.split(/\s+/)[0]} now`,
+        title: isVirtual ? (before ? `Virtual in ${ahead}` : 'Virtual call now') : before ? `Visit in ${ahead}` : 'Visit now',
+        body: isVirtual ? (before ? `${name} at ${time}` : `Call ${name.split(/\s+/)[0]} now`) : `${name} at ${time}`,
         appointmentId: a.id,
         when: before ? 'before' : 'now',
       });
     }
   }
+  if (options.callbacks)
+    for (const c of options.callbackRows ?? []) {
+      if (c.status !== 'open' || !c.due_time) continue;
+      const lead = leadsById.get(c.lead_id);
+      if (lead?.do_not_call || lead?.do_not_contact) continue;
+      const due = atTime(c.due_date, c.due_time);
+      const at = new Date(due.getTime() - minutes * 60_000);
+      if (at <= now) continue;
+      const key = `callback:${c.id}:${at.getTime()}`;
+      const first = (lead?.name ?? 'them').split(/\s+/)[0];
+      out.push({ key, id: reminderId(key), at, title: minutes > 0 ? `Call back in ${ahead}` : 'Call back now', body: `${lead?.name ?? 'A callback'} at ${formatTime(c.due_time)}${minutes > 0 ? '' : `: call ${first}`}`, appointmentId: c.id, when: minutes > 0 ? 'before' : 'now' });
+    }
   return out.sort((x, y) => x.at.getTime() - y.at.getTime()).slice(0, Math.max(0, limit));
 }
 

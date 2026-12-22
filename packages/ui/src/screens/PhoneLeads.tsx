@@ -6,6 +6,7 @@ import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Segments } from '../components/Segments';
 import { type AppData, type CheckinCard, type LeadsView, leadsView, makeCtx } from '../data';
+import { useSettings } from '../settings';
 import { PhoneScreen } from './PhoneScreen';
 
 type Show = 'all' | 'clients' | 'year';
@@ -48,6 +49,7 @@ export function PhoneLeads({ data, now, apply, onOpen }: { data: AppData; now: D
 }
 
 function People({ view, clientsOnly, query, onOpen }: { view: LeadsView; clientsOnly: boolean; query: string; onOpen: (leadId: string) => void }) {
+  const { leadColumns } = useSettings().settings.lists;
   const rows = view.all.filter((p) => (!clientsOnly || p.client) && (!query || `${p.name} ${p.sub} ${p.phone ?? ''}`.toLowerCase().includes(query)));
   if (rows.length === 0) return <p className="fb-muted">Nobody matches that.</p>;
   return (
@@ -58,11 +60,11 @@ function People({ view, clientsOnly, query, onOpen }: { view: LeadsView; clients
             <span className="fb-line__name">{p.name}</span>
             <span className="fb-muted fb-line__sub">
               {p.doNotCall ? <b className="fb-late">Do not call</b> : null}
-              {p.doNotCall && p.sub ? ' · ' : null}
-              {p.sub}
+              {p.doNotCall && p.sub && leadColumns.includes('where') ? ' · ' : null}
+              {leadColumns.includes('where') ? p.sub : null}
             </span>
           </span>
-          <Chip tone={p.tone}>{p.state}</Chip>
+          {leadColumns.includes('status') ? <Chip tone={p.tone}>{p.state}</Chip> : null}
         </button>
       ))}
     </div>
@@ -89,7 +91,7 @@ function OneYear({ view, onLater, onOpen }: { view: LeadsView; onLater: (id: str
               <span className="fb-menu__label">{s.name}</span>
               <span className="fb-muted fb-line__sub">{s.has}</span>
             </span>
-            <span className="fb-mono" style={{ fontSize: 15 }}>
+            <span className="fb-mono" style={{ fontSize: 'calc(15px * var(--fb-text))' }}>
               {s.on}
             </span>
           </div>
@@ -111,7 +113,7 @@ function YearCard({ d, onLater, onOpen }: { d: CheckinCard; onLater: (id: string
         </span>
         <span style={{ textAlign: 'right' }}>
           <Chip tone="check">{d.isToday ? 'Today' : '1 year'}</Chip>
-          <span className="fb-muted" style={{ display: 'block', fontSize: 13, marginTop: 4 }}>
+          <span className="fb-muted" style={{ display: 'block', fontSize: 'calc(13px * var(--fb-text))', marginTop: 4 }}>
             Met {d.met}
           </span>
         </span>

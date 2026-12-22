@@ -64,8 +64,8 @@ describe('his settings', () => {
     await expect(db.as(ai, `insert into public.settings (id, body) values ($1, '{}')`, [id(51)])).rejects.toThrow(/row-level security/);
     expect(await db.as(ai, `update public.settings set body = '{"schedule":{}}' where id = $1 returning 1`, [id(50)])).toEqual([]);
     // Through the only door it has.
-    await expect(apply(ai, [{ table: 'settings', op: 'update', id: id(50), values: { body: '{}' }, expect: { body: '{}' } }])).rejects.toThrow(/can't do that/);
-    await expect(apply(ai, [{ table: 'settings', op: 'insert', id: id(52), values: { body: '{}' } }])).rejects.toThrow(/can't do that/);
+    await expect(apply(ai, [{ table: 'settings' as 'leads', op: 'update', id: id(50), values: { body: '{}' }, expect: { body: '{}' } }])).rejects.toThrow(/can't do that/);
+    await expect(apply(ai, [{ table: 'settings' as 'leads', op: 'insert', id: id(52), values: { body: '{}' } }])).rejects.toThrow(/can't do that/);
     expect(await db.as({ sub: SOMEBODY }, 'select 1 from public.settings')).toEqual([]);
   });
 });

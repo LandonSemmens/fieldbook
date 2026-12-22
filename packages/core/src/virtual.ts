@@ -26,11 +26,12 @@ export function upcomingVirtuals<T extends Pick<Appointment, 'kind' | 'status' |
     .map((x) => x.a);
 }
 
-/** The reminder times still ahead: 10 minutes before, and at the time. */
-export function virtualReminders(a: Pick<Appointment, 'day' | 'exact_time' | 'slot'>, now: Date): Date[] {
+/** The reminder times still ahead: some minutes before (10 unless he changed it), and at the time. */
+export function virtualReminders(a: Pick<Appointment, 'day' | 'exact_time' | 'slot'>, now: Date, minutes = REMIND_MINUTES_BEFORE): Date[] {
   const at = startsAt(a);
   if (!at) return [];
-  return [new Date(at.getTime() - REMIND_MINUTES_BEFORE * 60_000), at].filter((d) => d > now);
+  // 0 minutes: just the one, at the time.
+  return [...(minutes > 0 ? [new Date(at.getTime() - minutes * 60_000)] : []), at].filter((d) => d > now);
 }
 
 /** "Start one now": on today's list right away, without a seat. */

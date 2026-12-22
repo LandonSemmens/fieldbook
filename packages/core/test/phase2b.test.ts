@@ -254,3 +254,12 @@ describe('what he signed', () => {
     expect(week.total).toMatchObject({ closed: 2, codSigned: 1, bb: 71.65 });
   });
 });
+
+describe('check-ins a few days early', () => {
+  it('shows someone as due before their date when he asks, never after', () => {
+    const lead = { id: 'x', last_met_at: '2026-01-20T18:00:00', checkin_later_until: null, do_not_contact: 0, archived_at: null };
+    expect(checkinList([lead], '2027-01-15').soon).toHaveLength(1);
+    expect(checkinList([lead], '2027-01-15', 5).due).toHaveLength(1);
+    expect(checkinList([lead], '2027-01-15', 4).due).toHaveLength(0);
+  });
+});

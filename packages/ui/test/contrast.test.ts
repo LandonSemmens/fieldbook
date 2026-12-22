@@ -83,3 +83,24 @@ describe('theme rules', () => {
         expect({ f, hit: readFileSync(new URL(dir + f, src), 'utf8').match(/['"]#[0-9a-f]{3,8}['"]|rgba?\(/i) }).toEqual({ f, hit: null });
   });
 });
+
+// Settings, Look: every accent he can pick, in light and in dark, must pass the same pairs the blue does.
+import { ACCENTS } from '@fieldbook/core/settings';
+
+describe.each(ACCENTS.filter((a) => a !== 'blue'))('accent %s', (accent) => {
+  const lightSet = { ...light, ...tokens(`:root:not([data-theme='dark'])[data-accent='${accent}'] {`) };
+  const darkSet = { ...dark, ...tokens(`:root[data-theme='dark'][data-accent='${accent}'] {`) };
+  const BLUE_TEXT = TEXT.filter(([fg, bg]) => fg.startsWith('blue') || (fg === 'on-fill' && bg === 'blue-fill'));
+  const BLUE_EDGES = EDGES.filter(([fg, bg]) => fg.startsWith('blue') || bg.startsWith('blue'));
+  describe.each([['light', lightSet], ['dark', darkSet]] as const)('%s', (_, t) => {
+    it.each(BLUE_TEXT)('text: %s on %s is 4.5:1 or better', (fg, bg) => {
+      expect(ratio(t[fg]!, t[bg]!)).toBeGreaterThanOrEqual(4.5);
+    });
+    it.each(BLUE_EDGES)('edge: %s on %s is 3:1 or better', (fg, bg) => {
+      expect(ratio(t[fg]!, t[bg]!)).toBeGreaterThanOrEqual(3);
+    });
+    it('changes all four blues, so nothing is left blue on a teal page', () => {
+      for (const k of ['blue', 'blue-deep', 'blue-tint', 'blue-fill']) expect(t[k]).not.toBe((t === lightSet ? light : dark)[k]);
+    });
+  });
+});

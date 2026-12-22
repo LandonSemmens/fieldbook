@@ -193,7 +193,7 @@ const Virtuals = memo(function Virtuals({ view, onCall, onPresent }: { view: Cal
               <span className="fb-menu__label">{v.name}</span>
               <span className="fb-muted fb-line__sub">{v.sub}</span>
             </span>
-            <span className="fb-mono" style={{ fontWeight: 600, fontSize: 15 }}>
+            <span className="fb-mono" style={{ fontWeight: 600, fontSize: 'calc(15px * var(--fb-text))' }}>
               {v.when}
             </span>
           </div>
@@ -209,7 +209,7 @@ function NextVirtual({ v, onCall, onPresent }: { v: VirtualCard; onCall: (leadId
       <div className="fb-phone__between" style={{ alignItems: 'flex-start' }}>
         <div>
           <div className="fb-big">{v.name}</div>
-          <div className="fb-mono" style={{ fontSize: 15 }}>
+          <div className="fb-mono" style={{ fontSize: 'calc(15px * var(--fb-text))' }}>
             {v.phone}
           </div>
         </div>
@@ -298,7 +298,7 @@ function StartSheet({
   return (
     <div className="fb-sheet fb-c-sheet" role="dialog" aria-label={title}>
       <div className="fb-phone__between" style={{ alignItems: 'center' }}>
-        <span className="fb-phone__title" style={{ fontSize: 20 }}>
+        <span className="fb-phone__title" style={{ fontSize: 'calc(20px * var(--fb-text))' }}>
           {title}
         </span>
         <Button onClick={onClose}>Cancel</Button>
@@ -369,7 +369,7 @@ function CallScreen({
       </div>
       {desk.cb ? (
         <div className="fb-sheet fb-c-sheet" role="dialog" aria-label="Callback">
-          <div className="fb-phone__title" style={{ fontSize: 20 }}>
+          <div className="fb-phone__title" style={{ fontSize: 'calc(20px * var(--fb-text))' }}>
             {desk.cb.mode === 'move' ? 'Move the callback' : `Callback for ${desk.person.name || 'them'}`}
           </div>
           <CallbackPicker today={toISODate(now)} cb={desk.cb} onEdit={desk.editCb} onSave={desk.saveCallback} onCancel={desk.closeCb} />

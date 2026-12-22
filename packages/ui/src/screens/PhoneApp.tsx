@@ -1,11 +1,13 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { RecorderState } from '../components/RecorderPill';
 import { TabBar } from '../components/TabBar';
 import type { AppData } from '../data';
 import { useLiveData } from '../live';
 import { AskContext, type AskEngine } from '../ask';
 import { type GroupMeBridge, GroupMeContext } from '../groupme';
-import { PHONE_TABS, type PhoneTab } from '../sections';
+import { PHONE_TABS, type PhoneTab, phoneTabs } from '../sections';
+import { settingsOf } from '@fieldbook/core/settings';
+import { LookEffects, SettingsProvider } from '../settings';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
 import { useOldPhotoSweep } from '../sheet/useSheets';
 import { useNow } from '../useNow';
@@ -53,7 +55,9 @@ export function PhoneApp({
   useOldPhotoSweep();
   const { data, live } = useLiveData(initial, now);
   const { apply } = live;
-  const [tab, setTab] = useState<PhoneTab>('calls');
+  const settings = settingsOf(data.settings);
+  const tabs = useMemo(() => phoneTabs(settings.menus), [settings.menus]);
+  const [tab, setTab] = useState<PhoneTab>(() => settings.menus.phoneFirst as PhoneTab);
   const [visit, setVisit] = useState(0);
   /** Someone's page, open over the tab it was opened from. */
   const [person, setPerson] = useState<string | null>(null);
@@ -64,6 +68,8 @@ export function PhoneApp({
   }, []);
 
   return (
+    <SettingsProvider data={data} live={live}>
+    <LookEffects />
     <AskContext.Provider value={askEngine}>
     <GroupMeContext.Provider value={groupMe}>
     <div className="fb-phone">
@@ -75,9 +81,10 @@ export function PhoneApp({
         {person ? null : tab === 'leads' ? <PhoneLeads data={data} now={now} apply={apply} onOpen={setPerson} /> : null}
         {person ? null : tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} live={live} /> : null}
       </main>
-      <TabBar active={tab} onSelect={select} />
+      <TabBar active={tab} onSelect={select} tabs={tabs} />
     </div>
     </GroupMeContext.Provider>
     </AskContext.Provider>
+    </SettingsProvider>
   );
 }

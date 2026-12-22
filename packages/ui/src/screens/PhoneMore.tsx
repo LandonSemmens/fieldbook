@@ -4,7 +4,9 @@ import { ScriptsPage } from '../calls/ScriptsPage';
 import { AskAi } from './AskAi';
 import { GroupMePage } from './GroupMePage';
 import { Icon, type IconName } from '../components/icons';
-import { ThemePicker } from '../components/ThemePicker';
+import { GROUP_WORDS, type GroupId } from '@fieldbook/core/settings';
+import { SheetFrame } from '../sheet/Frame';
+import { SettingsGroupPage, SettingsIndex } from './SettingsPage';
 import type { AppData } from '../data';
 import type { LiveData } from '../live';
 import type { SheetBridge } from '../sheet/bridge';
@@ -45,9 +47,10 @@ const WORK = (data: AppData, now: Date, live: LiveData, bridge: SheetBridge): Mo
 const SETTINGS: MoreItem = {
   id: 'settings',
   label: 'Settings',
-  hint: 'Light or dark',
+  hint: 'Schedule, messages, look, menus and more',
   icon: 'settings',
-  render: () => <ThemePicker device="phone" />,
+  // Has its own pages, so More draws it (below).
+  render: () => null,
 };
 
 export function PhoneMore({
@@ -64,6 +67,7 @@ export function PhoneMore({
   live: LiveData;
 }) {
   const [page, setPage] = useState<string | null>(null);
+  const [group, setGroup] = useState<GroupId | null>(null);
   const work = WORK(data, now, live, bridge);
   const phone = [...phoneItems, SETTINGS];
   const open = [...work, ...phone].find((m) => m.id === page);
@@ -74,6 +78,16 @@ export function PhoneMore({
       <Suspense fallback={null}>
         <DaySheets layout="phone" data={data} now={now} bridge={bridge} apply={live.apply} backLabel="More" onBack={() => setPage(null)} />
       </Suspense>
+    );
+  if (page === 'settings')
+    return group ? (
+      <SheetFrame layout="phone" title={GROUP_WORDS[group].title} sub={GROUP_WORDS[group].line} backLabel="Settings" onBack={() => setGroup(null)}>
+        <SettingsGroupPage group={group} data={data} now={now} live={live} layout="phone" />
+      </SheetFrame>
+    ) : (
+      <PhoneScreen title="Settings" sub="Change how Fieldbook works for you" pill={null} onBack={() => setPage(null)} backLabel="More">
+        <SettingsIndex onOpen={setGroup} />
+      </PhoneScreen>
     );
   if (open?.render)
     return (

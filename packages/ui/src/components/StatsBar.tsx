@@ -9,6 +9,7 @@ export interface Stat {
 
 /** Three numbers in the header. Text with numbers, no charts. */
 export const StatsBar = memo(function StatsBar({ stats, layout }: { stats: readonly Stat[]; layout: 'desktop' | 'phone' }) {
+  if (stats.length === 0) return null;
   return (
     <div className={layout === 'phone' ? 'fb-stats fb-stats--phone' : 'fb-stats'} role="group" aria-label="Today so far">
       {stats.map((s) => (

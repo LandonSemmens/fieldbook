@@ -1,6 +1,7 @@
 import { buildMessage, templateFor } from '@fieldbook/core/messages';
 import type { MessageTemplate } from '@fieldbook/core/schema';
 import { useId, useState } from 'react';
+import { useSettings } from '../settings';
 import { Button } from '../components/Button';
 import { Counter } from '../components/Counter';
 import { type CopyResult, copyWords, useGroupMeCopy } from '../groupme';
@@ -22,13 +23,18 @@ export function MessageMaker({ templates, now }: { templates: readonly MessageTe
   const [counts, setCounts] = useState({ adp: 1, dc: 1, wk: 0, refs: 5 });
   const [bb, setBb] = useState('13.15');
   const [paper, setPaper] = useState(false);
-  const [ottn, setOttn] = useState(true);
+  const { settings } = useSettings();
+  const { ottn: ottnMode, virtWord, ottnWord } = settings.messages;
+  // "ask": a button each time, on to begin with. "always" and "never": no button, it is settled.
+  const [ottnPick, setOttn] = useState(true);
+  const ottn = ottnMode === 'ask' ? ottnPick : ottnMode === 'always';
+  const closedShown = !settings.outcomes.hidden.includes('closed');
   /** His edited version, until a count changes. */
   const [edited, setEdited] = useState<string | null>(null);
   const [copied, setCopied] = useState<CopyResult | null>(null);
   const { copy: copyOut, opens } = useGroupMeCopy();
 
-  const written = buildMessage({ outcome: 'closed', ...counts, paper, bb: Number.parseFloat(bb) || 0, ottn }, templateFor('closed', templates));
+  const written = buildMessage({ outcome: 'closed', ...counts, paper, bb: Number.parseFloat(bb) || 0, ottn, words: { virt: virtWord, ottn: ottnWord } }, templateFor('closed', templates));
   const text = edited ?? written;
 
   const change = (fn: () => void) => {
@@ -40,6 +46,8 @@ export function MessageMaker({ templates, now }: { templates: readonly MessageTe
 
   return (
     <div className="fb-stack">
+      {closedShown ? (
+        <>
       <section className="fb-card" style={{ padding: '2px 14px' }}>
         {COUNTS.map(([key, name]) => (
           <Counter
@@ -67,15 +75,17 @@ export function MessageMaker({ templates, now }: { templates: readonly MessageTe
             id={`${id}bb`}
             className="fb-field fb-mono"
             inputMode="decimal"
-            style={{ width: 134, textAlign: 'right', fontSize: 18, fontWeight: 600 }}
+            style={{ width: 134, textAlign: 'right', fontSize: 'calc(18px * var(--fb-text))', fontWeight: 600 }}
             value={bb}
             onChange={(e) => change(() => setBb(e.target.value))}
           />
         </div>
       </section>
-      <Button variant={ottn ? 'primary' : 'secondary'} aria-pressed={ottn} onClick={() => change(() => setOttn(!ottn))}>
-        ottn
-      </Button>
+      {ottnMode === 'ask' ? (
+        <Button variant={ottn ? 'primary' : 'secondary'} aria-pressed={ottn} onClick={() => change(() => setOttn(!ottnPick))}>
+          {ottnWord}
+        </Button>
+      ) : null}
       <section className="fb-card fb-stack" style={{ gap: 8 }}>
         <div className="fb-phone__between" style={{ alignItems: 'center' }}>
           <b>Your message</b>
@@ -84,7 +94,7 @@ export function MessageMaker({ templates, now }: { templates: readonly MessageTe
         {edited === null ? (
           <div className="fb-message">{written || 'Nothing yet. Type an amount.'}</div>
         ) : (
-          <textarea className="fb-field" rows={6} aria-label="Edit your message" style={{ fontSize: 17, lineHeight: 1.4 }} value={edited} onChange={(e) => (setEdited(e.target.value), setCopied(null))} />
+          <textarea className="fb-field" rows={6} aria-label="Edit your message" style={{ fontSize: 'calc(17px * var(--fb-text))', lineHeight: 1.4 }} value={edited} onChange={(e) => (setEdited(e.target.value), setCopied(null))} />
         )}
         <Button variant="action" onClick={copy} disabled={!text}>
           {copied?.copied ? 'Copied' : opens ? 'Copy and open GroupMe' : 'Copy message'}
@@ -95,6 +105,8 @@ export function MessageMaker({ templates, now }: { templates: readonly MessageTe
           </div>
         ) : null}
       </section>
+        </>
+      ) : null}
       <div className="fb-label">The other messages</div>
       <OtherMessages templates={templates} now={now} ottn={ottn} />
     </div>

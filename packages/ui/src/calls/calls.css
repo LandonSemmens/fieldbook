@@ -159,7 +159,7 @@
   overflow-wrap: anywhere;
 }
 .fb-desktop .fb-c-line {
-  font-size: 14px;
+  font-size: calc(14px * var(--fb-text));
 }
 .fb-c-next {
   align-self: flex-start;
@@ -387,7 +387,7 @@
 }
 .fb-c-empty {
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--fb-text));
 }
 .fb-c-hint {
   display: flex;
@@ -543,7 +543,7 @@
   display: flex;
   flex-direction: column;
   width: 220px;
-  font-size: 12px;
+  font-size: calc(12px * var(--fb-text));
   line-height: 15px;
   white-space: nowrap;
   color: var(--fb-print-ink);
@@ -566,7 +566,7 @@
   max-width: 510px;
   font-family: var(--fb-font-sheet-head);
   font-weight: 700;
-  font-size: 18px;
+  font-size: calc(18px * var(--fb-text));
 }
 .fb-c-pagewhyline {
   display: inline-block;
@@ -575,7 +575,7 @@
   border-bottom: 1.5px solid var(--fb-print-ink);
   font-family: var(--fb-font-sheet-body);
   font-weight: 400;
-  font-size: 14px;
+  font-size: calc(14px * var(--fb-text));
   line-height: 1.2;
   overflow: hidden;
   white-space: nowrap;
@@ -590,7 +590,7 @@
 .fb-c-pagetable td {
   border: 1.5px solid var(--fb-print-ink);
   padding: 3px 8px;
-  font-size: 13px;
+  font-size: calc(13px * var(--fb-text));
   line-height: 1.3;
   vertical-align: middle;
   overflow: hidden;
@@ -599,14 +599,14 @@
 .fb-c-pagetable th {
   height: 50px;
   font-family: var(--fb-font-sheet-head);
-  font-size: 20px;
+  font-size: calc(20px * var(--fb-text));
   font-weight: 700;
   text-align: left;
 }
 .fb-c-pagetable td.fb-c-pagetime {
   font-family: var(--fb-font-sheet-head);
   font-weight: 700;
-  font-size: 17px;
+  font-size: calc(17px * var(--fb-text));
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -614,7 +614,7 @@
   display: block;
   font-family: var(--fb-font-sheet-body);
   font-weight: 400;
-  font-size: 12px;
+  font-size: calc(12px * var(--fb-text));
 }
 .fb-c-pagetable td.fb-c-pagename {
   font-weight: 600;

@@ -147,11 +147,12 @@ export function callsView(data: AppData, now: Date): CallsView {
   const stats = dayStats(data.call_attempts, today);
   return {
     today,
-    stats: [
-      { label: 'Dials', value: stats.dials },
-      { label: 'Talked', value: stats.talked },
-      { label: 'Booked', value: stats.booked, good: true },
-    ],
+    // Which of the three he sees is his choice (Settings, Lists and stats).
+    stats: ([
+      ['dials', { label: 'Dials', value: stats.dials }],
+      ['talked', { label: 'Talked', value: stats.talked }],
+      ['booked', { label: 'Booked', value: stats.booked, good: true }],
+    ] as const).filter(([id]) => settingsOf(data.settings).lists.stats.includes(id)).map(([, s]) => s),
     due,
     later,
     beyond,
@@ -211,7 +212,7 @@ function hasLine(leadId: string, sales: readonly Sale[]): string {
 
 export function leadsView(data: AppData, now: Date): LeadsView {
   const today = toISODate(now);
-  const { due, soon } = checkinList(data.leads, today);
+  const { due, soon } = checkinList(data.leads, today, settingsOf(data.settings).reminders.checkinDays);
   const booked = new Map<string, Appointment>();
   for (const a of data.appointments) {
     if (a.status !== 'booked') continue;

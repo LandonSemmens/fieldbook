@@ -12,14 +12,17 @@ import { RecorderPill, type RecorderState, SavedPill } from '../components/Recor
 import { Segments } from '../components/Segments';
 import { SideMenu } from '../components/SideMenu';
 import { type Stat, StatsBar } from '../components/StatsBar';
-import { ThemePicker } from '../components/ThemePicker';
+import { GROUP_WORDS, type GroupId } from '@fieldbook/core/settings';
+import { SettingsGroupPage, SettingsIndex } from './SettingsPage';
 import { type AppData, type CallRow, callsView, type CallsView, leadsView } from '../data';
 import { DaySwitch } from '../components/DaySwitch';
 import { fieldDays, fieldView } from '../field';
 import { DOOR_STATE } from '../knock';
 import { type LiveData, useLiveData } from '../live';
 import { LookOnline } from '../lookup';
-import { DESKTOP_SECTIONS, type DesktopSection } from '../sections';
+import { DESKTOP_SECTIONS, type DesktopSection, desktopSections } from '../sections';
+import { settingsOf } from '@fieldbook/core/settings';
+import { LookEffects, SettingsProvider } from '../settings';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
 import { SheetFrame } from '../sheet/Frame';
 import { useOldPhotoSweep } from '../sheet/useSheets';
@@ -67,14 +70,18 @@ export function DesktopApp({
   const { apply } = live;
   useOldPhotoSweep();
   useEffect(() => connect?.(live), [connect, live]);
-  const [section, setSection] = useState<DesktopSection>('calls');
+  const settings = settingsOf(data.settings);
+  const sections = useMemo(() => desktopSections(settings.menus), [settings.menus]);
+  const [section, setSection] = useState<DesktopSection>(() => settings.menus.desktopFirst as DesktopSection);
   /** Someone's page, open over the section it was opened from. */
   const [person, setPerson] = useState<string | null>(null);
   const pick = useCallback((s: DesktopSection) => (setPerson(null), setSection(s)), []);
   return (
+    <SettingsProvider data={data} live={live}>
+    <LookEffects />
     <AskContext.Provider value={askEngine}>
     <div className="fb-desktop">
-      <SideMenu active={section} onSelect={pick} />
+      <SideMenu active={section} onSelect={pick} sections={sections} />
       <div className="fb-desktop__main">
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="desktop" backLabel={DESKTOP_SECTIONS.find((s) => s.id === section)!.label} onBack={() => setPerson(null)} /> : null}
         {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
@@ -89,6 +96,7 @@ export function DesktopApp({
       </div>
     </div>
     </AskContext.Provider>
+    </SettingsProvider>
   );
 }
 
@@ -344,7 +352,7 @@ function Knock({ data, now, apply }: { data: AppData; now: Date; apply: (c: Chan
           {place ? (
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
               <div>
-                <h2 style={{ margin: 0, fontSize: 22, letterSpacing: '-0.01em' }}>{place.name}</h2>
+                <h2 style={{ margin: 0, fontSize: 'calc(22px * var(--fb-text))', letterSpacing: '-0.01em' }}>{place.name}</h2>
                 <div className="fb-muted">
                   {[place.address, progress.total ? `${progress.knocked} of ${progress.total} knocked` : progressText(progress)].filter(Boolean).join(' · ')}
                 </div>
@@ -413,6 +421,8 @@ function Knock({ data, now, apply }: { data: AppData; now: Date; apply: (c: Chan
 
 function Leads({ data, now, onOpen }: { data: AppData; now: Date; onOpen: (leadId: string) => void }) {
   const view = useMemo(() => leadsView(data, now), [data, now]);
+  const cols = settingsOf(data.settings).lists.leadColumns;
+  const has = (c: string) => cols.includes(c);
   const [show, setShow] = useState<'all' | 'clients' | 'year'>('all');
   const rows = show === 'clients' ? view.all.filter((r) => r.client) : view.all;
   return (
@@ -437,9 +447,9 @@ function Leads({ data, now, onOpen }: { data: AppData; now: Date; onOpen: (leadI
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Has</th>
-                  <th>Phone</th>
-                  <th>Ask about</th>
+                  {has('has') ? <th>Has</th> : null}
+                  {has('phone') ? <th>Phone</th> : null}
+                  {has('ask') ? <th>Ask about</th> : null}
                   <th>1 year</th>
                 </tr>
               </thead>
@@ -451,11 +461,13 @@ function Leads({ data, now, onOpen }: { data: AppData; now: Date; onOpen: (leadI
                         {d.name}
                       </button>
                     </td>
-                    <td>{d.has}</td>
-                    <td className="fb-mono">
-                      {d.phone} {d.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
-                    </td>
-                    <td>{d.ask}</td>
+                    {has('has') ? <td>{d.has}</td> : null}
+                    {has('phone') ? (
+                      <td className="fb-mono">
+                        {d.phone} {d.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
+                      </td>
+                    ) : null}
+                    {has('ask') ? <td>{d.ask}</td> : null}
                     <td>
                       <Chip tone="check">{d.isToday ? 'Today' : `Met ${d.met}`}</Chip>
                     </td>
@@ -464,9 +476,9 @@ function Leads({ data, now, onOpen }: { data: AppData; now: Date; onOpen: (leadI
                 {view.soon.map((s) => (
                   <tr key={s.id}>
                     <td style={{ fontWeight: 600 }}>{s.name}</td>
-                    <td>{s.has}</td>
-                    <td />
-                    <td />
+                    {has('has') ? <td>{s.has}</td> : null}
+                    {has('phone') ? <td /> : null}
+                    {has('ask') ? <td /> : null}
                     <td className="fb-mono">{s.on}</td>
                   </tr>
                 ))}
@@ -477,9 +489,9 @@ function Leads({ data, now, onOpen }: { data: AppData; now: Date; onOpen: (leadI
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Phone</th>
-                  <th>Where</th>
-                  <th>Status</th>
+                  {has('phone') ? <th>Phone</th> : null}
+                  {has('where') ? <th>Where</th> : null}
+                  {has('status') ? <th>Status</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -490,13 +502,17 @@ function Leads({ data, now, onOpen }: { data: AppData; now: Date; onOpen: (leadI
                         {r.name}
                       </button>
                     </td>
-                    <td className="fb-mono">
-                      {r.phone} {r.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
-                    </td>
-                    <td className="fb-muted">{r.sub}</td>
+                    {has('phone') ? (
+                      <td className="fb-mono">
+                        {r.phone} {r.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
+                      </td>
+                    ) : null}
+                    {has('where') ? <td className="fb-muted">{r.sub}</td> : null}
+                    {has('status') ? (
                     <td>
                       <Chip tone={r.tone}>{r.state}</Chip>
                     </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>
@@ -562,6 +578,13 @@ function GroupMe({ data, now }: { data: AppData; now: Date }) {
 
 function Settings({ data, now, live }: { data: AppData; now: Date; live: LiveData }) {
   const [ai, setAi] = useState(false);
+  const [group, setGroup] = useState<GroupId | null>(null);
+  if (group)
+    return (
+      <SheetFrame layout="desktop" title={GROUP_WORDS[group].title} sub={GROUP_WORDS[group].line} backLabel="Settings" onBack={() => setGroup(null)}>
+        <SettingsGroupPage group={group} data={data} now={now} live={live} layout="desktop" />
+      </SheetFrame>
+    );
   if (ai)
     return (
       <SheetFrame layout="desktop" title="AI changes" sub={AI_SUB} backLabel="Settings" onBack={() => setAi(false)}>
@@ -571,8 +594,10 @@ function Settings({ data, now, live }: { data: AppData; now: Date; live: LiveDat
   return (
     <>
       <Header section="settings" now={now} />
-      <main className="fb-desktop__content" style={{ maxWidth: 520 }}>
-        <ThemePicker device="PC" />
+      <main className="fb-desktop__content" style={{ maxWidth: 640 }}>
+        <section className="fb-card" style={{ padding: '0 16px' }}>
+          <SettingsIndex onOpen={setGroup} />
+        </section>
         <button type="button" className="fb-line" onClick={() => setAi(true)}>
           <span className="fb-line__icon">
             <Icon name="sparkle" />

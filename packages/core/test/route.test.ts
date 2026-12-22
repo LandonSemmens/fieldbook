@@ -87,3 +87,16 @@ describe('roughRoute', () => {
     expect(roughRoute({ stops: [] })).toEqual({ rough: true, stops: [], totalKm: 0, lateCount: 0 });
   });
 });
+
+describe('his extra time between stops', () => {
+  it('adds to every drive and moves the later arrivals', () => {
+    const stops = [
+      { id: 'a', at: { lat: 30.7, lng: -88.1 }, fixedTime: '10:00' as const, lengthMin: 30 },
+      { id: 'b', at: { lat: 30.75, lng: -88.1 }, fixedTime: '12:00' as const, lengthMin: 30 },
+    ];
+    const none = roughRoute({ start: { lat: 30.6, lng: -88.1 }, startTime: '09:00', stops });
+    const five = roughRoute({ start: { lat: 30.6, lng: -88.1 }, startTime: '09:00', stops, extraMinutes: 5 });
+    expect(five.stops[0]!.legMin).toBe(none.stops[0]!.legMin! + 5);
+    expect(five.stops[1]!.legMin).toBe(none.stops[1]!.legMin! + 5);
+  });
+});

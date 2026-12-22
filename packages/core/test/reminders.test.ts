@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOurReminderId, OUR_ID_RANGE, type ReminderDevice, reminderId, reminderPlan, syncReminders } from '../src/reminders';
+import { DEFAULT_REMINDER_OPTIONS, isOurReminderId, OUR_ID_RANGE, type ReminderDevice, reminderId, reminderPlan, syncReminders } from '../src/reminders';
 
 const NOW = new Date(2027, 0, 11, 18, 0); // Monday 6:00 pm
 const lead = (name: string, extra = {}) => ({ name, do_not_call: 0, do_not_contact: 0, ...extra });
@@ -98,5 +98,35 @@ describe('making the phone match', () => {
     await syncReminders(d.device, []);
     expect([...d.waiting.keys()].sort((x, y) => x - y)).toEqual([42, 1_500_000_000]);
     expect(isOurReminderId(42)).toBe(false);
+  });
+});
+
+describe('his reminder settings', () => {
+  const NOW2 = new Date('2027-01-12T09:00:00');
+  const visit = { ...virt('v9', 'a', '2027-01-12', '17:00'), kind: 'visit' as const };
+  const cb = { id: 'cb1', lead_id: 'a', status: 'open' as const, due_date: '2027-01-12', due_time: '15:30' };
+  const base = { minutes: 10, virtuals: true, callbacks: false, visits: false };
+
+  it('are today’s behavior until he changes them', () => {
+    expect(reminderPlan([virt('v1', 'a', '2027-01-12', '17:00'), visit], leads, NOW2, 40, DEFAULT_REMINDER_OPTIONS).map((p) => p.title)).toEqual(['Virtual in 10 minutes', 'Virtual call now']);
+  });
+  it('how early: 30 minutes ahead, or only at the time with 0', () => {
+    const early = reminderPlan([virt('v1', 'a', '2027-01-12', '17:00')], leads, NOW2, 40, { ...base, minutes: 30 });
+    expect(early.map((p) => [p.title, p.at.getHours() * 60 + p.at.getMinutes()])).toEqual([['Virtual in 30 minutes', 16 * 60 + 30], ['Virtual call now', 17 * 60]]);
+    expect(reminderPlan([virt('v1', 'a', '2027-01-12', '17:00')], leads, NOW2, 40, { ...base, minutes: 0 }).map((p) => p.title)).toEqual(['Virtual call now']);
+  });
+  it('which kinds: visits and callbacks only when he turns them on', () => {
+    const on = reminderPlan([visit], leads, NOW2, 40, { ...base, visits: true, callbacks: true, callbackRows: [cb] });
+    expect(on.map((p) => p.title)).toEqual(['Call back in 10 minutes', 'Visit in 10 minutes']);
+    expect(reminderPlan([visit], leads, NOW2, 40, { ...base, callbackRows: [cb] })).toEqual([]);
+    expect(reminderPlan([virt('v1', 'a', '2027-01-12', '17:00')], leads, NOW2, 40, { ...base, virtuals: false })).toEqual([]);
+  });
+  it('a callback with no time, or one already past, has none', () => {
+    const rows = [{ ...cb, id: 'x', due_time: null }, { ...cb, id: 'y', due_time: '08:00' }];
+    expect(reminderPlan([], leads, NOW2, 40, { ...base, callbacks: true, callbackRows: rows })).toEqual([]);
+  });
+  it('someone marked Do not call gets no callback reminder', () => {
+    const dnc = new Map([['a', { name: 'Ann', do_not_call: 1, do_not_contact: 0 }]]);
+    expect(reminderPlan([], dnc as never, NOW2, 40, { ...base, callbacks: true, callbackRows: [cb] })).toEqual([]);
   });
 });

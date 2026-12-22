@@ -73,7 +73,7 @@ interface Sim {
   lateCount: number;
 }
 
-function simulate(seq: readonly RouteInput[], start: LatLng | null, startTime: HHMM | null): Sim {
+function simulate(seq: readonly RouteInput[], start: LatLng | null, startTime: HHMM | null, extra = 0): Sim {
   let pos = start;
   let t: number | null = startTime ? toMinutes(startTime) : null;
   let totalKm = 0;
@@ -81,7 +81,8 @@ function simulate(seq: readonly RouteInput[], start: LatLng | null, startTime: H
   const stops = seq.map((s, i) => {
     const at = s.noDriving ? null : s.at;
     const km = pos && at ? haversineKm(pos, at) * ROAD_FACTOR : null;
-    const legMin = km !== null ? driveMinutes(km / ROAD_FACTOR) : null;
+    // `extra`: his own time between stops (parking, walking up, a slower car), on every drive.
+    const legMin = km !== null ? driveMinutes(km / ROAD_FACTOR) + extra : null;
     if (km !== null) totalKm += km;
     const target = targetOf(s);
     let arrive = t === null ? (target ? toMinutes(target) : toMinutes(DEFAULT_START)) : t + (legMin ?? 0);
@@ -112,8 +113,11 @@ function simulate(seq: readonly RouteInput[], start: LatLng | null, startTime: H
 export function roughRoute(input: {
   start?: LatLng | null;
   startTime?: HHMM | null;
+  /** Minutes added to every drive. Left out: none. */
+  extraMinutes?: number;
   stops: readonly RouteInput[];
 }): RoughRoute {
+  const extra = input.extraMinutes ?? 0;
   const start = input.start ?? null;
   const startTime = input.startTime ?? null;
   const timed = input.stops
@@ -123,7 +127,7 @@ export function roughRoute(input: {
   const nowhere = input.stops.filter((s) => targetOf(s) === null && !s.at);
 
   let seq: RouteInput[] = [...timed];
-  let base = simulate(seq, start, startTime);
+  let base = simulate(seq, start, startTime, extra);
   const leftover: RouteInput[] = [];
   const pending = [...knocks];
 
@@ -133,7 +137,7 @@ export function roughRoute(input: {
     for (let k = 0; k < pending.length; k++) {
       for (let pos = 0; pos <= seq.length; pos++) {
         const trial = [...seq.slice(0, pos), pending[k]!, ...seq.slice(pos)];
-        const sim = simulate(trial, start, startTime);
+        const sim = simulate(trial, start, startTime, extra);
         if (sim.lateCount > base.lateCount) continue;
         if (!best || sim.totalKm < best.sim.totalKm) best = { k, pos, sim };
       }
@@ -147,6 +151,6 @@ export function roughRoute(input: {
     pending.splice(best.k, 1);
   }
 
-  const final = simulate([...seq, ...leftover, ...nowhere], start, startTime);
+  const final = simulate([...seq, ...leftover, ...nowhere], start, startTime, extra);
   return { rough: true, stops: final.stops, totalKm: Math.round(final.totalKm * 10) / 10, lateCount: final.lateCount };
 }

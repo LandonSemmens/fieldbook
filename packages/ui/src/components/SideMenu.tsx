@@ -7,16 +7,19 @@ import { Logo } from './Logo';
 export const SideMenu = memo(function SideMenu({
   active,
   onSelect,
+  sections = DESKTOP_SECTIONS,
 }: {
   active: DesktopSection;
   onSelect: (id: DesktopSection) => void;
+  /** His sections, in his order. Left out: all of them. */
+  sections?: readonly (typeof DESKTOP_SECTIONS)[number][];
 }) {
   return (
     <nav aria-label="Sections" className="fb-sidemenu">
       <span className="fb-sidemenu__logo">
         <Logo size={34} />
       </span>
-      {DESKTOP_SECTIONS.map((s) => (
+      {sections.map((s) => (
         <button
           key={s.id}
           type="button"
