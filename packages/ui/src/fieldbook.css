@@ -1808,3 +1808,46 @@ button.fb-line {
   font-size: 17px;
   font-weight: 600;
 }
+
+/* ---------------------------------------------------------------- letting an AI app in (apps/desktop/src/consent) */
+
+.fb-consent {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+.fb-consent__card {
+  width: min(440px, 100%);
+  box-sizing: border-box;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fb-consent__card p {
+  margin: 0;
+}
+.fb-consent__card b {
+  overflow-wrap: anywhere;
+}
+.fb-consent__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.fb-consent__list {
+  margin: 0 0 4px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fb-consent__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

@@ -8,6 +8,7 @@ const { app, BrowserWindow, ipcMain, nativeTheme, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const connector = require('./connector.cjs');
+const consent = require('./consent.cjs');
 const sheets = require('./sheets.cjs');
 
 const devUrl = process.env.FIELDBOOK_DEV_URL;
@@ -105,7 +106,10 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   sheets.listen();
-  if (!snapshotPath) connector.listen(() => win);
+  if (!snapshotPath) {
+    connector.listen(() => win);
+    consent.listen();
+  }
   loadTheme();
   createWindow();
 });

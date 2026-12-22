@@ -11,6 +11,7 @@
  * fact is undone (and so never added again), everything else is hidden.
  * Redo is the same thing the other way round, using what Undo wrote down.
  */
+import { parseTimestamp } from './dates';
 import type { TableName, Tables } from './apply';
 import { type ChangeSet, type Ctx, emptyChanges, type Patch, stamp } from './booking';
 import type { AiChange, Appointment, Assistant, NewAiChange } from './schema';
@@ -364,6 +365,8 @@ export function redoAiChange(change: AiChange, tables: Tables, ctx: Ctx): UndoRe
 
 /** Newest first, split the way the screen shows them. */
 export function aiChangeLists<T extends Pick<AiChange, 'created_at' | 'undone_at'>>(rows: readonly T[]): { recent: T[]; undone: T[] } {
-  const sorted = [...rows].sort((a, b) => (b.undone_at ?? b.created_at).localeCompare(a.undone_at ?? a.created_at));
+  // Several can land in the same second. The last one saved goes on top, so undoing from the top down never trips over itself.
+  const at = (r: T) => r.undone_at ?? r.created_at;
+  const sorted = [...rows].reverse().sort((a, b) => parseTimestamp(at(b)).getTime() - parseTimestamp(at(a)).getTime());
   return { recent: sorted.filter((r) => !r.undone_at), undone: sorted.filter((r) => r.undone_at) };
 }

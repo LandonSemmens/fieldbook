@@ -1,5 +1,5 @@
 /** Claude Code's side: the same tools on the app's own rows, then Undo and Redo on what they did. */
-import { redoAiChange, undoAiChange } from '@fieldbook/core/ai-changes';
+import { aiChangeLists, redoAiChange, undoAiChange } from '@fieldbook/core/ai-changes';
 import { applyChanges, visible } from '@fieldbook/core/apply';
 import type { ChangeSet } from '@fieldbook/core/booking';
 import { toISODate } from '@fieldbook/core/dates';
@@ -70,6 +70,19 @@ describe('undo puts back exactly what was there', () => {
     expect(redo().done).toBe(true);
     expect(data.appointments.at(-1)).toMatchObject({ status: 'booked' });
     expect(people()).toBe(n + 1);
+  });
+
+  it('several in the same second undo cleanly from the top of the list down', async () => {
+    const before = seen();
+    for (const add_note of ['One', 'Two', 'Three']) await run('update_person', { person_id: person('Dana Whitfield').id, add_note });
+    const top = aiChangeLists(data.ai_changes).recent.slice(0, 3);
+    expect(top.map((c) => c.after_text)).toEqual(['Three', 'Two', 'One']);
+    for (const c of top) {
+      const r = undoAiChange(data.ai_changes.find((x) => x.id === c.id)!, data, ctx);
+      expect(r).toMatchObject({ done: true, kept: [] });
+      apply(r.changes);
+    }
+    expect(seen()).toBe(before);
   });
 
   it('leaves what he changed since, field by field, and says so', async () => {
