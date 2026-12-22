@@ -34,20 +34,22 @@ const booking = (n: number, lead: string, seat: number): Partial<Op> => ({
 
 describe('every table', () => {
   it('has row rules, and the limits on AI apps', async () => {
-    const { rows } = await db.pg.query<{ table: string; rls: boolean; limits: number }>(`
+    const { rows } = await db.pg.query<{ table: string; rls: boolean; limits: number; active: number }>(`
       select c.relname as table, c.relrowsecurity as rls,
-        (select count(*)::int from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname and p.permissive = 'RESTRICTIVE') as limits
+        (select count(*)::int from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname and p.permissive = 'RESTRICTIVE' and p.policyname like '%\\_ai\\_%') as limits,
+        (select count(*)::int from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname and p.permissive = 'RESTRICTIVE' and p.policyname = c.relname || '_active') as active
       from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'`);
     expect(rows.length).toBeGreaterThan(17);
     // A new table needs: select public.limit_ai_apps('the_table');
-    expect(rows.filter((r) => !r.rls || r.limits !== 3)).toEqual([]);
+    expect(rows.filter((r) => !r.rls || r.limits !== 3 || r.active !== 1)).toEqual([]);
   });
 
   it('nothing an AI app sends can delete a row or a photo', async () => {
     await db.as(me, `insert into storage.objects (bucket_id, name) values ('sheet-photos', $1)`, [`${ME}/a.jpg`]);
     const { rows } = await db.pg.query<{ t: string }>(`select format('%I.%I', schemaname, tablename) as t from pg_tables where schemaname = 'public'`);
     for (const { t } of [...rows, { t: 'storage.objects' }]) {
-      const gone = await db.as(ai, `delete from ${t} returning 1`);
+      // Refused outright where nobody may delete (profiles).
+      const gone = await db.as(ai, `delete from ${t} returning 1`).catch((e: Error) => (/permission denied/.test(e.message) ? [] : Promise.reject(e)));
       expect({ t, gone: gone.length }).toEqual({ t, gone: 0 });
     }
     expect(await db.as(me, 'select 1 from public.leads')).toHaveLength(2);

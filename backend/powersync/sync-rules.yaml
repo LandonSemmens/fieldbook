@@ -4,9 +4,12 @@
 # One bucket per signed-in user: a device gets exactly the rows whose owner_id
 # is the Supabase user in its token (request.user_id() is the JWT `sub`).
 # Postgres row-level security enforces the same rule on every upload.
+# An agent the admin removed has no bucket: their devices stop syncing and drop
+# their copy the next time they are online. Clients handed to another agent move
+# the same way, because the bucket follows owner_id.
 bucket_definitions:
   by_owner:
-    parameters: SELECT request.user_id() AS owner_id
+    parameters: SELECT owner_id FROM profiles WHERE owner_id = request.user_id() AND status = 'active'
     data:
       - SELECT * FROM leads WHERE owner_id = bucket.owner_id
       - SELECT * FROM call_attempts WHERE owner_id = bucket.owner_id
@@ -27,3 +30,4 @@ bucket_definitions:
       - SELECT * FROM settings WHERE owner_id = bucket.owner_id
       - SELECT * FROM ai_changes WHERE owner_id = bucket.owner_id
       - SELECT * FROM ai_apps WHERE owner_id = bucket.owner_id
+      - SELECT * FROM profiles WHERE owner_id = bucket.owner_id

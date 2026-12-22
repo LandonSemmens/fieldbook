@@ -376,6 +376,28 @@ export const ai_apps = sqliteTable('ai_apps', {
   assistant: text('assistant', { enum: ASSISTANTS }).notNull(),
 });
 
+export const ROLES = ['admin', 'agent'] as const;
+export const MEMBER_STATUSES = ['active', 'removed'] as const;
+/**
+ * This agent's own profile: their name (it fills the scripts and the printed sheet) and two choices.
+ * One row each. Role and status are the server's to change (the team migration); no device ever holds a teammate's.
+ */
+export const profiles = sqliteTable('profiles', {
+  ...owned(),
+  name: text('name').notNull(),
+  role: text('role', { enum: ROLES })
+    .notNull()
+    .$defaultFn(() => 'agent'),
+  status: text('status', { enum: MEMBER_STATUSES })
+    .notNull()
+    .$defaultFn(() => 'active'),
+  /** Dials, booked and signed go on the team's numbers. Off until they turn it on. */
+  share_numbers: flag('share_numbers'),
+  /** The first-time walkthrough was finished or skipped. */
+  welcome_done_at: text('welcome_done_at'),
+  removed_at: text('removed_at'),
+});
+
 /** Every table PowerSync keeps on the device, by table name. */
 export const syncedTables = {
   leads,
@@ -397,6 +419,7 @@ export const syncedTables = {
   settings,
   ai_changes,
   ai_apps,
+  profiles,
 };
 
 export type Lead = typeof leads.$inferSelect;
@@ -431,6 +454,8 @@ export type Setting = typeof settings.$inferSelect;
 export type AiChange = typeof ai_changes.$inferSelect;
 export type NewAiChange = typeof ai_changes.$inferInsert;
 export type AiApp = typeof ai_apps.$inferSelect;
+export type Profile = typeof profiles.$inferSelect;
+export type Role = (typeof ROLES)[number];
 export type Assistant = (typeof ASSISTANTS)[number];
 export type ChangeAssistant = (typeof CHANGE_ASSISTANTS)[number];
 

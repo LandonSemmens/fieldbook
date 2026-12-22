@@ -2292,6 +2292,23 @@ const ai_apps = sqliteTable("ai_apps", {
 	name: text$2("name").notNull(),
 	assistant: text$2("assistant", { enum: ASSISTANTS }).notNull()
 });
+const ROLES = ["admin", "agent"];
+const MEMBER_STATUSES = ["active", "removed"];
+/**
+* This agent's own profile: their name (it fills the scripts and the printed sheet) and two choices.
+* One row each. Role and status are the server's to change (the team migration); no device ever holds a teammate's.
+*/
+const profiles = sqliteTable("profiles", {
+	...owned(),
+	name: text$2("name").notNull(),
+	role: text$2("role", { enum: ROLES }).notNull().$defaultFn(() => "agent"),
+	status: text$2("status", { enum: MEMBER_STATUSES }).notNull().$defaultFn(() => "active"),
+	/** Dials, booked and signed go on the team's numbers. Off until they turn it on. */
+	share_numbers: flag("share_numbers"),
+	/** The first-time walkthrough was finished or skipped. */
+	welcome_done_at: text$2("welcome_done_at"),
+	removed_at: text$2("removed_at")
+});
 
 // packages/core/src/sheet/reading.ts
 /** Written columns, left to right. `time` is only what he wrote by hand in or over the time box. */

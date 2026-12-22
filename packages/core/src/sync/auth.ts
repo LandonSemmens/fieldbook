@@ -28,9 +28,12 @@ export function isEmail(s: string): boolean {
   return EMAIL_RE.test(s.trim());
 }
 
-/** Step 1: email him a code. Accounts are not created from the app (sign-ups stay off). */
+/**
+ * Step 1: email a code. Someone the admin invited gets their account here, the first time.
+ * Anyone else is turned away by the database (the team migration), whatever this asks for.
+ */
 export async function sendCode(supabase: SupabaseClient, email: string): Promise<void> {
-  const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } });
+  const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
   if (error) throw error;
 }
 
