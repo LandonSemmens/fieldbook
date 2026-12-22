@@ -29,6 +29,7 @@ import { AI_SUB, AiChanges } from './AiChanges';
 import { DesktopCalls } from './DesktopCalls';
 import { PersonPage } from './PersonPage';
 import { AddPlace } from './AddPlace';
+import { GroupMePage } from './GroupMePage';
 import type { ReminderDevice } from '@fieldbook/core/reminders';
 
 const DaySheets = lazy(() => import('../sheet/DaySheets').then((m) => ({ default: m.DaySheets })));
@@ -76,6 +77,7 @@ export function DesktopApp({
         {person ? null : section === 'leads' ? <Leads data={data} now={now} onOpen={setPerson} /> : null}
         {person ? null : section === 'review' ? <Review now={now} recorder={recorder} /> : null}
         {person ? null : section === 'scripts' ? <Scripts data={data} now={now} update={live.update} /> : null}
+        {person ? null : section === 'groupme' ? <GroupMe data={data} now={now} /> : null}
         {person ? null : section === 'settings' ? <Settings data={data} now={now} live={live} /> : null}
       </div>
     </div>
@@ -520,6 +522,17 @@ function Scripts({ data, now, update }: { data: AppData; now: Date; update: Disp
       <Header section="scripts" now={now} />
       <main className="fb-desktop__content" style={{ maxWidth: 640 }}>
         <ScriptsPage data={data} now={now} update={update} layout="desktop" />
+      </main>
+    </>
+  );
+}
+
+function GroupMe({ data, now }: { data: AppData; now: Date }) {
+  return (
+    <>
+      <Header section="groupme" now={now} />
+      <main className="fb-desktop__content" style={{ maxWidth: 640 }}>
+        <GroupMePage data={data} now={now} />
       </main>
     </>
   );

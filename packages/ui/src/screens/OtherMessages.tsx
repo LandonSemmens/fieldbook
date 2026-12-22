@@ -4,6 +4,7 @@ import type { MessageTemplate, VisitOutcome } from '@fieldbook/core/schema';
 import { type Slot, slotAt, slotForTime } from '@fieldbook/core/slots';
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '../components/Button';
+import { type CopyResult, copyWords, useGroupMeCopy } from '../groupme';
 
 type Other = Exclude<VisitOutcome, 'closed'>;
 /** What each one needs from him besides the shared ottn. */
@@ -37,7 +38,8 @@ export function OtherMessages({ templates, now, ottn }: { templates: readonly Me
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i + 1));
   const [day, setDay] = useState(days[0]!);
   const [amounts, setAmounts] = useState<Partial<Record<Other, string>>>({});
-  const [copied, setCopied] = useState<{ outcome: Other; text: string; ok: boolean } | null>(null);
+  const [copied, setCopied] = useState<{ outcome: Other; text: string; result: CopyResult } | null>(null);
+  const { copy: copyOut, opens } = useGroupMeCopy();
 
   return (
     <section className="fb-card" style={{ padding: '0 14px' }} aria-label="The other messages">
@@ -52,8 +54,8 @@ export function OtherMessages({ templates, now, ottn }: { templates: readonly Me
           <div key={outcome} className="fb-othermsg">
             <div className="fb-phone__between" style={{ alignItems: 'center' }}>
               <b>{label}</b>
-              <Button aria-label={last?.ok ? `${label} copied` : `Copy ${label}`} onClick={async () => setCopied({ outcome, text, ok: await copyText(text) })}>
-                {last?.ok ? 'Copied' : 'Copy'}
+              <Button aria-label={last?.result.copied ? `${label} copied` : opens ? `Copy ${label} and open GroupMe` : `Copy ${label}`} onClick={async () => setCopied({ outcome, text, result: await copyOut(text) })}>
+                {last?.result.copied ? 'Copied' : opens ? 'Copy and open' : 'Copy'}
               </Button>
             </div>
             <div className="fb-two">
@@ -79,9 +81,9 @@ export function OtherMessages({ templates, now, ottn }: { templates: readonly Me
               {needs === 'amount' ? <Amount value={amounts[outcome] ?? ''} onChange={(v) => setAmounts({ ...amounts, [outcome]: v })} /> : null}
             </div>
             <div className="fb-message">{text}</div>
-            {last && !last.ok ? (
+            {last && (last.result.groupMe !== 'off' || !last.result.copied) ? (
               <div className="fb-said" role="status">
-                Couldn't copy. Select the words above and copy them.
+                {copyWords(last.result)}
               </div>
             ) : null}
           </div>

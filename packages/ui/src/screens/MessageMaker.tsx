@@ -3,7 +3,8 @@ import type { MessageTemplate } from '@fieldbook/core/schema';
 import { useId, useState } from 'react';
 import { Button } from '../components/Button';
 import { Counter } from '../components/Counter';
-import { copyText, OtherMessages } from './OtherMessages';
+import { type CopyResult, copyWords, useGroupMeCopy } from '../groupme';
+import { OtherMessages } from './OtherMessages';
 
 const COUNTS = [
   ['adp', 'Accidental death policy'],
@@ -24,7 +25,8 @@ export function MessageMaker({ templates, now }: { templates: readonly MessageTe
   const [ottn, setOttn] = useState(true);
   /** His edited version, until a count changes. */
   const [edited, setEdited] = useState<string | null>(null);
-  const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
+  const [copied, setCopied] = useState<CopyResult | null>(null);
+  const { copy: copyOut, opens } = useGroupMeCopy();
 
   const written = buildMessage({ outcome: 'closed', ...counts, paper, bb: Number.parseFloat(bb) || 0, ottn }, templateFor('closed', templates));
   const text = edited ?? written;
@@ -34,7 +36,7 @@ export function MessageMaker({ templates, now }: { templates: readonly MessageTe
     setEdited(null);
     setCopied(null);
   };
-  const copy = async () => setCopied((await copyText(text)) ? 'yes' : 'no');
+  const copy = async () => setCopied(await copyOut(text));
 
   return (
     <div className="fb-stack">
@@ -85,11 +87,11 @@ export function MessageMaker({ templates, now }: { templates: readonly MessageTe
           <textarea className="fb-field" rows={6} aria-label="Edit your message" style={{ fontSize: 17, lineHeight: 1.4 }} value={edited} onChange={(e) => (setEdited(e.target.value), setCopied(null))} />
         )}
         <Button variant="action" onClick={copy} disabled={!text}>
-          {copied === 'yes' ? 'Copied' : 'Copy message'}
+          {copied?.copied ? 'Copied' : opens ? 'Copy and open GroupMe' : 'Copy message'}
         </Button>
-        {copied === 'no' ? (
+        {copied && (copied.groupMe !== 'off' || !copied.copied) ? (
           <div className="fb-said" role="status">
-            Couldn't copy. Tap Edit, then select the words and copy them.
+            {copyWords(copied)}
           </div>
         ) : null}
       </section>

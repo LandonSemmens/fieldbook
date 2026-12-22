@@ -11,6 +11,7 @@ import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { FieldbookLive } from './live';
 import { markBundleHealthy } from './ota';
+import { phoneGroupMe } from './groupme';
 import { phoneReminders } from './reminders';
 import { phoneSheets } from './sheets';
 
@@ -75,6 +76,6 @@ const data = buildSeed(toISODate(fixedNow ?? new Date()));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <PhoneApp initial={data} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} reminders={native ? phoneReminders : undefined} />
+    <PhoneApp initial={data} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} reminders={native ? phoneReminders : undefined} groupMe={native ? phoneGroupMe : null} />
   </StrictMode>,
 );

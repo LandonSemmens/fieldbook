@@ -20,6 +20,7 @@ const PATHS = {
   bell: 'M5 14V9a5 5 0 0 1 10 0v5l1 1H4zM9 17h2',
   camera: 'M3 6h3l1.5-2h5L14 6h3v10H3zM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   print: 'M5 7V3h10v4M5 14H3V8h14v6h-2M5 12h10v6H5z',
+  chat: 'M4 4h12v9H9l-4 3v-3H4zM7 8h6M7 10.5h4',
   sparkle: 'M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6zM16 14v3M14.5 15.5h3',
   widgets: 'M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z',
   sync: 'M16 8a6 6 0 0 0-11-2M4 12a6 6 0 0 0 11 2M5 3v3h3M15 17v-3h-3',

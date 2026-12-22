@@ -3,6 +3,7 @@ import type { RecorderState } from '../components/RecorderPill';
 import { TabBar } from '../components/TabBar';
 import type { AppData } from '../data';
 import { useLiveData } from '../live';
+import { type GroupMeBridge, GroupMeContext } from '../groupme';
 import { PHONE_TABS, type PhoneTab } from '../sections';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
 import { useOldPhotoSweep } from '../sheet/useSheets';
@@ -27,6 +28,7 @@ export function PhoneApp({
   phoneItems = NO_ITEMS,
   sheetBridge = BROWSER,
   reminders,
+  groupMe = null,
 }: {
   /** Made-up data for now. Changes live in memory until the database replaces it. */
   initial: AppData;
@@ -40,6 +42,8 @@ export function PhoneApp({
   sheetBridge?: SheetBridge;
   /** The iPhone's own reminder list. Left out, virtual reminders only fire while the app is open. */
   reminders?: ReminderDevice;
+  /** The iPhone shell's way to open GroupMe after Copy. Left out: Copy only copies. */
+  groupMe?: GroupMeBridge | null;
 }) {
   const now = useNow(fixedNow);
   useOldPhotoSweep();
@@ -56,6 +60,7 @@ export function PhoneApp({
   }, []);
 
   return (
+    <GroupMeContext.Provider value={groupMe}>
     <div className="fb-phone">
       <main className="fb-phone__main" key={visit}>
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="phone" backLabel={PHONE_TABS.find((t) => t.id === tab)!.label} onBack={() => setPerson(null)} /> : null}
@@ -67,5 +72,6 @@ export function PhoneApp({
       </main>
       <TabBar active={tab} onSelect={select} />
     </div>
+    </GroupMeContext.Provider>
   );
 }

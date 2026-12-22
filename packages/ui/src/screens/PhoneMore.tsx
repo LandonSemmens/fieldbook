@@ -1,6 +1,7 @@
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { PrintPage } from '../calls/PrintPage';
 import { ScriptsPage } from '../calls/ScriptsPage';
+import { GroupMePage } from './GroupMePage';
 import { Icon, type IconName } from '../components/icons';
 import { ThemePicker } from '../components/ThemePicker';
 import type { AppData } from '../data';
@@ -28,11 +29,12 @@ const WORK = (data: AppData, now: Date, live: LiveData): MoreItem[] => [
   { id: 'review', label: 'Call Review', hint: 'From your PC', icon: 'review' },
   {
     id: 'scripts',
-    label: 'Scripts and messages',
-    hint: 'What to say, what gets copied',
+    label: 'Call scripts',
+    hint: 'What to say on a call',
     icon: 'scripts',
     render: () => <ScriptsPage data={data} now={now} update={live.update} layout="phone" />,
   },
+  { id: 'groupme', label: 'GroupMe', hint: 'The messages for your team chat', icon: 'chat', render: () => <GroupMePage data={data} now={now} /> },
   { id: PHOTOS, label: 'Day sheet photos', hint: 'Read your paper sheet', icon: 'camera', render: () => null },
   { id: 'print', label: 'Print or share a sheet', hint: 'Make a PDF of any day', icon: 'print', render: () => <PrintPage data={data} now={now} layout="phone" /> },
   { id: 'ai', label: 'AI changes', hint: 'What your AI apps changed', icon: 'sparkle', sub: AI_SUB, render: () => <AiChanges rows={data.ai_changes} now={now} live={live} /> },
