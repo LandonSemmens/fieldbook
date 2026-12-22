@@ -71,14 +71,15 @@ export function nextBookingDays(from: ISODate, count: number): ISODate[] {
 export interface SeatHolder {
   id: string;
   day: ISODate;
-  slot: HHMM;
-  seat: number;
+  /** Empty (with seat) when it is on the day without a seat: sat down on the spot, or a form to sign. */
+  slot: HHMM | null;
+  seat: number | null;
   status: AppointmentStatus;
 }
 
 /** Cancelled and rescheduled appointments free their seat. A no-show still held it. */
-export function holdsSeat(a: Pick<SeatHolder, 'status'>): boolean {
-  return a.status !== 'cancelled' && a.status !== 'rescheduled';
+export function holdsSeat<T extends Pick<SeatHolder, 'slot' | 'seat' | 'status'>>(a: T): a is T & { slot: HHMM; seat: number } {
+  return a.slot !== null && a.seat !== null && a.status !== 'cancelled' && a.status !== 'rescheduled';
 }
 
 export interface SlotSeats<T> {
@@ -98,7 +99,7 @@ export function seatGrid<T extends SeatHolder>(day: ISODate, appointments: reado
   }
   return slotsForDay(day).map((slot) => {
     const seats: (T | null)[] = Array.from({ length: SEATS_PER_SLOT }, () => null);
-    for (const a of bySlot.get(slot.key) ?? []) if (a.seat >= 1 && a.seat <= SEATS_PER_SLOT) seats[a.seat - 1] = a;
+    for (const a of bySlot.get(slot.key) ?? []) if (a.seat !== null && a.seat >= 1 && a.seat <= SEATS_PER_SLOT) seats[a.seat - 1] = a;
     return { slot, seats };
   });
 }

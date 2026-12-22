@@ -156,8 +156,8 @@ describe('a visit marked Reschedule creates a new appointment or callback', () =
     expect(c.insert.appointments).toHaveLength(0);
   });
 
-  it('a sold visit marks the appointment done', () => {
-    const c = recordVisit({ lead: dana, appointment: { id: 'appt-1' }, outcome: 'sold' }, existing, ctx());
+  it('a closed visit marks the appointment done', () => {
+    const c = recordVisit({ lead: dana, appointment: { id: 'appt-1' }, outcome: 'closed' }, existing, ctx());
     expect(c.update.appointments[0]!.patch.status).toBe('done');
   });
 });

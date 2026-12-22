@@ -19,3 +19,8 @@ bucket_definitions:
       - SELECT * FROM scripts WHERE owner_id = bucket.owner_id
       - SELECT * FROM script_steps WHERE owner_id = bucket.owner_id
       - SELECT * FROM day_sheets WHERE owner_id = bucket.owner_id
+      - SELECT * FROM places WHERE owner_id = bucket.owner_id
+      - SELECT * FROM doors WHERE owner_id = bucket.owner_id
+      - SELECT * FROM sales WHERE owner_id = bucket.owner_id
+      - SELECT * FROM facts WHERE owner_id = bucket.owner_id
+      - SELECT * FROM message_templates WHERE owner_id = bucket.owner_id

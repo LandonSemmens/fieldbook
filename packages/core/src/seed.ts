@@ -3,20 +3,29 @@
  * every phone number is 251-555-01xx (reserved for fiction). Street names are
  * generic. Real prospect data never goes in this file or anywhere in git.
  */
-import { addDays, endOfWeek, type ISODate, toMinutes, fromMinutes } from './dates';
+import { doorAddress } from './knock';
+import { addDays, endOfWeek, type HHMM, type ISODate, toMinutes, fromMinutes } from './dates';
 import type {
   Appointment,
   CallAttempt,
   Callback,
   CallOutcome,
+  Door,
+  DoorStatus,
+  Fact,
+  FactKind,
   Lead,
   LeadType,
+  MessageTemplate,
+  Place,
   RouteDay,
   RouteStop,
+  Sale,
   Script,
   ScriptStep,
+  Visit,
 } from './schema';
-import { nextBookingDays, slotsForDay } from './slots';
+import { firstOpenSeat, nextBookingDays, slotForTime, slotsForDay } from './slots';
 
 export const DEMO_OWNER_ID = '00000000-0000-4000-8000-000000000001';
 
@@ -46,15 +55,32 @@ const PEOPLE: PersonSeed[] = [
   { name: 'Daniel Ruiz', address: '880 Old Mill Rd' },
   { name: 'Hollis Webb', address: '2215 Hollow Bend Rd', spot: 'white truck, carport' },
   { name: 'Erin Cole', address: '4420 Fox Hollow Rd' },
-  { name: 'Gary Nolan', address: 'Virtual', type: 'pos' },
-  { name: 'Andrea Fuller', address: '12 Magnolia Ct' },
+  { name: 'Omar Vance', address: 'Virtual', type: 'pos' },
+  { name: 'Angie Doyle', address: '1200 Cedar Ave, apt B102', type: 'door' },
   { name: 'Jamal Price', address: '3307 Oakleigh Dr', sponsor: 'Dad' },
   { name: 'Polly & Ed Grant', address: '509 Laurel Ln', possible: true },
   { name: 'Sean Bryant', address: '41 Ridgeview Cir' },
   { name: 'Will Ames', address: 'Eastside Diner' },
   { name: 'Marcus Lee', address: '2140 Hollow Bend Rd' },
   { name: 'Gina Boyd', address: '420 Larkspur Ln' },
+  // Phase 2b: today's list, clients, virtuals and doors.
+  { name: 'Gary Nolan', address: 'Virtual', type: 'pos' },
+  { name: 'Andrea Fuller', address: '908 Magnolia Ct', sponsor: 'Kim, her sister', spot: 'blue Mazda' },
+  { name: 'Rita Owens', address: '51 Laurel Ln' },
+  { name: 'Chloe Barnes', address: 'Virtual' },
+  { name: 'Ruth Palmer', address: '233 Fern Hollow Dr' },
+  { name: 'Calvin Tran', address: '1704 Oakleigh Dr' },
+  { name: 'Bev Lawson', address: 'Virtual' },
+  { name: 'Hector Diaz', address: '612 Ridge Rd' },
+  { name: 'Tina & Joe Park', address: 'Virtual' },
+  { name: 'Theo Marsh', address: '410 Laurel Ln', type: 'door' },
+  { name: 'Pia Grant', address: '1200 Cedar Ave, apt A302', type: 'door' },
+  { name: 'Roy Sims', address: '1200 Cedar Ave, apt B202', type: 'door' },
+  { name: 'Lena Ortiz', address: '1200 Cedar Ave, apt B201', type: 'door' },
+  { name: 'Carla Voss', address: '38 Quail Run Ct' },
+  { name: 'Nora Finch', address: '2231 Hollow Bend Rd', spot: 'green shutters' },
 ];
+const P = { gary: 20, andrea: 21, rita: 22, chloe: 23, ruth: 24, calvin: 25, bev: 26, hector: 27, tina: 28, theo: 29, pia: 30, roy: 31, lena: 32, carla: 33, nora: 34, angie: 13 };
 
 const MOBILE = { lat: 30.6954, lng: -88.0399 };
 
@@ -78,6 +104,12 @@ export interface SeedData {
   route_stops: RouteStop[];
   scripts: Script[];
   script_steps: ScriptStep[];
+  visits: Visit[];
+  sales: Sale[];
+  facts: Fact[];
+  places: Place[];
+  doors: Door[];
+  message_templates: MessageTemplate[];
 }
 
 const SCRIPTS: { name: string; types: LeadType[]; steps: [string, string][] }[] = [
@@ -145,8 +177,10 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
       spot_it: p.spot ?? null,
       notes: null,
       lead_type: p.type ?? 'referral',
-      source: 'call',
+      source: p.type === 'door' ? 'door' : 'call',
       do_not_contact: 0,
+      last_met_at: null,
+      checkin_later_until: null,
       archived_at: null,
     };
   });
@@ -176,6 +210,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     cb(4, 3, laterDay(2), null, 'Asked for Wednesday'),
     cb(5, 4, laterDay(2), '19:00', 'Call after his shift'),
     cb(6, 5, laterDay(4), null, 'Wants husband there'),
+    cb(7, P.lena, laterDay(3), null, 'Asked at the door'),
   ];
 
   const boardDays = nextBookingDays(today, 2) as [ISODate, ISODate];
@@ -196,20 +231,23 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
         const lead = leads[leadIdx]!;
         const id = seedId(3, ++apptN);
         const exact = offset === null ? null : fromMinutes(toMinutes(slot.start) + offset);
+        const virtual = lead.address === 'Virtual';
         appointments.push({
           ...base(id),
           lead_id: lead.id,
+          kind: virtual ? 'virtual' : 'visit',
           day,
           slot: slot.key,
           seat: seatIdx + 1,
           exact_time: exact,
           length_min: 45,
-          address: lead.address,
+          address: virtual ? null : lead.address,
           status: 'booked',
           rescheduled_from: null,
           source_doc_id: null,
           notes: null,
         });
+        if (virtual) return;
         route_stops.push({
           ...base(seedId(5, ++stopN)),
           route_day_id: routeDayId,
@@ -235,6 +273,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     appointments.push({
       ...base(seedId(3, 90 + i)),
       lead_id: lead.id,
+      kind: 'visit',
       day: pastDay,
       slot: pastSlot.key,
       seat: i + 1,
@@ -257,7 +296,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
   ];
   const call_attempts: CallAttempt[] = outcomes.map((outcome, i) => ({
     ...base(seedId(6, i + 1)),
-    lead_id: leads[(i * 7) % leads.length]!.id,
+    lead_id: leads[(i * 7) % 20]!.id,
     at: new Date(`${today}T${fromMinutes(9 * 60 + i * 9)}:00`).toISOString(),
     outcome,
     notes: null,
@@ -277,6 +316,181 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     duration_s: 0,
   });
 
+  // ---- Phase 2b: today in Field, clients, virtuals, knocking.
+
+  const visits: Visit[] = [];
+  const sales: Sale[] = [];
+  let extraN = 100;
+  /** Puts someone on a day. Takes a seat when that time is on the sheet, otherwise it is on the day without one. */
+  const put = (who: number, day: ISODate, time: HHMM, kind: Appointment['kind'], status: Appointment['status'], length = 45): Appointment => {
+    const lead = leads[who]!;
+    const slot = kind === 'cod' ? null : slotForTime(day, time);
+    const seat = slot ? firstOpenSeat(day, slot.key, appointments) : null;
+    const row: Appointment = {
+      ...base(seedId(3, ++extraN)),
+      lead_id: lead.id,
+      kind,
+      day,
+      slot: slot && seat ? slot.key : null,
+      seat: slot && seat ? seat : null,
+      exact_time: time,
+      length_min: length,
+      address: kind === 'virtual' ? null : lead.address,
+      status,
+      rescheduled_from: null,
+      source_doc_id: null,
+      notes: null,
+    };
+    appointments.push(row);
+    return row;
+  };
+  /** A future booking always has a seat: the nearest time that day's sheet offers. */
+  const book = (who: number, day: ISODate, time: HHMM, kind: Appointment['kind'] = 'visit', length = 45) =>
+    put(who, day, slotForTime(day, time) ? time : slotsForDay(day)[0]!.start, kind, 'booked', length);
+  const visit = (a: Appointment, outcome: Visit['outcome'], sale?: Partial<Pick<Sale, 'adp' | 'dc' | 'wk' | 'refs' | 'bb'>>) => {
+    const at = new Date(`${a.day}T${a.exact_time}:00`).toISOString();
+    const met = outcome !== 'no_show';
+    const id = seedId(9, visits.length + 1);
+    visits.push({ ...base(id), lead_id: a.lead_id, appointment_id: a.id, at, outcome, met: met ? 1 : 0, notes: null, next_step: null });
+    if (met) leads.find((l) => l.id === a.lead_id)!.last_met_at = at;
+    if (sale)
+      sales.push({
+        ...base(seedId(10, sales.length + 1)),
+        lead_id: a.lead_id,
+        visit_id: id,
+        at,
+        kind: 'new',
+        adp: 0,
+        dc: 0,
+        wk: 0,
+        refs: 0,
+        bb: null,
+        virtual: a.kind === 'virtual' ? 1 : 0,
+        ...sale,
+      });
+  };
+
+  // The sponsors seen last week.
+  for (const a of appointments.filter((x) => x.status === 'done')) visit(a, 'thinking');
+
+  // Today: a virtual already done, two visits, a form to sign, a virtual tonight.
+  visit(put(P.gary, today, '13:00', 'virtual', 'done'), 'closed', { adp: 1, dc: 1, refs: 5, bb: 13.15 });
+  const todaysVisits = [
+    put(P.andrea, today, '16:00', 'visit', 'booked'),
+    put(P.nora, today, '17:30', 'visit', 'booked'),
+    put(P.rita, today, '18:15', 'cod', 'booked', 15),
+  ];
+  put(P.chloe, today, '19:00', 'virtual', 'booked', 40);
+  const todayRoute = seedId(4, 3);
+  route_days.push({ ...base(todayRoute), day: today, start_address: null, start_lat: null, start_lng: null, planner: 'rough', planned_at: null });
+  todaysVisits.forEach((a, i) =>
+    route_stops.push({
+      ...base(seedId(5, ++stopN)),
+      route_day_id: todayRoute,
+      ord: i + 1,
+      arrival: a.exact_time,
+      window_start: a.slot,
+      window_end: null,
+      locked: 0,
+      appointment_id: a.id,
+      lead_id: a.lead_id,
+      status: 'planned',
+    }),
+  );
+
+  // More virtuals coming up.
+  const ahead = nextBookingDays(today, 4);
+  book(P.tina, ahead[2]!, '15:00', 'virtual', 40);
+  book(P.bev, ahead[3]!, '18:00', 'virtual', 40);
+
+  // Clients. Ruth and Calvin are at a year; Bev and Hector are inside the next 30 days.
+  const yearBefore = (d: ISODate) => (d.endsWith('-02-29') ? `${Number(d.slice(0, 4)) - 1}-02-28` : `${Number(d.slice(0, 4)) - 1}${d.slice(4)}`);
+  visit(put(P.andrea, addDays(today, -40), '16:00', 'visit', 'done'), 'closed', { adp: 1, dc: 1, refs: 2, bb: 8.5 });
+  visit(put(P.rita, addDays(today, -8), '15:00', 'visit', 'done'), 'closed', { adp: 1, wk: 1, refs: 3, bb: 11.4 });
+  visit(put(P.ruth, yearBefore(addDays(today, -2)), '15:00', 'visit', 'done'), 'closed', { adp: 1, wk: 1, refs: 3, bb: 9.75 });
+  visit(put(P.calvin, yearBefore(today), '17:00', 'visit', 'done'), 'closed', { adp: 2, dc: 1, bb: 14.2 });
+  visit(put(P.bev, yearBefore(addDays(today, 4)), '18:00', 'virtual', 'done'), 'closed', { adp: 1, bb: 7.9 });
+  visit(put(P.hector, yearBefore(addDays(today, 23)), '15:00', 'visit', 'done'), 'closed', { dc: 1 });
+  // Nobody came to the door: on the try-again list.
+  visit(put(P.carla, addDays(today, -2), '15:00', 'visit', 'no_show'), 'no_show');
+
+  // Doors that booked, and one he sat down with this afternoon.
+  book(P.theo, boardDays[0], '15:30');
+  book(P.pia, boardDays[1], '15:00');
+  visit(put(P.roy, today, '14:10', 'visit', 'done'), 'closed', { adp: 2, dc: 1, wk: 1, refs: 6, bb: 8.5 });
+
+  const place = (n: number, p: Partial<Place> & Pick<Place, 'kind' | 'name'>): Place => ({
+    ...base(seedId(11, n)),
+    address: null,
+    lat: null,
+    lng: null,
+    buildings: null,
+    archived_at: null,
+    ...p,
+  });
+  const places = [
+    place(1, { kind: 'complex', name: 'Magnolia Pointe', address: '1200 Cedar Ave', buildings: 'A,B,C', ...pointFor(P.pia) }),
+    place(2, { kind: 'complex', name: 'Bayview Terrace', address: '88 Shoreline Dr', ...pointFor(2) }),
+    place(3, { kind: 'complex', name: 'The Oaks', address: '3015 Ridge Rd', ...pointFor(4) }),
+    place(4, { kind: 'street', name: 'Laurel Ln', ...pointFor(P.andrea) }),
+  ];
+  const doors: Door[] = [];
+  const door = (where: number, building: string | null, unit: string, status: DoorStatus, at: string | null = null, name: string | null = null, who: number | null = null) => {
+    const p = places[where]!;
+    doors.push({
+      ...base(seedId(12, doors.length + 1)),
+      place_id: p.id,
+      building,
+      unit,
+      address: doorAddress(p, unit, building),
+      lat: p.lat,
+      lng: p.lng,
+      name: who === null ? name : leads[who]!.name,
+      phone: who === null ? null : leads[who]!.phone,
+      status,
+      try_again: status === 'not_home' ? 1 : 0,
+      come_back_date: who === P.lena ? callbacks.at(-1)!.due_date : null,
+      last_knock_at: at ? new Date(at).toISOString() : null,
+      notes: null,
+      lead_id: who === null ? null : leads[who]!.id,
+    });
+  };
+  const units = ['101', '102', '103', '104', '201', '202', '203', '204', '301', '302', '303', '304'];
+  const lastWeek = `${addDays(today, -5)}T11:20:00`;
+  const A: Record<string, [DoorStatus, number?]> = { 201: ['not_home'], 202: ['not_home'], 203: ['not_interested'], 301: ['not_home'], 302: ['booked', P.pia], 303: ['not_interested'], 304: ['dont_knock'] };
+  const B: Record<string, [DoorStatus, number?, string?]> = { 101: ['not_home'], 102: ['booked', P.angie], 103: ['not_interested'], 104: ['not_home'], 201: ['come_back', P.lena], 202: ['closed', P.roy], 203: ['come_back', undefined, 'Marcus Bell'] };
+  for (const u of units) door(0, 'A', u, A[u]?.[0] ?? 'open', A[u] ? lastWeek : null, null, A[u]?.[1] ?? null);
+  units.forEach((u, i) => door(0, 'B', u, B[u]?.[0] ?? 'open', B[u] ? `${today}T${fromMinutes(13 * 60 + 40 + i * 5)}:00` : null, B[u]?.[2] ?? null, B[u]?.[1] ?? null));
+  for (const u of units) door(0, 'C', u, 'open');
+  units.forEach((u, i) => door(1, null, u, i % 3 === 0 ? 'not_home' : 'not_interested', lastWeek));
+  units.forEach((u, i) => door(2, null, u, i < 4 ? 'not_interested' : 'open', i < 4 ? lastWeek : null));
+  door(3, null, '402', 'dont_knock', `${today}T15:02:00`);
+  door(3, null, '404', 'not_interested', `${today}T15:06:00`);
+  door(3, null, '406', 'come_back', `${today}T15:11:00`, 'Janelle Pruitt');
+  door(3, null, '408', 'not_home', `${today}T15:15:00`);
+  door(3, null, '410', 'booked', `${today}T15:19:00`, null, P.theo);
+
+  const facts: Fact[] = [];
+  const fact = (who: number, kind: FactKind, text: string, source: Fact['source'] = 'typed', undone = false) =>
+    facts.push({
+      ...base(seedId(13, facts.length + 1)),
+      lead_id: leads[who]!.id,
+      kind,
+      text,
+      source,
+      callreview_call_id: null,
+      call_at_s: source === 'call' ? 95 : null,
+      undone_at: undone ? stamp : null,
+    });
+  fact(P.andrea, 'family', "Noah's first job", 'call');
+  fact(P.andrea, 'pet', 'Dog: Pepper, a lab');
+  fact(P.ruth, 'hobby', 'Her rose garden');
+  fact(P.ruth, 'family', 'Grandson Eli started T-ball', 'call');
+  fact(P.calvin, 'hobby', 'The bass boat he was fixing');
+  fact(P.chloe, 'date', 'Getting married in June', 'call');
+  fact(0, 'family', "Her brother Marcus's new truck", 'call');
+  fact(P.rita, 'work', 'Runs a flower shop', 'call', true);
+
   const scripts: Script[] = [];
   const script_steps: ScriptStep[] = [];
   SCRIPTS.forEach((s, i) => {
@@ -287,5 +501,23 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     );
   });
 
-  return { ownerId, today, boardDays, leads, callbacks, appointments, call_attempts, route_days, route_stops, scripts, script_steps };
+  return {
+    ownerId,
+    today,
+    boardDays,
+    leads,
+    callbacks,
+    appointments,
+    call_attempts,
+    route_days,
+    route_stops,
+    scripts,
+    script_steps,
+    visits,
+    sales,
+    facts,
+    places,
+    doors,
+    message_templates: [],
+  };
 }

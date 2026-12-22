@@ -33,6 +33,11 @@ function sqlTables(): Map<string, SqlColumn[]> {
       .map((l) => ({ name: l.split(' ')[0]!, notNull: /not null|primary key/.test(l) }));
     out.set(m[1]!, cols);
   }
+  // Later migrations change earlier tables. Column changes are written one per statement.
+  for (const m of sql.matchAll(/^alter table public\.(\w+) add column (\w+) ([^;]+);/gm))
+    out.get(m[1]!)!.push({ name: m[2]!, notNull: /not null/.test(m[3]!) });
+  for (const m of sql.matchAll(/^alter table public\.(\w+) alter column (\w+) drop not null;/gm))
+    out.get(m[1]!)!.find((c) => c.name === m[2])!.notNull = false;
   return out;
 }
 
@@ -61,6 +66,26 @@ describe('schema parity', () => {
       expect(syncRules).toContain(`SELECT * FROM ${table.name} WHERE owner_id = bucket.owner_id`);
     });
   }
+
+  it('server checks allow exactly the values the app uses', () => {
+    // The last check written for a column wins (a later migration may replace it).
+    const allowed = (column: string, table: string) => {
+      const scope = sql.split(/(?=^(?:create|alter) table )/m).filter((s) => s.startsWith(`create table public.${table} `) || s.startsWith(`alter table public.${table} `));
+      const found = scope.flatMap((s) => [...s.matchAll(new RegExp(`\\b${column} in \\(([^)]*)\\)`, 'g'))].map((m) => m[1]!));
+      return found.at(-1)?.split(',').map((v) => v.trim().replace(/'/g, ''));
+    };
+    let checked = 0;
+    for (const table of local)
+      for (const col of table.columns) {
+        if (!col.enumValues?.length) continue;
+        checked++;
+        expect({ col: `${table.name}.${col.name}`, values: allowed(col.name, table.name) }).toEqual({
+          col: `${table.name}.${col.name}`,
+          values: col.enumValues,
+        });
+      }
+    expect(checked).toBeGreaterThan(15);
+  });
 
   it('never stores a password or key in the migrations', () => {
     expect(sql).not.toMatch(/password\s+'/i);

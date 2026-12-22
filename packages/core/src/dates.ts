@@ -44,6 +44,17 @@ export function endOfWeek(s: ISODate): ISODate {
   return addDays(s, wd === 0 ? 0 : 7 - wd);
 }
 
+/** The Monday that starts the week holding `s`. */
+export function startOfWeek(s: ISODate): ISODate {
+  return addDays(endOfWeek(s), -6);
+}
+
+/** The same day next year. Feb 29 becomes Feb 28. */
+export function addYear(s: ISODate): ISODate {
+  const next = `${Number(s.slice(0, 4)) + 1}${s.slice(4)}`;
+  return isISODate(next) ? next : `${next.slice(0, 8)}28`;
+}
+
 export function isHHMM(t: string): boolean {
   return TIME_RE.test(t);
 }

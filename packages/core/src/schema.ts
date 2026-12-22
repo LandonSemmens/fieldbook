@@ -1,7 +1,7 @@
 /**
  * Fieldbook data model (PLAN.md "Data model"), as the local SQLite copy that
  * PowerSync keeps on each device. The Postgres side is
- * backend/supabase/migrations/*_foundations.sql; test/schema-parity.test.ts
+ * every file in backend/supabase/migrations, in order; test/schema-parity.test.ts
  * fails if the two drift apart.
  *
  * Conventions
@@ -26,6 +26,7 @@ function owned() {
     updated_at: text('updated_at').notNull(),
   };
 }
+/** A whole number that starts at 0: 0/1 flags, and counts. */
 const flag = (name: string) =>
   integer(name)
     .notNull()
@@ -44,13 +45,21 @@ export const CALL_OUTCOMES = [
 ] as const;
 export const CALLBACK_STATUSES = ['open', 'booked', 'done', 'missed', 'cancelled'] as const;
 export const APPOINTMENT_STATUSES = ['booked', 'done', 'no_show', 'rescheduled', 'cancelled'] as const;
-export const VISIT_OUTCOMES = ['sold', 'seen_thinking', 'not_home', 'reschedule'] as const;
+/** cod: a form from the home office to sign. opai: option to purchase additional insurance. */
+export const APPOINTMENT_KINDS = ['visit', 'virtual', 'cod', 'opai'] as const;
+/** The six buttons under "How did it go?", after a visit or a virtual. */
+export const VISIT_OUTCOMES = ['closed', 'no_show', 'thinking', 'reschedule', 'cod_signed', 'opai_signed'] as const;
+export const PLACE_KINDS = ['complex', 'street'] as const;
+export const DOOR_STATUSES = ['open', 'not_home', 'come_back', 'not_interested', 'dont_knock', 'booked', 'closed'] as const;
+export const SALE_KINDS = ['new', 'cod', 'opai'] as const;
+export const FACT_KINDS = ['family', 'pet', 'work', 'hobby', 'date', 'other'] as const;
+export const FACT_SOURCES = ['call', 'typed', 'assistant'] as const;
 export const SOURCE_DOC_STATUSES = ['to_read', 'read', 'confirmed'] as const;
 export const READERS = ['vision', 'ollama', 'gemini', 'assistant', 'manual'] as const;
 export const PLANNERS = ['rough', 'ors'] as const;
 export const STOP_STATUSES = ['planned', 'done', 'skipped'] as const;
 
-/** A person. Exists only after a booking or a callback request (see booking.ts). */
+/** A person. Exists only after a booking, a callback request, or sitting down at the door (booking.ts, knock.ts). */
 export const leads = sqliteTable('leads', {
   ...owned(),
   /** As he writes it: one person, or a household ("Polly & Ed Grant"). */
@@ -77,6 +86,10 @@ export const leads = sqliteTable('leads', {
     .notNull()
     .$defaultFn(() => 'call'),
   do_not_contact: flag('do_not_contact'),
+  /** The last visit or virtual where they met. Calls and no-shows never move it. The 1-year date is worked out from it (checkin.ts). */
+  last_met_at: text('last_met_at'),
+  /** "Later" on the 1-year list: not before this day. Meeting again makes it moot. */
+  checkin_later_until: text('checkin_later_until'),
   /** Hidden instead of deleted. Nothing is permanently deleted through the connector. */
   archived_at: text('archived_at'),
 });
@@ -108,15 +121,23 @@ export const callbacks = sqliteTable('callbacks', {
   appointment_id: text('appointment_id'),
 });
 
-/** A seat on a day's sheet. Nobody is on a sheet until they pick a time. */
+/**
+ * Something on a day. Booked on the two-day board it holds a slot and a seat.
+ * Sitting down on the spot, "Start one now" and a form to sign are on the day
+ * without a seat (slot and seat both empty). Nobody booked by phone is on a
+ * sheet until they pick a time.
+ */
 export const appointments = sqliteTable('appointments', {
   ...owned(),
   lead_id: text('lead_id').notNull(),
   day: text('day').notNull(),
-  /** Slot start, 'HH:MM' (see slots.ts): '12:00' is the 12-3 slot on weekdays. */
-  slot: text('slot').notNull(),
-  /** 1, 2 or 3. */
-  seat: integer('seat').notNull(),
+  kind: text('kind', { enum: APPOINTMENT_KINDS })
+    .notNull()
+    .$defaultFn(() => 'visit'),
+  /** Slot start, 'HH:MM' (see slots.ts): '12:00' is the 12-3 slot on weekdays. Empty when it has no seat. */
+  slot: text('slot'),
+  /** 1, 2 or 3. Empty exactly when slot is. */
+  seat: integer('seat'),
   exact_time: text('exact_time'),
   length_min: integer('length_min').notNull(),
   address: text('address'),
@@ -132,10 +153,11 @@ export const appointments = sqliteTable('appointments', {
 export const visits = sqliteTable('visits', {
   ...owned(),
   lead_id: text('lead_id').notNull(),
-  /** Empty for a door knock. */
   appointment_id: text('appointment_id'),
   at: text('at').notNull(),
   outcome: text('outcome', { enum: VISIT_OUTCOMES }).notNull(),
+  /** Whether he actually met them. Moves leads.last_met_at. */
+  met: flag('met'),
   notes: text('notes'),
   next_step: text('next_step'),
 });
@@ -206,6 +228,92 @@ export const day_sheets = sqliteTable('day_sheets', {
   printed_at: text('printed_at'),
 });
 
+/** Somewhere he knocks: an apartment complex, or a street of houses. */
+export const places = sqliteTable('places', {
+  ...owned(),
+  kind: text('kind', { enum: PLACE_KINDS }).notNull(),
+  /** "Magnolia Pointe", or the street name "Laurel Ln". */
+  name: text('name').notNull(),
+  /** The complex's street address. Empty for a street. */
+  address: text('address'),
+  lat: real('lat'),
+  lng: real('lng'),
+  /** Comma-separated building letters or numbers, "A,B,C". Empty for a street or a single building. */
+  buildings: text('buildings'),
+  archived_at: text('archived_at'),
+});
+
+/** One house or apartment. A door with a name on it is still only a door (knock.ts). */
+export const doors = sqliteTable('doors', {
+  ...owned(),
+  place_id: text('place_id').notNull(),
+  building: text('building'),
+  /** Apartment or house number. */
+  unit: text('unit').notNull(),
+  /** The full address, written when the door is added. "Don't knock" follows this, not the row. */
+  address: text('address').notNull(),
+  lat: real('lat'),
+  lng: real('lng'),
+  name: text('name'),
+  phone: text('phone'),
+  status: text('status', { enum: DOOR_STATUSES })
+    .notNull()
+    .$defaultFn(() => 'open'),
+  /** On the try-again list. Set by Not home. */
+  try_again: flag('try_again'),
+  /** The day they asked him to come back, if they said one. */
+  come_back_date: text('come_back_date'),
+  last_knock_at: text('last_knock_at'),
+  notes: text('notes'),
+  /** Set once they booked, asked for a callback, or he sat down with them. */
+  lead_id: text('lead_id'),
+});
+
+/** What came out of a Closed, COD signed or OPAI signed. Feeds the day and week totals. */
+export const sales = sqliteTable('sales', {
+  ...owned(),
+  lead_id: text('lead_id').notNull(),
+  visit_id: text('visit_id'),
+  at: text('at').notNull(),
+  kind: text('kind', { enum: SALE_KINDS })
+    .notNull()
+    .$defaultFn(() => 'new'),
+  /** Accidental death policies. */
+  adp: flag('adp'),
+  /** Discount cards. */
+  dc: flag('dc'),
+  /** Will kits. */
+  wk: flag('wk'),
+  refs: flag('refs'),
+  /** The actual sale, like 13.15. */
+  bb: real('bb'),
+  virtual: flag('virtual'),
+});
+
+/** "Good to know": something personal to ask about. Never health, money or legal trouble (facts.ts). */
+export const facts = sqliteTable('facts', {
+  ...owned(),
+  lead_id: text('lead_id').notNull(),
+  kind: text('kind', { enum: FACT_KINDS }).notNull(),
+  text: text('text').notNull(),
+  source: text('source', { enum: FACT_SOURCES })
+    .notNull()
+    .$defaultFn(() => 'typed'),
+  callreview_call_id: text('callreview_call_id'),
+  /** Seconds into the call where it was said. */
+  call_at_s: integer('call_at_s'),
+  /** Undone, not deleted: the row stays so it is never added again. */
+  undone_at: text('undone_at'),
+});
+
+/** His own wording for a group message. No row means the built-in wording (messages.ts). */
+export const message_templates = sqliteTable('message_templates', {
+  ...owned(),
+  outcome: text('outcome', { enum: VISIT_OUTCOMES }).notNull(),
+  /** One item per line, in his order. */
+  body: text('body').notNull(),
+});
+
 /** Every table PowerSync keeps on the device, by table name. */
 export const syncedTables = {
   leads,
@@ -219,6 +327,11 @@ export const syncedTables = {
   scripts,
   script_steps,
   day_sheets,
+  places,
+  doors,
+  sales,
+  facts,
+  message_templates,
 };
 
 export type Lead = typeof leads.$inferSelect;
@@ -239,9 +352,22 @@ export type NewRouteStop = typeof route_stops.$inferInsert;
 export type Script = typeof scripts.$inferSelect;
 export type ScriptStep = typeof script_steps.$inferSelect;
 export type DaySheet = typeof day_sheets.$inferSelect;
+export type Place = typeof places.$inferSelect;
+export type NewPlace = typeof places.$inferInsert;
+export type Door = typeof doors.$inferSelect;
+export type NewDoor = typeof doors.$inferInsert;
+export type Sale = typeof sales.$inferSelect;
+export type NewSale = typeof sales.$inferInsert;
+export type Fact = typeof facts.$inferSelect;
+export type NewFact = typeof facts.$inferInsert;
+export type MessageTemplate = typeof message_templates.$inferSelect;
 
 export type LeadType = (typeof LEAD_TYPES)[number];
 export type CallOutcome = (typeof CALL_OUTCOMES)[number];
 export type CallbackStatus = (typeof CALLBACK_STATUSES)[number];
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 export type VisitOutcome = (typeof VISIT_OUTCOMES)[number];
+export type AppointmentKind = (typeof APPOINTMENT_KINDS)[number];
+export type DoorStatus = (typeof DOOR_STATUSES)[number];
+export type FactKind = (typeof FACT_KINDS)[number];
+export type FactSource = (typeof FACT_SOURCES)[number];

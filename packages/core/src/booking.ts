@@ -4,25 +4,34 @@
  * database, no clock, no random ids (they come in through Ctx).
  *
  * Rules (PLAN.md):
- *  - A Lead exists only after a booking or a callback request. A blank
- *    "+ New call" card that ends in no answer, voicemail, not interested or
+ *  - A Lead exists only after a booking, a callback request, or sitting down
+ *    with them at the door (knock.ts). A blank "+ New call" card that ends in no answer, voicemail, not interested or
  *    wrong number saves nothing.
  *  - Booking closes the lead's open callbacks and adds a route stop.
+ *  - A virtual takes a seat but adds no route stop: there is nothing to drive to.
  *  - A visit marked Reschedule creates a new appointment or callback.
+ *  - last_met_at moves only on a visit or virtual where they met.
+ *  - A COD form stays on the list until he taps COD signed (forms.ts adds it).
  */
-import { type HHMM, type ISODate, isHHMM, isISODate, toMinutes } from './dates';
+import { type HHMM, type ISODate, isHHMM, isISODate, parseTimestamp, toMinutes } from './dates';
 import type {
   Appointment,
+  AppointmentKind,
   Callback,
   CallOutcome,
+  Door,
+  Fact,
   Lead,
   LeadType,
   NewAppointment,
   NewCallAttempt,
   NewCallback,
+  NewDoor,
+  NewFact,
   NewLead,
   NewRouteDay,
   NewRouteStop,
+  NewSale,
   NewVisit,
   RouteDay,
   RouteStop,
@@ -41,7 +50,7 @@ export interface Ctx {
 
 /** The rows the rules need to look at. Pass only what is relevant (that lead, those days). */
 export interface Existing {
-  appointments: readonly SeatHolder[];
+  appointments: readonly (SeatHolder & Partial<Pick<Appointment, 'lead_id' | 'kind'>>)[];
   callbacks: readonly Pick<Callback, 'id' | 'lead_id' | 'status'>[];
   routeDays: readonly Pick<RouteDay, 'id' | 'day'>[];
   routeStops: readonly Pick<RouteStop, 'id' | 'route_day_id' | 'ord'>[];
@@ -63,17 +72,34 @@ export interface ChangeSet {
     visits: NewVisit[];
     route_days: NewRouteDay[];
     route_stops: NewRouteStop[];
+    doors: NewDoor[];
+    sales: NewSale[];
+    facts: NewFact[];
   };
   update: {
+    leads: Patch<Lead>[];
     callbacks: Patch<Callback>[];
     appointments: Patch<Appointment>[];
+    doors: Patch<Door>[];
+    facts: Patch<Fact>[];
   };
 }
 
 export function emptyChanges(): ChangeSet {
   return {
-    insert: { leads: [], call_attempts: [], callbacks: [], appointments: [], visits: [], route_days: [], route_stops: [] },
-    update: { callbacks: [], appointments: [] },
+    insert: {
+      leads: [],
+      call_attempts: [],
+      callbacks: [],
+      appointments: [],
+      visits: [],
+      route_days: [],
+      route_stops: [],
+      doors: [],
+      sales: [],
+      facts: [],
+    },
+    update: { leads: [], callbacks: [], appointments: [], doors: [], facts: [] },
   };
 }
 
@@ -97,6 +123,8 @@ export type Person = { lead: Pick<Lead, 'id' | 'name' | 'address'> } | { draft: 
 
 export interface BookAction {
   kind: 'book';
+  /** The board's Visit / Virtual switch. Visit when left out. */
+  as?: AppointmentKind;
   day: ISODate;
   /** Slot key, e.g. '17:00' for the 5-6 slot. */
   slot: HHMM;
@@ -127,18 +155,18 @@ export interface CallResult {
   changes: ChangeSet;
 }
 
-function stamp(ctx: Ctx) {
+export function stamp(ctx: Ctx) {
   const iso = ctx.now.toISOString();
   return { owner_id: ctx.ownerId, created_at: iso, updated_at: iso };
 }
 
-/** Throws unless every new lead in the change set comes with a booking or a callback. */
+/** Throws unless every new lead comes with a booking, a callback, or sitting down (an appointment without a seat). */
 export function assertLeadRule(changes: ChangeSet): void {
   for (const lead of changes.insert.leads) {
     const booked = changes.insert.appointments.some((a) => a.lead_id === lead.id);
     const callback = changes.insert.callbacks.some((c) => c.lead_id === lead.id);
     if (!booked && !callback)
-      throw new RuleError(`${lead.name} can only be saved after booking a time or asking for a callback.`);
+      throw new RuleError(`${lead.name} can only be saved after booking a time, asking for a callback or sitting down.`);
   }
 }
 
@@ -162,7 +190,7 @@ function newLeadFromDraft(draft: Draft, ctx: Ctx): NewLead {
 }
 
 /** Close every open callback for the lead (booking, a new callback, or an end-of-list outcome). */
-function closeOpenCallbacks(
+export function closeOpenCallbacks(
   leadId: string,
   status: Callback['status'],
   existing: Existing,
@@ -180,8 +208,8 @@ function closeOpenCallbacks(
   }
 }
 
-/** Seat check + appointment + callbacks closed + route stop. Returns the new appointment id. */
-function addBooking(
+/** Seat check + appointment + callbacks closed + route stop (not for a virtual). Returns the new appointment id. */
+export function addBooking(
   lead: { id: string; address: string | null | undefined },
   action: BookAction,
   existing: Existing,
@@ -191,6 +219,7 @@ function addBooking(
   ignoreAppointmentId?: string,
 ): string {
   if (!isISODate(action.day)) throw new RuleError(`Not a date: ${action.day}`);
+  const kind = action.as ?? 'visit';
   const pending = [...existing.appointments, ...(changes.insert.appointments as SeatHolder[])];
   const check = checkSeat(action.day, action.slot, action.seat, pending, ignoreAppointmentId);
   if (!check.ok) throw new RuleError(check.reason);
@@ -208,25 +237,37 @@ function addBooking(
     id: appointmentId,
     ...stamp(ctx),
     lead_id: lead.id,
+    kind,
     day: action.day,
     slot: slot.key,
     seat: action.seat,
     exact_time: exact,
     length_min: action.lengthMin ?? DEFAULT_VISIT_MINUTES,
-    address: action.address?.trim() || lead.address || null,
+    // The printed sheet writes "Virtual" where the address goes.
+    address: kind === 'virtual' ? null : action.address?.trim() || lead.address || null,
     status: 'booked',
     ...extra,
   });
 
   closeOpenCallbacks(lead.id, 'booked', existing, ctx, changes, appointmentId);
+  if (kind !== 'virtual')
+    addRouteStop({ leadId: lead.id, appointmentId, day: action.day, arrival: exact, start: slot.start, end: slot.end }, existing, ctx, changes);
+  return appointmentId;
+}
 
-  // Route stop on that day's route (made if it does not exist yet).
+/** A stop at the end of that day's route. Makes the route day if it does not exist yet. */
+export function addRouteStop(
+  stop: { leadId: string; appointmentId: string; day: ISODate; arrival?: HHMM | null; start?: HHMM | null; end?: HHMM | null },
+  existing: Existing,
+  ctx: Ctx,
+  changes: ChangeSet,
+) {
+
   let routeDayId =
-    existing.routeDays.find((r) => r.day === action.day)?.id ??
-    changes.insert.route_days.find((r) => r.day === action.day)?.id;
+    existing.routeDays.find((r) => r.day === stop.day)?.id ?? changes.insert.route_days.find((r) => r.day === stop.day)?.id;
   if (!routeDayId) {
     routeDayId = ctx.newId();
-    changes.insert.route_days.push({ id: routeDayId, ...stamp(ctx), day: action.day, planner: 'rough' });
+    changes.insert.route_days.push({ id: routeDayId, ...stamp(ctx), day: stop.day, planner: 'rough' });
   }
   const ords = [...existing.routeStops, ...changes.insert.route_stops]
     .filter((s) => s.route_day_id === routeDayId)
@@ -236,18 +277,17 @@ function addBooking(
     ...stamp(ctx),
     route_day_id: routeDayId,
     ord: (ords.length ? Math.max(...ords) : 0) + 1,
-    arrival: exact,
-    window_start: slot.start,
-    window_end: slot.end,
+    arrival: stop.arrival ?? null,
+    window_start: stop.start ?? null,
+    window_end: stop.end ?? null,
     locked: 0,
-    appointment_id: appointmentId,
-    lead_id: lead.id,
+    appointment_id: stop.appointmentId,
+    lead_id: stop.leadId,
     status: 'planned',
   });
-  return appointmentId;
 }
 
-function addCallback(leadId: string, action: CallbackAction, existing: Existing, ctx: Ctx, changes: ChangeSet) {
+export function addCallback(leadId: string, action: CallbackAction, existing: Existing, ctx: Ctx, changes: ChangeSet) {
   if (!isISODate(action.dueDate)) throw new RuleError(`Not a date: ${action.dueDate}`);
   if (action.dueTime && !isHHMM(action.dueTime)) throw new RuleError(`Not a time: ${action.dueTime}`);
   // A new callback replaces any open one for the same person.
@@ -305,54 +345,126 @@ export function resolveCall(person: Person, action: CallAction, existing: Existi
   return { saved: true, leadId: lead.id, changes };
 }
 
+/** What came out of it. Counts are whole numbers; bb is the actual sale, like 13.15. */
+export interface SaleInput {
+  adp?: number;
+  dc?: number;
+  wk?: number;
+  refs?: number;
+  bb?: number | null;
+}
+
 export interface VisitInput {
-  lead: Pick<Lead, 'id' | 'address'>;
-  /** Empty for a door knock. */
-  appointment?: Pick<Appointment, 'id'> | null;
+  lead: Pick<Lead, 'id' | 'address'> & Partial<Pick<Lead, 'last_met_at'>>;
+  /** Empty for a visit that was never on a day. */
+  appointment?: (Pick<Appointment, 'id'> & Partial<Pick<Appointment, 'kind'>>) | null;
   outcome: VisitOutcome;
+  /**
+   * Did he actually meet them? Closed, Thinking, COD signed and OPAI signed
+   * always count as met and No show never does. Only Reschedule asks: they may
+   * have rescheduled face to face (true) or by text (left out).
+   */
+  met?: boolean;
   notes?: string | null;
+  /** Closed, COD signed and OPAI signed. */
+  sale?: SaleInput;
+  /** Their door, if he found them knocking. Closed turns its tile solid green. */
+  doorId?: string | null;
   /** Required for Reschedule: the new time, or a callback to set one. */
   next?: BookAction | CallbackAction;
 }
 
-/** A visit outcome in Field mode. */
+const SALE_KIND: Partial<Record<VisitOutcome, 'new' | 'cod' | 'opai'>> = { closed: 'new', cod_signed: 'cod', opai_signed: 'opai' };
+
+function saleRow(input: VisitInput, visitId: string, ctx: Ctx): NewSale | null {
+  const kind = SALE_KIND[input.outcome];
+  const sale = input.sale;
+  if (!kind) {
+    if (sale) throw new RuleError('Counts only go with Closed, COD signed or OPAI signed.');
+    return null;
+  }
+  for (const key of ['adp', 'dc', 'wk', 'refs'] as const) {
+    const n = sale?.[key] ?? 0;
+    if (!Number.isInteger(n) || n < 0) throw new RuleError(`${key} must be a whole number, 0 or more.`);
+  }
+  const bb = sale?.bb ?? null;
+  if (bb !== null && (!Number.isFinite(bb) || bb < 0)) throw new RuleError('bb must be a number, 0 or more.');
+  return {
+    id: ctx.newId(),
+    ...stamp(ctx),
+    lead_id: input.lead.id,
+    visit_id: visitId,
+    at: ctx.now.toISOString(),
+    kind,
+    adp: sale?.adp ?? 0,
+    dc: sale?.dc ?? 0,
+    wk: sale?.wk ?? 0,
+    refs: sale?.refs ?? 0,
+    bb,
+    virtual: input.appointment?.kind === 'virtual' ? 1 : 0,
+  };
+}
+
+/** One of the six outcomes, after a visit or a virtual. */
 export function recordVisit(input: VisitInput, existing: Existing, ctx: Ctx): ChangeSet {
   const changes = emptyChanges();
   const iso = ctx.now.toISOString();
   const { lead, appointment, outcome } = input;
+  const kind = appointment?.kind ?? 'visit';
 
   if (outcome === 'reschedule' && !input.next)
     throw new RuleError('A reschedule needs a new time or a callback.');
 
+  const met = outcome === 'reschedule' ? input.met === true : outcome !== 'no_show';
+  const visitId = ctx.newId();
   changes.insert.visits.push({
-    id: ctx.newId(),
+    id: visitId,
     ...stamp(ctx),
     lead_id: lead.id,
     appointment_id: appointment?.id ?? null,
     at: iso,
     outcome,
+    met: met ? 1 : 0,
     notes: input.notes?.trim() || null,
     next_step: input.next ? (input.next.kind === 'book' ? 'new appointment' : 'callback') : null,
   });
 
-  if (appointment) {
-    changes.update.appointments.push({
-      id: appointment.id,
-      patch: { status: outcome === 'reschedule' ? 'rescheduled' : 'done', updated_at: iso },
-    });
+  // The 1-year clock starts over. It never moves backwards.
+  if (met && (!lead.last_met_at || parseTimestamp(lead.last_met_at) < ctx.now))
+    changes.update.leads.push({ id: lead.id, patch: { last_met_at: iso, checkin_later_until: null, updated_at: iso } });
+
+  const sale = saleRow(input, visitId, ctx);
+  if (sale) changes.insert.sales.push(sale);
+  if (outcome === 'closed' && input.doorId)
+    changes.update.doors.push({ id: input.doorId, patch: { status: 'closed', updated_at: iso } });
+
+  // A form that did not get signed is still waiting, so its appointment stays open.
+  const stillToSign = kind === 'cod' && outcome !== 'cod_signed' && outcome !== 'reschedule';
+  if (appointment && !stillToSign) {
+    const status = outcome === 'reschedule' ? 'rescheduled' : outcome === 'no_show' ? 'no_show' : 'done';
+    changes.update.appointments.push({ id: appointment.id, patch: { status, updated_at: iso } });
+  }
+  if (outcome === 'cod_signed') {
+    // Signed during another visit: the waiting form comes off the day too.
+    for (const a of existing.appointments)
+      if (a.kind === 'cod' && a.lead_id === lead.id && a.status === 'booked' && a.id !== appointment?.id)
+        changes.update.appointments.push({ id: a.id, patch: { status: 'done', updated_at: iso } });
   }
 
+  const moved = outcome === 'reschedule';
   if (input.next?.kind === 'book') {
     addBooking(
       lead,
-      input.next,
+      // A moved virtual stays a virtual, and a moved form stays a form.
+      { ...input.next, as: input.next.as ?? (moved ? kind : 'visit') },
       existing,
       ctx,
       changes,
-      { rescheduled_from: appointment?.id ?? null },
-      appointment?.id,
+      { rescheduled_from: moved ? (appointment?.id ?? null) : null },
+      moved ? appointment?.id : undefined,
     );
   } else if (input.next?.kind === 'callback') {
+    if (moved && kind === 'cod') throw new RuleError('Pick a new day for the form, so it stays on the list.');
     addCallback(lead.id, input.next, existing, ctx, changes);
   }
   return changes;

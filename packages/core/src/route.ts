@@ -23,6 +23,8 @@ export interface RouteInput {
   windowStart?: HHMM | null;
   windowEnd?: HHMM | null;
   lengthMin: number;
+  /** A virtual: takes its time but no driving, so the next leg starts from the stop before it. */
+  noDriving?: boolean;
 }
 
 export interface RoutedStop {
@@ -77,7 +79,8 @@ function simulate(seq: readonly RouteInput[], start: LatLng | null, startTime: H
   let totalKm = 0;
   let lateCount = 0;
   const stops = seq.map((s, i) => {
-    const km = pos && s.at ? haversineKm(pos, s.at) * ROAD_FACTOR : null;
+    const at = s.noDriving ? null : s.at;
+    const km = pos && at ? haversineKm(pos, at) * ROAD_FACTOR : null;
     const legMin = km !== null ? driveMinutes(km / ROAD_FACTOR) : null;
     if (km !== null) totalKm += km;
     const target = targetOf(s);
@@ -91,7 +94,7 @@ function simulate(seq: readonly RouteInput[], start: LatLng | null, startTime: H
     const late = deadline !== null && arrive > deadline;
     if (late) lateCount++;
     t = arrive + s.lengthMin;
-    if (s.at) pos = s.at;
+    if (at) pos = at;
     return {
       id: s.id,
       order: i + 1,
@@ -100,7 +103,7 @@ function simulate(seq: readonly RouteInput[], start: LatLng | null, startTime: H
       legMin,
       waitMin,
       late,
-      unplaced: !s.at,
+      unplaced: !at && !s.noDriving,
     };
   });
   return { stops, totalKm, lateCount };
