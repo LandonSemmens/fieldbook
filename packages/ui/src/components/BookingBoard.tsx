@@ -51,7 +51,9 @@ export const BookingBoard = memo(function BookingBoard({
     <div className="fb-board">
       {days.map((day) => {
         const grid = seatGrid(day, appointments);
-        const taken = grid.reduce((n, row) => n + row.seats.filter(Boolean).length, 0) + (added?.day === day ? 1 : 0);
+        // The seat just added counts once: it is already in the grid when the booking was saved on the tap.
+        const addedInGrid = added?.day === day && !!grid.find((r) => r.slot.key === added.slot)?.seats[added.seat - 1];
+        const taken = grid.reduce((n, row) => n + row.seats.filter(Boolean).length, 0) + (added?.day === day && !addedInGrid ? 1 : 0);
         const open = slotsForDay(day).length * 3 - taken;
         const sat = grid.length === 8;
         return (
@@ -71,6 +73,10 @@ export const BookingBoard = memo(function BookingBoard({
                 {seats.map((a, i) => {
                   const seat = i + 1;
                   const label = `${formatDay(day)} ${slot.label}, seat ${seat}`;
+                  const isAdded = !!added && added.day === day && added.slot === slot.key && added.seat === seat;
+                  if (isAdded) {
+                    return <Seat key={seat} state="added" layout={layout} name={addedName} label={`${label}: ${addedName}, just added`} onPick={() => onPick(added)} />;
+                  }
                   if (a) {
                     const lead = leadsById.get(a.lead_id);
                     return (
@@ -84,9 +90,6 @@ export const BookingBoard = memo(function BookingBoard({
                         onPick={onPeek ? () => onPeek(`${lead?.name ?? 'Booked'}, ${a.kind === 'virtual' ? 'Virtual' : (a.address ?? 'no address')}, ${formatDay(day)} ${slot.label}`) : undefined}
                       />
                     );
-                  }
-                  if (added && added.day === day && added.slot === slot.key && added.seat === seat) {
-                    return <Seat key={seat} state="added" layout={layout} name={addedName} label={`${label}: ${addedName}, just added`} onPick={() => onPick(added)} />;
                   }
                   // The hint goes on the first open seat of a slot only, like the boards.
                   const first = seats.findIndex((x) => x === null) === i && !(added && added.day === day && added.slot === slot.key);

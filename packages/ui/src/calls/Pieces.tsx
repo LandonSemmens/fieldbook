@@ -196,7 +196,7 @@ export function NotesBox({ desk }: { desk: CallDesk }) {
 
 // ---------------------------------------------------------------- outcomes
 
-export function OutcomeKeys({ desk }: { desk: CallDesk }) {
+export function OutcomeKeys({ desk, layout = 'desktop' }: { desk: CallDesk; layout?: Layout }) {
   return (
     <section className="fb-c-outcomes" aria-label="No time picked?">
       <span className="fb-c-outtitle">No time picked?</span>
@@ -209,7 +209,7 @@ export function OutcomeKeys({ desk }: { desk: CallDesk }) {
         ))}
       </div>
       {desk.canCall ? (
-        <div className="fb-muted fb-small">Pressing a key ends the call and sets what happens next. Keys 1 to 5 work on the PC.</div>
+        <div className="fb-muted fb-small">{layout === 'phone' ? 'Tapping one ends the call and sets what happens next.' : 'Pressing a key ends the call and sets what happens next. Keys 1 to 5 work on the keyboard.'}</div>
       ) : (
         <div className="fb-c-dnc">Do not call: no outcome is logged and no callback is set. Pick a seat to book a visit.</div>
       )}

@@ -71,7 +71,11 @@ export function fillLine(line: string, who: ScriptWho): string {
     time1: who.time1 ?? '5:30',
     time2: who.time2 ?? '7:00',
   };
-  return line.replace(/\{(first|name|sponsor|time1|time2)\}/g, (_, k: string) => map[k]!);
+  return line.replace(/\{(first|name|sponsor|time1|time2)\}/g, (_, k: string, at: number) => {
+    const word = map[k]!;
+    // "a friend of yours" starting a sentence gets its capital.
+    return /(^|[.!?]\s+)$/.test(line.slice(0, at)) ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+  });
 }
 
 export function leadWho(lead: Pick<Lead, 'name' | 'sponsor_text'> | null | undefined): ScriptWho {

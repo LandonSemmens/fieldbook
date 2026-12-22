@@ -362,7 +362,7 @@ function CallScreen({
         ) : null}
         <ScriptBox desk={desk} layout="phone" />
         {script ? null : <NotesBox desk={desk} />}
-        {script ? null : <OutcomeKeys desk={desk} />}
+        {script ? null : <OutcomeKeys desk={desk} layout="phone" />}
         {desk.peek ? <div className="fb-result fb-result--bad">{desk.peek}</div> : null}
       </div>
       {desk.cb ? (
@@ -397,9 +397,11 @@ function BoardScreen({ desk, data, stats, pill, onBack }: { desk: CallDesk; data
       <div className="fb-phone__scroll fb-c-scroll">
         <BoardControls desk={desk} />
         <Legend />
-        <div className="fb-c-peek" id={hintId} role="status">
-          {desk.peek}
-        </div>
+        {desk.peek ? (
+          <div className="fb-c-peek" id={hintId} role="status">
+            {desk.peek}
+          </div>
+        ) : null}
         <BookingBoard
           days={desk.boardDays}
           appointments={data.appointments}

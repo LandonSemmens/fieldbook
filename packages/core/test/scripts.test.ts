@@ -48,7 +48,8 @@ describe('script lines fill in the person', () => {
   });
   it('never leaves a gap or a brace when something is missing', () => {
     const out = fillLine('Hi {first}. {sponsor} sent me. Is {time1} or {time2} better?', {});
-    expect(out).toBe('Hi there. a friend of yours sent me. Is 5:30 or 7:00 better?');
+    expect(out).toContain('A friend of yours sent me');
+    expect(out).toBe('Hi there. A friend of yours sent me. Is 5:30 or 7:00 better?');
     expect(out).not.toMatch(/[{}]/);
   });
 });

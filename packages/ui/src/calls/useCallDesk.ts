@@ -29,6 +29,9 @@ import type { SeatMatch, SeatRef } from '../components/BookingBoard';
 import { type AppData, applyChanges, type CallRow, makeCtx, revertChanges } from '../data';
 import { BLANK_DRAFT, type Draft, personOf, type PersonView } from './person';
 
+/** 17:30 as he writes it on the sheet: 5:30. */
+const clockText = (hhmm: string) => formatTime(hhmm as HHMM).replace(/ (am|pm)$/i, '');
+
 export const existingOf = (d: AppData): Existing => ({ ...noExisting(), appointments: d.appointments, callbacks: d.callbacks });
 
 export interface Banner {
@@ -212,7 +215,7 @@ export function useCallDesk({ data, now, update }: DeskInput) {
         // Tapping the seat just added takes it back.
         if (booked.seat.day === seat.day && booked.seat.slot === seat.slot && booked.seat.seat === seat.seat) return undoBooked();
         // Another seat moves the booking there.
-        return commitBooking(seat, match && match.day === seat.day && match.slot === seat.slot ? match.exact : '', booked.address, booked.as, booked);
+        return commitBooking(seat, match && match.day === seat.day && match.slot === seat.slot ? clockText(match.exact) : '', booked.address, booked.as, booked);
       }
       if (!session) {
         setPeek('Start a call first. Pick a callback or a new call, then tap a seat.');
@@ -222,7 +225,7 @@ export function useCallDesk({ data, now, update }: DeskInput) {
         setPeek('Add a name first. They go on the sheet when they pick a time.');
         return;
       }
-      const exact = match && match.day === seat.day && match.slot === seat.slot ? match.exact : '';
+      const exact = match && match.day === seat.day && match.slot === seat.slot ? clockText(match.exact) : '';
       commitBooking(seat, exact, person.address ?? '', as, null);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
