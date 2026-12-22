@@ -238,13 +238,13 @@ textarea {
   color: inherit;
 }
 
-a {
+a:not(.fb-btn) {
   color: var(--fb-blue);
 }
 a.fb-btn {
   text-decoration: none;
 }
-a:hover {
+a:not(.fb-btn):hover {
   color: var(--fb-blue-deep);
 }
 
@@ -2077,6 +2077,10 @@ button.fb-line {
   background: var(--fb-ink);
   border-color: var(--fb-ink);
   color: var(--fb-surface);
+}
+.fb-dayswitch__count {
+  padding-left: 7px;
+  border-left: 1px solid currentcolor;
 }
 .fb-dayswitch__dot {
   width: 8px;

@@ -75,7 +75,9 @@ export function DesktopApp({
   const [section, setSection] = useState<DesktopSection>(() => settings.menus.desktopFirst as DesktopSection);
   /** Someone's page, open over the section it was opened from. */
   const [person, setPerson] = useState<string | null>(null);
-  const pick = useCallback((s: DesktopSection) => (setPerson(null), setSection(s)), []);
+  /** Picking a section goes to its front page, even from a page inside it. Calls keeps the call he is on. */
+  const [visit, setVisit] = useState(0);
+  const pick = useCallback((s: DesktopSection) => (setPerson(null), setSection(s), setVisit((n) => n + 1)), []);
   return (
     <SettingsProvider data={data} live={live}>
     <LookEffects />
@@ -85,14 +87,14 @@ export function DesktopApp({
       <div className="fb-desktop__main">
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="desktop" backLabel={DESKTOP_SECTIONS.find((s) => s.id === section)!.label} onBack={() => setPerson(null)} /> : null}
         {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
-        {person ? null : section === 'field' ? <Field data={data} now={now} bridge={sheetBridge} apply={apply} onOpen={setPerson} /> : null}
-        {person ? null : section === 'knock' ? <Knock data={data} now={now} apply={apply} /> : null}
+        {person ? null : section === 'field' ? <Field key={visit} data={data} now={now} bridge={sheetBridge} apply={apply} onOpen={setPerson} /> : null}
+        {person ? null : section === 'knock' ? <Knock key={visit} data={data} now={now} apply={apply} /> : null}
         {person ? null : section === 'leads' ? <Leads data={data} now={now} onOpen={setPerson} /> : null}
         {person ? null : section === 'review' ? <Review now={now} recorder={recorder} /> : null}
         {person ? null : section === 'scripts' ? <Scripts data={data} now={now} update={live.update} /> : null}
         {person ? null : section === 'groupme' ? <GroupMe data={data} now={now} /> : null}
         {person ? null : section === 'ask' ? <Ask data={data} now={now} live={live} bridge={sheetBridge} /> : null}
-        {person ? null : section === 'settings' ? <Settings data={data} now={now} live={live} /> : null}
+        {person ? null : section === 'settings' ? <Settings key={visit} data={data} now={now} live={live} /> : null}
       </div>
     </div>
     </AskContext.Provider>
