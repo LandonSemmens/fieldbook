@@ -28,6 +28,7 @@ import { ScriptsPage } from '../calls/ScriptsPage';
 import { AI_SUB, AiChanges } from './AiChanges';
 import { DesktopCalls } from './DesktopCalls';
 import { PersonPage } from './PersonPage';
+import { AddPlace } from './AddPlace';
 import type { ReminderDevice } from '@fieldbook/core/reminders';
 
 const DaySheets = lazy(() => import('../sheet/DaySheets').then((m) => ({ default: m.DaySheets })));
@@ -234,6 +235,8 @@ function Knock({ data, now, apply }: { data: AppData; now: Date; apply: (c: Chan
   const [filter, setFilter] = useState<DoorStatus | null>(null);
   const [find, setFind] = useState('');
   const [doorId, setDoorId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
   const hits = useMemo(() => searchPlaces(find, data.places, data.doors), [find, data.places, data.doors]);
   const today = toISODate(now);
   const stats = knockStats(data.doors, today);
@@ -260,6 +263,29 @@ function Knock({ data, now, apply }: { data: AppData; now: Date; apply: (c: Chan
     );
   };
 
+  if (adding)
+    return (
+      <>
+        <Header section="knock" now={now} />
+        <div className="fb-desktop__body">
+          <AddPlace
+            data={data}
+            now={now}
+            apply={apply}
+            layout="desktop"
+            onCancel={() => setAdding(false)}
+            onDone={(id, text) => {
+              setAdding(false);
+              setSaid(text);
+              setFind('');
+              setFilter(null);
+              setDoorId(null);
+              setPlaceId(id);
+            }}
+          />
+        </div>
+      </>
+    );
   return (
     <>
       <Header
@@ -295,11 +321,16 @@ function Knock({ data, now, apply }: { data: AppData; now: Date; apply: (c: Chan
               {data.places.filter((p) => p.kind === 'street').map(card)}
             </>
           )}
-          <Button variant="dashed" onClick={() => searchBox.current?.focus()}>
+          <Button variant="dashed" onClick={() => (setSaid(null), setAdding(true))}>
             + Add a complex or street
           </Button>
         </aside>
         <main className="fb-desktop__content" style={{ padding: '18px 22px', gap: 14 }}>
+          {said ? (
+            <div className="fb-result fb-result--ok" role="status">
+              {said}
+            </div>
+          ) : null}
           {place ? (
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
               <div>

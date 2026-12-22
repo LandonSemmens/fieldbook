@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Ctx } from '../src/booking';
-import { addApartments, addPlace, canLookUp, lookNear, lookupUrl, placeByHand, readLookup } from '../src/lookup';
+import { filledRow } from '../src/apply';
+import { addApartments, addPlace, addPlaceFromForm, canLookUp, lookNear, lookupUrl, parseBuildings, placeByHand, readLookup } from '../src/lookup';
 import type { Door, Place } from '../src/schema';
 
 const makeCtx = (): Ctx => {
@@ -99,5 +100,54 @@ describe('adding apartments', () => {
   });
   it('refuses nonsense and huge ranges', () => {
     for (const t of ['', '???', '112-101', '1-500']) expect(() => add(t)).toThrow();
+  });
+});
+
+describe('the Add a complex or street form', () => {
+  const ctx = (): Ctx => ({ ownerId: 'me', now: new Date('2027-01-12T18:00:00Z'), newId: (() => { let n = 0; return () => `f-${++n}`; })() });
+
+  it('saves a complex with its buildings and every apartment in each', () => {
+    const r = addPlaceFromForm({ kind: 'complex', name: 'magnolia pointe apartments', address: '120 magnolia dr', buildings: 'A-C', units: '101-103' }, [], [], ctx());
+    expect(r.existed).toBe(false);
+    expect(r.changes.insert.places[0]).toMatchObject({ kind: 'complex', buildings: 'A,B,C' });
+    expect(r.changes.insert.doors).toHaveLength(9);
+    expect(r.changes.insert.doors.every((d) => d.place_id === r.placeId)).toBe(true);
+    expect(r.changes.insert.doors.map((d) => `${d.building}${d.unit}`)).toContain('B102');
+    expect(r.changes.insert.doors[0]!.address).toContain('apt A101');
+  });
+
+  it('saves a street with house numbers, and a complex with nothing but a name', () => {
+    const street = addPlaceFromForm({ kind: 'street', name: 'Laurel Ln', units: '410, 412, 414', address: 'ignored' }, [], [], ctx());
+    expect(street.changes.insert.places[0]).toMatchObject({ kind: 'street', address: null });
+    expect(street.changes.insert.doors.map((d) => d.address)).toEqual(['410 Laurel Ln', '412 Laurel Ln', '414 Laurel Ln']);
+    const bare = addPlaceFromForm({ kind: 'complex', name: 'Oak Court' }, [], [], ctx());
+    expect(bare.changes.insert.doors).toEqual([]);
+  });
+
+  it('opens a place he already has instead of saving it twice, and adds the new numbers to it', () => {
+    const first = addPlaceFromForm({ kind: 'complex', name: 'Oak Court', address: '5 Oak St', units: '1-2' }, [], [], ctx());
+    const place = filledRow('places', { ...first.changes.insert.places[0]! }) as unknown as Place;
+    const doors = first.changes.insert.doors.map((d) => filledRow('doors', d) as unknown as Door);
+    const again = addPlaceFromForm({ kind: 'complex', name: 'oak court', address: '5 Oak St', units: '1-4' }, [place], doors, ctx());
+    expect(again).toMatchObject({ existed: true, placeId: place.id, doors: 2 });
+    expect(again.changes.insert.places).toEqual([]);
+  });
+
+  it('says what is wrong in plain words', () => {
+    expect(() => addPlaceFromForm({ kind: 'complex', name: '  ' }, [], [], ctx())).toThrow('complex’s name');
+    expect(() => addPlaceFromForm({ kind: 'street', name: ' ' }, [], [], ctx())).toThrow('street’s name');
+    expect(() => addPlaceFromForm({ kind: 'complex', name: 'X Apts', buildings: 'D-A' }, [], [], ctx())).toThrow('lowest to the highest');
+    expect(() => addPlaceFromForm({ kind: 'complex', name: 'X Apts', buildings: 'A, ??' }, [], [], ctx())).toThrow("isn't a building");
+    expect(() => addPlaceFromForm({ kind: 'complex', name: 'X Apts', units: 'abc def!!' }, [], [], ctx())).toThrow('apartment number');
+    expect(parseBuildings('1-3, 5')).toEqual(['1', '2', '3', '5']);
+  });
+
+  it("a house marked Don't knock stays marked when it comes in again", () => {
+    const first = addPlaceFromForm({ kind: 'street', name: 'Laurel Ln', units: '412' }, [], [], ctx());
+    const place = filledRow('places', first.changes.insert.places[0]!) as unknown as Place;
+    const door = { ...filledRow('doors', first.changes.insert.doors[0]!), status: 'dont_knock' } as unknown as Door;
+    const again = addPlaceFromForm({ kind: 'street', name: 'Laurel Ln', units: '412, 414' }, [place], [door], ctx());
+    // 412 is already there (not added twice); the new one is a plain open door.
+    expect(again.changes.insert.doors.map((d) => d.unit)).toEqual(['414']);
   });
 });

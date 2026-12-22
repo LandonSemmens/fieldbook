@@ -2016,3 +2016,15 @@ button.fb-line {
   background: var(--fb-surface);
   border-color: var(--fb-surface);
 }
+
+/* ---------------------------------------------------------------- Knock: add a complex or street */
+
+.fb-addplace {
+  max-width: 520px;
+}
+.fb-addplace .fb-person__box .fb-field {
+  margin-top: 4px;
+}
+.fb-addplace__buttons .fb-btn {
+  max-width: 200px;
+}

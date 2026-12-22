@@ -187,3 +187,77 @@ export function addApartments(
   }
   return { openId: openId!, changes };
 }
+
+// ------------------------------------------------------------------ the "Add a complex or street" form
+
+/** What he types on the form. Building and apartment lists are written the way he would say them. */
+export interface PlaceForm {
+  kind: Place['kind'];
+  name: string;
+  /** A complex's street address. Left empty for a street. */
+  address?: string | null;
+  /** "A, B, C", "A-D" or "1-4". Left empty for one building or a street. */
+  buildings?: string | null;
+  /** "101-112, 201-212". For a street: house numbers. Left empty to add them later. */
+  units?: string | null;
+}
+
+const MOST_BUILDINGS = 26;
+const MOST_DOORS = 400;
+
+/** "A-D" -> A,B,C,D. "1-4" -> 1,2,3,4. "A, C" -> A,C. Order kept, no repeats. */
+export function parseBuildings(text: string): string[] {
+  const out: string[] = [];
+  for (const part of text.toUpperCase().split(/[,\s]+(?!-)/).map((s) => s.trim()).filter(Boolean)) {
+    const letters = /^([A-Z])-([A-Z])$/.exec(part);
+    const numbers = /^(\d{1,2})-(\d{1,2})$/.exec(part);
+    if (letters) {
+      const [from, to] = [letters[1]!.charCodeAt(0), letters[2]!.charCodeAt(0)];
+      if (to < from) throw new RuleError('Buildings go from the lowest to the highest, like A-D.');
+      for (let c = from; c <= to; c++) out.push(String.fromCharCode(c));
+    } else if (numbers) {
+      const [from, to] = [Number(numbers[1]), Number(numbers[2])];
+      if (to < from || to - from >= MOST_BUILDINGS) throw new RuleError('Buildings go from the lowest to the highest, like 1-4.');
+      for (let n = from; n <= to; n++) out.push(String(n));
+    } else if (/^[A-Z0-9]{1,3}$/.test(part)) out.push(part);
+    else throw new RuleError(`“${part}” isn't a building. Write letters or numbers like A, B, C or 1-4.`);
+  }
+  const all = [...new Set(out)];
+  if (all.length > MOST_BUILDINGS) throw new RuleError(`Up to ${MOST_BUILDINGS} buildings.`);
+  return all;
+}
+
+/**
+ * Saves a place from his own form: a complex with its buildings and apartment
+ * numbers, or a street with its house numbers. The same rules as the rest of
+ * Knock: names tidied like his sheet, a door that is marked Don't knock stays
+ * marked, and a place he already has is opened, not saved twice.
+ */
+export function addPlaceFromForm(form: PlaceForm, saved: readonly Place[], doors: readonly Door[], ctx: Ctx): { placeId: string; changes: ChangeSet; existed: boolean; doors: number } {
+  const name = tidyAddress((form.name ?? '').trim());
+  if (!name) throw new RuleError(form.kind === 'street' ? 'Add the street’s name first.' : 'Add the complex’s name first.');
+  const address = form.kind === 'complex' ? tidyAddress((form.address ?? '').trim()) || null : null;
+  const buildings = form.kind === 'complex' && form.buildings?.trim() ? parseBuildings(form.buildings) : [];
+  const placed = addPlace({ id: 'form', kind: form.kind, name, address, sub: '', at: null, unit: null }, saved, ctx);
+  const existed = placed.changes.insert.places.length === 0;
+  const changes = placed.changes;
+  if (!existed && buildings.length) changes.insert.places[0]!.buildings = buildings.join(',');
+  const place: Pick<Place, 'id' | 'kind' | 'name' | 'address'> = existed ? saved.find((s) => s.id === placed.placeId)! : { id: placed.placeId, kind: form.kind, name, address };
+
+  let added = 0;
+  const units = form.units?.trim();
+  if (units) {
+    if (buildings.length * Math.max(1, units.split(/[,\s]+/).length) > MOST_DOORS * 4) throw new RuleError('That is a lot to add at once. Add some now and the rest later.');
+    let all = [...doors];
+    for (const building of existed || !buildings.length ? [null] : buildings) {
+      const r = addApartments(place, units, building, all, ctx);
+      for (const d of r.changes.insert.doors) {
+        changes.insert.doors.push(d);
+        all = [...all, d as Door];
+      }
+      added += r.changes.insert.doors.length;
+    }
+    if (added > MOST_DOORS) throw new RuleError(`That adds ${added} doors. Add up to ${MOST_DOORS} at a time.`);
+  }
+  return { placeId: placed.placeId, changes, existed, doors: added };
+}

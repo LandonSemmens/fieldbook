@@ -15,6 +15,7 @@ import { type AppData, makeCtx } from '../data';
 import { DOOR_STATE } from '../knock';
 import { LookOnline } from '../lookup';
 import { PhoneBoard } from './PhoneCalls';
+import { AddPlace } from './AddPlace';
 import { PhoneScreen } from './PhoneScreen';
 
 type Tab = 'houses' | 'apartments';
@@ -39,6 +40,8 @@ export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; app
   /** The door waiting for a seat on the two-day board. */
   const [booking, setBooking] = useState<Door | null>(null);
   const [said, setSaid] = useState<string | null>(null);
+  /** The Add a complex or street page is open. */
+  const [adding, setAdding] = useState<Place['kind'] | null>(null);
 
   const sub = formatDay(toISODate(now));
   const stats = useMemo((): Stat[] => {
@@ -88,6 +91,24 @@ export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; app
   };
   const startBooking = (door: Door) => (door.name ? (setSaid(null), setBooking(door)) : setSaid('Add a name before booking.'));
 
+  if (adding)
+    return (
+      <AddPlace
+        data={data}
+        now={now}
+        apply={apply}
+        layout="phone"
+        kind={adding}
+        onCancel={() => setAdding(null)}
+        onDone={(id, text, kind) => {
+          setAdding(null);
+          setSaid(text);
+          // A street of houses is knocked from the Houses tab, a complex has its own page.
+          if (kind === 'complex') setPlaceId(id);
+          else setTab('houses');
+        }}
+      />
+    );
   if (booking)
     return (
       <PhoneScreen title={`Book ${booking.name}`} sub={booking.address} pill={null} onBack={() => setBooking(null)} backLabel="Knock">
@@ -173,7 +194,7 @@ export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; app
         .map((p) => (
           <PlaceCard key={p.id} place={p} doors={data.doors} onOpen={() => setPlaceId(p.id)} />
         ))}
-      <Button variant="dashed" style={{ minHeight: 48 }} onClick={() => searchBox.current?.focus()}>
+      <Button variant="dashed" style={{ minHeight: 48 }} onClick={() => (setSaid(null), setAdding('complex'))}>
         Add an apartment complex
       </Button>
     </PhoneScreen>
