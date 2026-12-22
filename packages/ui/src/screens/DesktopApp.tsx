@@ -2,7 +2,7 @@ import type { ChangeSet } from '@fieldbook/core/booking';
 import { formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
 import { knockStats, placeProgress, progressText, searchPlaces } from '@fieldbook/core/knock';
 import type { Door, DoorStatus } from '@fieldbook/core/schema';
-import { lazy, type ReactNode, Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import { type Dispatch, lazy, type ReactNode, type SetStateAction, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { BookingBoard, type SeatRef } from '../components/BookingBoard';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
@@ -21,7 +21,9 @@ import { DESKTOP_SECTIONS, type DesktopSection } from '../sections';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
 import { useOldPhotoSweep } from '../sheet/useSheets';
 import { useNow } from '../useNow';
-import { MessageMaker } from './MessageMaker';
+import { ScriptsPage } from '../calls/ScriptsPage';
+import { DesktopCalls } from './DesktopCalls';
+import type { ReminderDevice } from '@fieldbook/core/reminders';
 
 const DaySheets = lazy(() => import('../sheet/DaySheets').then((m) => ({ default: m.DaySheets })));
 
@@ -34,6 +36,7 @@ export function DesktopApp({
   fixedNow,
   recorder = IDLE,
   sheetBridge = BROWSER,
+  reminders,
 }: {
   /** Made-up data for now. Changes live in memory until the database replaces it. */
   initial: AppData;
@@ -41,6 +44,8 @@ export function DesktopApp({
   recorder?: RecorderState;
   /** How a day sheet photo gets to Claude or Gemini. */
   sheetBridge?: SheetBridge;
+  /** The PC's own reminder list. Left out, reminders fire while the app is open. */
+  reminders?: ReminderDevice;
 }) {
   const now = useNow(fixedNow);
   const [data, setData] = useState(initial);
@@ -51,12 +56,12 @@ export function DesktopApp({
     <div className="fb-desktop">
       <SideMenu active={section} onSelect={setSection} />
       <div className="fb-desktop__main">
-        {section === 'calls' ? <Calls data={data} now={now} recorder={recorder} /> : null}
+        {section === 'calls' ? <DesktopCalls data={data} now={now} recorder={recorder} update={setData} reminders={reminders} /> : null}
         {section === 'field' ? <Field data={data} now={now} bridge={sheetBridge} apply={apply} /> : null}
         {section === 'knock' ? <Knock data={data} now={now} apply={apply} /> : null}
         {section === 'leads' ? <Leads data={data} now={now} /> : null}
         {section === 'review' ? <Review now={now} recorder={recorder} /> : null}
-        {section === 'scripts' ? <Scripts data={data} now={now} /> : null}
+        {section === 'scripts' ? <Scripts data={data} now={now} update={setData} /> : null}
         {section === 'settings' ? <Settings now={now} /> : null}
       </div>
     </div>
@@ -80,58 +85,6 @@ function Header({ section, now, stats, pill = <SavedPill device="PC" /> }: { sec
 
 // ---------------------------------------------------------------- Calls
 
-function Calls({ data, now, recorder }: { data: AppData; now: Date; recorder: RecorderState }) {
-  const view = useMemo(() => callsView(data, now), [data, now]);
-  const [kind, setKind] = useState<'callbacks' | 'virtual'>('callbacks');
-  const [added, setAdded] = useState<SeatRef | null>(null);
-  // Tapping the seat just added takes it back (the Undo bar arrives with Phase 5).
-  const pick = useCallback((s: SeatRef) => setAdded((cur) => (cur && cur.day === s.day && cur.slot === s.slot && cur.seat === s.seat ? null : s)), []);
-
-  return (
-    <>
-      <Header section="calls" now={now} stats={view.stats} pill={<RecorderPill state={recorder} layout="desktop" />} />
-      <div className="fb-desktop__body">
-        <aside aria-label="Call list" className="fb-calllist">
-          <Segments
-            label="Kind of call"
-            value={kind}
-            onChange={setKind}
-            options={[
-              { id: 'callbacks', label: <>Callbacks <span className="fb-mono">{view.due.length}</span></> },
-              { id: 'virtual', label: <>Virtual <span className="fb-mono">{view.virtualCount}</span></> },
-            ]}
-          />
-          {kind === 'callbacks' ? <CallbackList view={view} /> : <VirtualList view={view} />}
-        </aside>
-        <main className="fb-desktop__content">
-          <section aria-label="On the line" className="fb-card fb-online">
-            <div className="fb-label">On the line</div>
-            <p className="fb-muted" style={{ margin: 0 }}>
-              Pick a callback from the list, or start a new call.
-            </p>
-          </section>
-          <section aria-label="Pick a time" className="fb-card fb-picktime">
-            <div className="fb-picktime__head">
-              <span className="fb-picktime__title">When they pick a time, tap a seat</span>
-              <span className="fb-muted">They go on that day's sheet only then.</span>
-              <span className="fb-board__legend">
-                <span className="fb-board__key">
-                  <span className="fb-board__swatch" style={{ border: '1px dashed var(--fb-booked-green)', background: 'var(--fb-green-tint)' }} />
-                  Close to a stop
-                </span>
-                <span className="fb-board__key">
-                  <span className="fb-board__swatch" style={{ border: '1px solid var(--fb-blue)', background: 'var(--fb-blue-tint)' }} />
-                  Matches your notes
-                </span>
-              </span>
-            </div>
-            <BookingBoard days={data.boardDays} appointments={data.appointments} leadsById={view.leadsById} added={added} addedName="New person" onPick={pick} layout="desktop" />
-          </section>
-        </main>
-      </div>
-    </>
-  );
-}
 
 function CallbackList({ view }: { view: CallsView }) {
   return (
@@ -502,12 +455,12 @@ function Review({ now, recorder }: { now: Date; recorder: RecorderState }) {
   );
 }
 
-function Scripts({ data, now }: { data: AppData; now: Date }) {
+function Scripts({ data, now, update }: { data: AppData; now: Date; update: Dispatch<SetStateAction<AppData>> }) {
   return (
     <>
       <Header section="scripts" now={now} />
-      <main className="fb-desktop__content" style={{ maxWidth: 520 }}>
-        <MessageMaker templates={data.message_templates} now={now} />
+      <main className="fb-desktop__content" style={{ maxWidth: 640 }}>
+        <ScriptsPage data={data} now={now} update={update} layout="desktop" />
       </main>
     </>
   );

@@ -7,6 +7,7 @@ import type { PhoneTab } from '../sections';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
 import { useOldPhotoSweep } from '../sheet/useSheets';
 import { useNow } from '../useNow';
+import type { ReminderDevice } from '@fieldbook/core/reminders';
 import { PhoneCalls } from './PhoneCalls';
 import { PhoneField } from './PhoneField';
 import { PhoneKnock } from './PhoneKnock';
@@ -24,6 +25,7 @@ export function PhoneApp({
   recorder = IDLE,
   phoneItems = NO_ITEMS,
   sheetBridge = BROWSER,
+  reminders,
 }: {
   /** Made-up data for now. Changes live in memory until the database replaces it. */
   initial: AppData;
@@ -35,6 +37,8 @@ export function PhoneApp({
   phoneItems?: readonly MoreItem[];
   /** How a day sheet photo gets to Claude or Gemini. */
   sheetBridge?: SheetBridge;
+  /** The iPhone's own reminder list. Left out, virtual reminders only fire while the app is open. */
+  reminders?: ReminderDevice;
 }) {
   const now = useNow(fixedNow);
   useOldPhotoSweep();
@@ -50,11 +54,11 @@ export function PhoneApp({
   return (
     <div className="fb-phone">
       <main className="fb-phone__main" key={visit}>
-        {tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} /> : null}
+        {tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} update={setData} reminders={reminders} /> : null}
         {tab === 'field' ? <PhoneField data={data} now={now} /> : null}
         {tab === 'knock' ? <PhoneKnock data={data} now={now} apply={apply} /> : null}
         {tab === 'leads' ? <PhoneLeads data={data} now={now} apply={apply} /> : null}
-        {tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} apply={apply} /> : null}
+        {tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} apply={apply} update={setData} /> : null}
       </main>
       <TabBar active={tab} onSelect={select} />
     </div>

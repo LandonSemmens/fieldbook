@@ -3,12 +3,12 @@
  * phases pass rows from the local PowerSync database (same shapes).
  */
 import type { ChangeSet, Ctx, Patch } from '@fieldbook/core/booking';
-import { callbackList, type DueState } from '@fieldbook/core/callbacks';
+import { callableCallbacks, callbackList, type DueState } from '@fieldbook/core/callbacks';
 import { checkinList } from '@fieldbook/core/checkin';
 import { dayShort, formatDay, formatTime, type ISODate, parseISODate, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import { askAbout } from '@fieldbook/core/facts';
 import { isClient } from '@fieldbook/core/forms';
-import type { Appointment, CallAttempt, Callback, Door, Fact, Lead, MessageTemplate, Place, Sale, Visit } from '@fieldbook/core/schema';
+import type { Appointment, CallAttempt, Callback, Door, Fact, Lead, MessageTemplate, Place, Sale, Script, ScriptStep, Visit } from '@fieldbook/core/schema';
 import { dayStats } from '@fieldbook/core/stats';
 import { startsAt, upcomingVirtuals, virtualReminders } from '@fieldbook/core/virtual';
 import type { ChipTone } from './components/Chip';
@@ -26,6 +26,9 @@ export interface AppData {
   places: readonly Place[];
   doors: readonly Door[];
   message_templates: readonly MessageTemplate[];
+  /** Call scripts and their steps. Edited on the Scripts page, followed during a call. */
+  scripts: readonly Script[];
+  script_steps: readonly ScriptStep[];
   /** The two days on the booking board. */
   boardDays: readonly ISODate[];
 }
@@ -45,6 +48,7 @@ const NO_POINT = { lat: null, lng: null };
 const LEAD_BLANK = { ...NO_POINT, phone: null, address: null, geo_source: null, possible: 0, sponsor_lead_id: null, sponsor_text: null, spot_it: null, notes: null, do_not_contact: 0, do_not_call: 0, last_met_at: null, checkin_later_until: null, archived_at: null };
 const APPT_BLANK = { rescheduled_from: null, source_doc_id: null, notes: null, address: null };
 const CALLBACK_BLANK = { due_time: null, note: null, closed_at: null, appointment_id: null };
+const ATTEMPT_BLANK = { notes: null, script_id: null, callreview_call_id: null, duration_s: null };
 const PLACE_BLANK = { ...NO_POINT, address: null, buildings: null, archived_at: null };
 const DOOR_BLANK = { ...NO_POINT, building: null, name: null, phone: null, come_back_date: null, last_knock_at: null, notes: null, lead_id: null };
 
@@ -60,13 +64,54 @@ export function applyChanges(data: AppData, c: ChangeSet): AppData {
     appointments: [...patched(data.appointments, c.update.appointments), ...filled<Appointment>(APPT_BLANK, c.insert.appointments)],
     places: c.insert.places.length ? [...data.places, ...filled<Place>(PLACE_BLANK, c.insert.places)] : data.places,
     doors: [...patched(data.doors, c.update.doors), ...filled<Door>(DOOR_BLANK, c.insert.doors)],
+    call_attempts: c.insert.call_attempts.length ? [...data.call_attempts, ...filled<CallAttempt>(ATTEMPT_BLANK, c.insert.call_attempts)] : data.call_attempts,
+  };
+}
+
+/**
+ * Takes a change set back out (Undo). `before` is the data as it stood just
+ * before the change was applied: rows the change added are removed, rows it
+ * patched get their old values back. Anything else that changed since stays.
+ */
+export function revertChanges(data: AppData, c: ChangeSet, before: AppData): AppData {
+  const drop = <T extends { id: string }>(rows: readonly T[], added: readonly { id: string }[]): readonly T[] => {
+    if (!added.length) return rows;
+    const gone = new Set(added.map((r) => r.id));
+    return rows.filter((r) => !gone.has(r.id));
+  };
+  const restore = <T extends { id: string }>(rows: readonly T[], patches: readonly Patch<T>[], was: readonly T[]): readonly T[] => {
+    if (!patches.length) return rows;
+    const old = new Map(was.map((r) => [r.id, r]));
+    const keys = new Map(patches.map((p) => [p.id, Object.keys(p.patch) as (keyof T)[]]));
+    return rows.map((r) => {
+      const ks = keys.get(r.id);
+      const o = old.get(r.id);
+      if (!ks || !o) return r;
+      const back = { ...r };
+      for (const k of ks) back[k] = o[k];
+      return back;
+    });
+  };
+  return {
+    ...data,
+    leads: restore(drop(data.leads, c.insert.leads), c.update.leads, before.leads),
+    callbacks: restore(drop(data.callbacks, c.insert.callbacks), c.update.callbacks, before.callbacks),
+    appointments: restore(drop(data.appointments, c.insert.appointments), c.update.appointments, before.appointments),
+    call_attempts: drop(data.call_attempts, c.insert.call_attempts),
+    doors: restore(drop(data.doors, c.insert.doors), c.update.doors, before.doors),
+    places: drop(data.places, c.insert.places),
   };
 }
 
 // ---------------------------------------------------------------- Calls
 
 export interface CallRow {
+  /** The callback's id. */
   id: string;
+  leadId: string;
+  dueDate: ISODate;
+  dueTime: string | null;
+  doNotCall: boolean;
   name: string;
   when: string;
   sub: string;
@@ -75,6 +120,7 @@ export interface CallRow {
 
 export interface VirtualCard {
   id: string;
+  leadId: string;
   name: string;
   phone: string | null;
   doNotCall: boolean;
@@ -92,8 +138,10 @@ export interface CallsView {
   stats: Stat[];
   due: CallRow[];
   later: CallRow[];
+  /** After this week. */
+  beyond: CallRow[];
   nextVirtual: VirtualCard | null;
-  virtuals: { id: string; name: string; sub: string; when: string }[];
+  virtuals: { id: string; leadId: string; name: string; sub: string; when: string }[];
   virtualCount: number;
   leadsById: Map<string, Lead>;
 }
@@ -114,6 +162,7 @@ function virtualCard(a: Appointment, lead: Lead | undefined, facts: readonly Fac
   const reminders = virtualReminders(a, now).map((d) => formatTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`));
   return {
     id: a.id,
+    leadId: a.lead_id,
     name: lead?.name ?? 'Unknown',
     phone: lead?.phone ?? null,
     doNotCall: Boolean(lead?.do_not_call),
@@ -135,25 +184,32 @@ export function askLine(facts: readonly Fact[], leadId: string): string | null {
 export function callsView(data: AppData, now: Date): CallsView {
   const today = toISODate(now);
   const leadsById = new Map(data.leads.map((l) => [l.id, l]));
-  const list = callbackList(data.callbacks, now);
+  // Someone marked Do not call has no callbacks on the list: the visit stays, the phone does not ring.
+  const list = callbackList(callableCallbacks(data.callbacks, leadsById), now);
   const due = list.due.map(({ callback: cb, state }): CallRow => {
     const lead = leadsById.get(cb.lead_id);
     let when = cb.due_time ? formatTime(cb.due_time) : 'Today';
     if (state === 'overdue') when = 'Overdue';
     if (state === 'late') when = `Late ${when}`;
     const sub = state === 'overdue' ? `Was due ${dayShort(cb.due_date)}` : subLine(lead, cb);
-    return { id: cb.id, name: lead?.name ?? 'Unknown', when, sub, state };
+    return { id: cb.id, leadId: cb.lead_id, dueDate: cb.due_date, dueTime: cb.due_time, doNotCall: false, name: lead?.name ?? 'Unknown', when, sub, state };
   });
-  const later = list.later.map((cb): CallRow => {
+  const laterRow = (cb: Callback): CallRow => {
     const lead = leadsById.get(cb.lead_id);
     return {
       id: cb.id,
+      leadId: cb.lead_id,
+      dueDate: cb.due_date,
+      dueTime: cb.due_time,
+      doNotCall: false,
       name: lead?.name ?? 'Unknown',
       when: cb.due_time ? `${dayShort(cb.due_date)} ${formatTime(cb.due_time)}` : dayShort(cb.due_date),
       sub: subLine(lead, cb),
       state: 'later',
     };
-  });
+  };
+  const later = list.later.map(laterRow);
+  const beyond = list.beyond.map(laterRow);
 
   const upcoming = upcomingVirtuals(data.appointments, now);
   const [next, ...rest] = upcoming;
@@ -167,11 +223,13 @@ export function callsView(data: AppData, now: Date): CallsView {
     ],
     due,
     later,
+    beyond,
     nextVirtual: next ? virtualCard(next, leadsById.get(next.lead_id), data.facts, now) : null,
     virtuals: rest.map((a) => {
       const lead = leadsById.get(a.lead_id);
       return {
         id: a.id,
+        leadId: a.lead_id,
         name: lead?.name ?? 'Unknown',
         sub: [lead?.do_not_call ? 'Do not call' : lead?.phone, `${a.length_min} min`].filter(Boolean).join(', '),
         when: `${a.day === today ? '' : `${dayShort(a.day)} `}${formatTime(a.exact_time ?? a.slot!)}`,

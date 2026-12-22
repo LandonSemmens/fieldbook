@@ -1,8 +1,15 @@
-import { formatDay, type ISODate } from '@fieldbook/core/dates';
+import { formatDay, formatTime, type HHMM, type ISODate } from '@fieldbook/core/dates';
+import type { NearHint } from '@fieldbook/core/calls';
 import type { Appointment, Lead } from '@fieldbook/core/schema';
 import { seatGrid, slotsForDay } from '@fieldbook/core/slots';
 import { memo } from 'react';
 import { Seat } from './Seat';
+
+export interface SeatMatch {
+  day: ISODate;
+  slot: HHMM;
+  exact: HHMM;
+}
 
 export interface SeatRef {
   day: ISODate;
@@ -21,6 +28,9 @@ export const BookingBoard = memo(function BookingBoard({
   added,
   addedName,
   onPick,
+  onPeek,
+  hints,
+  match,
   layout,
 }: {
   days: readonly ISODate[];
@@ -29,6 +39,12 @@ export const BookingBoard = memo(function BookingBoard({
   added: SeatRef | null;
   addedName: string;
   onPick: (seat: SeatRef) => void;
+  /** Tapping a booked seat says who it is. */
+  onPeek?: (text: string) => void;
+  /** Close-to-a-stop hints, by day then slot. */
+  hints?: ReadonlyMap<ISODate, ReadonlyMap<HHMM, NearHint>>;
+  /** The seat his typed time points at. */
+  match?: SeatMatch | null;
   layout: 'desktop' | 'phone';
 }) {
   return (
@@ -65,12 +81,41 @@ export const BookingBoard = memo(function BookingBoard({
                         name={lead?.name ?? 'Booked'}
                         place={a.kind === 'virtual' ? 'Virtual' : (a.address ?? '')}
                         label={`${label}: ${lead?.name ?? 'booked'}`}
+                        onPick={onPeek ? () => onPeek(`${lead?.name ?? 'Booked'}, ${a.kind === 'virtual' ? 'Virtual' : (a.address ?? 'no address')}, ${formatDay(day)} ${slot.label}`) : undefined}
                       />
                     );
                   }
                   if (added && added.day === day && added.slot === slot.key && added.seat === seat) {
                     return <Seat key={seat} state="added" layout={layout} name={addedName} label={`${label}: ${addedName}, just added`} onPick={() => onPick(added)} />;
                   }
+                  // The hint goes on the first open seat of a slot only, like the boards.
+                  const first = seats.findIndex((x) => x === null) === i && !(added && added.day === day && added.slot === slot.key);
+                  const near = first ? hints?.get(day)?.get(slot.key) : undefined;
+                  const nearText = near ? `${near.minutes} min from ${near.who}` : undefined;
+                  if (first && match && match.day === day && match.slot === slot.key)
+                    return (
+                      <Seat
+                        key={seat}
+                        state="match"
+                        layout={layout}
+                        hint={nearText}
+                        short={formatTime(match.exact).replace(/ (am|pm)$/, '')}
+                        label={`${label}: open, matches your notes at ${formatTime(match.exact)}`}
+                        onPick={() => onPick({ day, slot: slot.key, seat })}
+                      />
+                    );
+                  if (near)
+                    return (
+                      <Seat
+                        key={seat}
+                        state="near"
+                        layout={layout}
+                        hint={nearText}
+                        short={`${near.minutes}m`}
+                        label={`${label}: open, ${nearText}`}
+                        onPick={() => onPick({ day, slot: slot.key, seat })}
+                      />
+                    );
                   return (
                     <Seat
                       key={seat}

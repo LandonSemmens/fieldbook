@@ -17,6 +17,8 @@ export interface SeatProps {
   place?: string;
   /** For near / match: the hint under "Open". */
   hint?: string;
+  /** Phone seats: the few characters shown ("3m" for near, "5:30" for match). */
+  short?: string;
   layout: 'desktop' | 'phone';
   /** Accessible name, e.g. "Book Dana Whitfield Tue, Jan 12 5–6". */
   label: string;
@@ -40,8 +42,9 @@ function texts(p: SeatProps): [string, string] {
 export const Seat = memo(function Seat(p: SeatProps) {
   const cls = `fb-seat fb-seat--${p.state}${p.layout === 'phone' ? ' fb-seat--phone' : ''}`;
   const [top, sub] = texts(p);
-  const phoneTop = p.state === 'booked' || p.state === 'added' ? initials(p.name ?? '') : '+';
-  const canPick = p.state !== 'booked' && p.onPick !== undefined;
+  const phoneTop = p.state === 'booked' || p.state === 'added' ? initials(p.name ?? '') : (p.short ?? '+');
+  // A booked seat can be tapped to see who it is, when the board gives it something to do.
+  const canPick = p.onPick !== undefined;
 
   const body =
     p.layout === 'phone' ? (

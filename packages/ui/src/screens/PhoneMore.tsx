@@ -1,10 +1,11 @@
 import type { ChangeSet } from '@fieldbook/core/booking';
-import { lazy, type ReactNode, Suspense, useState } from 'react';
+import { type Dispatch, lazy, type ReactNode, type SetStateAction, Suspense, useState } from 'react';
+import { PrintPage } from '../calls/PrintPage';
+import { ScriptsPage } from '../calls/ScriptsPage';
 import { Icon, type IconName } from '../components/icons';
 import { ThemePicker } from '../components/ThemePicker';
 import type { AppData } from '../data';
 import type { SheetBridge } from '../sheet/bridge';
-import { MessageMaker } from './MessageMaker';
 import { PhoneScreen } from './PhoneScreen';
 
 // Opened now and then, so it stays out of the first screen.
@@ -20,17 +21,17 @@ export interface MoreItem {
 }
 
 const PHOTOS = 'photos';
-const WORK = (data: AppData, now: Date): MoreItem[] => [
+const WORK = (data: AppData, now: Date, update: Dispatch<SetStateAction<AppData>>): MoreItem[] => [
   { id: 'review', label: 'Call Review', hint: 'From your PC', icon: 'review' },
   {
     id: 'scripts',
     label: 'Scripts and messages',
     hint: 'What to say, what gets copied',
     icon: 'scripts',
-    render: () => <MessageMaker templates={data.message_templates} now={now} />,
+    render: () => <ScriptsPage data={data} now={now} update={update} layout="phone" />,
   },
   { id: PHOTOS, label: 'Day sheet photos', hint: 'Read your paper sheet', icon: 'camera', render: () => null },
-  { id: 'print', label: 'Print or share a sheet', hint: 'Make a PDF of any day', icon: 'print' },
+  { id: 'print', label: 'Print or share a sheet', hint: 'Make a PDF of any day', icon: 'print', render: () => <PrintPage data={data} now={now} layout="phone" /> },
   { id: 'ai', label: 'AI changes', hint: 'What your AI apps changed', icon: 'sparkle' },
 ];
 
@@ -48,15 +49,17 @@ export function PhoneMore({
   phoneItems,
   bridge,
   apply,
+  update,
 }: {
   data: AppData;
   now: Date;
   phoneItems: readonly MoreItem[];
   bridge: SheetBridge;
   apply: (c: ChangeSet) => void;
+  update: Dispatch<SetStateAction<AppData>>;
 }) {
   const [page, setPage] = useState<string | null>(null);
-  const work = WORK(data, now);
+  const work = WORK(data, now, update);
   const phone = [...phoneItems, SETTINGS];
   const open = [...work, ...phone].find((m) => m.id === page);
 
