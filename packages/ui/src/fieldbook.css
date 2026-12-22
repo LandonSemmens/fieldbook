@@ -1039,7 +1039,7 @@ button.fb-seat {
 .fb-counter {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   min-height: 52px;
   border-bottom: 1px solid var(--fb-rule);
 }
@@ -1048,7 +1048,10 @@ button.fb-seat {
   font-weight: 600;
 }
 .fb-counter__n {
-  width: 30px;
+  flex: none;
+  width: 58px;
+  min-height: 44px;
+  padding: 0;
   text-align: center;
   font-size: var(--fb-size-18);
   font-weight: 600;
@@ -1269,6 +1272,16 @@ button.fb-line {
   background: var(--fb-paper);
   font-size: 17px;
   line-height: 1.4;
+}
+.fb-othermsg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0 14px;
+  border-bottom: 1px solid var(--fb-rule);
+}
+.fb-othermsg:last-child {
+  border-bottom: 0;
 }
 .fb-said {
   padding: 8px 10px;

@@ -372,7 +372,7 @@ Boards: rows "New 1" to "New 4" at the top of the canvas. Tokens are unchanged. 
 - **Day list row:** time, name, place, then a kind chip with an icon (Visit, Virtual, Knock, COD form to sign) and one state chip. A gap to knock is a dashed row on paper.
 - **Apartment tile:** 4 across, at least 58 px tall, unit number in mono over a status word. Not home sand, Booked green-tint, Closed solid green, Come back blue-tint, No white, Don't knock red-tint, Open dashed. The word is always there. The chosen tile has a 3 px ink border.
 - **Door sheet:** name and phone, four door results in a 2 x 2 grid, then Book another day (ink) and Sit down now (blue).
-- **Closed screen:** full names on the counters, his short words only in the message. The message box updates with every tap. Copy message is the blue button.
+- **Closed screen:** full names on the counters, each amount a box he can type in between − and +, his short words only in the message. The message box updates with every change. No time slot or Virtual button. Copy message is the blue button.
 - **Outcomes (replaces the four):** Closed (blue, first), No show, Thinking, Reschedule, COD signed, OPAI signed.
 - **Good to know:** a plain list with a small kind line over each fact. Shown elsewhere as one line that starts with "Ask about". New ones from a call carry Undo.
 - **Switch:** 52 x 32, booked-green when on, edge when off, knob on the matching side, with the state in words on the main one.
