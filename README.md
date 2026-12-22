@@ -1,13 +1,14 @@
 # Fieldbook
 
-Landon's life insurance sales app: Call Clinic, Field mode and Call Review, on iPhone (Capacitor, sideloaded into LiveContainer) and Windows (Electron), synced through Supabase + PowerSync. The plan is [PLAN.md](PLAN.md); the look is [design/DESIGN.md](design/DESIGN.md).
+Landon's life insurance sales app: Calls, Field, Knock, Leads and Call Review, on iPhone (Capacitor, installed with SideStore) and Windows (Electron), synced through Supabase + PowerSync. The plan is [PLAN.md](PLAN.md); the look is [design/DESIGN.md](design/DESIGN.md).
 
 **Package manager: npm** (workspaces). Node 22 or newer. Run everything from this folder.
 
 ```
 packages/core     types, Drizzle schema, rules, seed data, PowerSync schema + Supabase connector (tested)
 packages/ui       design tokens (CSS variables), base components, phone + desktop layouts
-apps/ios          Capacitor 9 iPhone shell; plugins/foundation-models is a tiny local Swift plugin
+apps/ios          Capacitor 9 iPhone shell; plugins/foundation-models is a tiny local Swift plugin;
+                  ios/App/FieldbookWidgets is the widget and live card, fed by ios/App/Shared
 apps/desktop      Electron shell (Call Review joins in Phase 7)
 backend/          Supabase migration (row rules by owner), PowerSync sync rules, setup steps
 ```
@@ -17,9 +18,9 @@ backend/          Supabase migration (row rules by owner), PowerSync sync rules,
 | What | Command |
 |---|---|
 | Install | `npm install` |
-| Core tests | `npm test` |
+| All tests (rules, and light and dark contrast) | `npm test` |
 | Type check everything | `npm run typecheck` |
-| iPhone layout in a browser (port 5183) | `npm run dev:phone`, then open `http://localhost:5183/?frame` at 402 x 874 |
+| iPhone layout in a browser (port 5183) | `npm run dev:phone`, then open `http://localhost:5183/?frame` at 402 x 874 (add `&at=15:12` to hold the clock) |
 | Windows layout in a browser (port 5184) | `npm run dev:desktop` |
 | Windows app | `npm run build:desktop`, then `npm run desktop` |
 | Windows screenshot check | `npm run build:desktop`, then `npm run snapshot -w @fieldbook/desktop -- out.png` |
@@ -37,4 +38,4 @@ The iPhone app itself is built only on GitHub Actions (`.github/workflows/ios.ym
 ## Setup still waiting on Landon
 
 - Supabase + PowerSync accounts: [backend/SETUP.md](backend/SETUP.md).
-- Phone test inside LiveContainer: [docs/LIVECONTAINER-TEST.md](docs/LIVECONTAINER-TEST.md).
+- Phone test (reminder, Apple's model, widget, live card, light and dark): [docs/PHONE-TEST.md](docs/PHONE-TEST.md).

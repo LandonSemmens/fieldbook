@@ -6,7 +6,7 @@ Both services are free with no card. Neither asks for one on these plans; if eit
 
 1. Go to supabase.com, **Sign in with GitHub** (or email). Plan: **Free**.
 2. **New project**: name `fieldbook`, region **East US (North Virginia)**, make up a strong database password and keep it in your password manager. Don't send it to Claude.
-3. When it's ready, open **SQL Editor > New query**, paste all of `backend/supabase/migrations/20261221000000_foundations.sql`, and **Run**. It should end with "Success. No rows returned".
+3. When it's ready, open **SQL Editor > New query**, paste all of `backend/supabase/migrations/20261221000000_foundations.sql`, and **Run**. It should end with "Success. No rows returned". Then do the same with `backend/supabase/migrations/20261222000000_knock_sales_facts.sql` (doors, sales, facts, messages). The order matters.
 4. Same place, new query: paste `backend/setup/powersync_role.sql`, replace `CHANGE_ME` with a second long password (also keep it in your password manager), **Run**. Don't save that edit in the repo.
 5. **Authentication > Sign In / Providers > Email**: keep Email on, turn **off** "Allow new users to sign up" (the app never creates accounts), and **off** "Confirm email".
 6. **Authentication > Email Templates > Magic Link**: subject `Your Fieldbook code`, body = the contents of `backend/supabase/templates/sign-in-code.html` (it sends a 6-digit code instead of a link).

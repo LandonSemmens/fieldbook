@@ -175,7 +175,9 @@ Fieldbook looks like the paper it replaces: a warm paper ground, ink-dark type, 
 
 The look is quiet and dense, like a ledger. Numbers (times, counts, phone numbers) are set in IBM Plex Mono so they line up in columns. Words are in IBM Plex Sans. Surfaces are flat, separated by one-pixel rules instead of shadows. The one place the app shows off is the two-day booking board, because it is the tool he uses while a person is on the line.
 
-Rejected on purpose: gradient or glass surfaces, dark mode as a default (he works in sun), left-border accent bars on cards, hero-number dashboards, emoji or glyph icons, a new-leads list, and an SSN button.
+Light is the default because he works in bright sun. Dark is a setting (see "Dark" under Colors).
+
+Rejected on purpose: gradient or glass surfaces, left-border accent bars on cards, hero-number dashboards, emoji or glyph icons, a new-leads list, and an SSN button.
 
 **Key Characteristics:**
 - Paper ground (`#F7F5F0`), white cards, rules `#E3DFD5`.
@@ -226,6 +228,42 @@ A warm-neutral paper palette with one blue and three state colors. Contrast figu
 
 Failures found in the approved boards and fixed at the token level (the boards themselves are untouched): green `#2E7D4F` on tints (4.27 to 4.49); `#9A6A0E` on amber-tint (4.37; use Amber Ink); muted on rule gray (4.40); control edges `#D6D1C4` and `#C9C3B4` (1.5 to 1.6, need 3.0); amber `#C98A12` as a fill (2.95, need 3.0; use `#B07A0A`).
 
+### Dark
+A setting, saved on each device: Light, Dark, Match my phone (Match my PC on Windows). Light is the default. Same token names, same meanings, so no screen knows which one is on. The values live in `packages/ui/src/fieldbook.css`, and `packages/ui/test/contrast.test.ts` fails if any pair below drops under 4.5:1 for text or 3:1 for control edges, or if a component uses a color that isn't a token.
+
+- **Ground:** warm brown-black `#1B1916`, never pure black. Cards `#27241F`, sand `#35312A`, rules `#3B372F`.
+- **Text:** warm white `#F1ECE2`, muted `#B5AE9F`.
+- **State:** blue `#9DB3F7`, red `#F08B7C`, booked green `#7FCA9A`, amber `#D8A238`. A word still sits beside every one.
+- **Selected** flips with the ink: a cream fill with dark words, the strongest thing on the screen, as ink is in light.
+- **Action buttons** keep white words on a lighter blue, `#4A6AD6`.
+- **Print** never goes dark. Anything inside `.fb-print`, and anything sent to a printer, uses the light values.
+- **iPhone:** the widget and the Lock Screen card follow the same setting. The island stays black. The launch picture follows the phone, because iPhone draws it before the app runs.
+
+| Text | Light | Dark |
+|---|---|---|
+| Ink on paper / surface / sand | 14.6 / 15.9 / 13.5 | 14.9 / 13.1 / 11.0 |
+| Muted on paper / surface / sand | 5.4 / 5.9 / 5.0 | 8.0 / 7.0 / 5.9 |
+| Selected (surface on ink) | 15.9 | 13.1 |
+| Blue on paper / surface | 6.7 / 7.3 | 8.5 / 7.5 |
+| Blue deep on blue-tint | 8.9 | 8.9 |
+| Red on paper / surface | 5.2 / 5.7 | 7.3 / 6.4 |
+| Red deep on red-tint / surface | 7.3 / 8.3 | 8.0 / 9.1 |
+| Booked green on paper / surface | 5.0 / 5.5 | 9.0 / 8.0 |
+| Green deep on green-tint / paper | 7.1 / 7.3 | 8.8 / 11.9 |
+| Amber ink on amber-tint / surface | 6.4 / 6.9 | 8.3 / 10.4 |
+| White on action blue / closed green | 7.3 / 5.5 | 4.9 / 4.7 |
+
+| Edges and fills (3:1) | Light | Dark |
+|---|---|---|
+| Edge on paper / surface | 3.3 / 3.6 | 5.0 / 4.4 |
+| Action blue on paper / surface | 6.7 / 7.3 | 3.6 / 3.2 |
+| Closed green on paper / surface | 5.0 / 5.5 | 3.8 / 3.3 |
+| Blue on blue-tint | 6.3 | 6.4 |
+| Booked green on green-tint | 4.9 | 6.7 |
+| Red on red-tint | 5.0 | 5.6 |
+| Amber on surface | 3.7 | 6.7 |
+| Switch knob, on / off | 5.5 / 3.6 | 4.7 / 3.5 |
+
 ## Typography
 
 **Sans:** IBM Plex Sans (400, 500, 600, 700), fallback `system-ui, sans-serif`. **Mono:** IBM Plex Mono (400, 500, 600), fallback `ui-monospace, monospace`. **Print only:** Georgia bold for headings and times, Arial for cells, to match his paper.
@@ -253,8 +291,8 @@ Measure: running copy stays under 65 characters. Scale steps are 11, 12, 13, 16,
 - **Touch targets:** at least 44 x 44 pt, with 8 pt between targets. Seats, tab items, chips that act, and outcome buttons all meet this. Text-only links get 44 pt of height from padding.
 - **Bright sun:** ink on paper or white only for anything he must read at a glance. Muted is for secondary text (5.4:1 or better). No text under 12 pt. No pale-on-pale pairs. Borders on controls use Edge (3:1), not Line.
 - **One hand:** primary actions sit in the lower half, within thumb reach: the action bar above the tab bar, bottom sheets for confirm steps, and outcome buttons in a 2 x 2 grid. Nothing that commits sits in the top third.
-- **Left menu becomes a bottom tab bar:** Calls, Field, Leads, Review, then **More** (Scripts, Settings, AI changes, Sync). Active tab is an ink pill with white text, like the desktop menu. The ruled-square logo moves to the top-left of the screen title row.
-- **Stats bar:** Dials, Talked, Booked in the header of Calls and Field, with the recording light at the right. The stats are text with numbers; no charts.
+- **Left menu becomes a bottom tab bar:** Calls, Field, Knock, Leads, then **More** (Call Review, scripts and messages, sheets, AI changes, widgets, sync, settings). Active tab is an ink pill with white text, like the desktop menu. The ruled-square logo moves to the top-left of the screen title row.
+- **Stats bar:** three numbers in the header: Dials, Talked, Booked on Calls; Left, Driving, Done on Field; Doors, Talked, Booked on Knock. The recording light sits at the right on Calls, and "Saved on this phone" on the rest. The stats are text with numbers; no charts.
 - **Keyboard:** the notes box stays visible above the keyboard; outcome keys 1 to 5 become the outcome buttons.
 - **Offline:** every screen works from the local copy; a "Saved on this phone" line replaces a spinner.
 

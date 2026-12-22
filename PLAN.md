@@ -30,6 +30,7 @@ Canvas: https://claude.ai/artifact/LyxWCXrAbSh7AKy4HA63ah. The source is copied 
 
 **Look**
 - Idea A's look: paper ground `#F7F5F0`, ink `#1C2230`, blue `#2F4FB3`, red `#B83A2B`, booked green `#2E7D4F`, rules `#E3DFD5`.
+- **Light, Dark, or match the device** (added 2026-12-21 at his request). Light is the default because he works in bright sun. Saved on each device. The widget and the Lock Screen card follow it; printed sheets are always black on white. Colors and measured contrast: `design/DESIGN.md`, "Dark". **He hasn't approved the dark colors yet.**
 - Fonts: IBM Plex Sans and IBM Plex Mono.
 - Idea A's ruled-square logo.
 
@@ -89,7 +90,7 @@ The new screens are the "New 1" to "New 4" rows at the top of the canvas. They k
 **Knock**
 - **Houses:** the app fills in the street and house number from his location, and + and - fix it. Name and phone are optional.
 - **Apartments:** add a complex once (name, address, buildings, unit numbers). Tap an apartment, write the name and number, tap what happened. It jumps to the next apartment.
-- **At each door:** Not home, Come back, Not interested, Don't knock, **Book another day** (opens the two-day board), or **Sit down now** (starts the visit there and then).
+- **At each door:** Not home, Come back, Not interested, Don't knock, **Book another day** (opens the two-day board), or **Sit down now** (starts the visit there and then). Come back makes a callback only when he has typed a name and a day; without them the note stays on the door.
 - **A door is not a lead.** It becomes one when they book, ask for a callback, or he sits down with them. Until then the name and number stay on the door.
 - "Don't knock" follows the address, so it never comes back as a door to try.
 - Not-home doors and no-shows go in one try-again list, which also fills gaps near his next stop. This replaces the "door-knock pool".
@@ -257,8 +258,8 @@ MessageTemplate         outcome → lines, in his order
 |---|---|---|---|
 | 0 | Call Review reliability: git, crash-safe saves, crash recovery, device-drop warnings, ffmpeg retry, offline Whisper, quiet log, device check, tests | Sonnet | Done 2026-12-21: 10 local commits in `CallReview` (latest `4e1c73e`), 72 tests pass. Still needs his first real Phone Link call. Waiting on his OK to delete the demo call and sample script book |
 | 1 | Design: desktop approved on the canvas. Done 2026-12-21: [DESIGN.md](design/DESIGN.md) tokens + components, PRODUCT.md, and 12 iPhone boards (Field, map, outcome, reschedule, callbacks, on a call, two-day board, menu, photo review, lead history, AI changes, print/share) | Sonnet | Done; phone boards **approved 2026-12-21** (the phone's Recording pill shows the PC recorder's state) |
-| 2 | Foundations: monorepo, schema, Supabase + PowerSync, unsigned IPA build, phone tests for reminders and Apple AI | Opus | Built 2026-12-21 (npm workspaces). Pushed to the public repo github.com/LandonSemmens/fieldbook. Core rules + 113 tests pass; both shells boot in the approved look; migration with owner RLS, sync rules and email-code sign-in written; First IPA build is waiting in line for a GitHub Mac (first try was cancelled unrun). **Waiting on Landon:** the Supabase + PowerSync accounts ([backend/SETUP.md](backend/SETUP.md)), and the phone test ([docs/LIVECONTAINER-TEST.md](docs/LIVECONTAINER-TEST.md)) |
-| 2b | Foundations update for the 2026-12-21 additions: new tables and rules with tests (doors, sales, facts, virtual, 1-year), the 5 new tabs, message maker, the widget extension with one test widget and one test live card, direct SideStore install | Opus | Screens approved 2026-12-21; started in its own session |
+| 2 | Foundations: monorepo, schema, Supabase + PowerSync, unsigned IPA build, phone tests for reminders and Apple AI | Opus | Built 2026-12-21 (npm workspaces). Pushed to the public repo github.com/LandonSemmens/fieldbook. Core rules + 113 tests pass; both shells boot in the approved look; migration with owner RLS, sync rules and email-code sign-in written; First IPA build is waiting in line for a GitHub Mac (first try was cancelled unrun). **Waiting on Landon:** the Supabase + PowerSync accounts ([backend/SETUP.md](backend/SETUP.md)), and the phone test ([docs/PHONE-TEST.md](docs/PHONE-TEST.md)) |
+| 2b | Foundations update for the 2026-12-21 additions: new tables and rules with tests (doors, sales, facts, virtual, 1-year), the 5 new tabs, message maker, dark mode, the widget extension with one test widget and one test live card, direct SideStore install | Opus | **Built 2026-12-21, local commits only.** Done and tested on the PC: tables, rules and message maker (222 core tests), new menus and simple screens on made-up data, dark mode (every color pair measured, 74 tests). **Not proven:** the Swift (widget, live card, island, theme on the status bar) has never been compiled, and nothing has run on his phone. Next: his OK to push and build, then [docs/PHONE-TEST.md](docs/PHONE-TEST.md). Dark colors still need his OK. |
 | 3 | Day-sheet reader + accuracy test of all four readers on the real sheet | Opus | |
 | 4 | MCP connector + the AI changes list with Undo | Opus | |
 | 5 | Calls: callbacks, New call, virtual calls + reminders, scripts, two-day board, stats bar, printed sheet | Sonnet | |
