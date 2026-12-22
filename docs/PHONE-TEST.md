@@ -1,6 +1,6 @@
 # Phone test: install, reminder, Apple's model, widget and live card
 
-About 15 minutes. It answers what a PC can't: does the iPhone app run, and do reminders, Apple's on-device model, the widget, the live card and the Dynamic Island work when SideStore installs it.
+About 20 minutes. It answers what a PC can't: does the iPhone app run, and do reminders, Apple's on-device model, the widget, the live card and the Dynamic Island work when SideStore installs it.
 
 You need the Fieldbook IPA from the GitHub release named **latest**. It exists after the first iPhone build finishes.
 
@@ -52,6 +52,13 @@ You need the Fieldbook IPA from the GitHub release named **latest**. It exists a
 20. Close Fieldbook completely and open it again. After the short launch picture, does it come up dark with no white flash? (The launch picture itself follows the phone's own setting. iPhone doesn't let an app change that.)
 21. Try **Match my phone**, then go back to the one you like.
 
+## 8. Day sheet photo
+
+22. Tap **More > Day sheet photos > Take or pick a photo**. Try the camera. Does it open without the app closing?
+23. Tap **Claude**. Is Claude in the share list? If it isn't, tap **Save the photo**, then **Open Claude**, and add the photo there.
+24. In Claude, hold the message box and tap **Paste**. Is the question there? Send it, copy the answer, come back, and tap **Paste the answer**. Allow the paste.
+25. Do the rows show up next to the photo? Try it once with **Gemini** too.
+
 ## Report back
 
-Send a screenshot of each green or red box, one of the widget, one of the Lock Screen card, and one of the open island. Add your notes for steps 6, 7, 8, 9, 17 and 20. A failed test still helps: the PC can send reminders, and three other readers can handle the sheet photos.
+Send a screenshot of each green or red box, one of the widget, one of the Lock Screen card, and one of the open island. Add your notes for steps 6, 7, 8, 9, 17, 20 and 22 to 25. A failed test still helps: the PC can send reminders, and sheet photos can be read from the PC.

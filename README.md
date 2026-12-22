@@ -23,6 +23,7 @@ backend/          Supabase migration (row rules by owner), PowerSync sync rules,
 | iPhone layout in a browser (port 5183) | `npm run dev:phone`, then open `http://localhost:5183/?frame` at 402 x 874 (add `&at=15:12` to hold the clock) |
 | Windows layout in a browser (port 5184) | `npm run dev:desktop` |
 | Windows app | `npm run build:desktop`, then `npm run desktop` |
+| Sheet reading test (real sheets, this PC only) | `npm run build:desktop`, then `npm run lab -w @fieldbook/desktop` (add `-- --score` for numbers only) |
 | Windows screenshot check | `npm run build:desktop`, then `npm run snapshot -w @fieldbook/desktop -- out.png` |
 
 The iPhone app itself is built only on GitHub Actions (`.github/workflows/ios.yml`, macOS runner): it makes an unsigned `Fieldbook.ipa` and publishes it on the release named **latest**. `npx cap sync ios` fails on Windows at the symlink step (needs Developer Mode); CI runs it on the Mac, so that is fine.

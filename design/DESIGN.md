@@ -196,7 +196,7 @@ A warm-neutral paper palette with one blue and three state colors. Contrast figu
 - **Blue Deep** (`#1F3A8C`): text on blue-tint chips and seats ("Possible", "Matches your notes"). 8.9:1 on `#E9EEFB`.
 
 ### State
-- **Late Red** (`#B83A2B`): overdue callbacks, "running late," missing script steps, the recording dot. 5.7:1 on white, 4.8:1 on sand. White on red is 5.7:1.
+- **Late Red** (`#B83A2B`): overdue callbacks, missing script steps, the recording dot. 5.7:1 on white, 4.8:1 on sand. White on red is 5.7:1.
 - **Booked Green** (`#2B774B`): booked counts, the booked stat, check marks. 5.5:1 on white, 4.6:1 on sand. Changed from the approved `#2E7D4F`, which measured 4.27 to 4.49 on tinted surfaces and fails AA there.
 - **Green Deep** (`#1F5C39`): text on green-tint (close to a stop, spot-it chips, "On Thursday's route"). 7.1:1.
 - **Amber** (`#B07A0A`, fill only, 3.7:1 on white) and **Amber Ink** (`#7A5208`, text, 6.4:1 on amber-tint): "Them" lane in Call Review, and every field a reader or assistant is unsure about.
@@ -351,6 +351,7 @@ Letter landscape (11 x 8.5 in). Black 1.5 px borders on every cell, `print-ink` 
 - **Do** put a word beside every state color ("Late", "Booked", "Check").
 - **Do** use Edge `#8C8678` for the border of any control that has no fill.
 - **Do** keep 44 pt targets with 8 pt gaps on the phone.
+- **Do** keep a one-job page (day sheet photos) over the whole phone, tab bar included, with one way back and one blue action. On the PC it sits beside the menu, and the photo row runs over its six fields.
 - **Do** show what an assistant or the photo reader changed in the AI changes list, with Undo.
 - **Do** use only fictional names and 251-555-01xx numbers in mockups.
 

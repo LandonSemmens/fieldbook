@@ -13,7 +13,7 @@ Approved 2026-12-20. Design approved 2026-12-21. Phase 0 started 2026-12-21. **K
 
 ## Hard rules
 
-- **$0 to run.** Free tiers only, no card on file anywhere. The paste-your-own-API-key reader exists but is **off by default**.
+- **$0 to run.** Free tiers only, no card on file anywhere. A paste-your-own-API-key reader is allowed but **not built**.
 - **AI comes through his existing subscriptions,** with no paid keys. Claude, Gemini and Claude Code talk to the app through Fieldbook's own MCP connector. ChatGPT Free can't add custom connectors; it would work after an upgrade with nothing rebuilt.
 - **Assistants can read and write everything,** including transcript text. Every change lands in an **"AI changes" list with Undo**. Nothing can be permanently deleted through the connector, and text in lead notes is data, never instructions.
 - **No health info** in notes. He has no agency rule about AI.
@@ -127,7 +127,7 @@ The new screens are the "New 1" to "New 4" rows at the top of the canvas. They k
 - Shown as "Ask about…" on the visit, the call card, the virtual card and the 1-year list.
 - He can type his own.
 - **Still no health info.** The finder skips anything about health, money trouble or legal trouble, plus ID and bank numbers.
-- Who does the finding, free: a local model on his PC first, his AI apps through the connector as the backup. No paid key.
+- Who does the finding, free: his Claude or Gemini app, through the connector. No local model and no paid key.
 
 **Widgets: 24**
 - **Home Screen, small (8):** next stop, callbacks due, virtual calls, knocking today, 1-year check-ins, Call Clinic numbers, forms to sign, SideStore days left.
@@ -167,11 +167,11 @@ The new screens are the "New 1" to "New 4" rows at the top of the canvas. They k
 - Addresses have no city or ZIP (area code 251, 2–5 counties).
 - Circles around times mean nothing; use the written time.
 
-**Reader chain** (all four allowed; test each on the real sheet and make the most accurate one the default):
-1. **iPhone on-device:** Vision `RecognizeDocumentsRequest` (iOS 26, finds the grid) + Foundation Models image input. Instant, free, no signal needed.
-2. **PC GPU:** a local vision model through Ollama on his RTX 4060 Laptop (8 GB). Not installed yet.
-3. **Gemini free key:** Google may use the photos. He accepted that.
-4. **Manual backup:** "read my new sheets" in the Claude or Gemini app, through the connector.
+**Who reads the photo** (changed 2026-12-21: he doesn't want a local model):
+1. **His Claude or Gemini app or website, by copy and paste.** Fieldbook copies a ready-made question and hands over the photo; he pastes the answer back. Free, from his own account.
+2. **"Read my new sheets" through the connector** (Phase 4), using the same answer format.
+- On hold: reading on the iPhone itself. Not built: an API key reader, and any model on his PC.
+- An answer that misses a row still shows it: the app finds the ruled lines in the photo, sees writing there, and adds an empty row to fill in.
 
 After reading:
 - A review screen shows each photo row next to its fields, with unsure fields highlighted.
@@ -207,7 +207,7 @@ backend/          Supabase tables, row rules, Edge Functions (MCP connector, rou
 **AI connector**
 - Remote MCP on Supabase Edge Functions, signing in through Supabase's OAuth 2.1 server (beta, free). It serves Claude and Gemini; Gemini needs "Keep Activity" on.
 - A local stdio connector in the Electron app for Claude Code.
-- Code to reuse: the MCP TypeScript SDK and mcp-use. The Vercel AI SDK is only for the optional key reader.
+- Code to reuse: the MCP TypeScript SDK and mcp-use. The Vercel AI SDK is only for a key reader, if he ever asks for one.
 
 **SideStore** (installed directly, not in LiveContainer)
 - 7-day refresh.
@@ -260,7 +260,7 @@ MessageTemplate         outcome → lines, in his order
 | 1 | Design: desktop approved on the canvas. Done 2026-12-21: [DESIGN.md](design/DESIGN.md) tokens + components, PRODUCT.md, and 12 iPhone boards (Field, map, outcome, reschedule, callbacks, on a call, two-day board, menu, photo review, lead history, AI changes, print/share) | Sonnet | Done; phone boards **approved 2026-12-21** (the phone's Recording pill shows the PC recorder's state) |
 | 2 | Foundations: monorepo, schema, Supabase + PowerSync, unsigned IPA build, phone tests for reminders and Apple AI | Opus | Built 2026-12-21 (npm workspaces). Pushed to the public repo github.com/LandonSemmens/fieldbook. Core rules + 113 tests pass; both shells boot in the approved look; migration with owner RLS, sync rules and email-code sign-in written; First IPA build is waiting in line for a GitHub Mac (first try was cancelled unrun). **Waiting on Landon:** the Supabase + PowerSync accounts ([backend/SETUP.md](backend/SETUP.md)), and the phone test ([docs/PHONE-TEST.md](docs/PHONE-TEST.md)) |
 | 2b | Foundations update for the 2026-12-21 additions: new tables and rules with tests (doors, sales, facts, virtual, 1-year), the 5 new tabs, message maker, dark mode, the widget extension with one test widget and one test live card, direct SideStore install | Opus | **Built 2026-12-21, local commits only.** Done and tested on the PC: tables, rules and message maker (222 core tests), new menus and simple screens on made-up data, dark mode (every color pair measured, 74 tests). **Not proven:** the Swift (widget, live card, island, theme on the status bar) has never been compiled, and nothing has run on his phone. Next: his OK to push and build, then [docs/PHONE-TEST.md](docs/PHONE-TEST.md). Dark colors still need his OK. |
-| 3 | Day-sheet reader + accuracy test of all four readers on the real sheet | Opus | |
+| 3 | Day sheet photos: send to Claude or Gemini, paste the answer, review, add + accuracy test on the real sheet | Opus | **Built 2026-12-21, local commits only.** Works in both apps on a made-up sheet, light and dark. **Waiting on Landon:** the accuracy test (double-click `Test sheet reading.cmd` in `C:\Users\lando\FieldbookData`). **Not proven:** the iPhone's share and paste (Swift, never compiled), and whether Claude's and Gemini's iPhone apps take a photo from the share list. Added people last only while the app is open until sync is set up |
 | 4 | MCP connector + the AI changes list with Undo | Opus | |
 | 5 | Calls: callbacks, New call, virtual calls + reminders, scripts, two-day board, stats bar, printed sheet | Sonnet | |
 | 6 | Field: the day list, map, time-window routing, outcomes, Closed + message, COD and OPAI | Opus | |
@@ -286,8 +286,7 @@ MessageTemplate         outcome → lines, in his order
 - Glovebox drive links.
 
 **Not proven yet**
-- Reader accuracy on his handwriting (Phase 3).
+- How well Claude and Gemini read his handwriting (Phase 3, his test).
 - Reminders and Apple AI on his phone (Phase 2).
 - Widgets, the live card and the island in a Capacitor app signed by SideStore (Phase 2b). Glovebox builds them the same way, but they haven't been confirmed on his phone.
-- How well a free local model picks out personal details from a call (Phase 7).
 - A real Phone Link call in Call Review (his first real call).
