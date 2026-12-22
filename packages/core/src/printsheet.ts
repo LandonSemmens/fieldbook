@@ -91,13 +91,16 @@ export function sheetRows<T extends Appt>(
 }
 
 export interface SheetMeta {
+  /** The day the appointments are for: 'Thursday, Jan 14, 2027'. Empty on a blank sheet, to write in. */
   dateLine: string;
+  /** The day the sheet was made: 'Jan 11, 2027'. */
+  madeLine: string;
   people: number;
   rows: number;
 }
 
-export function sheetMeta(day: ISODate, rows: readonly PrintRow[], blank: boolean): SheetMeta {
-  return { dateLine: blank ? '' : longDay(day), people: rows.filter((r) => r.name).length, rows: rows.length };
+export function sheetMeta(day: ISODate, rows: readonly PrintRow[], blank: boolean, made: ISODate): SheetMeta {
+  return { dateLine: blank ? '' : `${longDay(day)}, ${day.slice(0, 4)}`, madeLine: `${longDay(made).split(', ')[1]}, ${made.slice(0, 4)}`, people: rows.filter((r) => r.name).length, rows: rows.length };
 }
 
 /**

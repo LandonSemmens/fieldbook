@@ -11,12 +11,13 @@ import { PrintSheet } from './PrintSheet';
 import './calls.css';
 
 const WHY_KEY = 'fieldbook.why';
+const NAME_KEY = 'fieldbook.name';
 
-/** "Your why" is typed once and stays on this device. */
-function useWhy(): [string, (v: string) => void] {
+/** His name and "Your why" are typed once and stay on this device. */
+function useKept(key: string): [string, (v: string) => void] {
   const [why, setWhy] = useState(() => {
     try {
-      return localStorage.getItem(WHY_KEY) ?? '';
+      return localStorage.getItem(key) ?? '';
     } catch {
       return '';
     }
@@ -24,11 +25,11 @@ function useWhy(): [string, (v: string) => void] {
   const save = useCallback((v: string) => {
     setWhy(v);
     try {
-      localStorage.setItem(WHY_KEY, v);
+      localStorage.setItem(key, v);
     } catch {
       /* Private mode: it just is not remembered. */
     }
-  }, []);
+  }, [key]);
   return [why, save];
 }
 
@@ -48,13 +49,15 @@ export function PrintPage({ data, now, layout }: { data: AppData; now: Date; lay
   const [day, setDay] = useState<ISODate>(() => (isBookingDay(today) ? today : usual[0]!));
   const days = usual.includes(day) ? usual : [...usual, day].sort();
   const [fill, setFill] = useState<'filled' | 'blank'>('filled');
-  const [why, setWhy] = useWhy();
+  const [why, setWhy] = useKept(WHY_KEY);
+  const [name, setName] = useKept(NAME_KEY);
   const whyId = useId();
+  const nameId = useId();
   const leadsById = useMemo(() => new Map(data.leads.map((l) => [l.id, l])), [data.leads]);
   const blank = fill === 'blank';
   const rows = useMemo(() => sheetRows(day, data.appointments, leadsById, { blank }), [day, data.appointments, leadsById, blank]);
-  const meta = sheetMeta(day, rows, blank);
-  const dateLine = meta.dateLine;
+  const meta = sheetMeta(day, rows, blank, today);
+  const sheet = <PrintSheet rows={rows} dateLine={meta.dateLine} madeLine={meta.madeLine} name={name.trim()} why={why} />;
   const phone = layout === 'phone';
 
   const print = () => window.print();
@@ -91,13 +94,19 @@ export function PrintPage({ data, now, layout }: { data: AppData; now: Date; lay
       />
       <div className="fb-c-preview" role="img" aria-label="Preview of the printed sheet">
         <div className="fb-c-previewinner">
-          <PrintSheet rows={rows} dateLine={dateLine} why={why} />
+          {sheet}
         </div>
       </div>
       <div className="fb-muted fb-small">
         Letter landscape · 1 page · {blank ? `blank, ${meta.rows} rows` : `${meta.people} ${meta.people === 1 ? 'person' : 'people'}, ${meta.rows} rows`}
       </div>
       {!blank && meta.people === 0 ? <div className="fb-muted">Nobody is on this day yet. People go on the sheet when they pick a time. Print it blank to write on.</div> : null}
+      <div>
+        <label htmlFor={nameId} className="fb-field-label" style={{ fontWeight: 600, fontSize: 'var(--fb-size-13)', color: 'var(--fb-ink)' }}>
+          Your name <span style={{ fontWeight: 400, color: 'var(--fb-muted)' }}>· prints at the top</span>
+        </label>
+        <input id={nameId} className="fb-field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Type it once, it stays" autoComplete="name" />
+      </div>
       <div>
         <label htmlFor={whyId} className="fb-field-label" style={{ fontWeight: 600, fontSize: 'var(--fb-size-13)', color: 'var(--fb-ink)' }}>
           Your why <span style={{ fontWeight: 400, color: 'var(--fb-muted)' }}>· prints at the top</span>
@@ -115,7 +124,7 @@ export function PrintPage({ data, now, layout }: { data: AppData; now: Date; lay
         </Button>
       </div>
       <div className="fb-muted fb-small">{phone ? 'This opens the print sheet. Choose Save to Files, AirDrop or a printer.' : 'In the print window, pick "Save as PDF" or your printer. Turn headers and footers off.'}</div>
-      {host ? createPortal(<PrintSheet rows={rows} dateLine={dateLine} why={why} />, host) : null}
+      {host ? createPortal(sheet, host) : null}
     </div>
   );
 }

@@ -9,18 +9,26 @@ const HEADS = ['Time', 'Name', 'Address', 'Phone', 'Sponsor', 'Notes'] as const;
  * The end-of-day sheet, exactly like his paper (approved boards PrintSheet and
  * PrintSheetSat): Letter landscape, 1056 x 816 px at 96 dpi, black 1.5 px
  * borders, Georgia for the headings and times, Arial in the cells, no color.
+ * His name, the day it is for and the day it was made are at the top (his
+ * request, 2026-12-22); the paper has only "Your why" there.
  * Always black on white, whatever the app's theme is.
  */
-export const PrintSheet = memo(function PrintSheet({ rows, dateLine, why }: { rows: readonly PrintRow[]; dateLine: string; why: string }) {
+export const PrintSheet = memo(function PrintSheet({ rows, dateLine, madeLine, name, why }: { rows: readonly PrintRow[]; dateLine: string; madeLine: string; name: string; why: string }) {
   const h = rowHeight(rows.length);
   return (
     <div className="fb-print fb-c-page">
       <div className="fb-c-pagetop">
-        <span className="fb-c-pagedate">{dateLine}</span>
+        <span className="fb-c-pagedate">
+          Appointments for
+          {dateLine ? <b>{dateLine}</b> : <span className="fb-c-pageblank" />}
+        </span>
         <span className="fb-c-pagewhy">
           Your why:<span className="fb-c-pagewhyline">{why}</span>
         </span>
-        <span className="fb-c-pagespacer" />
+        <span className="fb-c-pagedate fb-c-pagedate--right">
+          <b>{name}</b>
+          Made {madeLine}
+        </span>
       </div>
       <table className="fb-c-pagetable">
         <colgroup>

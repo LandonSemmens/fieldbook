@@ -58,6 +58,7 @@ Canvas: https://claude.ai/artifact/LyxWCXrAbSh7AKy4HA63ah. The source is copied 
 **Printed sheet** (v1 must-have)
 - At the end of the day, print a sheet **exactly like his paper**:
   - the "Your why:" line;
+  - added at his request 2026-12-22: the agent's name, "Appointments for" the day, and "Made" the date it was printed;
   - columns Time | Name | Address | Phone | Sponsor | Notes;
   - two rows per slot, plus an extra row when a slot is triple-booked;
   - Letter landscape, filled in or blank.

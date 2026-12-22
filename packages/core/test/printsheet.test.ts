@@ -91,7 +91,10 @@ describe('the printed rows', () => {
     const rows = sheetRows('2027-01-14', [appt('1', 'a', '16:00', 1)], leads, { blank: true });
     expect(rows).toHaveLength(14);
     expect(rows.every((r) => !r.name && !r.notes)).toBe(true);
-    expect(sheetMeta('2027-01-14', rows, true)).toEqual({ dateLine: '', people: 0, rows: 14 });
+    expect(sheetMeta('2027-01-14', rows, true, '2027-01-11')).toEqual({ dateLine: '', madeLine: 'Jan 11, 2027', people: 0, rows: 14 });
+  });
+  it('says which day the appointments are for and when it was made', () => {
+    expect(sheetMeta('2027-01-14', [], false, '2026-12-31')).toMatchObject({ dateLine: 'Thursday, Jan 14, 2027', madeLine: 'Dec 31, 2026' });
   });
   it('people who never picked a time are not on it (no seat, no row)', () => {
     const rows = sheetRows('2027-01-14', [appt('1', 'a', null, null)], leads);

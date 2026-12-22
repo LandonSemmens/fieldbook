@@ -35,7 +35,7 @@ Answer with one code block and nothing else, exactly like this:
 {"slot": "5pm-6pm", "time": "5:30", "name": "Polly/Ed Grant", "address": "3120 Laurel ln", "phone": "251-555-0142", "sponsor": "Pos / gray Toyota", "notes": "CB Monday", "unsure": ["phone"]}
 ]}
 \`\`\`
-"sheetDate" is null unless a date is written on the sheet (then YYYY-MM-DD). Use "" for an empty box and [] when you are sure of the row.`;
+"sheetDate" is null unless a date is written on the sheet (then YYYY-MM-DD). If the sheet says "Appointments for", use that date, never the "Made" date. Use "" for an empty box and [] when you are sure of the row.`;
 
 const CUT_OFF = 'The answer was cut off, so rows may be missing at the end.';
 

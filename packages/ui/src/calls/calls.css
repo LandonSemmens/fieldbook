@@ -540,17 +540,30 @@
   height: 30px;
 }
 .fb-c-pagedate {
-  width: 200px;
+  display: flex;
+  flex-direction: column;
+  width: 220px;
   font-size: 12px;
+  line-height: 15px;
+  white-space: nowrap;
   color: var(--fb-print-ink);
 }
-.fb-c-pagespacer {
-  width: 200px;
+.fb-c-pagedate b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fb-c-pagedate--right {
+  text-align: right;
+}
+.fb-c-pageblank {
+  height: 15px;
+  width: 180px;
+  border-bottom: 1.5px solid var(--fb-print-ink);
 }
 .fb-c-pagewhy {
   display: inline-flex;
   align-items: flex-end;
-  max-width: 560px;
+  max-width: 510px;
   font-family: var(--fb-font-sheet-head);
   font-weight: 700;
   font-size: 18px;
