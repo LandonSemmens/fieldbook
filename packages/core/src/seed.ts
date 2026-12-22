@@ -305,6 +305,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     notes: null,
     script_id: null,
     callreview_call_id: null,
+    hidden_at: null,
     duration_s: outcome === 'no_answer' ? 0 : 60 + i * 11,
   }));
   // Dana's last try: no answer, three days ago at 6:10 pm.
@@ -316,6 +317,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     notes: null,
     script_id: null,
     callreview_call_id: null,
+    hidden_at: null,
     duration_s: 0,
   });
 
@@ -354,7 +356,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     const at = new Date(`${a.day}T${a.exact_time}:00`).toISOString();
     const met = outcome !== 'no_show';
     const id = seedId(9, visits.length + 1);
-    visits.push({ ...base(id), lead_id: a.lead_id, appointment_id: a.id, at, outcome, met: met ? 1 : 0, notes: null, next_step: null });
+    visits.push({ ...base(id), lead_id: a.lead_id, appointment_id: a.id, at, outcome, met: met ? 1 : 0, notes: null, next_step: null, hidden_at: null });
     if (met) leads.find((l) => l.id === a.lead_id)!.last_met_at = at;
     if (sale)
       sales.push({
@@ -369,6 +371,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
         refs: 0,
         bb: null,
         virtual: a.kind === 'virtual' ? 1 : 0,
+        hidden_at: null,
         ...sale,
       });
   };
@@ -456,6 +459,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
       last_knock_at: at ? new Date(at).toISOString() : null,
       notes: null,
       lead_id: who === null ? null : leads[who]!.id,
+      hidden_at: null,
     });
   };
   const units = ['101', '102', '103', '104', '201', '202', '203', '204', '301', '302', '303', '304'];

@@ -11,8 +11,46 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
+/**
+ * Which clock "today" and "5:30" are on. Null is the device's own, which is
+ * right on his phone and PC. The online connector runs on a server set to UTC,
+ * so it sets his zone first.
+ */
+let zone: Intl.DateTimeFormat | null = null;
+export function useTimeZone(name: string | null) {
+  zone = name
+    ? new Intl.DateTimeFormat('en-US', { timeZone: name, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+    : null;
+}
+
+/** Year, month (1-12), day, hour and minute of a moment, on that clock. */
+function wall(d: Date): [number, number, number, number, number] {
+  if (!zone) return [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes()];
+  const p = Object.fromEntries(zone.formatToParts(d).map((x) => [x.type, Number(x.value)]));
+  return [p['year']!, p['month']!, p['day']!, p['hour']!, p['minute']!];
+}
+
 export function toISODate(d: Date): ISODate {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const [y, m, day] = wall(d);
+  return `${y}-${pad(m)}-${pad(day)}`;
+}
+
+/** The moment a day and time happen. */
+export function atTime(day: ISODate, time: HHMM): Date {
+  const d = parseISODate(day);
+  const mins = toMinutes(time);
+  if (!zone) {
+    d.setHours(0, mins);
+    return d;
+  }
+  // Read the clock as if it were UTC, then move by how far off the zone is. Twice, for the days the clocks change.
+  const target = utc(day) + mins * 60_000;
+  let at = target;
+  for (let i = 0; i < 2; i++) {
+    const [y, m, dd, h, min] = wall(new Date(at));
+    at += target - Date.UTC(y, m - 1, dd, h, min);
+  }
+  return new Date(at);
 }
 
 export function parseISODate(s: ISODate): Date {
@@ -21,21 +59,26 @@ export function parseISODate(s: ISODate): Date {
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
-export function isISODate(s: string): boolean {
+// Counting days never needs a clock, so it is done in UTC and works the same in any zone.
+const DAY_MS = 86_400_000;
+function utc(s: ISODate): number {
   const m = DATE_RE.exec(s);
-  if (!m) return false;
-  return toISODate(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) === s;
+  if (!m) throw new Error(`Not a date: ${s}`);
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+const fromUtc = (ms: number): ISODate => new Date(ms).toISOString().slice(0, 10);
+
+export function isISODate(s: string): boolean {
+  return DATE_RE.test(s) && fromUtc(utc(s)) === s;
 }
 
 export function addDays(s: ISODate, n: number): ISODate {
-  const d = parseISODate(s);
-  d.setDate(d.getDate() + n);
-  return toISODate(d);
+  return fromUtc(utc(s) + n * DAY_MS);
 }
 
 /** 0 = Sunday ... 6 = Saturday */
 export function weekday(s: ISODate): number {
-  return parseISODate(s).getDay();
+  return new Date(utc(s)).getUTCDay();
 }
 
 /** The Sunday that ends the week holding `s` (weeks run Monday to Sunday). */
@@ -71,7 +114,8 @@ export function fromMinutes(mins: number): HHMM {
 }
 
 export function clockOf(d: Date): HHMM {
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const [, , , h, m] = wall(d);
+  return `${pad(h)}:${pad(m)}`;
 }
 
 /** '17:30' -> '5:30 pm', '08:00' -> '8 am' */
@@ -89,8 +133,8 @@ const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 /** '2027-01-12' -> 'Tue, Jan 12' */
 export function formatDay(s: ISODate): string {
-  const d = parseISODate(s);
-  return `${DAY_SHORT[d.getDay()]}, ${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`;
+  const [, m, d] = s.split('-').map(Number);
+  return `${DAY_SHORT[weekday(s)]}, ${MONTH_SHORT[m! - 1]} ${d}`;
 }
 
 export function dayShort(s: ISODate): string {

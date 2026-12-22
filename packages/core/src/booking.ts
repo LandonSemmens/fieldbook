@@ -15,14 +15,17 @@
  */
 import { type HHMM, type ISODate, isHHMM, isISODate, parseTimestamp, toMinutes } from './dates';
 import type {
+  AiChange,
   Appointment,
   AppointmentKind,
+  CallAttempt,
   Callback,
   CallOutcome,
   Door,
   Fact,
   Lead,
   LeadType,
+  NewAiChange,
   NewAppointment,
   NewCallAttempt,
   NewCallback,
@@ -36,8 +39,10 @@ import type {
   NewVisit,
   RouteDay,
   RouteStop,
+  Sale,
   SourceDoc,
   NewSourceDoc,
+  Visit,
   VisitOutcome,
 } from './schema';
 import { checkSeat, type SeatHolder } from './slots';
@@ -80,6 +85,7 @@ export interface ChangeSet {
     sales: NewSale[];
     facts: NewFact[];
     source_docs: NewSourceDoc[];
+    ai_changes: NewAiChange[];
   };
   update: {
     leads: Patch<Lead>[];
@@ -88,6 +94,11 @@ export interface ChangeSet {
     doors: Patch<Door>[];
     facts: Patch<Fact>[];
     source_docs: Patch<SourceDoc>[];
+    call_attempts: Patch<CallAttempt>[];
+    visits: Patch<Visit>[];
+    sales: Patch<Sale>[];
+    route_stops: Patch<RouteStop>[];
+    ai_changes: Patch<AiChange>[];
   };
 }
 
@@ -106,8 +117,21 @@ export function emptyChanges(): ChangeSet {
       sales: [],
       facts: [],
       source_docs: [],
+      ai_changes: [],
     },
-    update: { leads: [], callbacks: [], appointments: [], doors: [], facts: [], source_docs: [] },
+    update: {
+      leads: [],
+      callbacks: [],
+      appointments: [],
+      doors: [],
+      facts: [],
+      source_docs: [],
+      call_attempts: [],
+      visits: [],
+      sales: [],
+      route_stops: [],
+      ai_changes: [],
+    },
   };
 }
 
@@ -317,8 +341,11 @@ const ATTEMPT_OUTCOME: Record<CallAction['kind'], CallOutcome | null> = {
   outcome: null,
 };
 
-/** End of a call on the Call Clinic screen. */
-export function resolveCall(person: Person, action: CallAction, existing: Existing, ctx: Ctx): CallResult {
+/**
+ * End of a call on the Call Clinic screen. `noCall`: an AI app is booking them
+ * or setting a callback for him and nobody dialed, so it is not one of his Dials.
+ */
+export function resolveCall(person: Person, action: CallAction, existing: Existing, ctx: Ctx, noCall = false): CallResult {
   const changes = emptyChanges();
 
   if ('draft' in person && action.kind === 'outcome') {
@@ -342,14 +369,15 @@ export function resolveCall(person: Person, action: CallAction, existing: Existi
   else if (action.outcome === 'not_interested' || action.outcome === 'wrong_number')
     closeOpenCallbacks(lead.id, 'cancelled', existing, ctx, changes);
 
-  changes.insert.call_attempts.push({
-    id: ctx.newId(),
-    ...stamp(ctx),
-    lead_id: lead.id,
-    at: ctx.now.toISOString(),
-    outcome: ATTEMPT_OUTCOME[action.kind] ?? (action as OutcomeAction).outcome,
-    notes: action.kind === 'outcome' ? (action.notes?.trim() || null) : null,
-  });
+  if (!noCall)
+    changes.insert.call_attempts.push({
+      id: ctx.newId(),
+      ...stamp(ctx),
+      lead_id: lead.id,
+      at: ctx.now.toISOString(),
+      outcome: ATTEMPT_OUTCOME[action.kind] ?? (action as OutcomeAction).outcome,
+      notes: action.kind === 'outcome' ? (action.notes?.trim() || null) : null,
+    });
 
   assertLeadRule(changes);
   return { saved: true, leadId: lead.id, changes };

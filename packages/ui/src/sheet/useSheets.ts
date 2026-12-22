@@ -57,7 +57,7 @@ export function useSheets(ownerId: string, now: Date) {
       await save({
         photo,
         taken: toISODate(taken),
-        doc: { id, owner_id: ownerId, created_at: iso, updated_at: iso, sheet_date: null, storage_path: `device/${id}`, status: 'to_read', reader: null, reading: null, confirmed_at: null, delete_after: null },
+        doc: { id, owner_id: ownerId, created_at: iso, updated_at: iso, sheet_date: null, storage_path: `device/${id}`, status: 'to_read', reader: null, reading: null, confirmed_at: null, delete_after: null, hidden_at: null },
       });
       return id;
     },

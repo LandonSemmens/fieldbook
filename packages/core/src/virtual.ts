@@ -1,6 +1,6 @@
 /** Virtual presentations, done over the phone. Booked on the same board as visits (booking.ts). */
 import { type ChangeSet, type Ctx, DEFAULT_VISIT_MINUTES, emptyChanges, RuleError, stamp } from './booking';
-import { clockOf, parseISODate, toISODate, toMinutes } from './dates';
+import { atTime, clockOf, toISODate } from './dates';
 import type { Appointment, Lead } from './schema';
 
 /** He asked to be reminded this long before, and again at the time. */
@@ -9,10 +9,7 @@ export const REMIND_MINUTES_BEFORE = 10;
 /** When it starts: the exact time, else the start of its slot. */
 export function startsAt(a: Pick<Appointment, 'day' | 'exact_time' | 'slot'>): Date | null {
   const time = a.exact_time ?? a.slot;
-  if (!time) return null;
-  const d = parseISODate(a.day);
-  d.setHours(0, toMinutes(time));
-  return d;
+  return time ? atTime(a.day, time) : null;
 }
 
 /** Booked virtuals that have not ended, soonest first. The first one is the big card. */
