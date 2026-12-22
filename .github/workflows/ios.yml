@@ -1,6 +1,6 @@
 # Builds the unsigned Fieldbook IPA on a macOS runner (Glovebox's pattern:
 # xcodebuild with signing off, ad-hoc sign, zip a Payload folder, publish the
-# release named "latest"). SideStore / LiveContainer re-sign it on the phone.
+# release named "latest"). SideStore re-signs it on the phone.
 # Also publishes bundle.zip + bundle.json, the over-the-air web update that
 # the installed app picks up without a new IPA (apps/ios/src/ota.ts).
 name: Build iPhone app
@@ -54,7 +54,11 @@ jobs:
           if [ -d "$APP/Frameworks" ]; then
             for f in "$APP"/Frameworks/*; do codesign -f -s - "$f"; done
           fi
-          codesign -f -s - "$APP"
+          # The widgets first, then the app, each with its own shared-folder permission.
+          # SideStore reads these when it signs for the phone.
+          codesign -f -s - --entitlements apps/ios/ios/App/FieldbookWidgets/FieldbookWidgets.entitlements "$APP/PlugIns/FieldbookWidgets.appex"
+          codesign -f -s - --entitlements apps/ios/ios/App/App/App.entitlements "$APP"
+          codesign -d --entitlements - "$APP" "$APP/PlugIns/FieldbookWidgets.appex"
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qry Fieldbook.ipa Payload
@@ -86,4 +90,4 @@ jobs:
         run: |
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest Fieldbook.ipa bundle.zip bundle.json --title "Fieldbook latest build" \
-            --notes "Build ${{ github.run_number }} from commit ${GITHUB_SHA::7}. Download Fieldbook.ipa and open it in SideStore (install into LiveContainer)."
+            --notes "Build ${{ github.run_number }} from commit ${GITHUB_SHA::7}. Download Fieldbook.ipa and open it in SideStore. Phone checklist: docs/PHONE-TEST.md."

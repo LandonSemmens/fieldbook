@@ -17,7 +17,45 @@
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
+		FB2B0000000000000000000F /* FieldbookLivePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000001 /* FieldbookLivePlugin.swift */; };
+		FB2B00000000000000000010 /* FieldbookViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000002 /* FieldbookViewController.swift */; };
+		FB2B00000000000000000011 /* LiveCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000003 /* LiveCard.swift */; };
+		FB2B00000000000000000012 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000004 /* AppGroup.swift */; };
+		FB2B00000000000000000013 /* LiveSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000005 /* LiveSnapshot.swift */; };
+		FB2B00000000000000000014 /* RouteActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000006 /* RouteActivity.swift */; };
+		FB2B00000000000000000015 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000004 /* AppGroup.swift */; };
+		FB2B00000000000000000016 /* LiveSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000005 /* LiveSnapshot.swift */; };
+		FB2B00000000000000000017 /* RouteActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000006 /* RouteActivity.swift */; };
+		FB2B00000000000000000018 /* FieldbookWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000007 /* FieldbookWidgets.swift */; };
+		FB2B00000000000000000019 /* NextStopWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000008 /* NextStopWidget.swift */; };
+		FB2B0000000000000000001A /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000009 /* Palette.swift */; };
+		FB2B0000000000000000001B /* RouteLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B0000000000000000000A /* RouteLiveActivity.swift */; };
+		FB2B0000000000000000001C /* FieldbookWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FB2B0000000000000000000E /* FieldbookWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		FB2B00000000000000000025 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FB2B0000000000000000001F;
+			remoteInfo = FieldbookWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		FB2B00000000000000000023 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				FB2B0000000000000000001C /* FieldbookWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -31,6 +69,20 @@
 		9575E844302683A6004C1ED7 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		FB2B00000000000000000001 /* FieldbookLivePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldbookLivePlugin.swift; sourceTree = "<group>"; };
+		FB2B00000000000000000002 /* FieldbookViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldbookViewController.swift; sourceTree = "<group>"; };
+		FB2B00000000000000000003 /* LiveCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCard.swift; sourceTree = "<group>"; };
+		FB2B00000000000000000004 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
+		FB2B00000000000000000005 /* LiveSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSnapshot.swift; sourceTree = "<group>"; };
+		FB2B00000000000000000006 /* RouteActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteActivity.swift; sourceTree = "<group>"; };
+		FB2B00000000000000000007 /* FieldbookWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldbookWidgets.swift; sourceTree = "<group>"; };
+		FB2B00000000000000000008 /* NextStopWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextStopWidget.swift; sourceTree = "<group>"; };
+		FB2B00000000000000000009 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
+		FB2B0000000000000000000A /* RouteLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteLiveActivity.swift; sourceTree = "<group>"; };
+		FB2B0000000000000000000B /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		FB2B0000000000000000000C /* FieldbookWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FieldbookWidgets.entitlements; sourceTree = "<group>"; };
+		FB2B0000000000000000000D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		FB2B0000000000000000000E /* FieldbookWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FieldbookWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -42,6 +94,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FB2B00000000000000000021 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -49,6 +108,8 @@
 			isa = PBXGroup;
 			children = (
 				504EC3061FED79650016851F /* App */,
+				FB2B0000000000000000001D /* Shared */,
+				FB2B0000000000000000001E /* FieldbookWidgets */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -57,6 +118,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				FB2B0000000000000000000E /* FieldbookWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -69,6 +131,10 @@
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
+				FB2B00000000000000000001 /* FieldbookLivePlugin.swift */,
+				FB2B00000000000000000002 /* FieldbookViewController.swift */,
+				FB2B00000000000000000003 /* LiveCard.swift */,
+				FB2B0000000000000000000B /* App.entitlements */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
@@ -76,6 +142,29 @@
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		FB2B0000000000000000001D /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				FB2B00000000000000000004 /* AppGroup.swift */,
+				FB2B00000000000000000005 /* LiveSnapshot.swift */,
+				FB2B00000000000000000006 /* RouteActivity.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		FB2B0000000000000000001E /* FieldbookWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				FB2B00000000000000000007 /* FieldbookWidgets.swift */,
+				FB2B00000000000000000008 /* NextStopWidget.swift */,
+				FB2B00000000000000000009 /* Palette.swift */,
+				FB2B0000000000000000000A /* RouteLiveActivity.swift */,
+				FB2B0000000000000000000C /* FieldbookWidgets.entitlements */,
+				FB2B0000000000000000000D /* Info.plist */,
+			);
+			path = FieldbookWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -88,10 +177,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				FB2B00000000000000000023 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				FB2B00000000000000000024 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -100,6 +191,23 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		FB2B0000000000000000001F /* FieldbookWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FB2B00000000000000000028 /* Build configuration list for PBXNativeTarget "FieldbookWidgets" */;
+			buildPhases = (
+				FB2B00000000000000000020 /* Sources */,
+				FB2B00000000000000000021 /* Frameworks */,
+				FB2B00000000000000000022 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FieldbookWidgets;
+			productName = FieldbookWidgets;
+			productReference = FB2B0000000000000000000E /* FieldbookWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -113,6 +221,10 @@
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
+						ProvisioningStyle = Automatic;
+					};
+					FB2B0000000000000000001F = {
+						CreatedOnToolsVersion = 26.0;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -134,6 +246,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				FB2B0000000000000000001F /* FieldbookWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -151,6 +264,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FB2B00000000000000000022 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -162,10 +282,38 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
+				FB2B0000000000000000000F /* FieldbookLivePlugin.swift in Sources */,
+				FB2B00000000000000000010 /* FieldbookViewController.swift in Sources */,
+				FB2B00000000000000000011 /* LiveCard.swift in Sources */,
+				FB2B00000000000000000012 /* AppGroup.swift in Sources */,
+				FB2B00000000000000000013 /* LiveSnapshot.swift in Sources */,
+				FB2B00000000000000000014 /* RouteActivity.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB2B00000000000000000020 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FB2B00000000000000000015 /* AppGroup.swift in Sources */,
+				FB2B00000000000000000016 /* LiveSnapshot.swift in Sources */,
+				FB2B00000000000000000017 /* RouteActivity.swift in Sources */,
+				FB2B00000000000000000018 /* FieldbookWidgets.swift in Sources */,
+				FB2B00000000000000000019 /* NextStopWidget.swift in Sources */,
+				FB2B0000000000000000001A /* Palette.swift in Sources */,
+				FB2B0000000000000000001B /* RouteLiveActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		FB2B00000000000000000024 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FB2B0000000000000000001F /* FieldbookWidgets */;
+			targetProxy = FB2B00000000000000000025 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC3101FED79650016851F /* LaunchScreen.storyboard */ = {
@@ -291,6 +439,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -313,6 +462,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -325,6 +475,52 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.fieldbook.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		FB2B00000000000000000026 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FieldbookWidgets/FieldbookWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = FieldbookWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fieldbook.app.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FB2B00000000000000000027 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FieldbookWidgets/FieldbookWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = FieldbookWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fieldbook.app.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -347,6 +543,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FB2B00000000000000000028 /* Build configuration list for PBXNativeTarget "FieldbookWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FB2B00000000000000000026 /* Debug */,
+				FB2B00000000000000000027 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
