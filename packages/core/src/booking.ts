@@ -41,6 +41,7 @@ import type {
   VisitOutcome,
 } from './schema';
 import { checkSeat, type SeatHolder } from './slots';
+import { nextTry } from './tries';
 
 /** Default visit length until visit types get their own (PLAN: 15-90 min per type). */
 export const DEFAULT_VISIT_MINUTES = 45;
@@ -54,7 +55,7 @@ export interface Ctx {
 /** The rows the rules need to look at. Pass only what is relevant (that lead, those days). */
 export interface Existing {
   appointments: readonly (SeatHolder & Partial<Pick<Appointment, 'lead_id' | 'kind'>>)[];
-  callbacks: readonly Pick<Callback, 'id' | 'lead_id' | 'status'>[];
+  callbacks: readonly (Pick<Callback, 'id' | 'lead_id' | 'status'> & Partial<Pick<Callback, 'due_date' | 'due_time'>>)[];
   routeDays: readonly Pick<RouteDay, 'id' | 'day'>[];
   routeStops: readonly Pick<RouteStop, 'id' | 'route_day_id' | 'ord'>[];
 }
@@ -178,7 +179,7 @@ export function assertLeadRule(changes: ChangeSet): void {
   }
 }
 
-function newLeadFromDraft(draft: Draft, ctx: Ctx): NewLead {
+export function newLeadFromDraft(draft: Draft, ctx: Ctx): NewLead {
   const name = draft.name.trim();
   if (!name) throw new RuleError('Add a name before booking.');
   return {
@@ -317,8 +318,14 @@ const ATTEMPT_OUTCOME: Record<CallAction['kind'], CallOutcome | null> = {
   outcome: null,
 };
 
+/** What the call box knows besides the action: the script he followed and how long it ran. */
+export interface CallExtras {
+  scriptId?: string | null;
+  durationS?: number | null;
+}
+
 /** End of a call on the Call Clinic screen. */
-export function resolveCall(person: Person, action: CallAction, existing: Existing, ctx: Ctx): CallResult {
+export function resolveCall(person: Person, action: CallAction, existing: Existing, ctx: Ctx, extras: CallExtras = {}): CallResult {
   const changes = emptyChanges();
 
   if ('draft' in person && action.kind === 'outcome') {
@@ -333,7 +340,8 @@ export function resolveCall(person: Person, action: CallAction, existing: Existi
     lead = { id: row.id, address: row.address };
   } else {
     lead = { id: person.lead.id, address: person.lead.address };
-    if (person.lead.do_not_call && (action.kind === 'callback' || (action.kind === 'book' && action.as === 'virtual')))
+    // DNC: the visit stays, but no calls, no callbacks and no phone presentations.
+    if (person.lead.do_not_call && !(action.kind === 'book' && action.as !== 'virtual'))
       throw new RuleError(`${person.lead.name} is marked Do not call.`);
   }
 
@@ -341,6 +349,7 @@ export function resolveCall(person: Person, action: CallAction, existing: Existi
   else if (action.kind === 'callback') addCallback(lead.id, action, existing, ctx, changes);
   else if (action.outcome === 'not_interested' || action.outcome === 'wrong_number')
     closeOpenCallbacks(lead.id, 'cancelled', existing, ctx, changes);
+  else tryAgain(lead.id, action.outcome, existing, ctx, changes);
 
   changes.insert.call_attempts.push({
     id: ctx.newId(),
@@ -349,10 +358,26 @@ export function resolveCall(person: Person, action: CallAction, existing: Existi
     at: ctx.now.toISOString(),
     outcome: ATTEMPT_OUTCOME[action.kind] ?? (action as OutcomeAction).outcome,
     notes: action.kind === 'outcome' ? (action.notes?.trim() || null) : null,
+    script_id: extras.scriptId ?? null,
+    duration_s: extras.durationS ?? null,
   });
 
   assertLeadRule(changes);
   return { saved: true, leadId: lead.id, changes };
+}
+
+/**
+ * No answer or voicemail on someone he already has: the callback moves to the
+ * next try (one callback per person), or one is made if they had none.
+ */
+function tryAgain(leadId: string, outcome: 'no_answer' | 'voicemail', existing: Existing, ctx: Ctx, changes: ChangeSet) {
+  const open = existing.callbacks.find((c) => c.lead_id === leadId && c.status === 'open');
+  const next = nextTry(outcome, ctx.now, open?.due_time);
+  if (open) {
+    changes.update.callbacks.push({ id: open.id, patch: { due_date: next.date, due_time: next.time, updated_at: ctx.now.toISOString() } });
+    return;
+  }
+  addCallback(leadId, { kind: 'callback', dueDate: next.date, dueTime: next.time }, existing, ctx, changes);
 }
 
 /** What came out of it. Counts are whole numbers; bb is the actual sale, like 13.15. */

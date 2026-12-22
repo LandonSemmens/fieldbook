@@ -114,11 +114,11 @@ describe('booking closes the callback', () => {
     expect(r.changes.insert.callbacks).toHaveLength(1);
   });
 
-  it('not interested closes the open callback; no answer leaves it', () => {
+  it('not interested closes the open callback; no answer moves it to the next try', () => {
     const ni = resolveCall({ lead: dana }, { kind: 'outcome', outcome: 'not_interested' }, existing, ctx());
     expect(ni.changes.update.callbacks).toEqual([{ id: 'cb-open', patch: expect.objectContaining({ status: 'cancelled' }) }]);
     const na = resolveCall({ lead: dana }, { kind: 'outcome', outcome: 'no_answer' }, existing, ctx());
-    expect(na.changes.update.callbacks).toEqual([]);
+    expect(na.changes.update.callbacks).toEqual([{ id: 'cb-open', patch: expect.objectContaining({ due_date: '2027-01-12' }) }]);
     expect(na.changes.insert.call_attempts[0]).toMatchObject({ outcome: 'no_answer', lead_id: 'lead-dana' });
   });
 });

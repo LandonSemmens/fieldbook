@@ -1,0 +1,186 @@
+/**
+ * Call scripts: several of them, picked by lead type, editable, followed step
+ * by step during a call. The Scripts page edits them (PLAN.md).
+ *
+ * Edits are plain functions on a ScriptBook (the scripts and their steps) that
+ * return a new one, so any screen can hold the book in its own state until the
+ * database layer exists. Ids come in from outside, like everywhere else.
+ */
+import type { Lead, LeadType, Script, ScriptStep } from './schema';
+import { LEAD_TYPES } from './schema';
+
+export interface ScriptBook {
+  scripts: readonly Script[];
+  steps: readonly ScriptStep[];
+}
+
+export interface ScriptView {
+  script: Script;
+  /** Steps in order, 1 to n. */
+  steps: ScriptStep[];
+  /** The lead types this script is picked for automatically. */
+  types: LeadType[];
+}
+
+export function typesOf(script: Pick<Script, 'lead_types'>): LeadType[] {
+  return script.lead_types
+    .split(',')
+    .map((t) => t.trim())
+    .filter((t): t is LeadType => (LEAD_TYPES as readonly string[]).includes(t));
+}
+
+/** Scripts in the order he set, each with its steps in order. */
+export function listScripts(book: ScriptBook): ScriptView[] {
+  return [...book.scripts]
+    .sort((a, b) => a.sort - b.sort)
+    .map((script) => ({
+      script,
+      types: typesOf(script),
+      steps: book.steps.filter((s) => s.script_id === script.id).sort((a, b) => a.ord - b.ord),
+    }));
+}
+
+/**
+ * The script picked on its own: the first (in his order) that lists this lead
+ * type. A callback that came from an earlier call keeps the type of the person
+ * ("Referral"), so the pitch matches who they are. Falls back to the first
+ * script, so the box is never empty.
+ */
+export function pickScript(book: ScriptBook, leadType: LeadType | null | undefined): ScriptView | null {
+  const all = listScripts(book);
+  if (!all.length) return null;
+  return all.find((v) => leadType && v.types.includes(leadType)) ?? all[0]!;
+}
+
+export interface ScriptWho {
+  name?: string | null;
+  sponsor?: string | null;
+  /** The two times he offers when setting the visit ("5:30" and "7:00"). */
+  time1?: string;
+  time2?: string;
+}
+
+/** Fills {first}, {name}, {sponsor}, {time1}, {time2}. A missing value reads as a plain word, never a gap. */
+export function fillLine(line: string, who: ScriptWho): string {
+  const first = who.name?.trim().split(/\s+/)[0];
+  const sponsorFirst = who.sponsor?.trim().split(',')[0]?.trim();
+  const map: Record<string, string> = {
+    first: first || 'there',
+    name: who.name?.trim() || 'there',
+    sponsor: sponsorFirst ? sponsorFirst : 'a friend of yours',
+    time1: who.time1 ?? '5:30',
+    time2: who.time2 ?? '7:00',
+  };
+  return line.replace(/\{(first|name|sponsor|time1|time2)\}/g, (_, k: string) => map[k]!);
+}
+
+export function leadWho(lead: Pick<Lead, 'name' | 'sponsor_text'> | null | undefined): ScriptWho {
+  return { name: lead?.name ?? null, sponsor: lead?.sponsor_text ?? null };
+}
+
+// ----------------------------------------------------------------- editing
+
+const clone = (book: ScriptBook): { scripts: Script[]; steps: ScriptStep[] } => ({ scripts: [...book.scripts], steps: [...book.steps] });
+const touch = (now: Date) => now.toISOString();
+
+function renumber(steps: ScriptStep[], scriptId: string, now: Date): ScriptStep[] {
+  const mine = steps.filter((s) => s.script_id === scriptId).sort((a, b) => a.ord - b.ord);
+  const byId = new Map(mine.map((s, i) => [s.id, i + 1]));
+  return steps.map((s) => (byId.has(s.id) && byId.get(s.id) !== s.ord ? { ...s, ord: byId.get(s.id)!, updated_at: touch(now) } : s));
+}
+
+export function renameScript(book: ScriptBook, id: string, name: string, now: Date): ScriptBook {
+  const clean = name.trim();
+  if (!clean) return book;
+  return { ...book, scripts: book.scripts.map((s) => (s.id === id ? { ...s, name: clean, updated_at: touch(now) } : s)) };
+}
+
+/** Turns one lead type on or off for a script. A type belongs to one script at a time: choosing it here takes it off the others. */
+export function setScriptType(book: ScriptBook, id: string, type: LeadType, on: boolean, now: Date): ScriptBook {
+  return {
+    ...book,
+    scripts: book.scripts.map((s) => {
+      const has = typesOf(s);
+      let next = has;
+      if (s.id === id) next = on ? [...new Set([...has, type])] : has.filter((t) => t !== type);
+      else if (on) next = has.filter((t) => t !== type);
+      return next.length === has.length && next.every((t, i) => t === has[i]) ? s : { ...s, lead_types: next.join(','), updated_at: touch(now) };
+    }),
+  };
+}
+
+export function editStep(book: ScriptBook, stepId: string, patch: Partial<Pick<ScriptStep, 'title' | 'line'>>, now: Date): ScriptBook {
+  return {
+    ...book,
+    steps: book.steps.map((s) =>
+      s.id === stepId
+        ? { ...s, title: patch.title?.trim() || s.title, line: patch.line !== undefined ? patch.line : s.line, updated_at: touch(now) }
+        : s,
+    ),
+  };
+}
+
+export function addStep(
+  book: ScriptBook,
+  scriptId: string,
+  step: { title: string; line: string },
+  ctx: { ownerId: string; now: Date; newId: () => string },
+): ScriptBook {
+  const { scripts, steps } = clone(book);
+  const ord = steps.filter((s) => s.script_id === scriptId).length + 1;
+  const iso = touch(ctx.now);
+  steps.push({
+    id: ctx.newId(),
+    owner_id: ctx.ownerId,
+    created_at: iso,
+    updated_at: iso,
+    script_id: scriptId,
+    ord,
+    title: step.title.trim() || 'New step',
+    line: step.line,
+  });
+  return { scripts, steps };
+}
+
+export function removeStep(book: ScriptBook, stepId: string, now: Date): ScriptBook {
+  const gone = book.steps.find((s) => s.id === stepId);
+  if (!gone) return book;
+  // A script keeps at least one step, so the call box is never empty.
+  if (book.steps.filter((s) => s.script_id === gone.script_id).length <= 1) return book;
+  return { scripts: book.scripts, steps: renumber(book.steps.filter((s) => s.id !== stepId), gone.script_id, now) };
+}
+
+export function moveStep(book: ScriptBook, stepId: string, by: -1 | 1, now: Date): ScriptBook {
+  const step = book.steps.find((s) => s.id === stepId);
+  if (!step) return book;
+  const mine = book.steps.filter((s) => s.script_id === step.script_id).sort((a, b) => a.ord - b.ord);
+  const i = mine.findIndex((s) => s.id === stepId);
+  const j = i + by;
+  if (j < 0 || j >= mine.length) return book;
+  const order = new Map(mine.map((s, k) => [s.id, k]));
+  order.set(mine[i]!.id, j);
+  order.set(mine[j]!.id, i);
+  return {
+    scripts: book.scripts,
+    steps: book.steps.map((s) => (order.has(s.id) && order.get(s.id)! + 1 !== s.ord ? { ...s, ord: order.get(s.id)! + 1, updated_at: touch(now) } : s)),
+  };
+}
+
+export function addScript(
+  book: ScriptBook,
+  name: string,
+  ctx: { ownerId: string; now: Date; newId: () => string },
+): { book: ScriptBook; id: string } {
+  const id = ctx.newId();
+  const iso = touch(ctx.now);
+  const sort = Math.max(0, ...book.scripts.map((s) => s.sort)) + 1;
+  const script: Script = { id, owner_id: ctx.ownerId, created_at: iso, updated_at: iso, name: name.trim() || 'New script', lead_types: '', sort };
+  const next = addStep({ scripts: [...book.scripts, script], steps: book.steps }, id, { title: 'Intro', line: '' }, ctx);
+  return { book: next, id };
+}
+
+/** Takes a script off the list. The last one stays: every call needs something to follow. */
+export function removeScript(book: ScriptBook, id: string): ScriptBook {
+  if (book.scripts.length <= 1) return book;
+  return { scripts: book.scripts.filter((s) => s.id !== id), steps: book.steps.filter((s) => s.script_id !== id) };
+}

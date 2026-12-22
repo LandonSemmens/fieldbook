@@ -28,7 +28,10 @@ export interface DueCallback<T> {
 
 export interface CallbackList<T> {
   due: DueCallback<T>[];
+  /** Later this week. */
   later: T[];
+  /** After this week: still upcoming, so a callback he set for next Tuesday is not lost from view. */
+  beyond: T[];
 }
 
 export function dueState(cb: CallbackLike, now: Date): DueState | null {
@@ -58,14 +61,31 @@ export function callbackList<T extends CallbackLike>(callbacks: readonly T[], no
   const dueToday: DueCallback<T>[] = [];
   const overdue: DueCallback<T>[] = [];
   const later: T[] = [];
+  const beyond: T[] = [];
   for (const cb of callbacks) {
     const state = dueState(cb, now);
     if (state === 'overdue') overdue.push({ callback: cb, state });
     else if (state) dueToday.push({ callback: cb, state });
-    else if (cb.status === 'open' && cb.due_date > today && cb.due_date <= weekEnd) later.push(cb);
+    else if (cb.status === 'open' && cb.due_date > today) (cb.due_date <= weekEnd ? later : beyond).push(cb);
   }
   dueToday.sort((a, b) => byTime(a.callback, b.callback));
   overdue.sort((a, b) => a.callback.due_date.localeCompare(b.callback.due_date) || byTime(a.callback, b.callback));
   later.sort((a, b) => a.due_date.localeCompare(b.due_date) || byTime(a, b));
-  return { due: [...dueToday, ...overdue], later };
+  beyond.sort((a, b) => a.due_date.localeCompare(b.due_date) || byTime(a, b));
+  return { due: [...dueToday, ...overdue], later, beyond };
+}
+
+/**
+ * Callbacks he can actually make: nobody marked Do not call or Do not contact
+ * (their visit stays, the phone does not ring), nobody hidden. A callback for
+ * someone we no longer know is kept, so it is never silently lost.
+ */
+export function callableCallbacks<T extends CallbackLike>(
+  callbacks: readonly T[],
+  leads: ReadonlyMap<string, { do_not_call?: number | null; do_not_contact?: number | null; archived_at?: string | null }>,
+): T[] {
+  return callbacks.filter((cb) => {
+    const lead = leads.get(cb.lead_id);
+    return !lead || !(lead.do_not_call || lead.do_not_contact || lead.archived_at);
+  });
 }
