@@ -51,6 +51,8 @@ export interface RowMeaning {
   spotIt: string | null;
   notes: string | null;
   callback: CallbackWish | null;
+  /** "DNC": no phone calls. The visit on the sheet still stands. */
+  doNotCall: boolean;
 }
 
 const SEP = ' · ';
@@ -184,7 +186,8 @@ export function tidyPhone(text: string): { phone: string; why?: string } {
 
 const ROAD_WORDS: Record<string, string> = {
   rd: 'Rd', road: 'Rd', st: 'St', street: 'St', dr: 'Dr', drive: 'Dr', ln: 'Ln', lane: 'Ln', ct: 'Ct', court: 'Ct', cir: 'Cir',
-  circle: 'Cir', ave: 'Ave', avenue: 'Ave', blvd: 'Blvd', hwy: 'Hwy', pl: 'Pl', pkwy: 'Pkwy', trl: 'Trl', ter: 'Ter', way: 'Way', loop: 'Loop',
+  circle: 'Cir', ave: 'Ave', avenue: 'Ave', blvd: 'Blvd', hwy: 'Hwy', pl: 'Pl', pkwy: 'Pkwy', trl: 'Trl', ter: 'Ter',
+  highway: 'Hwy', parkway: 'Pkwy', trail: 'Trl', terrace: 'Ter', way: 'Way', loop: 'Loop',
 };
 const COMPASS = new Set(['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']);
 
@@ -205,6 +208,8 @@ export function tidyAddress(text: string): string {
 
 const POSSIBLE = /(?<![a-z])p\.?\s?o\.?\s?s(?:sible)?(?![a-z])\.?/gi;
 const VIRTUAL = /(?<![a-z])virt(?:ual)?(?![a-z])\.?/gi;
+/** "DNC", "do not call". "Don't call before 5" is only a note. */
+const DO_NOT_CALL = /(?<![a-z])(?:d\.?n\.?c\.?|(?:do not|don['’]?t) (?:call|phone)(?: back)?)(?![a-z])(?! (?:before|after|until|till|at|on|in|from|during|today|tonight|tomorrow|this|her|him|his|the)\b)/gi;
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const DAY_WORD = 'sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?';
 const CALLBACK = new RegExp(`(?<![a-z])(?:c\\.?b\\.?|call\\s?back)(?![a-z])(?:\\s*(?:on\\s+)?(${DAY_WORD})(?![a-z]))?`, 'gi');
@@ -239,6 +244,7 @@ interface Sorted {
   possible: boolean;
   virtual: boolean;
   callback: CallbackWish | null;
+  doNotCall: boolean;
   sponsor: string[];
   spot: string[];
   notes: string[];
@@ -283,7 +289,12 @@ function takeSpot(piece: string): { spot: string[]; rest: string } {
 const bare = (w: string) => w.replace(/^[^\w&]+|[^\w&]+$/g, '');
 
 function sort(text: string, column: 'sponsor' | 'notes', into: Sorted) {
-  let left = unstruck(text).replace(CALLBACK, (_, day: string | undefined) => {
+  // Before callbacks, or "do not call back" would ask for one.
+  let left = unstruck(text).replace(DO_NOT_CALL, () => {
+    into.doNotCall = true;
+    return ' / ';
+  });
+  left = left.replace(CALLBACK, (_, day: string | undefined) => {
     const wd = day ? DAY_NAMES.findIndex((d) => d.startsWith(day.toLowerCase().slice(0, 3))) : null;
     if (!into.callback || (into.callback.weekday === null && wd !== null)) into.callback = { weekday: wd };
     return ' / ';
@@ -317,7 +328,7 @@ function sort(text: string, column: 'sponsor' | 'notes', into: Sorted) {
 
 /** Sponsor, Notes and stray words by the name, sorted into what each one is. */
 export function sortCells(sponsor: string, notes: string): Sorted {
-  const into: Sorted = { possible: false, virtual: false, callback: null, sponsor: [], spot: [], notes: [], health: false };
+  const into: Sorted = { possible: false, virtual: false, callback: null, doNotCall: false, sponsor: [], spot: [], notes: [], health: false };
   sort(sponsor, 'sponsor', into);
   sort(notes, 'notes', into);
   return into;
@@ -325,14 +336,16 @@ export function sortCells(sponsor: string, notes: string): Sorted {
 
 const callbackText = (cb: CallbackWish) => (cb.weekday === null ? 'Callback' : `Callback ${upperFirst(DAY_NAMES[cb.weekday]!)}`);
 
-/** Takes "CB Monday" and the like off a name. */
+/** Takes "DNC" and "CB Monday" off a name, an address or a phone number. */
 function splitName(text: string): { name: string; extra: string } {
   let extra = '';
+  const take = (m: string) => {
+    extra += ` / ${m}`;
+    return ' ';
+  };
   const name = unstruck(text)
-    .replace(CALLBACK, (m) => {
-      extra += ` / ${m}`;
-      return ' ';
-    })
+    .replace(DO_NOT_CALL, take)
+    .replace(CALLBACK, take)
     .replace(/\s\/\s*(?=$)|^\s*\/\s/g, ' ');
   return { name: squash(name), extra };
 }
@@ -356,17 +369,20 @@ export function tidyRow(row: ReadRow, day: ISODate): TidyRow {
   const { name, names } = tidyName(split.name);
   if (!name) check.name = 'No name found.';
 
-  const address = tidyAddress(unstruck(c.address.text));
-  const phone = tidyPhone(c.phone.text);
+  const place = splitName(c.address.text);
+  const number = splitName(c.phone.text);
+  const address = tidyAddress(place.name);
+  const phone = tidyPhone(number.name);
   if (phone.why) check.phone = phone.why;
 
-  const s = sortCells(c.sponsor.text, `${c.notes.text}${split.extra}`);
+  const s = sortCells(c.sponsor.text, `${c.notes.text}${split.extra}${place.extra}${number.extra}`);
   if (!address && !s.virtual) check.address = 'None written.';
   if (s.callback && s.callback.weekday === null) check.notes ??= 'Callback, but no day is written.';
-  if (s.notes.some((n) => /\bdnc\b/i.test(n))) check.notes = 'DNC is written here.';
+  if (s.doNotCall && (s.callback || s.virtual)) check.notes = 'Do not call, but a call is written here too.';
   if (s.health) check.notes = 'Something about health was left out.';
 
   const notes = [
+    ...(s.doNotCall ? ['Do not call'] : []),
     ...(s.virtual ? ['Virtual'] : []),
     ...s.spot.map(upperFirst),
     ...s.notes.map(upperFirst),
@@ -407,6 +423,7 @@ export function meaningOf(fields: Record<FieldKey, string>, day: ISODate, near: 
     spotIt: s.spot.join(', ') || null,
     notes: s.notes.filter((n) => n.toLowerCase() !== HOUSEHOLD).join(SEP) || null,
     callback: s.callback,
+    doNotCall: s.doNotCall,
   };
 }
 

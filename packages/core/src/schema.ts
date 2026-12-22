@@ -87,6 +87,8 @@ export const leads = sqliteTable('leads', {
     .notNull()
     .$defaultFn(() => 'call'),
   do_not_contact: flag('do_not_contact'),
+  /** "DNC" on his sheet. No phone calls or callbacks; he can still visit. */
+  do_not_call: flag('do_not_call'),
   /** The last visit or virtual where they met. Calls and no-shows never move it. The 1-year date is worked out from it (checkin.ts). */
   last_met_at: text('last_met_at'),
   /** "Later" on the 1-year list: not before this day. Meeting again makes it moot. */

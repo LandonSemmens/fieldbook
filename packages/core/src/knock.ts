@@ -265,7 +265,7 @@ export function tryAgainList(input: {
   doors: readonly Pick<Door, 'id' | 'address' | 'status' | 'try_again' | 'name' | 'lat' | 'lng' | 'last_knock_at' | 'created_at' | 'lead_id'>[];
   appointments: readonly Pick<Appointment, 'id' | 'lead_id' | 'kind' | 'day' | 'status' | 'exact_time' | 'slot'>[];
   callbacks: Existing['callbacks'];
-  leads: readonly Pick<Lead, 'id' | 'name' | 'address' | 'lat' | 'lng' | 'do_not_contact' | 'archived_at' | 'last_met_at'>[];
+  leads: readonly (Pick<Lead, 'id' | 'name' | 'address' | 'lat' | 'lng' | 'do_not_contact' | 'archived_at' | 'last_met_at'> & Partial<Pick<Lead, 'do_not_call'>>)[];
 }): TryAgain[] {
   const blocked = dontKnockKeys(input.doors);
   const leads = new Map(input.leads.map((l) => [l.id, l]));
@@ -282,6 +282,7 @@ export function tryAgainList(input: {
     if (!lead || listed.has(lead.id) || settled.has(lead.id) || lead.do_not_contact || lead.archived_at) continue;
     if (lead.last_met_at && toISODate(parseTimestamp(lead.last_met_at)) >= a.day) continue;
     const how = a.kind === 'virtual' ? 'call' : 'knock';
+    if (how === 'call' && lead.do_not_call) continue;
     if (how === 'knock' && lead.address && blocked.has(doorKey(lead.address))) continue;
     listed.add(lead.id);
     out.push({
@@ -343,7 +344,13 @@ export function knockStats(doors: readonly Pick<Door, 'last_knock_at' | 'status'
   return stats;
 }
 
-/** "14 of 36 knocked, 3 booked" */
+/** "14 of 36 knocked", "All 12 knocked" */
+export function progressText(p: { total: number; knocked: number }): string {
+  if (!p.total) return 'No doors yet';
+  return p.knocked === p.total ? `All ${p.total} knocked` : `${p.knocked} of ${p.total} knocked`;
+}
+
+/** The numbers behind "14 of 36 knocked, 3 booked" */
 export function placeProgress(doors: readonly Pick<Door, 'status'>[]) {
   let knocked = 0;
   let booked = 0;

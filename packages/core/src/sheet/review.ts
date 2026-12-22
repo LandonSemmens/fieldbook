@@ -4,7 +4,7 @@
  * confirmSheet() turns it into one change set through the same booking rules
  * as the two-day board. Every row is an appointment.
  */
-import { addBooking, addCallback, assertLeadRule, type ChangeSet, type Ctx, emptyChanges, type Existing, RuleError, stamp } from '../booking';
+import { addBooking, addCallback, assertLeadRule, type ChangeSet, closeOpenCallbacks, type Ctx, emptyChanges, type Existing, RuleError, stamp } from '../booking';
 import { addDays, type HHMM, type ISODate, toISODate, weekday } from '../dates';
 import { type DuplicateLevel, findDuplicates, findDuplicatesInBatch } from '../duplicates';
 import type { Appointment, Callback, Lead, RouteDay, RouteStop, SourceDoc } from '../schema';
@@ -166,6 +166,7 @@ export function confirmSheet(
         lead_type: m.possible ? 'pos' : 'referral',
         source: 'sheet',
         do_not_contact: 0,
+        do_not_call: m.doNotCall ? 1 : 0,
       });
     }
     leadOf.set(p.row.id, leadId);
@@ -182,8 +183,11 @@ export function confirmSheet(
       );
       added++;
     }
+    const noCalls = m.doNotCall || Boolean(merged?.lead?.do_not_call);
+    // A new booking closes their callbacks; a row folded into one he has doesn't.
+    if (noCalls && p.folds) closeOpenCallbacks(leadId, 'cancelled', existing, ctx, changes);
     // After the booking: booking closes old callbacks, and this one is still to come.
-    const due = m.callback ? callbackDay(day, m.callback) : null;
+    const due = m.callback && !noCalls ? callbackDay(day, m.callback) : null;
     if (due) addCallback(leadId, { kind: 'callback', dueDate: due, note: 'From the day sheet' }, existing, ctx, changes);
   }
 
@@ -204,6 +208,7 @@ function fillBlanks(lead: Lead, m: RowMeaning): Partial<Lead> {
   if (!lead.spot_it && m.spotIt) patch.spot_it = m.spotIt;
   if (!lead.notes && m.notes) patch.notes = m.notes;
   if (!lead.possible && m.possible) patch.possible = 1;
+  if (!lead.do_not_call && m.doNotCall) patch.do_not_call = 1;
   return patch;
 }
 

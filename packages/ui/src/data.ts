@@ -42,9 +42,10 @@ const patched = <T extends { id: string }>(rows: readonly T[], patches: readonly
 const filled = <T>(blank: Record<string, null | number>, rows: readonly object[]): T[] => rows.map((r) => ({ ...blank, ...r }) as T);
 
 const NO_POINT = { lat: null, lng: null };
-const LEAD_BLANK = { ...NO_POINT, phone: null, address: null, geo_source: null, possible: 0, sponsor_lead_id: null, sponsor_text: null, spot_it: null, notes: null, do_not_contact: 0, last_met_at: null, checkin_later_until: null, archived_at: null };
+const LEAD_BLANK = { ...NO_POINT, phone: null, address: null, geo_source: null, possible: 0, sponsor_lead_id: null, sponsor_text: null, spot_it: null, notes: null, do_not_contact: 0, do_not_call: 0, last_met_at: null, checkin_later_until: null, archived_at: null };
 const APPT_BLANK = { rescheduled_from: null, source_doc_id: null, notes: null, address: null };
 const CALLBACK_BLANK = { due_time: null, note: null, closed_at: null, appointment_id: null };
+const PLACE_BLANK = { ...NO_POINT, address: null, buildings: null, archived_at: null };
 const DOOR_BLANK = { ...NO_POINT, building: null, name: null, phone: null, come_back_date: null, last_knock_at: null, notes: null, lead_id: null };
 
 /**
@@ -57,6 +58,7 @@ export function applyChanges(data: AppData, c: ChangeSet): AppData {
     leads: [...patched(data.leads, c.update.leads), ...filled<Lead>(LEAD_BLANK, c.insert.leads)],
     callbacks: [...patched(data.callbacks, c.update.callbacks), ...filled<Callback>(CALLBACK_BLANK, c.insert.callbacks)],
     appointments: [...patched(data.appointments, c.update.appointments), ...filled<Appointment>(APPT_BLANK, c.insert.appointments)],
+    places: c.insert.places.length ? [...data.places, ...filled<Place>(PLACE_BLANK, c.insert.places)] : data.places,
     doors: [...patched(data.doors, c.update.doors), ...filled<Door>(DOOR_BLANK, c.insert.doors)],
   };
 }
@@ -75,6 +77,7 @@ export interface VirtualCard {
   id: string;
   name: string;
   phone: string | null;
+  doNotCall: boolean;
   time: string;
   /** "in 41 min", "now", or the day. */
   soon: string;
@@ -97,6 +100,7 @@ export interface CallsView {
 
 function subLine(lead: Lead | undefined, cb: Callback): string {
   const parts: string[] = [];
+  if (lead?.do_not_call) parts.push('Do not call');
   if (cb.note) parts.push(cb.note);
   else if (lead?.sponsor_text) parts.push(`Ref. ${lead.sponsor_text}`);
   if (lead?.possible && !parts.some((p) => p.includes('Possible'))) parts.push('Possible');
@@ -112,6 +116,7 @@ function virtualCard(a: Appointment, lead: Lead | undefined, facts: readonly Fac
     id: a.id,
     name: lead?.name ?? 'Unknown',
     phone: lead?.phone ?? null,
+    doNotCall: Boolean(lead?.do_not_call),
     time: formatTime(a.exact_time ?? a.slot!),
     soon: !today ? formatDay(a.day) : mins <= 0 ? 'now' : mins < 60 ? `in ${mins} min` : 'today',
     chips: [...(lead?.sponsor_text ? [`Sponsor: ${lead.sponsor_text}`] : []), `${a.length_min} min`],
@@ -168,7 +173,7 @@ export function callsView(data: AppData, now: Date): CallsView {
       return {
         id: a.id,
         name: lead?.name ?? 'Unknown',
-        sub: [lead?.phone, `${a.length_min} min`].filter(Boolean).join(', '),
+        sub: [lead?.do_not_call ? 'Do not call' : lead?.phone, `${a.length_min} min`].filter(Boolean).join(', '),
         when: `${a.day === today ? '' : `${dayShort(a.day)} `}${formatTime(a.exact_time ?? a.slot!)}`,
       };
     }),
@@ -183,6 +188,7 @@ export interface LeadRow {
   id: string;
   name: string;
   phone: string | null;
+  doNotCall: boolean;
   sub: string;
   state: string;
   tone: ChipTone;
@@ -192,6 +198,7 @@ export interface CheckinCard {
   id: string;
   name: string;
   phone: string | null;
+  doNotCall: boolean;
   has: string;
   met: string;
   ask: string | null;
@@ -237,7 +244,7 @@ export function leadsView(data: AppData, now: Date): LeadsView {
       else if (!l.last_met_at) state = 'No show';
       const when = appt ? `${appt.day === today ? 'Today' : formatDay(appt.day)} ${appt.exact_time ? formatTime(appt.exact_time) : ''}`.trim() : null;
       const sub = appt?.kind === 'cod' ? 'COD form to sign' : appt?.kind === 'virtual' ? `Virtual, ${when}` : (l.address ?? '');
-      return { id: l.id, name: l.name, phone: l.phone, sub, state, tone, client };
+      return { id: l.id, name: l.name, phone: l.phone, doNotCall: Boolean(l.do_not_call), sub, state, tone, client };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -249,6 +256,7 @@ export function leadsView(data: AppData, now: Date): LeadsView {
         id: lead.id,
         name: lead.name,
         phone: lead.phone,
+        doNotCall: Boolean(lead.do_not_call),
         has: hasLine(lead.id, data.sales),
         met: `${monthDay(met)}, ${parseISODate(met).getFullYear()}`,
         ask: askLine(data.facts, lead.id),

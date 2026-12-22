@@ -29,6 +29,7 @@ import type {
   NewDoor,
   NewFact,
   NewLead,
+  NewPlace,
   NewRouteDay,
   NewRouteStop,
   NewSale,
@@ -74,6 +75,7 @@ export interface ChangeSet {
     visits: NewVisit[];
     route_days: NewRouteDay[];
     route_stops: NewRouteStop[];
+    places: NewPlace[];
     doors: NewDoor[];
     sales: NewSale[];
     facts: NewFact[];
@@ -99,6 +101,7 @@ export function emptyChanges(): ChangeSet {
       visits: [],
       route_days: [],
       route_stops: [],
+      places: [],
       doors: [],
       sales: [],
       facts: [],
@@ -124,7 +127,7 @@ export interface Draft {
   leadType?: LeadType;
 }
 
-export type Person = { lead: Pick<Lead, 'id' | 'name' | 'address'> } | { draft: Draft };
+export type Person = { lead: Pick<Lead, 'id' | 'name' | 'address'> & Partial<Pick<Lead, 'do_not_call'>> } | { draft: Draft };
 
 export interface BookAction {
   kind: 'book';
@@ -330,6 +333,8 @@ export function resolveCall(person: Person, action: CallAction, existing: Existi
     lead = { id: row.id, address: row.address };
   } else {
     lead = { id: person.lead.id, address: person.lead.address };
+    if (person.lead.do_not_call && (action.kind === 'callback' || (action.kind === 'book' && action.as === 'virtual')))
+      throw new RuleError(`${person.lead.name} is marked Do not call.`);
   }
 
   if (action.kind === 'book') addBooking(lead, action, existing, ctx, changes);

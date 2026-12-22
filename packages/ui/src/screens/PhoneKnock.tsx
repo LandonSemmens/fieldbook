@@ -1,8 +1,9 @@
 import { type ChangeSet, emptyChanges, RuleError } from '@fieldbook/core/booking';
 import { formatDay, toISODate } from '@fieldbook/core/dates';
-import { type DoorAction, knockStats, newDoor, nextOpenDoor, type PlaceHit, placeProgress, resolveDoor, searchPlaces } from '@fieldbook/core/knock';
+import { type DoorAction, knockStats, newDoor, nextOpenDoor, type PlaceHit, placeProgress, progressText, resolveDoor, searchPlaces } from '@fieldbook/core/knock';
+import { addApartments } from '@fieldbook/core/lookup';
 import type { Door, Place } from '@fieldbook/core/schema';
-import { type ReactNode, useCallback, useDeferredValue, useId, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useDeferredValue, useId, useMemo, useRef, useState } from 'react';
 import { AptTile } from '../components/AptTile';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
@@ -11,6 +12,7 @@ import { Segments } from '../components/Segments';
 import type { Stat } from '../components/StatsBar';
 import { type AppData, applyChanges, makeCtx } from '../data';
 import { DOOR_STATE } from '../knock';
+import { LookOnline } from '../lookup';
 import { PhoneBoard } from './PhoneCalls';
 import { PhoneScreen } from './PhoneScreen';
 
@@ -29,6 +31,7 @@ export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; app
   const [tab, setTab] = useState<Tab>('houses');
   const [placeId, setPlaceId] = useState<string | null>(null);
   const [find, setFind] = useState('');
+  const searchBox = useRef<HTMLInputElement>(null);
   const query = useDeferredValue(find);
   /** What he picked from the search: the house or apartment to open on. */
   const [picked, setPicked] = useState<PlaceHit | null>(null);
@@ -109,10 +112,11 @@ export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; app
     else setTab('houses');
   };
   const place = data.places.find((p) => p.id === placeId);
-  if (place) return <Apartments key={place.id} place={place} startAt={picked?.placeId === place.id ? picked.doorId : null} data={data} act={act} said={said} sitDown={sitDown} book={startBooking} onBack={() => (setSaid(null), setPicked(null), setPlaceId(null))} />;
+  if (place) return <Apartments key={place.id} place={place} startAt={picked?.placeId === place.id ? picked.doorId : null} data={data} act={act} said={said} sitDown={sitDown} book={startBooking} now={now} apply={apply} onBack={() => (setSaid(null), setPicked(null), setPlaceId(null))} />;
 
   const search = (
     <input
+      ref={searchBox}
       type="search"
       className="fb-field"
       aria-label="Find a house or apartment complex"
@@ -127,6 +131,16 @@ export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; app
       <PhoneScreen title="Knock" sub={sub} stats={stats}>
         {search}
         <Found hits={searchPlaces(query, data.places, data.doors)} onOpen={open} />
+        <LookOnline
+          find={find}
+          data={data}
+          now={now}
+          apply={apply}
+          layout="phone"
+          onAdded={(placeId, kind, title, unit) =>
+            open({ id: `${placeId}:${unit ?? ''}`, kind: kind === 'complex' ? 'complex' : unit ? 'house' : 'street', placeId, doorId: null, unit, title, sub: '', status: null })
+          }
+        />
       </PhoneScreen>
     );
 
@@ -158,7 +172,7 @@ export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; app
         .map((p) => (
           <PlaceCard key={p.id} place={p} doors={data.doors} onOpen={() => setPlaceId(p.id)} />
         ))}
-      <Button variant="dashed" style={{ minHeight: 48 }} disabled>
+      <Button variant="dashed" style={{ minHeight: 48 }} onClick={() => searchBox.current?.focus()}>
         Add an apartment complex
       </Button>
     </PhoneScreen>
@@ -239,7 +253,10 @@ function Houses({ startAt, sub, stats, segments, data, now, act, said, sitDown, 
     [data.doors, street.id],
   );
   // Location fills this in once Phase 6b is built. Until then: the next house up the street.
-  const [num, setNum] = useState(() => parseInt(startAt?.unit ?? '', 10) || Number(log[0]?.unit ?? 400) + 2);
+  // A street he just added has no houses yet, so he types the first number.
+  const [num, setNum] = useState<number | null>(() => parseInt(startAt?.unit ?? '', 10) || (log[0] ? Number(log[0].unit) + 2 : null));
+  const [typed, setTyped] = useState('');
+  const numId = useId();
   const [contact, setContact] = useState<Contact>(() => {
     const known = log.find((d) => d.unit === startAt?.unit);
     return known ? { name: known.name ?? '', phone: known.phone ?? '' } : NOBODY;
@@ -255,6 +272,35 @@ function Houses({ startAt, sub, stats, segments, data, now, act, said, sitDown, 
     const fresh = known ?? ({ come_back_date: null, last_knock_at: null, notes: null, lead_id: null, ...newDoor(street, { unit: String(num), at: street.lat !== null && street.lng !== null ? { lat: street.lat, lng: street.lng } : null }, data.doors, makeCtx(data, now)) } as Door);
     return withContact(fresh, contact);
   };
+
+  if (num === null)
+    return (
+      <PhoneScreen title="Knock" sub={sub} stats={stats}>
+        {segments}
+        <form
+          className="fb-card fb-stack"
+          aria-label="First house"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const n = parseInt(typed, 10);
+            if (n > 0) go(n);
+          }}
+        >
+          <div className="fb-big">{street.name}</div>
+          <div className="fb-numgo">
+            <div>
+              <label className="fb-field-label" htmlFor={numId}>
+                House number
+              </label>
+              <input id={numId} className="fb-field fb-mono" inputMode="numeric" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+            </div>
+            <Button type="submit" variant="action" disabled={!Number(typed)}>
+              Start here
+            </Button>
+          </div>
+        </form>
+      </PhoneScreen>
+    );
 
   return (
     <PhoneScreen
@@ -325,14 +371,14 @@ function PlaceCard({ place, doors, onOpen }: { place: Place; doors: readonly Doo
       <span className="fb-line__main">
         <span className="fb-line__name">{place.name}</span>
         <span className="fb-muted fb-line__sub">{place.address}</span>
-        <span className="fb-line__sub">{p.knocked === p.total ? `All ${p.total} knocked` : `${p.knocked} of ${p.total} knocked`}</span>
+        <span className="fb-line__sub">{progressText(p)}</span>
       </span>
       {p.booked ? <Chip tone="spot">{p.booked} booked</Chip> : null}
     </button>
   );
 }
 
-function Apartments({ place, startAt, data, act, said, sitDown, book, onBack }: DoorTools & { place: Place; startAt: string | null; data: AppData; onBack: () => void }) {
+function Apartments({ place, startAt, data, now, apply, act, said, sitDown, book, onBack }: DoorTools & { place: Place; startAt: string | null; data: AppData; now: Date; apply: (c: ChangeSet) => void; onBack: () => void }) {
   const buildings = place.buildings?.split(',') ?? [];
   const first = data.doors.find((d) => d.id === startAt);
   const [building, setBuilding] = useState<string | null>(first ? first.building : (buildings[0] ?? null));
@@ -344,7 +390,8 @@ function Apartments({ place, startAt, data, act, said, sitDown, book, onBack }: 
   const floors = useMemo(() => {
     const byFloor = new Map<string, Door[]>();
     for (const d of units) {
-      const floor = d.unit.slice(0, -2);
+      // "204" is on floor 2. "12" and "B4" don't say.
+      const floor = /^\d{3,}$/.test(d.unit) ? d.unit.slice(0, -2) : '';
       const list = byFloor.get(floor);
       if (list) list.push(d);
       else byFloor.set(floor, [d]);
@@ -365,15 +412,33 @@ function Apartments({ place, startAt, data, act, said, sitDown, book, onBack }: 
   // The result is saved, so go straight to the next apartment nobody has knocked.
   const next = () => pick(nextOpenDoor(units, selected!)?.id ?? null);
 
+  const [adding, setAdding] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  const addId = useId();
+  const add = () => {
+    try {
+      const { openId, changes } = addApartments(place, adding, building, data.doors, makeCtx(data, now));
+      const known = units.find((d) => d.id === openId);
+      apply(changes);
+      setAdding('');
+      setProblem(null);
+      setSelected(openId);
+      setContact(known ? { name: known.name ?? '', phone: known.phone ?? '' } : NOBODY);
+    } catch (e) {
+      if (!(e instanceof RuleError)) throw e;
+      setProblem(e.message);
+    }
+  };
+
   return (
-    <PhoneScreen title={place.name} sub={`${progress.knocked} of ${progress.total} knocked`} pill={null} onBack={onBack} backLabel="Knock">
+    <PhoneScreen title={place.name} sub={progress.total ? `${progress.knocked} of ${progress.total} knocked` : progressText(progress)} pill={null} onBack={onBack} backLabel="Knock">
       {buildings.length > 1 && buildings.length <= 3 ? (
         <Segments label="Building" value={building!} onChange={(b) => (setBuilding(b), pick(null))} options={buildings.map((b) => ({ id: b, label: `Bldg ${b}` }))} />
       ) : null}
       {floors.map(([floor, list]) => (
         <div key={floor}>
           <div className="fb-muted fb-phone__small" style={{ fontWeight: 600, marginBottom: 5 }}>
-            Floor {floor}
+            {floor ? `Floor ${floor}` : 'Apartments'}
           </div>
           <div className="fb-tiles">
             {list.map((d) => (
@@ -382,6 +447,23 @@ function Apartments({ place, startAt, data, act, said, sitDown, book, onBack }: 
           </div>
         </div>
       ))}
+      {door ? null : (
+        <form className="fb-stack" aria-label="Add apartments" onSubmit={(e) => (e.preventDefault(), add())}>
+          {all.length ? null : <p className="fb-muted">No apartments here yet. Add the numbers on the doors.</p>}
+          <div className="fb-numgo">
+            <div>
+              <label className="fb-field-label" htmlFor={addId}>
+                Add apartments
+              </label>
+              <input id={addId} className="fb-field fb-mono" autoComplete="off" autoCapitalize="characters" placeholder="12 or 101-112" value={adding} onChange={(e) => (setProblem(null), setAdding(e.target.value))} />
+            </div>
+            <Button type="submit" disabled={!adding.trim()}>
+              Add
+            </Button>
+          </div>
+          {problem ? <Said text={problem} /> : null}
+        </form>
+      )}
       {/* Keeps the last floor clear of the sheet. */}
       {door ? <div style={{ height: 300 }} /> : null}
       {door ? (

@@ -161,6 +161,7 @@ The new screens are the "New 1" to "New 4" rows at the top of the canvas. They k
 - **Other cell content:**
   - "CB Monday" = a callback;
   - "IDK" = an unknown name part;
+  - "DNC" = do not call: the visit stays, but no calls, callbacks or phone presentations;
   - couples = one household with two names;
   - a restaurant can stand in for an address;
   - a crossed-out phone means use the rewritten one.
@@ -200,6 +201,7 @@ backend/          Supabase tables, row rules, Edge Functions (MCP connector, rou
 **Maps**
 - MapLibre + react-map-gl + OpenFreeMap tiles.
 - US Census geocoder, with openrouteservice as backup. He can drag a pin to fix it.
+- Finding a new street or complex (Knock): Photon, an OpenStreetMap search. Free, no key, no account. Only when he taps **Look online**, and the house number, people's names and phone numbers are never sent. It can be slow or missing a small complex, so he can also save a place by hand.
 - openrouteservice `/optimization` (VROOM) for time-window routes (about 50 locations per request).
 - With no signal, a built-in rough planner, labeled as rough.
 - Each stop has one-tap directions in Apple Maps, Google Maps or Waze.
@@ -264,7 +266,7 @@ MessageTemplate         outcome → lines, in his order
 | 4 | MCP connector + the AI changes list with Undo | Opus | |
 | 5 | Calls: callbacks, New call, virtual calls + reminders, scripts, two-day board, stats bar, printed sheet | Sonnet | |
 | 6 | Field: the day list, map, time-window routing, outcomes, Closed + message, COD and OPAI | Opus | |
-| 6b | Knock: houses, apartments, try-again list. Leads: clients, 1-year check-ins | Sonnet | |
+| 6b | Knock: houses, apartments, try-again list. Leads: clients, 1-year check-ins | Sonnet | Started early, 2026-12-21: search, **Look online** for new places, saving one, adding apartment numbers. Still to do: taking a saved place off the list, buildings in a new complex, and turning "Do not call" on or off by hand |
 | 6c | All 24 widgets, the live card and island, on/off settings (SwiftUI; use swiftui-expert-skill and swiftui-pro, copy Glovebox's pattern) | Opus | |
 | 7 | Windows app + the Call Review rebuild in the new design, with Good to know saved from calls | Sonnet | |
 | 8 | Extras, polish, then make the repo private | Sonnet / Haiku | |

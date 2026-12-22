@@ -37,8 +37,9 @@ export function virtualReminders(a: Pick<Appointment, 'day' | 'exact_time' | 'sl
 }
 
 /** "Start one now": on today's list right away, without a seat. */
-export function startVirtualNow(lead: Pick<Lead, 'id' | 'name' | 'do_not_contact'>, ctx: Ctx): ChangeSet {
+export function startVirtualNow(lead: Pick<Lead, 'id' | 'name' | 'do_not_contact'> & Partial<Pick<Lead, 'do_not_call'>>, ctx: Ctx): ChangeSet {
   if (lead.do_not_contact) throw new RuleError(`${lead.name} is marked Do not contact.`);
+  if (lead.do_not_call) throw new RuleError(`${lead.name} is marked Do not call.`);
   const changes = emptyChanges();
   changes.insert.appointments.push({
     id: ctx.newId(),

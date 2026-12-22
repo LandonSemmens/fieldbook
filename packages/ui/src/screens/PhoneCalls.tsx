@@ -167,7 +167,11 @@ function NextVirtual({ v }: { v: VirtualCard }) {
         <Button style={{ minHeight: 48 }} disabled>
           Presentation
         </Button>
-        {v.phone ? (
+        {v.doNotCall ? (
+          <Button style={{ minHeight: 48 }} disabled>
+            Do not call
+          </Button>
+        ) : v.phone ? (
           <a className="fb-btn fb-btn--action" href={`tel:${v.phone}`}>
             Call {v.name.split(' ')[0]}
           </a>

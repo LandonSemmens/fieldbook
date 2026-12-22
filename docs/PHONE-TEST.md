@@ -59,6 +59,10 @@ You need the Fieldbook IPA from the GitHub release named **latest**. It exists a
 24. In Claude, hold the message box and tap **Paste**. Is the question there? Send it, copy the answer, come back, and tap **Paste the answer**. Allow the paste.
 25. Do the rows show up next to the photo? Try it once with **Gemini** too.
 
+## 9. Find a new place
+
+26. In **Knock**, search for an apartment complex you know and tap **Look online**. Does it come up? Tap it, add an apartment number, and mark it.
+
 ## Report back
 
-Send a screenshot of each green or red box, one of the widget, one of the Lock Screen card, and one of the open island. Add your notes for steps 6, 7, 8, 9, 17, 20 and 22 to 25. A failed test still helps: the PC can send reminders, and sheet photos can be read from the PC.
+Send a screenshot of each green or red box, one of the widget, one of the Lock Screen card, and one of the open island. Add your notes for steps 6, 7, 8, 9, 17, 20 and 22 to 26. A failed test still helps: the PC can send reminders, and sheet photos can be read from the PC.

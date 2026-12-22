@@ -56,7 +56,11 @@ function People({ view, clientsOnly, query }: { view: LeadsView; clientsOnly: bo
         <div className="fb-line" style={{ minHeight: 62 }} key={p.id}>
           <span className="fb-line__main">
             <span className="fb-line__name">{p.name}</span>
-            <span className="fb-muted fb-line__sub">{p.sub}</span>
+            <span className="fb-muted fb-line__sub">
+              {p.doNotCall ? <b className="fb-late">Do not call</b> : null}
+              {p.doNotCall && p.sub ? ' · ' : null}
+              {p.sub}
+            </span>
           </span>
           <Chip tone={p.tone}>{p.state}</Chip>
         </div>
@@ -116,9 +120,13 @@ function YearCard({ d, onLater }: { d: CheckinCard; onLater: (id: string) => voi
         </div>
       ) : null}
       <div className="fb-row">
-        <a className="fb-btn fb-btn--action" style={{ minHeight: 44 }} href={`tel:${d.phone}`}>
-          Call
-        </a>
+        {d.doNotCall ? (
+          <Button disabled>Do not call</Button>
+        ) : (
+          <a className="fb-btn fb-btn--action" style={{ minHeight: 44 }} href={`tel:${d.phone}`}>
+            Call
+          </a>
+        )}
         <Button disabled>Book</Button>
         <Button onClick={() => onLater(d.id)} aria-label={`Later, in ${LATER_DAYS} days`}>
           Later

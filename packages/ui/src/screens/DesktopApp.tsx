@@ -1,8 +1,8 @@
 import type { ChangeSet } from '@fieldbook/core/booking';
 import { formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
-import { knockStats, placeProgress, searchPlaces } from '@fieldbook/core/knock';
+import { knockStats, placeProgress, progressText, searchPlaces } from '@fieldbook/core/knock';
 import type { Door, DoorStatus } from '@fieldbook/core/schema';
-import { lazy, type ReactNode, Suspense, useCallback, useMemo, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { BookingBoard, type SeatRef } from '../components/BookingBoard';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
@@ -16,6 +16,7 @@ import { ThemePicker } from '../components/ThemePicker';
 import { type AppData, applyChanges, type CallRow, callsView, type CallsView, leadsView } from '../data';
 import { fieldView } from '../field';
 import { DOOR_STATE } from '../knock';
+import { LookOnline } from '../lookup';
 import { DESKTOP_SECTIONS, type DesktopSection } from '../sections';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
 import { useOldPhotoSweep } from '../sheet/useSheets';
@@ -52,7 +53,7 @@ export function DesktopApp({
       <div className="fb-desktop__main">
         {section === 'calls' ? <Calls data={data} now={now} recorder={recorder} /> : null}
         {section === 'field' ? <Field data={data} now={now} bridge={sheetBridge} apply={apply} /> : null}
-        {section === 'knock' ? <Knock data={data} now={now} /> : null}
+        {section === 'knock' ? <Knock data={data} now={now} apply={apply} /> : null}
         {section === 'leads' ? <Leads data={data} now={now} /> : null}
         {section === 'review' ? <Review now={now} recorder={recorder} /> : null}
         {section === 'scripts' ? <Scripts data={data} now={now} /> : null}
@@ -166,7 +167,7 @@ function VirtualList({ view }: { view: CallsView }) {
   const next = view.nextVirtual;
   return (
     <>
-      {next ? <VirtualRow name={next.name} sub={[next.phone, next.chips.at(-1)].filter(Boolean).join(', ')} when={next.time} /> : <p className="fb-muted">No virtual calls booked.</p>}
+      {next ? <VirtualRow name={next.name} sub={[next.doNotCall ? 'Do not call' : next.phone, next.chips.at(-1)].filter(Boolean).join(', ')} when={next.time} /> : <p className="fb-muted">No virtual calls booked.</p>}
       {view.virtuals.map((v) => (
         <VirtualRow key={v.id} name={v.name} sub={v.sub} when={v.when} />
       ))}
@@ -254,7 +255,8 @@ const FILTERS: [string, DoorStatus | null][] = [
   ['Booked', 'booked'],
 ];
 
-function Knock({ data, now }: { data: AppData; now: Date }) {
+function Knock({ data, now, apply }: { data: AppData; now: Date; apply: (c: ChangeSet) => void }) {
+  const searchBox = useRef<HTMLInputElement>(null);
   const [placeId, setPlaceId] = useState(data.places[0]?.id);
   const [filter, setFilter] = useState<DoorStatus | null>(null);
   const [find, setFind] = useState('');
@@ -280,7 +282,7 @@ function Knock({ data, now }: { data: AppData; now: Date }) {
       <button key={p.id} type="button" className="fb-place" aria-pressed={p.id === placeId} onClick={() => (setDoorId(null), setPlaceId(p.id))}>
         <b>{p.name}</b>
         <span className="fb-place__booked">{n.booked ? `${n.booked} booked` : ''}</span>
-        <span className="fb-muted fb-small">{p.kind === 'street' ? `${n.total} doors` : n.knocked === n.total ? `All ${n.total} knocked` : `${n.knocked} of ${n.total} knocked`}</span>
+        <span className="fb-muted fb-small">{p.kind === 'street' && n.total ? `${n.total} doors` : progressText(n)}</span>
       </button>
     );
   };
@@ -298,7 +300,7 @@ function Knock({ data, now }: { data: AppData; now: Date }) {
       />
       <div className="fb-desktop__body">
         <aside aria-label="Places" className="fb-side">
-          <input type="search" className="fb-field" aria-label="Find a house or apartment complex" placeholder="Find a house or complex" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} />
+          <input ref={searchBox} type="search" className="fb-field" aria-label="Find a house or apartment complex" placeholder="Find a house or complex" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} />
           {find.trim() ? (
             <>
               {hits.map((h) => (
@@ -308,6 +310,7 @@ function Knock({ data, now }: { data: AppData; now: Date }) {
                 </button>
               ))}
               {hits.length ? null : <p className="fb-muted">None of your saved places match that.</p>}
+              <LookOnline find={find} data={data} now={now} apply={apply} layout="desktop" onAdded={(id) => (setFind(''), setFilter(null), setDoorId(null), setPlaceId(id))} />
             </>
           ) : (
             <>
@@ -319,7 +322,7 @@ function Knock({ data, now }: { data: AppData; now: Date }) {
               {data.places.filter((p) => p.kind === 'street').map(card)}
             </>
           )}
-          <Button variant="dashed" disabled>
+          <Button variant="dashed" onClick={() => searchBox.current?.focus()}>
             + Add a complex or street
           </Button>
         </aside>
@@ -329,7 +332,7 @@ function Knock({ data, now }: { data: AppData; now: Date }) {
               <div>
                 <h2 style={{ margin: 0, fontSize: 22, letterSpacing: '-0.01em' }}>{place.name}</h2>
                 <div className="fb-muted">
-                  {[place.address, `${progress.knocked} of ${progress.total} knocked`].filter(Boolean).join(' · ')}
+                  {[place.address, progress.total ? `${progress.knocked} of ${progress.total} knocked` : progressText(progress)].filter(Boolean).join(' · ')}
                 </div>
               </div>
               <div role="group" aria-label="Show" style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
@@ -379,7 +382,7 @@ function Knock({ data, now }: { data: AppData; now: Date }) {
                 {rows.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="fb-muted">
-                      None here.
+                      {doors.length ? 'None here.' : 'No doors here yet.'}
                     </td>
                   </tr>
                 ) : null}
@@ -431,7 +434,9 @@ function Leads({ data, now }: { data: AppData; now: Date }) {
                   <tr key={d.id}>
                     <td style={{ fontWeight: 600 }}>{d.name}</td>
                     <td>{d.has}</td>
-                    <td className="fb-mono">{d.phone}</td>
+                    <td className="fb-mono">
+                      {d.phone} {d.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
+                    </td>
                     <td>{d.ask}</td>
                     <td>
                       <Chip tone="check">{d.isToday ? 'Today' : `Met ${d.met}`}</Chip>
@@ -463,7 +468,9 @@ function Leads({ data, now }: { data: AppData; now: Date }) {
                 {rows.map((r) => (
                   <tr key={r.id}>
                     <td style={{ fontWeight: 600 }}>{r.name}</td>
-                    <td className="fb-mono">{r.phone}</td>
+                    <td className="fb-mono">
+                      {r.phone} {r.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
+                    </td>
                     <td className="fb-muted">{r.sub}</td>
                     <td>
                       <Chip tone={r.tone}>{r.state}</Chip>

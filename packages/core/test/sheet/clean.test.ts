@@ -169,6 +169,7 @@ describe('a whole row', () => {
       spotIt: 'Red Nissan',
       notes: '2 kids',
       callback: { weekday: 2 },
+      doNotCall: false,
     });
   });
   it('a callback day is the next one after the sheet', () => {

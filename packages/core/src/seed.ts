@@ -38,6 +38,8 @@ interface PersonSeed {
   sponsor?: string;
   possible?: boolean;
   spot?: string;
+  /** "DNC" on the sheet. */
+  noCall?: boolean;
   type?: LeadType;
 }
 
@@ -59,7 +61,7 @@ const PEOPLE: PersonSeed[] = [
   { name: 'Angie Doyle', address: '1200 Cedar Ave, apt B102', type: 'door' },
   { name: 'Jamal Price', address: '3307 Oakleigh Dr', sponsor: 'Dad' },
   { name: 'Polly & Ed Grant', address: '509 Laurel Ln', possible: true },
-  { name: 'Sean Bryant', address: '41 Ridgeview Cir' },
+  { name: 'Sean Bryant', address: '41 Ridgeview Cir', noCall: true },
   { name: 'Will Ames', address: 'Eastside Diner' },
   { name: 'Marcus Lee', address: '2140 Hollow Bend Rd' },
   { name: 'Gina Boyd', address: '420 Larkspur Ln' },
@@ -179,6 +181,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
       lead_type: p.type ?? 'referral',
       source: p.type === 'door' ? 'door' : 'call',
       do_not_contact: 0,
+      do_not_call: p.noCall ? 1 : 0,
       last_met_at: null,
       checkin_later_until: null,
       archived_at: null,
