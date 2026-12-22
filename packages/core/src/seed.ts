@@ -21,6 +21,7 @@ import type {
   MessageTemplate,
   Setting,
   Place,
+  Profile,
   RouteDay,
   RouteStop,
   Sale,
@@ -118,6 +119,8 @@ export interface SeedData {
   message_templates: MessageTemplate[];
   /** His settings: none until he changes one (settings.ts). */
   settings: Setting[];
+  /** This agent's own profile, one row (demo-team.ts makes the made-up ones). */
+  profiles: Profile[];
   /** Photos live on the device (packages/ui/src/sheet/store.ts), so none are made up here. */
   source_docs: SourceDoc[];
   ai_changes: AiChange[];
@@ -128,7 +131,7 @@ const SCRIPTS: { name: string; types: LeadType[]; steps: [string, string][] }[] 
     name: 'Referral',
     types: ['referral'],
     steps: [
-      ['Intro', 'Hi {first}, this is Landon. {sponsor} asked me to give you a call.'],
+      ['Intro', 'Hi {first}, this is {me}. {sponsor} asked me to give you a call.'],
       ["Why I'm calling", 'They wanted to make sure you heard about the same coverage they looked at.'],
       ['Set the time', 'Is {time1} or {time2} better for you?'],
       ['Confirm', 'Let me read your address back to you.'],
@@ -138,7 +141,7 @@ const SCRIPTS: { name: string; types: LeadType[]; steps: [string, string][] }[] 
     name: 'POS',
     types: ['pos'],
     steps: [
-      ['Intro', "Hi, this is Landon. I'm the agent checking in on your policy."],
+      ['Intro', "Hi, this is {me}. I'm the agent checking in on your policy."],
       ['Review', 'I just need about 20 minutes to go over what you have.'],
       ['Set the time', 'Would this week or next work better?'],
       ['Confirm', "I'll see you then. Who else should be there?"],
@@ -148,7 +151,7 @@ const SCRIPTS: { name: string; types: LeadType[]; steps: [string, string][] }[] 
     name: 'Callback',
     types: ['callback'],
     steps: [
-      ['Intro', "Hi, it's Landon. You asked me to call back today."],
+      ['Intro', "Hi, it's {me}. You asked me to call back today."],
       ['Set the time', 'Do evenings work better for you?'],
       ['Confirm', "Perfect, I'll put you down."],
     ],
@@ -157,7 +160,7 @@ const SCRIPTS: { name: string; types: LeadType[]; steps: [string, string][] }[] 
     name: 'Reschedule',
     types: ['reschedule'],
     steps: [
-      ['Intro', "Hi, it's Landon. I missed you last time, no problem."],
+      ['Intro', "Hi, it's {me}. I missed you last time, no problem."],
       ['Set the time', "What's a better day this week?"],
       ['Confirm', 'Got it. Same address?'],
     ],
@@ -587,6 +590,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     doors,
     message_templates: [],
     settings: [],
+    profiles: [],
     source_docs: [],
     ai_changes,
   };

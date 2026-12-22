@@ -4927,7 +4927,10 @@ const GROUPS = [
 	"lists",
 	"outcomes",
 	"driving",
-	"printed"
+	"printed",
+	"confirm",
+	"goals",
+	"recording"
 ];
 const TEXT_SIZES = [
 	"small",
@@ -4957,6 +4960,7 @@ const DESKTOP_SECTION_IDS = [
 	"scripts",
 	"groupme",
 	"ask",
+	"more",
 	"settings"
 ];
 const LEAD_COLUMNS = [
@@ -5063,7 +5067,18 @@ const DEFAULT_SETTINGS = {
 		name: "",
 		why: "",
 		blankRows: 2
-	}
+	},
+	confirm: {
+		on: true,
+		body: "Hi {first}, this is {me}. Just confirming our visit {day} at {time}, {address}. See you then!"
+	},
+	goals: {
+		on: false,
+		dials: 100,
+		booked: 12,
+		signed: 4
+	},
+	recording: { on: false }
 };
 const isObj = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v, max, fallback) => typeof v === "string" ? v.slice(0, max) : fallback;
@@ -5204,6 +5219,28 @@ const readers = {
 			why: text(o.why, 200, d.why),
 			blankRows: int(o.blankRows, 1, 6, d.blankRows)
 		};
+	},
+	confirm(raw) {
+		const d = DEFAULT_SETTINGS.confirm;
+		const o = isObj(raw) ? raw : {};
+		const body = text(o.body, 400, d.body);
+		return {
+			on: bool(o.on, d.on),
+			body: body.trim() ? body : d.body
+		};
+	},
+	goals(raw) {
+		const d = DEFAULT_SETTINGS.goals;
+		const o = isObj(raw) ? raw : {};
+		return {
+			on: bool(o.on, d.on),
+			dials: int(o.dials, 0, 2e3, d.dials),
+			booked: int(o.booked, 0, 300, d.booked),
+			signed: int(o.signed, 0, 200, d.signed)
+		};
+	},
+	recording(raw) {
+		return { on: bool(isObj(raw) ? raw.on : void 0, false) };
 	}
 };
 const OUTCOME_IDS = [

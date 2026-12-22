@@ -42,8 +42,8 @@ describe('scripts are picked by lead type', () => {
 
 describe('script lines fill in the person', () => {
   it('uses first name and sponsor', () => {
-    expect(fillLine('Hi {first}, this is Landon. {sponsor} asked me to call.', { name: 'Dana Whitfield', sponsor: 'Marcus Lee, brother' })).toBe(
-      'Hi Dana, this is Landon. Marcus Lee asked me to call.',
+    expect(fillLine('Hi {first}, this is {me}. {sponsor} asked me to call.', { me: 'Morgan Ellis', name: 'Dana Whitfield', sponsor: 'Marcus Lee, brother' })).toBe(
+      'Hi Dana, this is Morgan. Marcus Lee asked me to call.',
     );
   });
   it('never leaves a gap or a brace when something is missing', () => {

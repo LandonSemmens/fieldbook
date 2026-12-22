@@ -9,7 +9,7 @@ import { checkinList } from '@fieldbook/core/checkin';
 import { dayShort, formatDay, formatTime, type ISODate, parseISODate, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import { askAbout } from '@fieldbook/core/facts';
 import { isClient } from '@fieldbook/core/forms';
-import type { Appointment, Callback, Fact, Lead, MessageTemplate, Sale, Script, ScriptStep, Setting } from '@fieldbook/core/schema';
+import type { Appointment, Callback, Fact, Lead, MessageTemplate, Profile, Sale, Script, ScriptStep, Setting } from '@fieldbook/core/schema';
 import { scheduleFor, settingsOf } from '@fieldbook/core/settings';
 import { dayStats } from '@fieldbook/core/stats';
 import { startsAt, upcomingVirtuals, virtualReminders } from '@fieldbook/core/virtual';
@@ -24,9 +24,14 @@ export interface AppData extends Tables {
   message_templates: readonly MessageTemplate[];
   /** His settings: one row. Read with settingsOf (settings.ts). */
   settings: readonly Setting[];
+  /** This agent's own profile: one row, or none before they first sign in. */
+  profiles: readonly Profile[];
   /** The two days on the booking board. */
   boardDays: readonly ISODate[];
 }
+
+/** The agent's name: it fills the scripts, the texts and the printed sheet. Empty until they give one. */
+export const myName = (data: Pick<AppData, 'profiles'>): string => data.profiles[0]?.name ?? '';
 
 /** What the rules need to write a change: who, when, and new ids. */
 /** His days, slots and seats, from the settings in these rows. */

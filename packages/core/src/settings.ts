@@ -15,7 +15,7 @@ import type { ReminderOptions } from './reminders';
 import type { Setting, VisitOutcome } from './schema';
 import { MOST_SEATS, type Schedule, scheduleProblem, type SlotRange } from './slots';
 
-export const GROUPS = ['schedule', 'messages', 'reminders', 'look', 'menus', 'lists', 'outcomes', 'driving', 'printed'] as const;
+export const GROUPS = ['schedule', 'messages', 'reminders', 'look', 'menus', 'lists', 'outcomes', 'driving', 'printed', 'confirm', 'goals', 'recording'] as const;
 export type GroupId = (typeof GROUPS)[number];
 
 export const GROUP_WORDS: Record<GroupId, { title: string; line: string }> = {
@@ -28,6 +28,9 @@ export const GROUP_WORDS: Record<GroupId, { title: string; line: string }> = {
   outcomes: { title: 'Outcomes', line: 'The buttons for how a visit went: rename them, hide them, or add your own.' },
   driving: { title: 'Driving', line: 'Which map app Directions opens, where your day starts, and time between stops.' },
   printed: { title: 'Printed sheet', line: 'Your name and “Your why” on the sheet, and the blank rows in each slot.' },
+  confirm: { title: 'Texts for tomorrow', line: 'The text you send the evening before a visit: what it says, or no texts at all.' },
+  goals: { title: 'Weekly goals', line: 'Dials, booked and signed to aim for each week. Only you see them.' },
+  recording: { title: 'Call recording', line: 'Off to start. What to know about asking people first.' },
 };
 
 // ---------------------------------------------------------------- the shape
@@ -65,7 +68,7 @@ export interface LookSettings {
   density: (typeof DENSITIES)[number];
 }
 export const PHONE_TAB_IDS = ['calls', 'field', 'knock', 'leads'] as const;
-export const DESKTOP_SECTION_IDS = ['calls', 'field', 'knock', 'leads', 'review', 'scripts', 'groupme', 'ask', 'settings'] as const;
+export const DESKTOP_SECTION_IDS = ['calls', 'field', 'knock', 'leads', 'review', 'scripts', 'groupme', 'ask', 'more', 'settings'] as const;
 export interface MenuSettings {
   /** The phone's tabs, in order. More is always last. */
   phoneOrder: string[];
@@ -106,6 +109,22 @@ export interface PrintedSettings {
   blankRows: number;
 }
 
+export interface ConfirmSettings {
+  on: boolean;
+  /** With {first} {me} {day} {time} {address} (confirm.ts). */
+  body: string;
+}
+export interface GoalSettings {
+  on: boolean;
+  dials: number;
+  booked: number;
+  signed: number;
+}
+/** Recording itself comes with Call Review. It is never on until the agent turns it on. */
+export interface RecordingSettings {
+  on: boolean;
+}
+
 export interface Settings {
   schedule: ScheduleSettings;
   messages: MessageSettings;
@@ -116,6 +135,9 @@ export interface Settings {
   outcomes: OutcomeSettings;
   driving: DrivingSettings;
   printed: PrintedSettings;
+  confirm: ConfirmSettings;
+  goals: GoalSettings;
+  recording: RecordingSettings;
 }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -138,6 +160,9 @@ export const DEFAULT_SETTINGS: Settings = {
   outcomes: { names: {}, hidden: [], extra: [] },
   driving: { mapApp: 'google', startAddress: '', startLat: null, startLng: null, extraMinutes: 0 },
   printed: { name: '', why: '', blankRows: 2 },
+  confirm: { on: true, body: 'Hi {first}, this is {me}. Just confirming our visit {day} at {time}, {address}. See you then!' },
+  goals: { on: false, dials: 100, booked: 12, signed: 4 },
+  recording: { on: false },
 };
 // The schedule's defaults live in slots.ts too. Settings must equal them.
 export const defaultsOf = (group: GroupId): Settings[GroupId] => clone(DEFAULT_SETTINGS[group]);
@@ -260,6 +285,20 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
     const d = DEFAULT_SETTINGS.printed;
     const o = isObj(raw) ? raw : {};
     return { name: text(o.name, 60, d.name), why: text(o.why, 200, d.why), blankRows: int(o.blankRows, 1, 6, d.blankRows) };
+  },
+  confirm(raw) {
+    const d = DEFAULT_SETTINGS.confirm;
+    const o = isObj(raw) ? raw : {};
+    const body = text(o.body, 400, d.body);
+    return { on: bool(o.on, d.on), body: body.trim() ? body : d.body };
+  },
+  goals(raw) {
+    const d = DEFAULT_SETTINGS.goals;
+    const o = isObj(raw) ? raw : {};
+    return { on: bool(o.on, d.on), dials: int(o.dials, 0, 2000, d.dials), booked: int(o.booked, 0, 300, d.booked), signed: int(o.signed, 0, 200, d.signed) };
+  },
+  recording(raw) {
+    return { on: bool(isObj(raw) ? raw.on : undefined, false) };
   },
 };
 const OUTCOME_IDS: readonly VisitOutcome[] = ['closed', 'no_show', 'thinking', 'reschedule', 'cod_signed', 'opai_signed'];

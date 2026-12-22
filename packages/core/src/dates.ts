@@ -1,7 +1,7 @@
 /**
  * Local calendar dates and clock times, kept as plain strings so they sync
  * through PowerSync unchanged.
- *  - ISODate: 'YYYY-MM-DD' in the phone's own time zone (Central for Landon).
+ *  - ISODate: 'YYYY-MM-DD' in the phone's own time zone (Central for this team).
  *  - HHMM:    'HH:MM', 24-hour.
  */
 export type ISODate = string;

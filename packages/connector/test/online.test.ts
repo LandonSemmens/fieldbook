@@ -286,7 +286,7 @@ describe('hiding', () => {
   });
 });
 
-describe('when Landon is quicker', () => {
+describe('when the agent is quicker', () => {
   it('the tool looks again and builds on what he just wrote', async () => {
     // His own change lands after the tool has read the row, just before it writes.
     let once = true;

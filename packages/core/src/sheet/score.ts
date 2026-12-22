@@ -12,7 +12,7 @@ import type { CellKey, ReadRow } from './reading';
 
 export interface AnswerSheet {
   format: 'fieldbook-answers';
-  /** False until Landon has checked every row against the paper. Scores are provisional until then. */
+  /** False until someone has checked every row against the paper. Scores are provisional until then. */
   checked: boolean;
   /** Which kind of day, so slots line up: any date that fits the sheet. */
   day: ISODate;

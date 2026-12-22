@@ -1,7 +1,7 @@
 import type { MenuSettings } from '@fieldbook/core/settings';
 import type { IconName } from './components/icons';
 
-/** Desktop left menu (DESIGN.md): nine sections. */
+/** Desktop left menu (DESIGN.md): ten sections. */
 export const DESKTOP_SECTIONS = [
   { id: 'calls', label: 'Calls', icon: 'calls' },
   { id: 'field', label: 'Field', icon: 'field' },
@@ -11,6 +11,7 @@ export const DESKTOP_SECTIONS = [
   { id: 'scripts', label: 'Scripts', icon: 'scripts' },
   { id: 'groupme', label: 'GroupMe', icon: 'chat' },
   { id: 'ask', label: 'Ask AI', icon: 'sparkle' },
+  { id: 'more', label: 'More', icon: 'more' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ] as const satisfies readonly { id: string; label: string; icon: IconName }[];
 

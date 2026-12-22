@@ -34,7 +34,7 @@ const line = (name: string, s: FieldScore) =>
 export interface Result {
   photo: string;
   reader: string;
-  /** Landon hasn't checked the answer sheet yet. */
+  /** Someone hasn't checked the answer sheet yet. */
   provisional: boolean;
   score: SheetScore;
 }

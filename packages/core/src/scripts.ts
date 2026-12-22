@@ -53,6 +53,8 @@ export function pickScript(book: ScriptBook, leadType: LeadType | null | undefin
 }
 
 export interface ScriptWho {
+  /** The agent's own name. Scripts say {me}, so no name is ever written into one. */
+  me?: string | null;
   name?: string | null;
   sponsor?: string | null;
   /** The two times he offers when setting the visit ("5:30" and "7:00"). */
@@ -60,18 +62,19 @@ export interface ScriptWho {
   time2?: string;
 }
 
-/** Fills {first}, {name}, {sponsor}, {time1}, {time2}. A missing value reads as a plain word, never a gap. */
+/** Fills {me}, {first}, {name}, {sponsor}, {time1}, {time2}. A missing value reads as a plain word, never a gap. */
 export function fillLine(line: string, who: ScriptWho): string {
   const first = who.name?.trim().split(/\s+/)[0];
   const sponsorFirst = who.sponsor?.trim().split(',')[0]?.trim();
   const map: Record<string, string> = {
+    me: who.me?.trim().split(/\s+/)[0] || 'your agent',
     first: first || 'there',
     name: who.name?.trim() || 'there',
     sponsor: sponsorFirst ? sponsorFirst : 'a friend of yours',
     time1: who.time1 ?? '5:30',
     time2: who.time2 ?? '7:00',
   };
-  return line.replace(/\{(first|name|sponsor|time1|time2)\}/g, (_, k: string, at: number) => {
+  return line.replace(/\{(me|first|name|sponsor|time1|time2)\}/g, (_, k: string, at: number) => {
     const word = map[k]!;
     // "a friend of yours" starting a sentence gets its capital.
     return /(^|[.!?]\s+)$/.test(line.slice(0, at)) ? word.charAt(0).toUpperCase() + word.slice(1) : word;
