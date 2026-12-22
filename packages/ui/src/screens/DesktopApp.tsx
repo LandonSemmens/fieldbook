@@ -1,6 +1,6 @@
 import type { ChangeSet } from '@fieldbook/core/booking';
 import { formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
-import { knockStats, placeProgress } from '@fieldbook/core/knock';
+import { knockStats, placeProgress, searchPlaces } from '@fieldbook/core/knock';
 import type { Door, DoorStatus } from '@fieldbook/core/schema';
 import { lazy, type ReactNode, Suspense, useCallback, useMemo, useState } from 'react';
 import { BookingBoard, type SeatRef } from '../components/BookingBoard';
@@ -257,12 +257,15 @@ const FILTERS: [string, DoorStatus | null][] = [
 function Knock({ data, now }: { data: AppData; now: Date }) {
   const [placeId, setPlaceId] = useState(data.places[0]?.id);
   const [filter, setFilter] = useState<DoorStatus | null>(null);
+  const [find, setFind] = useState('');
+  const [doorId, setDoorId] = useState<string | null>(null);
+  const hits = useMemo(() => searchPlaces(find, data.places, data.doors), [find, data.places, data.doors]);
   const today = toISODate(now);
   const stats = knockStats(data.doors, today);
   const place = data.places.find((p) => p.id === placeId);
   const doors = data.doors.filter((d) => d.place_id === placeId);
   const progress = placeProgress(doors);
-  const rows = doors.filter((d) => (filter ? d.status === filter : d.status !== 'open'));
+  const rows = doors.filter((d) => d.id === doorId || (filter ? d.status === filter : d.status !== 'open'));
 
   /** What happens at this door next: the visit he booked, or the day he said he'd come back. */
   const nextFor = (d: Door): string => {
@@ -274,7 +277,7 @@ function Knock({ data, now }: { data: AppData; now: Date }) {
   const card = (p: (typeof data.places)[number]) => {
     const n = placeProgress(data.doors.filter((d) => d.place_id === p.id));
     return (
-      <button key={p.id} type="button" className="fb-place" aria-pressed={p.id === placeId} onClick={() => setPlaceId(p.id)}>
+      <button key={p.id} type="button" className="fb-place" aria-pressed={p.id === placeId} onClick={() => (setDoorId(null), setPlaceId(p.id))}>
         <b>{p.name}</b>
         <span className="fb-place__booked">{n.booked ? `${n.booked} booked` : ''}</span>
         <span className="fb-muted fb-small">{p.kind === 'street' ? `${n.total} doors` : n.knocked === n.total ? `All ${n.total} knocked` : `${n.knocked} of ${n.total} knocked`}</span>
@@ -295,12 +298,27 @@ function Knock({ data, now }: { data: AppData; now: Date }) {
       />
       <div className="fb-desktop__body">
         <aside aria-label="Places" className="fb-side">
-          <div className="fb-side__title">Apartments</div>
-          {data.places.filter((p) => p.kind === 'complex').map(card)}
-          <div className="fb-side__title" style={{ marginTop: 8 }}>
-            Streets
-          </div>
-          {data.places.filter((p) => p.kind === 'street').map(card)}
+          <input type="search" className="fb-field" aria-label="Find a house or apartment complex" placeholder="Find a house or complex" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} />
+          {find.trim() ? (
+            <>
+              {hits.map((h) => (
+                <button key={h.id} type="button" className="fb-place" aria-pressed={h.doorId ? h.doorId === doorId : !doorId && h.kind !== 'house' && h.placeId === placeId} onClick={() => (setFilter(null), setPlaceId(h.placeId), setDoorId(h.doorId))}>
+                  <b style={{ gridColumn: '1 / -1' }}>{h.title}</b>
+                  <span className="fb-muted fb-small" style={{ gridColumn: '1 / -1' }}>{[h.sub, h.status ? DOOR_STATE[h.status][0] : null].filter(Boolean).join(' · ')}</span>
+                </button>
+              ))}
+              {hits.length ? null : <p className="fb-muted">None of your saved places match that.</p>}
+            </>
+          ) : (
+            <>
+              <div className="fb-side__title">Apartments</div>
+              {data.places.filter((p) => p.kind === 'complex').map(card)}
+              <div className="fb-side__title" style={{ marginTop: 8 }}>
+                Streets
+              </div>
+              {data.places.filter((p) => p.kind === 'street').map(card)}
+            </>
+          )}
           <Button variant="dashed" disabled>
             + Add a complex or street
           </Button>
@@ -341,7 +359,7 @@ function Knock({ data, now }: { data: AppData; now: Date }) {
                   const at = d.last_knock_at ? new Date(d.last_knock_at) : null;
                   const day = at ? toISODate(at) : null;
                   return (
-                    <tr key={d.id}>
+                    <tr key={d.id} className={d.id === doorId ? 'fb-table__found' : undefined}>
                       <td className="fb-mono" style={{ fontWeight: 600 }}>
                         {d.building}
                         {d.unit}

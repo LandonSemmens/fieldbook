@@ -134,7 +134,7 @@ The new screens are the "New 1" to "New 4" rows at the top of the canvas. They k
 - **Home Screen, medium (4):** next three stops, quick buttons, signed today, before you knock (what to ask about).
 - **Home Screen, large (2):** whole day, your week.
 - **Lock Screen (6):** stops left, callbacks, next stop, next virtual, knocking, one line over the clock.
-- **Control Center and Action button (4):** start knocking, new call, copy last message, running late.
+- **Control Center and Action button (4):** start knocking, new call, copy last message.
 
 **Live card (Live Activity) and Dynamic Island**
 - Three kinds: **my route** (countdown to when he must leave), **knocking** (doors, booked, time left), **virtual call** (countdown).
@@ -263,7 +263,7 @@ MessageTemplate         outcome → lines, in his order
 | 3 | Day-sheet reader + accuracy test of all four readers on the real sheet | Opus | |
 | 4 | MCP connector + the AI changes list with Undo | Opus | |
 | 5 | Calls: callbacks, New call, virtual calls + reminders, scripts, two-day board, stats bar, printed sheet | Sonnet | |
-| 6 | Field: the day list, map, time-window routing, running late, outcomes, Closed + message, COD and OPAI | Opus | |
+| 6 | Field: the day list, map, time-window routing, outcomes, Closed + message, COD and OPAI | Opus | |
 | 6b | Knock: houses, apartments, try-again list. Leads: clients, 1-year check-ins | Sonnet | |
 | 6c | All 24 widgets, the live card and island, on/off settings (SwiftUI; use swiftui-expert-skill and swiftui-pro, copy Glovebox's pattern) | Opus | |
 | 7 | Windows app + the Call Review rebuild in the new design, with Good to know saved from calls | Sonnet | |

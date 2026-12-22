@@ -1,8 +1,8 @@
 import { type ChangeSet, emptyChanges, RuleError } from '@fieldbook/core/booking';
 import { formatDay, toISODate } from '@fieldbook/core/dates';
-import { type DoorAction, knockStats, newDoor, nextOpenDoor, placeProgress, resolveDoor } from '@fieldbook/core/knock';
+import { type DoorAction, knockStats, newDoor, nextOpenDoor, type PlaceHit, placeProgress, resolveDoor, searchPlaces } from '@fieldbook/core/knock';
 import type { Door, Place } from '@fieldbook/core/schema';
-import { type ReactNode, useCallback, useId, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useDeferredValue, useId, useMemo, useState } from 'react';
 import { AptTile } from '../components/AptTile';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
@@ -28,6 +28,10 @@ const RESULTS: [DoorAction['kind'] & ('not_home' | 'come_back' | 'not_interested
 export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; apply: (c: ChangeSet) => void }) {
   const [tab, setTab] = useState<Tab>('houses');
   const [placeId, setPlaceId] = useState<string | null>(null);
+  const [find, setFind] = useState('');
+  const query = useDeferredValue(find);
+  /** What he picked from the search: the house or apartment to open on. */
+  const [picked, setPicked] = useState<PlaceHit | null>(null);
   /** The door waiting for a seat on the two-day board. */
   const [booking, setBooking] = useState<Door | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -97,10 +101,36 @@ export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; app
       </PhoneScreen>
     );
 
+  const open = (hit: PlaceHit) => {
+    setSaid(null);
+    setFind('');
+    setPicked(hit);
+    if (hit.kind === 'complex' || hit.kind === 'apartment') setPlaceId(hit.placeId);
+    else setTab('houses');
+  };
   const place = data.places.find((p) => p.id === placeId);
-  if (place) return <Apartments key={place.id} place={place} data={data} act={act} said={said} sitDown={sitDown} book={startBooking} onBack={() => (setSaid(null), setPlaceId(null))} />;
+  if (place) return <Apartments key={place.id} place={place} startAt={picked?.placeId === place.id ? picked.doorId : null} data={data} act={act} said={said} sitDown={sitDown} book={startBooking} onBack={() => (setSaid(null), setPicked(null), setPlaceId(null))} />;
 
-  const segments = (
+  const search = (
+    <input
+      type="search"
+      className="fb-field"
+      aria-label="Find a house or apartment complex"
+      placeholder="Find a house or complex"
+      autoComplete="off"
+      value={find}
+      onChange={(e) => setFind(e.target.value)}
+    />
+  );
+  if (find.trim())
+    return (
+      <PhoneScreen title="Knock" sub={sub} stats={stats}>
+        {search}
+        <Found hits={searchPlaces(query, data.places, data.doors)} onOpen={open} />
+      </PhoneScreen>
+    );
+
+  const picker = (
     <Segments
       label="What are you knocking"
       value={tab}
@@ -111,8 +141,15 @@ export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; app
       ]}
     />
   );
+  const segments = (
+    <>
+      {search}
+      {picker}
+    </>
+  );
+  const at = picked && (picked.kind === 'house' || picked.kind === 'street') ? picked : null;
   return tab === 'houses' ? (
-    <Houses sub={sub} stats={stats} segments={segments} data={data} now={now} act={act} said={said} sitDown={sitDown} book={startBooking} />
+    <Houses key={at?.id} startAt={at} sub={sub} stats={stats} segments={segments} data={data} now={now} act={act} said={said} sitDown={sitDown} book={startBooking} />
   ) : (
     <PhoneScreen title="Knock" sub={sub} stats={stats}>
       {segments}
@@ -125,6 +162,26 @@ export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; app
         Add an apartment complex
       </Button>
     </PhoneScreen>
+  );
+}
+
+function Found({ hits, onOpen }: { hits: readonly PlaceHit[]; onOpen: (h: PlaceHit) => void }) {
+  if (!hits.length) return <p className="fb-muted">None of your saved places match that.</p>;
+  return (
+    <div>
+      {hits.map((h) => (
+        <button key={h.id} type="button" className="fb-line" style={{ minHeight: 60 }} onClick={() => onOpen(h)}>
+          <span className="fb-line__icon">
+            <Icon name={h.kind === 'complex' || h.kind === 'apartment' ? 'building' : 'knock'} />
+          </span>
+          <span className="fb-line__main">
+            <span className="fb-line__name">{h.title}</span>
+            <span className="fb-muted fb-line__sub">{h.sub}</span>
+          </span>
+          {h.status ? <Chip tone={DOOR_STATE[h.status][1]}>{DOOR_STATE[h.status][0]}</Chip> : null}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -175,15 +232,18 @@ function DoorForm({ contact, onContact, onResult }: { contact: Contact; onContac
 
 const withContact = (door: Door, c: Contact): Door => ({ ...door, name: c.name.trim() || null, phone: c.phone.trim() || null });
 
-function Houses({ sub, stats, segments, data, now, act, said, sitDown, book }: DoorTools & { sub: string; stats: Stat[]; segments: ReactNode; data: AppData; now: Date }) {
-  const street = data.places.find((p) => p.kind === 'street')!;
+function Houses({ startAt, sub, stats, segments, data, now, act, said, sitDown, book }: DoorTools & { startAt: PlaceHit | null; sub: string; stats: Stat[]; segments: ReactNode; data: AppData; now: Date }) {
+  const street = data.places.find((p) => (startAt ? p.id === startAt.placeId : p.kind === 'street'))!;
   const log = useMemo(
     () => data.doors.filter((d) => d.place_id === street.id).sort((a, b) => Number(b.unit) - Number(a.unit)),
     [data.doors, street.id],
   );
   // Location fills this in once Phase 6b is built. Until then: the next house up the street.
-  const [num, setNum] = useState(() => Number(log[0]?.unit ?? 400) + 2);
-  const [contact, setContact] = useState(NOBODY);
+  const [num, setNum] = useState(() => parseInt(startAt?.unit ?? '', 10) || Number(log[0]?.unit ?? 400) + 2);
+  const [contact, setContact] = useState<Contact>(() => {
+    const known = log.find((d) => d.unit === startAt?.unit);
+    return known ? { name: known.name ?? '', phone: known.phone ?? '' } : NOBODY;
+  });
 
   const go = (n: number) => {
     const known = log.find((d) => d.unit === String(n));
@@ -272,11 +332,12 @@ function PlaceCard({ place, doors, onOpen }: { place: Place; doors: readonly Doo
   );
 }
 
-function Apartments({ place, data, act, said, sitDown, book, onBack }: DoorTools & { place: Place; data: AppData; onBack: () => void }) {
+function Apartments({ place, startAt, data, act, said, sitDown, book, onBack }: DoorTools & { place: Place; startAt: string | null; data: AppData; onBack: () => void }) {
   const buildings = place.buildings?.split(',') ?? [];
-  const [building, setBuilding] = useState<string | null>(buildings[0] ?? null);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [contact, setContact] = useState(NOBODY);
+  const first = data.doors.find((d) => d.id === startAt);
+  const [building, setBuilding] = useState<string | null>(first ? first.building : (buildings[0] ?? null));
+  const [selected, setSelected] = useState<string | null>(first?.id ?? null);
+  const [contact, setContact] = useState<Contact>(first ? { name: first.name ?? '', phone: first.phone ?? '' } : NOBODY);
 
   const all = useMemo(() => data.doors.filter((d) => d.place_id === place.id), [data.doors, place.id]);
   const units = useMemo(() => all.filter((d) => d.building === building), [all, building]);

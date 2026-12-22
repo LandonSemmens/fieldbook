@@ -18,14 +18,9 @@ export function PhoneField({ data, now }: { data: AppData; now: Date }) {
         { label: 'Done', value: v.done, good: true },
       ]}
       bar={
-        <>
-          <Button variant="late" style={{ flex: 1 }} disabled>
-            Running late
-          </Button>
-          <Button variant="action" style={{ flex: 1.2 }} disabled>
-            Start route
-          </Button>
-        </>
+        <Button variant="action" block disabled>
+          Start route
+        </Button>
       }
     >
       {v.leaveBy ? (

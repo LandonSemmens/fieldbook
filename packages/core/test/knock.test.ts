@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Ctx, type Existing, noExisting, RuleError } from '../src/booking';
-import { type DoorAction, doorKey, knockStats, type KnockedDoor, newDoor, nextOpenDoor, resolveDoor, tryAgainList, tryAgainNear } from '../src/knock';
-import type { Door } from '../src/schema';
+import { type DoorAction, doorKey, knockStats, type KnockedDoor, newDoor, nextOpenDoor, resolveDoor, searchPlaces, tryAgainList, tryAgainNear } from '../src/knock';
+import type { Door, Place } from '../src/schema';
 
 let n = 0;
 const ctx = (now = '2027-01-14T21:00:00.000Z'): Ctx => ({ ownerId: 'me', now: new Date(now), newId: () => `id-${++n}` });
@@ -193,5 +193,35 @@ describe('knocking helpers', () => {
         '2027-01-14',
       ),
     ).toEqual({ doors: 3, talked: 2, booked: 1 });
+  });
+});
+
+describe('searchPlaces', () => {
+  const place = (over: Partial<Place>): Place => ({ ...door(), kind: 'street', name: 'Laurel Ln', address: null, buildings: null, archived_at: null, ...over }) as Place;
+  const places = [place({ id: 'p1' }), place({ id: 'p2', kind: 'complex', name: 'Magnolia Pointe', address: '1200 Cedar Ave' })];
+  const doors = [
+    door(),
+    door({ id: 'd2', place_id: 'p2', building: 'B', unit: '203', address: '1200 Cedar Ave, apt B203', name: 'Marcus Bell', phone: null, status: 'come_back' }),
+    door({ id: 'd3', place_id: 'p2', building: 'B', unit: '204', address: '1200 Cedar Ave, apt B204', name: null, phone: null }),
+  ];
+  const find = (text: string) => searchPlaces(text, places, doors).map((h) => h.title);
+
+  it('finds a complex by name or address, without listing its doors', () => {
+    expect(find('magnolia')).toEqual(['Magnolia Pointe']);
+    expect(find('1200 cedar')).toEqual(['Magnolia Pointe']);
+  });
+  it('finds a door by number, person or phone', () => {
+    expect(find('b204')).toEqual(['Magnolia Pointe, apt B204']);
+    expect(find('marcus')).toEqual(['Magnolia Pointe, apt B203']);
+    expect(find('555-0139')).toEqual(['412 Laurel Ln']);
+  });
+  it('offers a house nobody has knocked on a street he has, once', () => {
+    expect(searchPlaces('416 laurel', places, doors)).toMatchObject([{ kind: 'house', unit: '416', placeId: 'p1', doorId: null }]);
+    expect(find('412 laurel')).toEqual(['412 Laurel Ln']);
+  });
+  it('leaves out archived places and finds nothing for nothing', () => {
+    expect(searchPlaces('laurel', [place({ id: 'p1', archived_at: '2027-01-01T00:00:00.000Z' })], doors)).toEqual([]);
+    expect(find('   ')).toEqual([]);
+    expect(find('zebra')).toEqual([]);
   });
 });

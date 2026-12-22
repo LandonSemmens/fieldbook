@@ -181,6 +181,59 @@ export function resolveDoor(
   return { leadId, appointmentId, changes };
 }
 
+export interface PlaceHit {
+  id: string;
+  kind: 'complex' | 'street' | 'house' | 'apartment';
+  placeId: string;
+  /** Empty for a whole street or complex, and for a house on a known street he hasn't knocked. */
+  doorId: string | null;
+  unit: string | null;
+  title: string;
+  sub: string;
+  status: Door['status'] | null;
+}
+
+const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const digits = (s: string) => s.replace(/\D/g, '');
+
+/**
+ * Finds streets, houses, complexes and apartments by name, address, the
+ * person's name or their phone. A house number on a street he already has
+ * works before anyone has knocked there.
+ */
+export function searchPlaces(text: string, places: readonly Place[], doors: readonly Door[], limit = 30): PlaceHit[] {
+  const parts = words(text).split(' ').filter(Boolean);
+  if (!parts.length) return [];
+  const phone = /^[\d\s().+-]+$/.test(text) && digits(text).length >= 4 ? digits(text) : null;
+  // Every word has to start a word in the place: "laur" finds Laurel, "12" doesn't find 412.
+  const fits = (s: string, all = parts) => {
+    const have = words(s).split(' ');
+    return all.every((p) => have.some((h) => h.startsWith(p)));
+  };
+  const open = places.filter((p) => !p.archived_at);
+  const out: PlaceHit[] = [];
+  for (const p of open)
+    if (fits(`${p.name} ${p.address ?? ''}`)) out.push({ id: p.id, kind: p.kind, placeId: p.id, doorId: null, unit: null, title: p.name, sub: p.address ?? 'Street', status: null });
+
+  const [number, ...street] = parts;
+  if (/^\d+[a-z]?$/.test(number!) && street.length)
+    for (const p of open)
+      if (p.kind === 'street' && fits(p.name, street) && !doors.some((d) => d.place_id === p.id && d.unit.toLowerCase() === number))
+        out.push({ id: `${p.id}:${number}`, kind: 'house', placeId: p.id, doorId: null, unit: number!, title: doorAddress(p, number!), sub: 'Not knocked yet', status: null });
+
+  const byId = new Map(open.map((p) => [p.id, p]));
+  for (const d of doors) {
+    if (out.length >= limit) break;
+    const p = byId.get(d.place_id);
+    // Typing a street or complex shows it once, not every door in it.
+    if (!p || out.some((h) => h.id === p.id)) continue;
+    if (!(phone && d.phone && digits(d.phone).includes(phone)) && !fits(`${d.address} ${d.unit} ${d.name ?? ''} ${p.name}`)) continue;
+    const kind = p.kind === 'street' ? 'house' : 'apartment';
+    out.push({ id: d.id, kind, placeId: p.id, doorId: d.id, unit: d.unit, title: kind === 'house' ? d.address : `${p.name}, apt ${d.building ?? ''}${d.unit}`, sub: d.name ?? 'No name', status: d.status });
+  }
+  return out.slice(0, limit);
+}
+
 /** The next door to knock after this one, in list order, wrapping around once. */
 export function nextOpenDoor<T extends Pick<Door, 'id' | 'status'>>(doors: readonly T[], afterId: string): T | null {
   const i = doors.findIndex((d) => d.id === afterId);

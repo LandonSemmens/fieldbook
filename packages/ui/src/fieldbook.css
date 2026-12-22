@@ -1692,3 +1692,6 @@ button.fb-line {
   font-size: 13px;
   min-height: 32px;
 }
+.fb-table__found td {
+  background: var(--fb-blue-tint);
+}
