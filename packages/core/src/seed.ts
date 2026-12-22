@@ -153,6 +153,17 @@ const SCRIPTS: { name: string; types: LeadType[]; steps: [string, string][] }[] 
       ['Confirm', 'Got it. Same address?'],
     ],
   },
+  {
+    // Not picked by lead type: the Presentation button on a booked virtual opens it.
+    name: 'Presentation',
+    types: [],
+    steps: [
+      ['Open', "Thanks for making time, {first}. I'll share my screen in a moment."],
+      ['Go through it', 'Walk through what they have now, then what is different.'],
+      ['Questions', 'What questions came up so far?'],
+      ['Next step', 'Would you like to move ahead today, or take a day to think?'],
+    ],
+  },
 ];
 
 // Board plan by slot index (works for weekday and Saturday columns): [lead index, exact minute offset or null]

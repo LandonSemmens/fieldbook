@@ -11,6 +11,7 @@ import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { FieldbookLive } from './live';
 import { markBundleHealthy } from './ota';
+import { phoneReminders } from './reminders';
 import { phoneSheets } from './sheets';
 
 // Loaded only when opened: keeps supabase-js and the test code out of the first screen.
@@ -74,6 +75,6 @@ const data = buildSeed(toISODate(fixedNow ?? new Date()));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <PhoneApp initial={data} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} />
+    <PhoneApp initial={data} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} reminders={native ? phoneReminders : undefined} />
   </StrictMode>,
 );

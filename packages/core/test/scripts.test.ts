@@ -25,8 +25,8 @@ let n = 0;
 const ctx = () => ({ ownerId: 'me', now: NOW, newId: () => `new-${++n}` });
 
 describe('scripts are picked by lead type', () => {
-  it('has the four his sheet names, in order', () => {
-    expect(listScripts(book()).map((v) => v.script.name)).toEqual(['Referral', 'POS', 'Callback', 'Reschedule']);
+  it('has the four his sheet names, then Presentation', () => {
+    expect(listScripts(book()).map((v) => v.script.name)).toEqual(['Referral', 'POS', 'Callback', 'Reschedule', 'Presentation']);
   });
   it('picks by the type of person, and falls back to the first', () => {
     expect(pickScript(book(), 'pos')!.script.name).toBe('POS');
@@ -94,6 +94,6 @@ describe('editing scripts', () => {
     const one = addScript({ scripts: [], steps: [] }, 'Only', ctx()).book;
     expect(removeScript(one, one.scripts[0]!.id)).toBe(one);
     const b = book();
-    expect(removeScript(b, b.scripts[0]!.id).scripts).toHaveLength(3);
+    expect(removeScript(b, b.scripts[0]!.id).scripts).toHaveLength(4);
   });
 });
