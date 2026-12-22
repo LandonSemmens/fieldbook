@@ -1735,3 +1735,76 @@ button.fb-line {
   flex: 1;
   min-width: 0;
 }
+
+/* ---------------------------------------------------------------- AI changes (board: PhoneAIChanges) */
+
+.fb-ai {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 640px;
+}
+.fb-ai > [role='status']:empty {
+  display: none;
+}
+.fb-ai__card,
+.fb-phone .fb-ai__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+}
+.fb-ai__top {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fb-ai__when {
+  font-size: 12px;
+}
+.fb-ai__what {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.fb-ai__diff {
+  align-self: stretch;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: var(--fb-radius-control);
+  background: var(--fb-paper);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.fb-ai__diff dt,
+.fb-ai__diff dd {
+  display: inline;
+  margin: 0;
+}
+.fb-ai__after {
+  color: var(--fb-green-deep);
+}
+.fb-ai__kept {
+  align-self: stretch;
+}
+.fb-ai__kept p {
+  margin: 2px 0 0;
+}
+.fb-ai__empty,
+.fb-phone .fb-ai__empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 24px 16px;
+  text-align: center;
+}
+.fb-ai__empty strong {
+  font-size: 17px;
+  font-weight: 600;
+}

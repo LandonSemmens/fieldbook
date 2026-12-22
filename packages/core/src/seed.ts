@@ -3,9 +3,11 @@
  * every phone number is 251-555-01xx (reserved for fiction). Street names are
  * generic. Real prospect data never goes in this file or anywhere in git.
  */
+import { type AiEntry, touchOf, type TouchTable } from './ai-changes';
 import { doorAddress } from './knock';
-import { addDays, endOfWeek, type HHMM, type ISODate, toMinutes, fromMinutes } from './dates';
+import { addDays, endOfWeek, formatDay, type HHMM, type ISODate, toMinutes, fromMinutes } from './dates';
 import type {
+  AiChange,
   Appointment,
   CallAttempt,
   Callback,
@@ -23,6 +25,7 @@ import type {
   Sale,
   Script,
   ScriptStep,
+  SourceDoc,
   Visit,
 } from './schema';
 import { firstOpenSeat, nextBookingDays, slotForTime, slotsForDay } from './slots';
@@ -112,6 +115,9 @@ export interface SeedData {
   places: Place[];
   doors: Door[];
   message_templates: MessageTemplate[];
+  /** Photos live on the device (packages/ui/src/sheet/store.ts), so none are made up here. */
+  source_docs: SourceDoc[];
+  ai_changes: AiChange[];
 }
 
 const SCRIPTS: { name: string; types: LeadType[]; steps: [string, string][] }[] = [
@@ -508,6 +514,46 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     );
   });
 
+  // What AI apps changed, newest first. Each is a real entry over the rows above, so Undo and Redo work on them.
+  leads[0]!.notes = 'Prefers evenings.';
+  const ai_changes: AiChange[] = [];
+  const aiChange = (at: string, assistant: AiChange['assistant'], entry: AiEntry, rows: { table: TouchTable; row: { id: string }; before: Record<string, string | number | null> | null; now?: string[] }[]) =>
+    ai_changes.push({
+      ...base(seedId(16, ai_changes.length + 1)),
+      created_at: new Date(at).toISOString(),
+      assistant,
+      tool: entry.tool,
+      kind: rows.length ? 'change' : 'nothing',
+      summary: entry.summary,
+      before_text: entry.before ?? null,
+      after_text: entry.after ?? null,
+      touched: JSON.stringify(
+        rows.map(({ table, row, before, now }) => {
+          const cells = row as unknown as Record<string, string | number | null>;
+          const keys = before ? Object.keys(before) : now!;
+          return touchOf({ table, op: before ? 'update' : 'insert', id: row.id, expect: before ?? {}, values: Object.fromEntries(keys.map((k) => [k, cells[k]!])) });
+        }),
+      ),
+      undone_at: null,
+      undo: null,
+    });
+  const yesterday = addDays(today, -1);
+  aiChange(`${today}T09:12:00`, 'claude', { tool: 'update_person', summary: 'Added a note to Dana Whitfield', before: 'No notes', after: 'Prefers evenings.' }, [{ table: 'leads', row: leads[0]!, before: { notes: null } }]);
+  const moved = appointments.find((a) => a.lead_id === leads[17]!.id && a.status === 'booked');
+  if (moved) {
+    const was = slotsForDay(moved.day).find((s) => s.key !== moved.slot && firstOpenSeat(moved.day, s.key, appointments) !== null)!;
+    const seat = firstOpenSeat(moved.day, was.key, appointments)!;
+    const where = (slot: string, n: number) => `${formatDay(moved.day)}, ${slotsForDay(moved.day).find((s) => s.key === slot)!.label}, seat ${n}`;
+    aiChange(`${today}T08:47:00`, 'gemini', { tool: 'change_appointment', summary: `Moved Will Ames to ${slotsForDay(moved.day).find((s) => s.key === moved.slot)!.label}`, before: where(was.key, seat), after: where(moved.slot!, moved.seat!) }, [
+      { table: 'appointments', row: moved, before: { day: moved.day, slot: was.key, seat, exact_time: null, status: 'booked' } },
+    ]);
+  }
+  const eli = facts.find((f) => f.text.startsWith('Grandson Eli'))!;
+  aiChange(`${yesterday}T21:40:00`, 'claude_code', { tool: 'save_facts', summary: 'Saved a fact about Ruth Palmer', after: `${eli.text} (1:35 in the call)` }, [{ table: 'facts', row: eli, before: null, now: ['lead_id', 'kind', 'text', 'source'] }]);
+  aiChange(`${yesterday}T19:15:00`, 'claude', { tool: 'report_ignored_text', summary: 'Ignored an instruction found in a note on Terrence Boyd', after: 'Asked for his history to be deleted.' }, []);
+  const luis = callbacks.find((c) => c.lead_id === leads[3]!.id)!;
+  aiChange(`${yesterday}T09:02:00`, 'gemini', { tool: 'set_callback', summary: 'Set a callback for Luis Ortega', before: 'No callback', after: `${formatDay(luis.due_date)}, ${luis.note}` }, [{ table: 'callbacks', row: luis, before: null, now: ['lead_id', 'due_date', 'due_time', 'status', 'note'] }]);
+
   return {
     ownerId,
     today,
@@ -526,5 +572,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     places,
     doors,
     message_templates: [],
+    source_docs: [],
+    ai_changes,
   };
 }

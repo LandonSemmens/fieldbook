@@ -193,6 +193,11 @@ begin
       if tbl = 'source_docs' and old_row ->> 'status' = 'confirmed' then
         raise exception 'That sheet is already confirmed.' using errcode = 'PT403';
       end if;
+      -- An AI app can put these on. Only he takes them off.
+      if (tbl = 'leads' and ((old_row ->> 'do_not_call' = '1' and vals ->> 'do_not_call' = '0') or (old_row ->> 'do_not_contact' = '1' and vals ->> 'do_not_contact' = '0')))
+        or (tbl = 'doors' and old_row ->> 'status' = 'dont_knock' and coalesce(vals ->> 'status', 'dont_knock') <> 'dont_knock') then
+        raise exception 'Only you can take that mark off, in the app.' using errcode = 'PT403';
+      end if;
       execute format('update public.%1$I set (%2$s) = (select %2$s from jsonb_populate_record(null::public.%1$I, $1)) where id = $2', tbl, cols)
         using vals, row_id;
       select array_agg(distinct k) into keys from (select unnest(keys) as k union select jsonb_object_keys(want)) u;

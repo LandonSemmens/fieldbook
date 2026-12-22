@@ -12,6 +12,10 @@ let shared: SheetStore | null = null;
 /** One store for the whole app. */
 export const sheetStore = () => (shared ??= deviceStore());
 
+const watching = new Set<() => void>();
+/** Call after changing a sheet from outside this screen: the connector, or Undo. */
+export const sheetsChanged = () => watching.forEach((look) => look());
+
 /** Each app runs this once when it opens. */
 export function useOldPhotoSweep() {
   useEffect(() => {
@@ -21,7 +25,11 @@ export function useOldPhotoSweep() {
 
 /** A pasted answer, lined up with the photo. */
 export async function readAnswer(text: string, app: Assistant, photo: Blob | null, now: Date): Promise<SheetReading> {
-  const reading = readPasted(text, { reader: app, readAt: now.toISOString() });
+  return lineUp(readPasted(text, { reader: app, readAt: now.toISOString() }), photo);
+}
+
+/** Finds each row on the photo, so the check screen can show it beside what was read. */
+export async function lineUp(reading: SheetReading, photo: Blob | null): Promise<SheetReading> {
   if (!photo) return reading;
   const { rows, leftOut } = placeRows(reading.rows, findTable(toGray(await openPhoto(photo), GRID_WIDTH)));
   const said = leftOut === 1 ? 'One row has writing on it that the answer left out. It’s below, empty.' : `${leftOut} rows have writing on them that the answer left out. They’re below, empty.`;
@@ -32,12 +40,16 @@ export function useSheets(ownerId: string, now: Date) {
   const [sheets, setSheets] = useState<readonly Sheet[] | null>(null);
   useEffect(() => {
     let live = true;
-    sheetStore()
-      .all()
-      .then((all) => live && setSheets(all.sort((a, b) => b.doc.created_at.localeCompare(a.doc.created_at))))
-      .catch(() => live && setSheets([]));
+    const look = () =>
+      void sheetStore()
+        .all()
+        .then((all) => live && setSheets(all.filter((s) => !s.doc.hidden_at).sort((a, b) => b.doc.created_at.localeCompare(a.doc.created_at))))
+        .catch(() => live && setSheets((cur) => cur ?? []));
+    look();
+    watching.add(look);
     return () => {
       live = false;
+      watching.delete(look);
     };
   }, []);
 

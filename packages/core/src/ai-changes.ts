@@ -102,15 +102,26 @@ const ORDER: readonly TouchTable[] = ['source_docs', 'leads', 'places', 'doors',
 /** A rule's change set as plain steps: new rows first, then changed ones. `find` gives the row as the tool saw it. */
 export function toOps(changes: ChangeSet, find: (table: TouchTable, id: string) => object | undefined): Op[] {
   const out: Op[] = [];
-  for (const table of ORDER) for (const row of changes.insert[table]) out.push({ table, op: 'insert', id: row.id!, values: contents(row), expect: {} });
+  for (const table of ORDER)
+    for (const row of changes.insert[table]) {
+      // A new row is never hidden or undone. Those two are only ever set by him.
+      const { hidden_at: _hidden, undone_at: _undone, ...values } = contents(row);
+      out.push({ table, op: 'insert', id: row.id!, values, expect: {} });
+    }
   const updates = changes.update as Partial<Record<TouchTable, Patch<object>[]>>;
   for (const table of ORDER) {
     // Two patches for one row become one step.
     const byId = new Map<string, Cells>();
     for (const p of updates[table] ?? []) byId.set(p.id, { ...byId.get(p.id), ...contents(p.patch) });
     for (const [id, values] of byId) {
+      const added = out.find((o) => o.op === 'insert' && o.id === id);
+      if (added) {
+        Object.assign(added.values, values);
+        continue;
+      }
       const now = find(table, id);
-      if (now) out.push({ table, op: 'update', id, values, expect: pick(now as Cells, withGroups(table, Object.keys(values))) });
+      if (!now) throw new Error(`changed a ${table} row nobody looked at`);
+      out.push({ table, op: 'update', id, values, expect: pick(now as Cells, withGroups(table, Object.keys(values))) });
     }
   }
   return out;
@@ -156,10 +167,12 @@ class Working {
   readonly kept: string[] = [];
   private readonly over = new Map<string, Cells>();
   private readonly index = new Map<TouchTable, Map<string, Cells>>();
-  constructor(
-    private readonly tables: Tables,
-    readonly ctx: Ctx,
-  ) {}
+  private readonly tables: Tables;
+  readonly ctx: Ctx;
+  constructor(tables: Tables, ctx: Ctx) {
+    this.tables = tables;
+    this.ctx = ctx;
+  }
   row(table: TouchTable, id: string): Cells | undefined {
     let rows = this.index.get(table);
     if (!rows) this.index.set(table, (rows = new Map((this.tables[table] as readonly { id: string }[]).map((r) => [r.id, r as unknown as Cells]))));

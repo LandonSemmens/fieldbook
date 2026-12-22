@@ -2,7 +2,7 @@ import type { ChangeSet } from '@fieldbook/core/booking';
 import { formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
 import { knockStats, placeProgress, progressText, searchPlaces } from '@fieldbook/core/knock';
 import type { Door, DoorStatus } from '@fieldbook/core/schema';
-import { lazy, type ReactNode, Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookingBoard, type SeatRef } from '../components/BookingBoard';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
@@ -13,14 +13,17 @@ import { Segments } from '../components/Segments';
 import { SideMenu } from '../components/SideMenu';
 import { type Stat, StatsBar } from '../components/StatsBar';
 import { ThemePicker } from '../components/ThemePicker';
-import { type AppData, applyChanges, type CallRow, callsView, type CallsView, leadsView } from '../data';
+import { type AppData, type CallRow, callsView, type CallsView, leadsView } from '../data';
 import { fieldView } from '../field';
 import { DOOR_STATE } from '../knock';
+import { type LiveData, useLiveData } from '../live';
 import { LookOnline } from '../lookup';
 import { DESKTOP_SECTIONS, type DesktopSection } from '../sections';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
+import { SheetFrame } from '../sheet/Frame';
 import { useOldPhotoSweep } from '../sheet/useSheets';
 import { useNow } from '../useNow';
+import { AI_SUB, AiChanges } from './AiChanges';
 import { MessageMaker } from './MessageMaker';
 
 const DaySheets = lazy(() => import('../sheet/DaySheets').then((m) => ({ default: m.DaySheets })));
@@ -34,6 +37,7 @@ export function DesktopApp({
   fixedNow,
   recorder = IDLE,
   sheetBridge = BROWSER,
+  connect,
 }: {
   /** Made-up data for now. Changes live in memory until the database replaces it. */
   initial: AppData;
@@ -41,11 +45,14 @@ export function DesktopApp({
   recorder?: RecorderState;
   /** How a day sheet photo gets to Claude or Gemini. */
   sheetBridge?: SheetBridge;
+  /** The Windows shell's way in for Claude Code. Returns how to stop. */
+  connect?: (live: LiveData) => () => void;
 }) {
   const now = useNow(fixedNow);
-  const [data, setData] = useState(initial);
-  const apply = useCallback((c: ChangeSet) => setData((d) => applyChanges(d, c)), []);
+  const { data, live } = useLiveData(initial, now);
+  const { apply } = live;
   useOldPhotoSweep();
+  useEffect(() => connect?.(live), [connect, live]);
   const [section, setSection] = useState<DesktopSection>('calls');
   return (
     <div className="fb-desktop">
@@ -57,7 +64,7 @@ export function DesktopApp({
         {section === 'leads' ? <Leads data={data} now={now} /> : null}
         {section === 'review' ? <Review now={now} recorder={recorder} /> : null}
         {section === 'scripts' ? <Scripts data={data} now={now} /> : null}
-        {section === 'settings' ? <Settings now={now} /> : null}
+        {section === 'settings' ? <Settings data={data} now={now} live={live} /> : null}
       </div>
     </div>
   );
@@ -513,12 +520,31 @@ function Scripts({ data, now }: { data: AppData; now: Date }) {
   );
 }
 
-function Settings({ now }: { now: Date }) {
+function Settings({ data, now, live }: { data: AppData; now: Date; live: LiveData }) {
+  const [ai, setAi] = useState(false);
+  if (ai)
+    return (
+      <SheetFrame layout="desktop" title="AI changes" sub={AI_SUB} backLabel="Settings" onBack={() => setAi(false)}>
+        <AiChanges rows={data.ai_changes} now={now} live={live} />
+      </SheetFrame>
+    );
   return (
     <>
       <Header section="settings" now={now} />
       <main className="fb-desktop__content" style={{ maxWidth: 520 }}>
         <ThemePicker device="PC" />
+        <button type="button" className="fb-line" onClick={() => setAi(true)}>
+          <span className="fb-line__icon">
+            <Icon name="sparkle" />
+          </span>
+          <span className="fb-line__main">
+            <span className="fb-line__name">AI changes</span>
+            <span className="fb-muted fb-line__sub">What your AI apps changed</span>
+          </span>
+          <span className="fb-muted" style={{ display: 'flex' }}>
+            <Icon name="chevron" />
+          </span>
+        </button>
       </main>
     </>
   );

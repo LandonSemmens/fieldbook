@@ -9,6 +9,7 @@
   "workspaces": [
     "packages/core",
     "packages/ui",
+    "packages/connector",
     "apps/ios",
     "apps/ios/plugins/foundation-models",
     "apps/desktop"
@@ -20,6 +21,7 @@
     "dev:desktop": "npm run dev -w @fieldbook/desktop",
     "build:phone": "npm run build -w @fieldbook/ios",
     "build:desktop": "npm run build -w @fieldbook/desktop",
+    "build:connector": "node packages/connector/src/build.mjs",
     "desktop": "npm run start -w @fieldbook/desktop"
   },
   "devDependencies": {

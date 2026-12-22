@@ -2,29 +2,23 @@
  * What the screens read. For now the shells pass the made-up seed; later
  * phases pass rows from the local PowerSync database (same shapes).
  */
-import type { ChangeSet, Ctx, Patch } from '@fieldbook/core/booking';
+import type { Tables } from '@fieldbook/core/apply';
+import type { Ctx } from '@fieldbook/core/booking';
 import { callbackList, type DueState } from '@fieldbook/core/callbacks';
 import { checkinList } from '@fieldbook/core/checkin';
 import { dayShort, formatDay, formatTime, type ISODate, parseISODate, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import { askAbout } from '@fieldbook/core/facts';
 import { isClient } from '@fieldbook/core/forms';
-import type { Appointment, CallAttempt, Callback, Door, Fact, Lead, MessageTemplate, Place, Sale, Visit } from '@fieldbook/core/schema';
+import type { Appointment, Callback, Fact, Lead, MessageTemplate, Sale, Script, ScriptStep } from '@fieldbook/core/schema';
 import { dayStats } from '@fieldbook/core/stats';
 import { startsAt, upcomingVirtuals, virtualReminders } from '@fieldbook/core/virtual';
 import type { ChipTone } from './components/Chip';
 import type { Stat } from './components/StatsBar';
 
-export interface AppData {
+export interface AppData extends Tables {
   ownerId: string;
-  leads: readonly Lead[];
-  callbacks: readonly Callback[];
-  appointments: readonly Appointment[];
-  call_attempts: readonly CallAttempt[];
-  visits: readonly Visit[];
-  sales: readonly Sale[];
-  facts: readonly Fact[];
-  places: readonly Place[];
-  doors: readonly Door[];
+  scripts: readonly Script[];
+  script_steps: readonly ScriptStep[];
   message_templates: readonly MessageTemplate[];
   /** The two days on the booking board. */
   boardDays: readonly ISODate[];
@@ -32,36 +26,6 @@ export interface AppData {
 
 /** What the rules need to write a change: who, when, and new ids. */
 export const makeCtx = (data: AppData, now: Date): Ctx => ({ ownerId: data.ownerId, now, newId: () => crypto.randomUUID() });
-
-const patched = <T extends { id: string }>(rows: readonly T[], patches: readonly Patch<T>[]): readonly T[] => {
-  if (!patches.length) return rows;
-  const byId = new Map(patches.map((p) => [p.id, p.patch]));
-  return rows.map((r) => (byId.has(r.id) ? { ...r, ...byId.get(r.id) } : r));
-};
-/** Fields a rule left out are empty, the way the database would store them. */
-const filled = <T>(blank: Record<string, null | number>, rows: readonly object[]): T[] => rows.map((r) => ({ ...blank, ...r }) as T);
-
-const NO_POINT = { lat: null, lng: null };
-const LEAD_BLANK = { ...NO_POINT, phone: null, address: null, geo_source: null, possible: 0, sponsor_lead_id: null, sponsor_text: null, spot_it: null, notes: null, do_not_contact: 0, do_not_call: 0, last_met_at: null, checkin_later_until: null, archived_at: null };
-const APPT_BLANK = { rescheduled_from: null, source_doc_id: null, notes: null, address: null };
-const CALLBACK_BLANK = { due_time: null, note: null, closed_at: null, appointment_id: null };
-const PLACE_BLANK = { ...NO_POINT, address: null, buildings: null, archived_at: null };
-const DOOR_BLANK = { ...NO_POINT, building: null, name: null, phone: null, come_back_date: null, last_knock_at: null, notes: null, lead_id: null };
-
-/**
- * Applies a rule's change set to the made-up data, in memory. Gone when the
- * app closes. The database layer replaces this when sync is set up.
- */
-export function applyChanges(data: AppData, c: ChangeSet): AppData {
-  return {
-    ...data,
-    leads: [...patched(data.leads, c.update.leads), ...filled<Lead>(LEAD_BLANK, c.insert.leads)],
-    callbacks: [...patched(data.callbacks, c.update.callbacks), ...filled<Callback>(CALLBACK_BLANK, c.insert.callbacks)],
-    appointments: [...patched(data.appointments, c.update.appointments), ...filled<Appointment>(APPT_BLANK, c.insert.appointments)],
-    places: c.insert.places.length ? [...data.places, ...filled<Place>(PLACE_BLANK, c.insert.places)] : data.places,
-    doors: [...patched(data.doors, c.update.doors), ...filled<Door>(DOOR_BLANK, c.insert.doors)],
-  };
-}
 
 // ---------------------------------------------------------------- Calls
 

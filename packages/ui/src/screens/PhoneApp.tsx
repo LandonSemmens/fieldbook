@@ -1,8 +1,8 @@
-import type { ChangeSet } from '@fieldbook/core/booking';
 import { useCallback, useState } from 'react';
 import type { RecorderState } from '../components/RecorderPill';
 import { TabBar } from '../components/TabBar';
-import { type AppData, applyChanges } from '../data';
+import type { AppData } from '../data';
+import { useLiveData } from '../live';
 import type { PhoneTab } from '../sections';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
 import { useOldPhotoSweep } from '../sheet/useSheets';
@@ -38,10 +38,10 @@ export function PhoneApp({
 }) {
   const now = useNow(fixedNow);
   useOldPhotoSweep();
-  const [data, setData] = useState(initial);
+  const { data, live } = useLiveData(initial, now);
+  const { apply } = live;
   const [tab, setTab] = useState<PhoneTab>('calls');
   const [visit, setVisit] = useState(0);
-  const apply = useCallback((c: ChangeSet) => setData((d) => applyChanges(d, c)), []);
   const select = useCallback((t: PhoneTab) => {
     setTab(t);
     setVisit((n) => n + 1);
@@ -54,7 +54,7 @@ export function PhoneApp({
         {tab === 'field' ? <PhoneField data={data} now={now} /> : null}
         {tab === 'knock' ? <PhoneKnock data={data} now={now} apply={apply} /> : null}
         {tab === 'leads' ? <PhoneLeads data={data} now={now} apply={apply} /> : null}
-        {tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} apply={apply} /> : null}
+        {tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} live={live} /> : null}
       </main>
       <TabBar active={tab} onSelect={select} />
     </div>

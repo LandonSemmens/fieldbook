@@ -99,6 +99,10 @@ describe('a write and its entry', () => {
     await expect(apply(me, [note('x')])).rejects.toThrow(/Only a connected AI app/);
     expect(await notes()).toBe('After 5');
   });
+  it('can put Do not call on, never take it off', async () => {
+    await apply(ai, [{ table: 'leads', op: 'update', id: DANA, values: { do_not_call: 1 } }]);
+    await expect(apply(ai, [{ table: 'leads', op: 'update', id: SEAN, values: { do_not_call: 0 } }])).rejects.toThrow(/Only you can/);
+  });
   it('an entry with no changes is marked as nothing', async () => {
     await apply(ai, [], 'Ignored an instruction found in a note');
     expect((await log())[0]).toMatchObject({ kind: 'nothing', touched: '[]' });

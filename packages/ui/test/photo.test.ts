@@ -23,7 +23,7 @@ describe('90 days after confirming', () => {
   const sheet = (id: string, delete_after: string | null): Sheet => ({
     photo: new Blob(['x']),
     taken: '2026-12-21',
-    doc: { id, owner_id: 'me', created_at: '', updated_at: '', sheet_date: '2026-12-22', storage_path: `device/${id}`, status: delete_after ? 'confirmed' : 'read', reader: 'claude', reading: '{}', confirmed_at: null, delete_after },
+    doc: { id, owner_id: 'me', created_at: '', updated_at: '', sheet_date: '2026-12-22', storage_path: `device/${id}`, status: delete_after ? 'confirmed' : 'read', reader: 'claude', reading: '{}', confirmed_at: null, delete_after, hidden_at: null },
   });
 
   it('deletes the photo and what was read, keeps the rest, and leaves unread sheets alone', async () => {
