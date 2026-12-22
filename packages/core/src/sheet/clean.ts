@@ -10,6 +10,7 @@
  */
 import { addDays, type HHMM, type ISODate, formatTime, isHHMM, toMinutes, weekday } from '../dates';
 import { normalizePhone } from '../duplicates';
+import { refusedAs } from '../facts';
 import { findSlot, type Slot, slotForTime, slotsForDay } from '../slots';
 import type { Quad, ReadRow, SheetReading } from './reading';
 
@@ -241,6 +242,8 @@ interface Sorted {
   sponsor: string[];
   spot: string[];
   notes: string[];
+  /** Something about health was written. It is dropped here and never kept (PLAN.md, "Hard rules"). */
+  health: boolean;
 }
 
 function tidySponsor(text: string): string {
@@ -296,6 +299,10 @@ function sort(text: string, column: 'sponsor' | 'notes', into: Sorted) {
   for (const piece of pieces(left)) {
     const words = piece.replace(/^[\s.,/-]+|[\s,/-]+$/g, '');
     if (!/[a-z0-9]/i.test(words)) continue;
+    if (refusedAs(words) === 'health') {
+      into.health = true;
+      continue;
+    }
     const { spot, rest } = takeSpot(words);
     into.spot.push(...spot);
     const said = rest.replace(/^[\s.,/-]+|[\s,/-]+$/g, '');
@@ -310,7 +317,7 @@ function sort(text: string, column: 'sponsor' | 'notes', into: Sorted) {
 
 /** Sponsor, Notes and stray words by the name, sorted into what each one is. */
 export function sortCells(sponsor: string, notes: string): Sorted {
-  const into: Sorted = { possible: false, virtual: false, callback: null, sponsor: [], spot: [], notes: [] };
+  const into: Sorted = { possible: false, virtual: false, callback: null, sponsor: [], spot: [], notes: [], health: false };
   sort(sponsor, 'sponsor', into);
   sort(notes, 'notes', into);
   return into;
@@ -356,7 +363,8 @@ export function tidyRow(row: ReadRow, day: ISODate): TidyRow {
   const s = sortCells(c.sponsor.text, `${c.notes.text}${split.extra}`);
   if (!address && !s.virtual) check.address = 'None written.';
   if (s.callback && s.callback.weekday === null) check.notes ??= 'Callback, but no day is written.';
-  if ([...s.notes].some((n) => /\bdnc\b/i.test(n))) check.notes = 'DNC is written here.';
+  if (s.notes.some((n) => /\bdnc\b/i.test(n))) check.notes = 'DNC is written here.';
+  if (s.health) check.notes = 'Something about health was left out.';
 
   const notes = [
     ...(s.virtual ? ['Virtual'] : []),

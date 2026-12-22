@@ -119,7 +119,13 @@ describe('the mixed Sponsor column', () => {
     expect(s('shoot a text')).toMatchObject({ sponsor: [], notes: ['shoot a text'] });
     expect(s('Pos. reschedule').notes).toEqual(['reschedule']);
   });
-  it('keeps every word he wrote somewhere', () => {
+  it('never keeps anything about health', () => {
+    const r = tidyRow(readRow('5pm-6pm', { name: 'Jamal Price', address: '4415 Oakleigh dr', phone: '251-555-0119', notes: 'brick house / has diabetes' }), THU);
+    expect(r.fields.notes).toBe('Brick house');
+    expect(r.check.notes).toBe('Something about health was left out.');
+    expect(meaningOf({ ...r.fields, notes: 'on oxygen' }, THU).notes).toBeNull();
+  });
+  it('keeps every other word he wrote somewhere', () => {
     const r = s('Pos / Kim Fuller / white Jeep', '2 kids - asked about price');
     expect(r).toMatchObject({ possible: true, sponsor: ['Kim Fuller'], spot: ['white Jeep'], notes: ['2 kids - asked about price'] });
   });

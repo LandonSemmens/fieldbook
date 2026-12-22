@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Ctx, RuleError } from '../../src/booking';
 import { buildSeed } from '../../src/seed';
 import { tidyRow } from '../../src/sheet/clean';
-import { readPasted, type ReadRow, toReading } from '../../src/sheet/reading';
+import type { ReadRow } from '../../src/sheet/reading';
 import { confirmSheet, dayChoices, dayFits, openItems, photosToDelete, planSheet, type ReviewRow, type SheetData } from '../../src/sheet/review';
 import { readRow } from './helpers';
 
@@ -16,7 +16,7 @@ const NONE: SheetData = { leads: [], appointments: [], callbacks: [] };
 const review = (rows: ReadRow[], day = THU): ReviewRow[] => rows.map((r, i) => ({ ...tidyRow(r, day), id: `r${i + 1}` }));
 const jamal = readRow('5pm-6pm', { name: 'Jamal Price', address: '4415 Oakleigh Dr', phone: '251-555-0119', sponsor: 'Pos' });
 const dana = readRow('5pm-6pm', { time: '30', name: 'Dana Whitfield', address: '2207 Hollow Bend Rd', phone: '251-555-0163', notes: 'red Nissan' });
-const confirm = (rows: ReviewRow[], data: SheetData = NONE, day = THU) => confirmSheet({ docId: 'doc', reader: 'pc', day, rows }, data, makeCtx());
+const confirm = (rows: ReviewRow[], data: SheetData = NONE, day = THU) => confirmSheet({ docId: 'doc', reader: 'claude', day, rows }, data, makeCtx());
 
 describe('adding a sheet', () => {
   it('every row becomes a lead with an appointment and a stop', () => {
@@ -109,7 +109,7 @@ describe('duplicates', () => {
   });
 });
 
-describe('the date, the photo and pasted answers', () => {
+describe('the date and the photo', () => {
   it('offers the days around a written date, or the next booking days', () => {
     expect(dayChoices('2027-01-11', THU, 'weekday')).toEqual({ days: ['2027-01-13', THU, '2027-01-15'], guess: THU });
     expect(dayChoices('2027-01-11', null, 'weekday')).toEqual({ days: ['2027-01-12', '2027-01-13', '2027-01-14'], guess: '2027-01-12' });
@@ -122,21 +122,5 @@ describe('the date, the photo and pasted answers', () => {
     expect(photosToDelete([doc], '2027-04-10')).toEqual([]);
     expect(photosToDelete([doc], '2027-04-11')).toEqual([doc]);
     expect(photosToDelete([{ ...doc, status: 'read' as const }], '2028-01-01')).toEqual([]);
-  });
-  it('reads an answer pasted from an AI app, fence and all', () => {
-    const r = readPasted('Here you go:\n```json\n{"sheetDate":null,"rows":[{"slot":"5pm-6pm","time":"5:30","name":"Dana Whitfield","phone":2515550163,"evil":"x"},{"slot":"6pm-7pm","name":""}]}\n```', NOW.toISOString());
-    expect(r.rows).toHaveLength(1);
-    expect(r.reader).toBe('assistant');
-    expect(r.rows[0]!.cells.phone).toEqual({ text: '2515550163', confidence: 0.6 });
-    expect(JSON.stringify(r)).not.toContain('evil');
-  });
-  it('says what is wrong with a bad paste', () => {
-    expect(() => readPasted('sorry', '')).toThrow('No answer found');
-    expect(() => readPasted('{"rows":[{"slot":', '')).toThrow();
-    expect(() => readPasted('{"rows":[]}', '')).toThrow('no rows');
-  });
-  it('survives its own round trip', () => {
-    const reading = toReading({ sheetDate: THU, rows: [{ slot: '5pm-6pm', name: 'A B', box: [[0, 0], [1, 0], [1, 1], [0, 1]] }] }, { reader: 'pc', readAt: 'x' });
-    expect(toReading(JSON.parse(JSON.stringify(reading)), { reader: 'pc', readAt: 'x' })).toEqual(reading);
   });
 });

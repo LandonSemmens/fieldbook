@@ -55,8 +55,8 @@ export const SALE_KINDS = ['new', 'cod', 'opai'] as const;
 export const FACT_KINDS = ['family', 'pet', 'work', 'hobby', 'date', 'other'] as const;
 export const FACT_SOURCES = ['call', 'typed', 'assistant'] as const;
 export const SOURCE_DOC_STATUSES = ['to_read', 'read', 'confirmed'] as const;
-/** vision: on the iPhone. pc: the local model. assistant: pasted from the Claude or Gemini app. manual: he typed it. */
-export const READERS = ['vision', 'pc', 'gemini', 'assistant', 'manual'] as const;
+/** claude, gemini: his own apps (pasted now, through the connector in Phase 4). manual: he typed it. vision (on the iPhone) is on hold; key (his own API key) is off and not built. */
+export const READERS = ['claude', 'gemini', 'manual', 'vision', 'key'] as const;
 export const PLANNERS = ['rough', 'ors'] as const;
 export const STOP_STATUSES = ['planned', 'done', 'skipped'] as const;
 
@@ -172,7 +172,7 @@ export const source_docs = sqliteTable('source_docs', {
     .notNull()
     .$defaultFn(() => 'to_read'),
   reader: text('reader', { enum: READERS }),
-  /** What the reader sent back (sheet/reading.ts, as JSON), so one device can read and the other can check. Goes with the photo. */
+  /** What the reader sent back (sheet/reading.ts, as JSON), so he can paste on one device and check on the other. Goes with the photo. */
   reading: text('reading'),
   confirmed_at: text('confirmed_at'),
   /** 90 days after confirmation the photo is deleted. */
