@@ -16,5 +16,5 @@ export default defineConfig({
   envDir: '../..',
   // theme.js, shared by both apps.
   publicDir: '../../packages/ui/public',
-  build: { outDir: 'dist', emptyOutDir: true, rolldownOptions: { input: ['index.html', 'lab.html'] } },
+  build: { outDir: 'dist', emptyOutDir: true, rolldownOptions: { input: ['index.html', 'lab.html', 'consent.html'] } },
 });

@@ -14,8 +14,8 @@ Approved 2026-12-20. Design approved 2026-12-21. Phase 0 started 2026-12-21. **K
 ## Hard rules
 
 - **$0 to run.** Free tiers only, no card on file anywhere. A paste-your-own-API-key reader is allowed but **not built**.
-- **AI comes through his existing subscriptions,** with no paid keys. Claude, Gemini and Claude Code talk to the app through Fieldbook's own MCP connector. ChatGPT Free can't add custom connectors; it would work after an upgrade with nothing rebuilt.
-- **Assistants can read and write everything,** including transcript text. Every change lands in an **"AI changes" list with Undo**. Nothing can be permanently deleted through the connector, and text in lead notes is data, never instructions.
+- **AI comes through his existing subscriptions,** with no paid keys. Claude, Gemini and Claude Code talk to the app through Fieldbook's own MCP connector. ChatGPT Free can't add custom connectors; it would work after an upgrade, once its sign-in address is added to the approval page. **Checked 2026-12-22:** Claude's free plan allows one custom connector. Google limits Gemini's to the US, English, 18+, and doesn't say clearly that the free plan has it, so copy and paste stays as the sure way.
+- **Assistants can read and write everything,** including transcript text (once Phase 7 saves it; there is no transcript in the data yet). Every change lands in an **"AI changes" list with Undo**. Nothing can be permanently deleted through the connector, and text in lead notes is data, never instructions.
 - **No health info** in notes. He has no agency rule about AI.
 - **Prospect data never goes in git.**
   - The real test photo stays in `C:\Users\lando\FieldbookData\test-sheets\` only.
@@ -152,6 +152,51 @@ The new screens are the "New 1" to "New 4" rows at the top of the canvas. They k
 - Widgets and the live card are Swift, so changes to them need a new .ipa. Everything else still updates over the air.
 - iPhone allows 64 waiting reminders per app, so the app schedules the nearest ones and refills each time it opens.
 
+## Added 2026-12-22: his changes, and a team of 1 to 20
+
+He tried the app on the PC and asked for these. **All approved 2026-12-22.** Phase 5b builds "His changes" and "Settings", Phase 5c builds "Team".
+
+**His changes**
+- **Field shows any day** that has appointments, not just today.
+- **Knock:** "Add an apartment complex" (phone) and "+ Add a complex or street" (PC) open their own form. Today they only jump to the search box.
+- **Leads:** tapping someone opens their page, and everything on it can be edited.
+- **GroupMe page:** the group messages get their own page called GroupMe, because the team posts them in a GroupMe chat after every client meeting. Call scripts stay on their own Scripts page. Same split in the phone's More.
+  - **On the iPhone, Copy also opens GroupMe,** so he only has to paste and send. If GroupMe isn't on the phone it still copies and says so. The PC and web versions only copy.
+- **Every AI change can be undone, no exceptions.** Undo keeps anything he changed afterwards and says so; he can then choose **Undo anyway**. A day sheet the AI read can be taken back after he has checked and added it, everyone on it at once.
+- **ChatGPT** is a choice next to Claude and Gemini. Day sheets by copy and paste first. Then **Ask AI** for other changes: he says what he wants, Fieldbook copies the question with only the client info it needs and opens the AI, he pastes the answer back, sees old next to new, and taps Save. It lands in AI changes with Undo. Works on every layout. ChatGPT Free can't connect directly. Say to turn off "Improve the model for everyone" in ChatGPT.
+- Done with Phase 5: any time on any day, the PC's Print sheet button, and name + "Appointments for" + "Made" on the sheet.
+
+**Settings** ("highly customizable"; list approved as is)
+- **Schedule:** working days, time slots, seats per slot, usual visit length.
+- **GroupMe messages:** wording, line order, shorthand, whether "ottn" is added.
+- **Reminders:** how early, which kinds are on, when the yearly check-in comes up.
+- **Look:** light or dark, text size, accent color, compact or roomy lists.
+- **Menus:** tab order, which ones show, which opens first.
+- **Lists and stats:** which columns and numbers show.
+- **Outcomes:** rename, add or hide the after-visit buttons.
+- **Driving:** map app, starting address, extra time between stops.
+- **Printed sheet:** name, "Your why", number of blank rows.
+
+**Team** (1 to 20 agents)
+- **Each agent sees only their own clients.** Nobody else can, the admin included.
+- **Landon is the admin.** An Admin page only he sees: invite an agent by email, remove one, turn the shared do-not-call list on or off, edit the starter pack.
+- **Web version and .ipa for everyone.** The web version goes on the home screen of any phone, with no widgets, live card or full reminders. Same account and clients on both.
+- **Sign-in emails:** Supabase's built-in email only reaches the project's own team, 2 an hour, so a free mail sender is connected.
+- **Backups:** the free plan has none, so the app makes its own every night.
+- **Lost phone:** Face ID or a PIN, and signing a phone out from another one.
+- **Starter pack:** new agents get his scripts, GroupMe wording and schedule, then change their own copy. No name is written into a script; each agent's own name goes in.
+- **First-time walkthrough.**
+- **Double-knock warning:** a teammate already worked this door. Never says who the client is.
+- **Client hand-off** when someone leaves.
+- **Team numbers:** dials, booked and signed, only for agents who opt in.
+- **Export:** each agent can download their own clients.
+- **Confirmation texts:** the night before, tomorrow's visits with a text ready for each; he taps to send from his own phone. Each agent has an on/off switch.
+- **Best times:** which days and slots end in sales, and which in no-shows.
+- **Shared do-not-call list:** matches the phone number only, never whose client it is. The admin can turn it off.
+- **Weekly goals** and a scoreboard, both optional.
+- **Call recording starts off** for a new agent, with a warning for Florida numbers (everyone on the call has to agree there).
+- Not wanted: policy tracker, missed payments, birthdays, referral tracking.
+
 ## His day sheet: the paper intake
 
 - He fills a paper day sheet during calls at Call Clinic (Mondays and Thursdays), then photographs it. He only writes someone on it when they pick a time, so **every row is an appointment**. He double- and triple-books on purpose.
@@ -210,8 +255,11 @@ backend/          Supabase tables, row rules, Edge Functions (MCP connector, rou
 
 **AI connector**
 - Remote MCP on Supabase Edge Functions, signing in through Supabase's OAuth 2.1 server (beta, free). It serves Claude and Gemini; Gemini needs "Keep Activity" on.
+- Supabase doesn't supply the "let this app in?" page. The Windows app serves it at `http://localhost:5186` while it's open, so adding Claude or Gemini is done once, at the PC.
+- It never uses the service key. The database itself makes AI apps write through one door that also writes the change log, and stops them deleting anything or taking off Do not call.
+- It can only see sheet photos that are online. Until photo upload exists, a photo taken on the phone is attached in the chat instead.
 - A local stdio connector in the Electron app for Claude Code.
-- Code to reuse: the MCP TypeScript SDK and mcp-use. The Vercel AI SDK is only for a key reader, if he ever asks for one.
+- Code to reuse: the MCP TypeScript SDK and mcp-use. mcp-use wasn't needed. The Vercel AI SDK is only for a key reader, if he ever asks for one.
 
 **SideStore** (installed directly, not in LiveContainer)
 - 7-day refresh.
@@ -262,11 +310,13 @@ MessageTemplate         outcome → lines, in his order
 |---|---|---|---|
 | 0 | Call Review reliability: git, crash-safe saves, crash recovery, device-drop warnings, ffmpeg retry, offline Whisper, quiet log, device check, tests | Sonnet | Done 2026-12-21: 10 local commits in `CallReview` (latest `4e1c73e`), 72 tests pass. Still needs his first real Phone Link call. Waiting on his OK to delete the demo call and sample script book |
 | 1 | Design: desktop approved on the canvas. Done 2026-12-21: [DESIGN.md](design/DESIGN.md) tokens + components, PRODUCT.md, and 12 iPhone boards (Field, map, outcome, reschedule, callbacks, on a call, two-day board, menu, photo review, lead history, AI changes, print/share) | Sonnet | Done; phone boards **approved 2026-12-21** (the phone's Recording pill shows the PC recorder's state) |
-| 2 | Foundations: monorepo, schema, Supabase + PowerSync, unsigned IPA build, phone tests for reminders and Apple AI | Opus | Built 2026-12-21 (npm workspaces). Pushed to the public repo github.com/LandonSemmens/fieldbook. Core rules + 113 tests pass; both shells boot in the approved look; migration with owner RLS, sync rules and email-code sign-in written; First IPA build is waiting in line for a GitHub Mac (first try was cancelled unrun). **Waiting on Landon:** the Supabase + PowerSync accounts ([backend/SETUP.md](backend/SETUP.md)), and the phone test ([docs/PHONE-TEST.md](docs/PHONE-TEST.md)) |
-| 2b | Foundations update for the 2026-12-21 additions: new tables and rules with tests (doors, sales, facts, virtual, 1-year), the 5 new tabs, message maker, dark mode, the widget extension with one test widget and one test live card, direct SideStore install | Opus | **Built 2026-12-21, local commits only.** Done and tested on the PC: tables, rules and message maker (222 core tests), new menus and simple screens on made-up data, dark mode (every color pair measured, 74 tests). **Not proven:** the Swift (widget, live card, island, theme on the status bar) has never been compiled, and nothing has run on his phone. Next: his OK to push and build, then [docs/PHONE-TEST.md](docs/PHONE-TEST.md). Dark colors still need his OK. |
+| 2 | Foundations: monorepo, schema, Supabase + PowerSync, unsigned IPA build, phone tests for reminders and Apple AI | Opus | Built 2026-12-21 (npm workspaces). Pushed to the public repo github.com/LandonSemmens/fieldbook. Core rules + 113 tests pass; both shells boot in the approved look; migration with owner RLS, sync rules and email-code sign-in written; The first IPA built 2026-12-22 on GitHub's Intel Mac (`macos-26-intel`); the newer Macs never picked it up. **Waiting on Landon:** the Supabase + PowerSync accounts ([backend/SETUP.md](backend/SETUP.md)), and the phone test ([docs/PHONE-TEST.md](docs/PHONE-TEST.md)) |
+| 2b | Foundations update for the 2026-12-21 additions: new tables and rules with tests (doors, sales, facts, virtual, 1-year), the 5 new tabs, message maker, dark mode, the widget extension with one test widget and one test live card, direct SideStore install | Opus | **Built 2026-12-21, local commits only.** Done and tested on the PC: tables, rules and message maker (222 core tests), new menus and simple screens on made-up data, dark mode (every color pair measured, 74 tests). The Swift (widget, live card, island, status bar) compiled 2026-12-22. **Not proven:** nothing has run on his phone. Next: his OK to push and build, then [docs/PHONE-TEST.md](docs/PHONE-TEST.md). Dark colors still need his OK. |
 | 3 | Day sheet photos: send to Claude or Gemini, paste the answer, review, add + accuracy test on the real sheet | Opus | **Built 2026-12-21, local commits only.** Works in both apps on a made-up sheet, light and dark. **Waiting on Landon:** the accuracy test (double-click `Test sheet reading.cmd` in `C:\Users\lando\FieldbookData`). **Not proven:** the iPhone's share and paste (Swift, never compiled), and whether Claude's and Gemini's iPhone apps take a photo from the share list. Added people last only while the app is open until sync is set up |
-| 4 | MCP connector + the AI changes list with Undo | Opus | |
-| 5 | Calls: callbacks, New call, virtual calls + reminders, scripts, two-day board, stats bar, printed sheet | Sonnet | **Built 2026-12-22 on branch `phase5-calls`, local commits only.** Works in both apps on made-up data: callbacks (due, later, after this week; add, finish, move; booking closes them), New call with script beside it and outcome keys, Do not call enforced, virtual list + booking, editable scripts picked by lead type, two-day board with Undo, stats from real records, printed Letter-landscape sheet (checked as a real PDF, one page, weekday/Saturday/blank). Tests: core 366, ui 84. **Not proven:** iPhone reminders (needs a real phone), iPhone print/Share PDF, a real printer. |
+| 4 | MCP connector + the AI changes list with Undo | Opus | **Built 2026-12-22, local commits only.** 17 shared tools, the online connector, the Claude Code connector, the approval page, and AI changes with Undo and Redo on both apps, light and dark. 480 tests pass. Claude Code was tested against the real Windows app. **Waiting on Landon:** the accounts, then parts 4 and 5 of [backend/SETUP.md](backend/SETUP.md). **Not proven:** the online connector on real Supabase, and signing in from the real Claude and Gemini (tested here with stand-ins). Changes last only while the app is open until sync is set up |
+| 5 | Calls: callbacks, New call, virtual calls + reminders, scripts, two-day board, stats bar, printed sheet | Sonnet | **Built 2026-12-22, combined with Phase 4.** Works in both apps on made-up data: callbacks (due, later, after this week; add, finish, move; booking closes them), New call with script beside it and outcome keys, Do not call enforced, virtual list + booking, editable scripts picked by lead type, two-day board with Undo, stats from real records, printed Letter-landscape sheet (checked as a real PDF, one page, weekday/Saturday/blank). Tests: core 366, ui 84. **Not proven:** iPhone reminders (needs a real phone), iPhone print/Share PDF, a real printer. |
+| 5b | His changes and Settings (see "Added 2026-12-22") | Sonnet | |
+| 5c | Team: admin, invites, web version, backups, starter pack and the rest of the Team list | Opus | |
 | 6 | Field: the day list, map, time-window routing, outcomes, Closed + message, COD and OPAI | Opus | |
 | 6b | Knock: houses, apartments, try-again list. Leads: clients, 1-year check-ins | Sonnet | Started early, 2026-12-21: search, **Look online** for new places, saving one, adding apartment numbers. Still to do: taking a saved place off the list, buildings in a new complex, and turning "Do not call" on or off by hand |
 | 6c | All 24 widgets, the live card and island, on/off settings (SwiftUI; use swiftui-expert-skill and swiftui-pro, copy Glovebox's pattern) | Opus | |
@@ -290,6 +340,7 @@ MessageTemplate         outcome → lines, in his order
 - Glovebox drive links.
 
 **Not proven yet**
+- Claude and Gemini signing in to the online connector, and the address Gemini signs in from (Phase 4).
 - How well Claude and Gemini read his handwriting (Phase 3, his test).
 - Reminders and Apple AI on his phone (Phase 2).
 - Widgets, the live card and the island in a Capacitor app signed by SideStore (Phase 2b). Glovebox builds them the same way, but they haven't been confirmed on his phone.

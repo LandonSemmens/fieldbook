@@ -26,7 +26,8 @@ import { fillLine, listScripts, pickScript, type ScriptBook, type ScriptView } f
 import { firstOpenSeat, slotAt, slotForAnyTime, slotText } from '@fieldbook/core/slots';
 import { type Dispatch, type SetStateAction, useCallback, useMemo, useRef, useState } from 'react';
 import type { SeatMatch, SeatRef } from '../components/BookingBoard';
-import { type AppData, applyChanges, type CallRow, makeCtx, revertChanges } from '../data';
+import { applyChanges, revertChanges } from '@fieldbook/core/apply';
+import { type AppData, type CallRow, makeCtx } from '../data';
 import { BLANK_DRAFT, type Draft, personOf, type PersonView } from './person';
 
 /** 17:30 as he writes it on the sheet: 5:30. */
@@ -35,7 +36,7 @@ const clockText = (hhmm: string) => formatTime(hhmm as HHMM).replace(/ (am|pm)$/
 /** The time as he would type it, with am or pm only when leaving it out would mean another time. */
 const exactText = (t: HHMM, day: ISODate) => (parseExact(clockText(t), day) === t ? clockText(t) : formatTime(t));
 
-export const existingOf = (d: AppData): Existing => ({ ...noExisting(), appointments: d.appointments, callbacks: d.callbacks });
+export const existingOf = (d: AppData): Existing => ({ ...noExisting(), appointments: d.appointments, callbacks: d.callbacks, routeDays: d.route_days, routeStops: d.route_stops });
 
 export interface Banner {
   text: string;

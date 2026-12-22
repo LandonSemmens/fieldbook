@@ -24,3 +24,5 @@ bucket_definitions:
       - SELECT * FROM sales WHERE owner_id = bucket.owner_id
       - SELECT * FROM facts WHERE owner_id = bucket.owner_id
       - SELECT * FROM message_templates WHERE owner_id = bucket.owner_id
+      - SELECT * FROM ai_changes WHERE owner_id = bucket.owner_id
+      - SELECT * FROM ai_apps WHERE owner_id = bucket.owner_id

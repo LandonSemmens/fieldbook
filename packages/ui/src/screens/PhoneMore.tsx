@@ -1,11 +1,12 @@
-import type { ChangeSet } from '@fieldbook/core/booking';
-import { type Dispatch, lazy, type ReactNode, type SetStateAction, Suspense, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { PrintPage } from '../calls/PrintPage';
 import { ScriptsPage } from '../calls/ScriptsPage';
 import { Icon, type IconName } from '../components/icons';
 import { ThemePicker } from '../components/ThemePicker';
 import type { AppData } from '../data';
+import type { LiveData } from '../live';
 import type { SheetBridge } from '../sheet/bridge';
+import { AI_SUB, AiChanges } from './AiChanges';
 import { PhoneScreen } from './PhoneScreen';
 
 // Opened now and then, so it stays out of the first screen.
@@ -16,23 +17,25 @@ export interface MoreItem {
   label: string;
   hint: string;
   icon: IconName;
+  /** Under the title once it's open. The hint, when left out. */
+  sub?: string;
   /** The page shown when the row is tapped. Left out: not built yet, and the row says so. */
   render?: () => ReactNode;
 }
 
 const PHOTOS = 'photos';
-const WORK = (data: AppData, now: Date, update: Dispatch<SetStateAction<AppData>>): MoreItem[] => [
+const WORK = (data: AppData, now: Date, live: LiveData): MoreItem[] => [
   { id: 'review', label: 'Call Review', hint: 'From your PC', icon: 'review' },
   {
     id: 'scripts',
     label: 'Scripts and messages',
     hint: 'What to say, what gets copied',
     icon: 'scripts',
-    render: () => <ScriptsPage data={data} now={now} update={update} layout="phone" />,
+    render: () => <ScriptsPage data={data} now={now} update={live.update} layout="phone" />,
   },
   { id: PHOTOS, label: 'Day sheet photos', hint: 'Read your paper sheet', icon: 'camera', render: () => null },
   { id: 'print', label: 'Print or share a sheet', hint: 'Make a PDF of any day', icon: 'print', render: () => <PrintPage data={data} now={now} layout="phone" /> },
-  { id: 'ai', label: 'AI changes', hint: 'What your AI apps changed', icon: 'sparkle' },
+  { id: 'ai', label: 'AI changes', hint: 'What your AI apps changed', icon: 'sparkle', sub: AI_SUB, render: () => <AiChanges rows={data.ai_changes} now={now} live={live} /> },
 ];
 
 const SETTINGS: MoreItem = {
@@ -48,18 +51,16 @@ export function PhoneMore({
   now,
   phoneItems,
   bridge,
-  apply,
-  update,
+  live,
 }: {
   data: AppData;
   now: Date;
   phoneItems: readonly MoreItem[];
   bridge: SheetBridge;
-  apply: (c: ChangeSet) => void;
-  update: Dispatch<SetStateAction<AppData>>;
+  live: LiveData;
 }) {
   const [page, setPage] = useState<string | null>(null);
-  const work = WORK(data, now, update);
+  const work = WORK(data, now, live);
   const phone = [...phoneItems, SETTINGS];
   const open = [...work, ...phone].find((m) => m.id === page);
 
@@ -67,12 +68,12 @@ export function PhoneMore({
   if (page === PHOTOS)
     return (
       <Suspense fallback={null}>
-        <DaySheets layout="phone" data={data} now={now} bridge={bridge} apply={apply} backLabel="More" onBack={() => setPage(null)} />
+        <DaySheets layout="phone" data={data} now={now} bridge={bridge} apply={live.apply} backLabel="More" onBack={() => setPage(null)} />
       </Suspense>
     );
   if (open?.render)
     return (
-      <PhoneScreen title={open.label} sub={open.hint} pill={null} onBack={() => setPage(null)} backLabel="More">
+      <PhoneScreen title={open.label} sub={open.sub ?? open.hint} pill={null} onBack={() => setPage(null)} backLabel="More">
         {open.render()}
       </PhoneScreen>
     );

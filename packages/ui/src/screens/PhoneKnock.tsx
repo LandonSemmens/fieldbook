@@ -2,6 +2,7 @@ import { type ChangeSet, emptyChanges, RuleError } from '@fieldbook/core/booking
 import { formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
 import { type DoorAction, knockStats, newDoor, nextOpenDoor, type PlaceHit, placeProgress, progressText, resolveDoor, searchPlaces } from '@fieldbook/core/knock';
 import { addApartments } from '@fieldbook/core/lookup';
+import { applyChanges } from '@fieldbook/core/apply';
 import type { Door, Place } from '@fieldbook/core/schema';
 import { type ReactNode, useCallback, useDeferredValue, useId, useMemo, useRef, useState } from 'react';
 import { AptTile } from '../components/AptTile';
@@ -10,7 +11,7 @@ import { Chip } from '../components/Chip';
 import { Icon } from '../components/icons';
 import { Segments } from '../components/Segments';
 import type { Stat } from '../components/StatsBar';
-import { type AppData, applyChanges, makeCtx } from '../data';
+import { type AppData, makeCtx } from '../data';
 import { DOOR_STATE } from '../knock';
 import { LookOnline } from '../lookup';
 import { PhoneBoard } from './PhoneCalls';

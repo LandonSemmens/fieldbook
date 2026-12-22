@@ -6,11 +6,12 @@ Landon's life insurance sales app: Calls, Field, Knock, Leads and Call Review, o
 
 ```
 packages/core     types, Drizzle schema, rules, seed data, PowerSync schema + Supabase connector (tested)
+packages/connector the tools Claude, Gemini and Claude Code use, and both connectors (tested)
 packages/ui       design tokens (CSS variables), base components, phone + desktop layouts
 apps/ios          Capacitor 9 iPhone shell; plugins/foundation-models is a tiny local Swift plugin;
                   ios/App/FieldbookWidgets is the widget and live card, fed by ios/App/Shared
 apps/desktop      Electron shell (Call Review joins in Phase 7)
-backend/          Supabase migration (row rules by owner), PowerSync sync rules, setup steps
+backend/          Supabase migrations (row rules by owner), the online connector, PowerSync sync rules, setup steps
 ```
 
 ## Everyday commands
@@ -23,6 +24,7 @@ backend/          Supabase migration (row rules by owner), PowerSync sync rules,
 | iPhone layout in a browser (port 5183) | `npm run dev:phone`, then open `http://localhost:5183/?frame` at 402 x 874 (add `&at=15:12` to hold the clock) |
 | Windows layout in a browser (port 5184) | `npm run dev:desktop` |
 | Windows app | `npm run build:desktop`, then `npm run desktop` |
+| Rebuild both connectors (after changing `packages/connector` or `packages/core`; a test fails if you forget) | `npm run build:connector` |
 | Sheet reading test (real sheets, this PC only) | `npm run build:desktop`, then `npm run lab -w @fieldbook/desktop` (add `-- --score` for numbers only) |
 | Windows screenshot check | `npm run build:desktop`, then `npm run snapshot -w @fieldbook/desktop -- out.png` |
 

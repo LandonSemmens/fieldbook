@@ -1,7 +1,8 @@
 import { resolveCall } from '@fieldbook/core/booking';
 import { buildSeed } from '@fieldbook/core/seed';
 import { describe, expect, it } from 'vitest';
-import { type AppData, applyChanges, callsView, makeCtx, revertChanges } from '../src/data';
+import { applyChanges, revertChanges } from '@fieldbook/core/apply';
+import { type AppData, callsView, makeCtx } from '../src/data';
 import { existingOf } from '../src/calls/useCallDesk';
 
 const TODAY = '2027-01-11';

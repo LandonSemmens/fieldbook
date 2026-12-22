@@ -14,7 +14,9 @@ major_version = 17
 
 [auth]
 enabled = true
-site_url = "fieldbook://auth"
+# Where the "let Claude in?" page lives: the Windows app serves it on this PC
+# (apps/desktop/electron/consent.cjs). Signing in uses a typed code, so nothing else needs this address.
+site_url = "http://localhost:5186"
 additional_redirect_urls = []
 jwt_expiry = 3600
 # Accounts are added by hand in the dashboard; the app never creates one.
@@ -30,6 +32,17 @@ otp_expiry = 600
 [auth.email.template.magic_link]
 subject = "Your Fieldbook code"
 content_path = "./supabase/templates/sign-in-code.html"
+
+# Lets Claude and Gemini sign in as him (Phase 4). Needs the project's signing key on ES256 or RS256.
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/oauth/consent"
+allow_dynamic_registration = true
+
+# The online connector. It checks every sign-in itself and has to answer signed-out callers
+# with where to sign in, so the platform's own check is off.
+[functions.fieldbook]
+verify_jwt = false
 
 [storage]
 enabled = true

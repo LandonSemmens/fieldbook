@@ -23,6 +23,8 @@ const PATHS = {
   sparkle: 'M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6zM16 14v3M14.5 15.5h3',
   widgets: 'M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z',
   sync: 'M16 8a6 6 0 0 0-11-2M4 12a6 6 0 0 0 11 2M5 3v3h3M15 17v-3h-3',
+  undo: 'M4 8h8a4 4 0 1 1 0 8H8M4 8l3-3M4 8l3 3',
+  redo: 'M16 8H8a4 4 0 1 0 0 8h4M16 8l-3-3M16 8l-3 3',
   check: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM7 10l2 2 4-4',
 } as const;
 

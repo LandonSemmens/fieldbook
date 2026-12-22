@@ -2,7 +2,8 @@ import type { ChangeSet } from '@fieldbook/core/booking';
 import { formatDay, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import type { SourceDoc } from '@fieldbook/core/schema';
 import { savedReading } from '@fieldbook/core/sheet/paste';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import type { SheetReading } from '@fieldbook/core/sheet/reading';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Icon } from '../components/icons';
@@ -12,7 +13,7 @@ import { SheetFrame } from './Frame';
 import { ReviewSheet } from './ReviewSheet';
 import { usePhotoUrl, useSending } from './SendSheet';
 import type { Draft, Sheet } from './store';
-import { readAnswer, useSheets } from './useSheets';
+import { lineUp, readAnswer, useSheets } from './useSheets';
 
 /** Day sheet photos: the "To read" list, then sending one to Claude or Gemini, then checking it. */
 export function DaySheets({
@@ -39,10 +40,16 @@ export function DaySheets({
   const picker = useRef<HTMLInputElement>(null);
   const open = sheets?.find((s) => s.doc.id === openId);
   const saved = open?.doc.reading ?? null;
-  const reading = useMemo(() => savedReading(saved), [saved]);
+  const asSaved = useMemo(() => savedReading(saved), [saved]);
+  const { reading, waiting } = useLinedUp(asSaved, open);
   const toList = () => setOpenId(null);
-  const onDraft = useCallback((draft: Draft) => void (open && save({ ...open, draft })), [open, save]);
+  const onDraft = useCallback(
+    // His fixes go by row, so the rows are kept the way he saw them.
+    (draft: Draft) => void (open && save({ ...open, draft, doc: reading === asSaved ? open.doc : { ...open.doc, reading: JSON.stringify(reading) } })),
+    [open, save, reading, asSaved],
+  );
 
+  if (waiting) return null;
   if (open && reading)
     return (
       <ReviewSheet
@@ -154,6 +161,25 @@ export function DaySheets({
       ))}
     </SheetFrame>
   );
+}
+
+/** A reading the connector saved hasn't been matched to the photo yet. That happens here, before he sees the rows. */
+function useLinedUp(reading: SheetReading | null, sheet: Sheet | undefined): { reading: SheetReading | null; waiting: boolean } {
+  const [placed, setPlaced] = useState<{ from: SheetReading; reading: SheetReading } | null>(null);
+  const photo = sheet?.photo ?? null;
+  // Once he has started, the rows stay in the order he has them.
+  const unplaced = reading && photo && !sheet?.draft && !reading.rows.some((r) => r.box) ? reading : null;
+  useEffect(() => {
+    if (!unplaced) return;
+    let live = true;
+    const done = (r: SheetReading) => live && setPlaced({ from: unplaced, reading: r });
+    lineUp(unplaced, photo).then(done, () => done(unplaced));
+    return () => {
+      live = false;
+    };
+  }, [unplaced, photo]);
+  if (placed && placed.from === reading) return { reading: placed.reading, waiting: false };
+  return { reading, waiting: Boolean(unplaced) };
 }
 
 function lineText({ doc, photo }: Sheet): string {

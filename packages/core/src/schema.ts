@@ -57,6 +57,10 @@ export const FACT_SOURCES = ['call', 'typed', 'assistant'] as const;
 export const SOURCE_DOC_STATUSES = ['to_read', 'read', 'confirmed'] as const;
 /** claude, gemini: his own apps (pasted now, through the connector in Phase 4). manual: he typed it. vision (on the iPhone) is on hold; key (his own API key) is off and not built. */
 export const READERS = ['claude', 'gemini', 'manual', 'vision', 'key'] as const;
+/** Whose change it was. claude and gemini come from the app he approved (ai_apps); claude_code is the one on his PC. */
+export const ASSISTANTS = ['claude', 'gemini', 'claude_code', 'other'] as const;
+/** nothing: it was turned down, or it only told him about something. There is nothing to undo. */
+export const AI_CHANGE_KINDS = ['change', 'nothing'] as const;
 export const PLANNERS = ['rough', 'ors'] as const;
 export const STOP_STATUSES = ['planned', 'done', 'skipped'] as const;
 
@@ -107,6 +111,8 @@ export const call_attempts = sqliteTable('call_attempts', {
   /** The Call Review recording, which lives only on the Windows PC (Phase 7). */
   callreview_call_id: text('callreview_call_id'),
   duration_s: integer('duration_s'),
+  /** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
+  hidden_at: text('hidden_at'),
 });
 
 /** Feeds the Call Clinic list: due today and overdue, then later this week. */
@@ -163,6 +169,8 @@ export const visits = sqliteTable('visits', {
   met: flag('met'),
   notes: text('notes'),
   next_step: text('next_step'),
+  /** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
+  hidden_at: text('hidden_at'),
 });
 
 /** A photographed day sheet. The photo itself sits in the private storage bucket. */
@@ -179,6 +187,8 @@ export const source_docs = sqliteTable('source_docs', {
   confirmed_at: text('confirmed_at'),
   /** 90 days after confirmation the photo is deleted. */
   delete_after: text('delete_after'),
+  /** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
+  hidden_at: text('hidden_at'),
 });
 
 export const route_days = sqliteTable('route_days', {
@@ -272,6 +282,8 @@ export const doors = sqliteTable('doors', {
   notes: text('notes'),
   /** Set once they booked, asked for a callback, or he sat down with them. */
   lead_id: text('lead_id'),
+  /** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
+  hidden_at: text('hidden_at'),
 });
 
 /** What came out of a Closed, COD signed or OPAI signed. Feeds the day and week totals. */
@@ -293,6 +305,8 @@ export const sales = sqliteTable('sales', {
   /** The actual sale, like 13.15. */
   bb: real('bb'),
   virtual: flag('virtual'),
+  /** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
+  hidden_at: text('hidden_at'),
 });
 
 /** "Good to know": something personal to ask about. Never health, money or legal trouble (facts.ts). */
@@ -319,6 +333,37 @@ export const message_templates = sqliteTable('message_templates', {
   body: text('body').notNull(),
 });
 
+/**
+ * "AI changes": one row for everything an AI app did through the connector,
+ * written in the same transaction as the change itself (ai-changes.ts).
+ */
+export const ai_changes = sqliteTable('ai_changes', {
+  ...owned(),
+  assistant: text('assistant', { enum: ASSISTANTS }).notNull(),
+  /** Which connector tool. */
+  tool: text('tool').notNull(),
+  kind: text('kind', { enum: AI_CHANGE_KINDS })
+    .notNull()
+    .$defaultFn(() => 'change'),
+  /** "Moved Will Ames to Saturday" */
+  summary: text('summary').notNull(),
+  before_text: text('before_text'),
+  after_text: text('after_text'),
+  /** Every row it touched, with the values before and after (JSON, Touch[] in ai-changes.ts). */
+  touched: text('touched').notNull(),
+  undone_at: text('undone_at'),
+  /** What Undo put back and what it left alone, so Redo can reverse exactly that (JSON). */
+  undo: text('undo'),
+});
+
+/** The AI apps he let in, by the id each got when it signed in. Written by the approval page. */
+export const ai_apps = sqliteTable('ai_apps', {
+  ...owned(),
+  client_id: text('client_id').notNull(),
+  name: text('name').notNull(),
+  assistant: text('assistant', { enum: ASSISTANTS }).notNull(),
+});
+
 /** Every table PowerSync keeps on the device, by table name. */
 export const syncedTables = {
   leads,
@@ -337,6 +382,8 @@ export const syncedTables = {
   sales,
   facts,
   message_templates,
+  ai_changes,
+  ai_apps,
 };
 
 export type Lead = typeof leads.$inferSelect;
@@ -367,6 +414,10 @@ export type NewSale = typeof sales.$inferInsert;
 export type Fact = typeof facts.$inferSelect;
 export type NewFact = typeof facts.$inferInsert;
 export type MessageTemplate = typeof message_templates.$inferSelect;
+export type AiChange = typeof ai_changes.$inferSelect;
+export type NewAiChange = typeof ai_changes.$inferInsert;
+export type AiApp = typeof ai_apps.$inferSelect;
+export type Assistant = (typeof ASSISTANTS)[number];
 
 export type LeadType = (typeof LEAD_TYPES)[number];
 export type CallOutcome = (typeof CALL_OUTCOMES)[number];

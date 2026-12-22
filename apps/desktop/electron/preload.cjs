@@ -10,7 +10,29 @@ const sheets = {
   paste: () => ipcRenderer.invoke('sheets:paste'),
 };
 
+// Claude Code's calls (connector.cjs). The page runs each one and sends back the answer.
+const connector = {
+  answer: (run) => {
+    const on = async (_e, { id, tool, args }) => {
+      let answer;
+      try {
+        answer = await run(tool, args);
+      } catch {
+        answer = undefined;
+      }
+      ipcRenderer.send('connector:answer', { id, answer });
+    };
+    ipcRenderer.on('connector:call', on);
+    ipcRenderer.send('connector:ready', true);
+    return () => {
+      ipcRenderer.removeListener('connector:call', on);
+      ipcRenderer.send('connector:ready', false);
+    };
+  },
+};
+
 contextBridge.exposeInMainWorld('fieldbookShell', {
   setTheme: (pref) => ipcRenderer.send('fieldbook:theme', pref),
   sheets,
+  connector,
 });
