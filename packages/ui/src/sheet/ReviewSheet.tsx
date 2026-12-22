@@ -6,7 +6,7 @@ import { confirmSheet, dayChoices, dayFits, type DuplicateChoice, openItems, typ
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { Segments } from '../components/Segments';
-import { type AppData, makeCtx } from '../data';
+import { type AppData, makeCtx, scheduleOfData } from '../data';
 import { SheetFrame } from './Frame';
 import type { Pixels } from './image';
 import { RowPhoto, usePixels } from './RowPhoto';
@@ -51,7 +51,7 @@ export function ReviewSheet({
 }) {
   const { id } = sheet.doc;
   const kind = useMemo(() => sheetKind(reading.rows), [reading]);
-  const { days, guess } = useMemo(() => dayChoices(sheet.taken, reading.sheetDate, kind), [sheet.taken, reading, kind]);
+  const { days, guess } = useMemo(() => dayChoices(sheet.taken, reading.sheetDate, kind, scheduleOfData(data)), [sheet.taken, reading, kind, data]);
   const [draft, setDraft] = useState<Draft>(
     () => sheet.draft ?? { day: guess, dayOk: false, edits: {}, seen: new Set(), choices: {}, skipped: new Set(), added: 0 },
   );

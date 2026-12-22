@@ -35,7 +35,7 @@ const newPerson = z
   .describe('Someone not in Fieldbook yet. Search find_people first.');
 
 const slotArgs = {
-  day: day('The day. Usual hours are weekdays 12 pm to 9 pm and Saturday 8 am to 4 pm. Another time or a Sunday is fine if they agreed on it.'),
+  day: day('The day. A time outside the usual slots, or a day he does not usually book, is fine if they agreed on it. get_days shows the usual slots.'),
   time: time('An exact time, if one was agreed.').optional(),
   slot: time('Start of the time slot, when there is no exact time: 12:00 (12 to 3 on weekdays), then every hour.').optional(),
   seat: z.number().int().min(1).max(3).optional().describe('1 to 3. Leave out for the first open one. Double and triple booking is normal.'),
@@ -324,9 +324,10 @@ export async function runTool(store: Store, name: string, input: unknown): Promi
   const args = t.input.safeParse(input ?? {});
   if (!args.success) return failed(`That didn't fit: ${args.error.issues.map((i) => `${i.path.join('.') || 'input'}: ${i.message}`).join('; ')}.`);
 
+  const schedule = await store.schedule?.().catch(() => undefined);
   // A second go if something changed between looking and writing.
   for (let turn = 0; turn < 2; turn++) {
-    const call = new Call(store, name);
+    const call = new Call(store, name, schedule);
     try {
       const r = await t.run(call, args.data as never);
       const content: ToolAnswer['content'] = [];

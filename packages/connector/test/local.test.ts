@@ -2,7 +2,7 @@
 import { aiChangeLists, redoAiChange, undoAiChange } from '@fieldbook/core/ai-changes';
 import { applyChanges, visible } from '@fieldbook/core/apply';
 import type { ChangeSet } from '@fieldbook/core/booking';
-import { toISODate } from '@fieldbook/core/dates';
+import { addDays, toISODate } from '@fieldbook/core/dates';
 import { buildSeed } from '@fieldbook/core/seed';
 import { nextBookingDays } from '@fieldbook/core/slots';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -117,5 +117,40 @@ describe('the made-up entries in the app', () => {
       apply(r.changes);
       expect(seen()).toBe(before);
     }
+  });
+});
+
+describe('his settings reach the tools', () => {
+  const withSettings = (schedule: object) => {
+    const row = { id: crypto.randomUUID(), owner_id: data.ownerId, created_at: now.toISOString(), updated_at: now.toISOString(), body: JSON.stringify({ schedule }) };
+    return { ...source, data: () => ({ ...data, settings: [row] }) };
+  };
+  const runWith = async (src: LocalSource, tool: string, args: Record<string, unknown>) => {
+    const r = await runTool(localStore(src), tool, args);
+    return { error: Boolean(r.isError), text: r.content.map((c) => ('text' in c ? c.text : '')).join('\n') };
+  };
+
+  it('get_days shows the days and slots he set, and the number of seats', async () => {
+    // Every Sunday 9 to 10, one seat; no other days.
+    const src = withSettings({ days: [0], weekday: [{ start: '09:00', end: '10:00' }], weekend: [{ start: '09:00', end: '10:00' }], seats: 1 });
+    const r = await runWith(src, 'get_days', {});
+    const days = JSON.parse(r.text.slice(r.text.indexOf('['), r.text.lastIndexOf(']') + 1)) as { day: string; slots: { slot: string }[] }[];
+    expect(days.slice(1).every((d) => new Date(`${d.day}T12:00:00`).getDay() === 0)).toBe(true);
+    expect(days[1]!.slots.map((s) => s.slot)).toEqual(['9–10 am']);
+  });
+
+  it('booking follows his seats: the second person at a one-seat slot is turned away', async () => {
+    const src = withSettings({ days: [0, 1, 2, 3, 4, 5, 6], seats: 1 });
+    const later = addDays(DAY, 14);
+    const first = await runWith(src, 'book_appointment', { person_id: person('Dana Whitfield').id, day: later, time: '19:30' });
+    expect(first).toMatchObject({ error: false });
+    const second = await runWith(src, 'book_appointment', { person_id: person('Sean Bryant').id, day: later, time: '19:30' });
+    expect(second.error).toBe(true);
+    expect(second.text).toContain('The only seat is taken');
+  });
+
+  it('there is no tool that changes a setting', async () => {
+    const { TOOLS } = await import('../src/tools');
+    expect(JSON.stringify(TOOLS.map((t: { name: string }) => t.name))).not.toMatch(/setting/i);
   });
 });

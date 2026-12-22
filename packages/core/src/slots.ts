@@ -276,3 +276,12 @@ export function scheduleProblem(s: Schedule): string | null {
   if (usesWeekend && s.weekend.length === 0) return 'Saturday and Sunday need at least one time slot.';
   return null;
 }
+
+/** The day's hours in a few words: '12–9 pm', '8 am–4 pm'. Empty when there are no slots. */
+export function hoursText(day: ISODate, schedule: Schedule = DEFAULT_SCHEDULE): string {
+  const slots = slotsForDay(day, schedule);
+  if (!slots.length) return '';
+  const [from, to] = [slots[0]!.start, slots.at(-1)!.end];
+  const [fh, th] = [hourOf(from), hourOf(to)];
+  return ap(fh) === ap(th) ? `${clock(from)}–${clock(to)} ${ap(th)}` : `${clock(from)} ${ap(fh)}–${clock(to)} ${ap(th)}`;
+}

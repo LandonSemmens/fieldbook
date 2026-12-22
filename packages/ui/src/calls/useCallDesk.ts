@@ -27,7 +27,7 @@ import { firstOpenSeat, slotAt, slotForAnyTime, slotText } from '@fieldbook/core
 import { type Dispatch, type SetStateAction, useCallback, useMemo, useRef, useState } from 'react';
 import type { SeatMatch, SeatRef } from '../components/BookingBoard';
 import { applyChanges, revertChanges } from '@fieldbook/core/apply';
-import { type AppData, type CallRow, makeCtx } from '../data';
+import { type AppData, type CallRow, makeCtx, scheduleOfData } from '../data';
 import { BLANK_DRAFT, type Draft, personOf, type PersonView } from './person';
 
 /** 17:30 as he writes it on the sheet: 5:30. */
@@ -81,6 +81,7 @@ export function useCallDesk({ data, now, update }: DeskInput) {
   const dataRef = useRef(data);
   dataRef.current = data;
   const today = toISODate(now);
+  const schedule = scheduleOfData(data);
 
   const [session, setSession] = useState<Session | null>(null);
   const [draft, setDraft] = useState<Draft>(BLANK_DRAFT);
@@ -99,7 +100,7 @@ export function useCallDesk({ data, now, update }: DeskInput) {
   const typed: ReadNotes = useMemo(() => readNotes(notes), [notes]);
 
   // ---- the board
-  const pairs = useMemo(() => boardPairs(today, 3), [today]);
+  const pairs = useMemo(() => boardPairs(today, 3, schedule), [today, schedule]);
   const autoPair = useMemo(() => {
     if (!typed.time) return 0;
     const i = pairs.findIndex((p) => p.some((d) => weekday(d) === typed.time!.weekday));
@@ -110,13 +111,13 @@ export function useCallDesk({ data, now, update }: DeskInput) {
   // Booked on a day the board isn't showing: show that day, so he can see it.
   const offBoard = booked && !pair.includes(booked.seat.day) ? booked.seat.day : null;
   const boardDays = useMemo(() => (offBoard ? [offBoard, pair[0]].sort() : pair), [offBoard, pair]);
-  const match: SeatMatch | null = useMemo(() => matchOnBoard(typed.time, boardDays), [typed.time, boardDays]);
+  const match: SeatMatch | null = useMemo(() => matchOnBoard(typed.time, boardDays, schedule), [typed.time, boardDays, schedule]);
   const leadsById = useMemo(() => new Map(data.leads.map((l) => [l.id, l])), [data.leads]);
   const hints = useMemo(() => {
     const out = new Map<ISODate, ReadonlyMap<HHMM, NearHint>>();
-    for (const d of boardDays) out.set(d, nearHints(d, person.lat !== null && person.lng !== null ? { lat: person.lat, lng: person.lng } : null, data.appointments, leadsById));
+    for (const d of boardDays) out.set(d, nearHints(d, person.lat !== null && person.lng !== null ? { lat: person.lat, lng: person.lng } : null, data.appointments, leadsById, schedule));
     return out;
-  }, [boardDays, person.lat, person.lng, data.appointments, leadsById]);
+  }, [boardDays, person.lat, person.lng, data.appointments, leadsById, schedule]);
 
   // ---- the script
   const book: ScriptBook = useMemo(() => ({ scripts: data.scripts, steps: data.script_steps }), [data.scripts, data.script_steps]);
@@ -192,7 +193,7 @@ export function useCallDesk({ data, now, update }: DeskInput) {
   const commitBooking = useCallback(
     (seat: SeatRef, exactText: string, address: string, kind: AppointmentKind, prev: Booked | null) => {
       const before = prev ? prev.before : dataRef.current;
-      const slot = slotAt(seat.day, seat.slot as HHMM);
+      const slot = slotAt(seat.day, seat.slot as HHMM, schedule);
       const where = `${formatDay(seat.day)}, ${slot ? slotText(slot) : seat.slot}`;
       const keep = (error: string) => setBooked(prev ? { ...prev, exact: exactText, address, error } : { seat, as: kind, exact: exactText, address, changes: emptyChanges(), before, error, where });
       const exact = parseExact(exactText, seat.day);
@@ -248,10 +249,10 @@ export function useCallDesk({ data, now, update }: DeskInput) {
       const time = patch.exact === undefined ? null : parseExact(patch.exact, booked.seat.day);
       let seat = booked.seat;
       if (time && time !== 'bad') {
-        const slot = slotForAnyTime(seat.day, time).key;
+        const slot = slotForAnyTime(seat.day, time, schedule).key;
         if (slot !== seat.slot) {
-          const open = firstOpenSeat(seat.day, slot, booked.before.appointments);
-          if (open === null) return setBooked({ ...booked, exact: patch.exact!, error: `Three people are already booked at ${formatTime(time)}.` });
+          const open = firstOpenSeat(seat.day, slot, booked.before.appointments, schedule);
+          if (open === null) return setBooked({ ...booked, exact: patch.exact!, error: `${schedule.seats === 1 ? 'Someone is' : `${schedule.seats} people are`} already booked at ${formatTime(time)}.` });
           seat = { day: seat.day, slot, seat: open };
         }
       }

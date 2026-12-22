@@ -6,7 +6,9 @@
 import { type AiEntry, aiChangeRow, type Cell, toOps, type TouchTable } from '@fieldbook/core/ai-changes';
 import type { Tables } from '@fieldbook/core/apply';
 import type { ChangeSet } from '@fieldbook/core/booking';
-import type { ChangeAssistant, Script, ScriptStep } from '@fieldbook/core/schema';
+import type { ChangeAssistant, Script, ScriptStep, Setting } from '@fieldbook/core/schema';
+import { type Schedule } from '@fieldbook/core/slots';
+import { scheduleFor, settingsOf } from '@fieldbook/core/settings';
 
 export interface AllTables extends Omit<Tables, 'ai_changes'> {
   scripts: readonly Script[];
@@ -40,6 +42,8 @@ export interface Store {
    * written, and the tool looks again.
    */
   write(entry: AiEntry, changes: ChangeSet, find: (table: TouchTable, id: string) => object | undefined): Promise<'ok' | 'stale'>;
+  /** His days, slots and seats. Left out or undefined: the usual ones. Only read, never written: no tool changes a setting. */
+  schedule?(): Promise<Schedule | undefined>;
   /** The sheet photo, or null when it isn't somewhere this can reach. */
   photo(sheetId: string, path: string | null): Promise<Photo | null>;
 }
@@ -81,6 +85,10 @@ export function localStore(source: LocalSource): Store {
       changes.insert.ai_changes.push(aiChangeRow(entry, source.assistant, ops, { ownerId: source.ownerId, now: source.now(), newId: () => crypto.randomUUID() }));
       await source.commit(changes);
       return 'ok';
+    },
+    schedule: async () => {
+      const rows = ((await source.data()) as { settings?: readonly Setting[] }).settings;
+      return rows?.length ? scheduleFor(settingsOf(rows)) : undefined;
     },
     photo: async (id) => (await source.photo?.(id)) ?? null,
   };

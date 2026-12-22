@@ -9,7 +9,8 @@ import { checkinList } from '@fieldbook/core/checkin';
 import { dayShort, formatDay, formatTime, type ISODate, parseISODate, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import { askAbout } from '@fieldbook/core/facts';
 import { isClient } from '@fieldbook/core/forms';
-import type { Appointment, Callback, Fact, Lead, MessageTemplate, Sale, Script, ScriptStep } from '@fieldbook/core/schema';
+import type { Appointment, Callback, Fact, Lead, MessageTemplate, Sale, Script, ScriptStep, Setting } from '@fieldbook/core/schema';
+import { scheduleFor, settingsOf } from '@fieldbook/core/settings';
 import { dayStats } from '@fieldbook/core/stats';
 import { startsAt, upcomingVirtuals, virtualReminders } from '@fieldbook/core/virtual';
 import type { ChipTone } from './components/Chip';
@@ -21,12 +22,17 @@ export interface AppData extends Tables {
   scripts: readonly Script[];
   script_steps: readonly ScriptStep[];
   message_templates: readonly MessageTemplate[];
+  /** His settings: one row. Read with settingsOf (settings.ts). */
+  settings: readonly Setting[];
   /** The two days on the booking board. */
   boardDays: readonly ISODate[];
 }
 
 /** What the rules need to write a change: who, when, and new ids. */
-export const makeCtx = (data: AppData, now: Date): Ctx => ({ ownerId: data.ownerId, now, newId: () => crypto.randomUUID() });
+/** His days, slots and seats, from the settings in these rows. */
+export const scheduleOfData = (data: Pick<AppData, 'settings'>) => scheduleFor(settingsOf(data.settings));
+
+export const makeCtx = (data: AppData, now: Date): Ctx => ({ ownerId: data.ownerId, now, newId: () => crypto.randomUUID(), schedule: scheduleOfData(data) });
 
 // ---------------------------------------------------------------- Calls
 

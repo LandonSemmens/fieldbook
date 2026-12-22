@@ -336,6 +336,16 @@ export const message_templates = sqliteTable('message_templates', {
 });
 
 /**
+ * His settings: one row per person, the groups as JSON (settings.ts). Written only by him in the
+ * app: there is no connector tool for it and the database turns an AI app's write away.
+ */
+export const settings = sqliteTable('settings', {
+  ...owned(),
+  /** JSON: only the groups he changed. */
+  body: text('body').notNull(),
+});
+
+/**
  * "AI changes": one row for everything an AI app did through the connector,
  * written in the same transaction as the change itself (ai-changes.ts).
  */
@@ -384,6 +394,7 @@ export const syncedTables = {
   sales,
   facts,
   message_templates,
+  settings,
   ai_changes,
   ai_apps,
 };
@@ -416,6 +427,7 @@ export type NewSale = typeof sales.$inferInsert;
 export type Fact = typeof facts.$inferSelect;
 export type NewFact = typeof facts.$inferInsert;
 export type MessageTemplate = typeof message_templates.$inferSelect;
+export type Setting = typeof settings.$inferSelect;
 export type AiChange = typeof ai_changes.$inferSelect;
 export type NewAiChange = typeof ai_changes.$inferInsert;
 export type AiApp = typeof ai_apps.$inferSelect;

@@ -1,4 +1,5 @@
-import { formatDay, toISODate } from '@fieldbook/core/dates';
+import { addDays, formatDay, toISODate } from '@fieldbook/core/dates';
+import { nextBookingDays } from '@fieldbook/core/slots';
 import type { ReminderDevice } from '@fieldbook/core/reminders';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Lead } from '@fieldbook/core/schema';
@@ -10,7 +11,7 @@ import { Icon } from '../components/icons';
 import { RecorderPill, type RecorderState } from '../components/RecorderPill';
 import { Segments } from '../components/Segments';
 import { StatsBar } from '../components/StatsBar';
-import { type AppData, type CallRow, callsView, type CallsView, type VirtualCard } from '../data';
+import { type AppData, type CallRow, callsView, type CallsView, scheduleOfData, type VirtualCard } from '../data';
 import { BannerLine, BoardControls, BookedPanel, CallbackPicker, Legend, NewPersonCard, NotesBox, OutcomeKeys, PersonCard, ScriptBox } from '../calls/Pieces';
 import { AnyTime } from '../calls/AnyTime';
 import { BLANK_DRAFT, type Draft } from '../calls/person';
@@ -447,6 +448,9 @@ export function PhoneBoard({
   onBook?: (seat: SeatRef) => void;
 }) {
   const [added, setAdded] = useState<SeatRef | null>(null);
+  // The next two days he books on: the day before the first board day, so a change in his days or hours is followed.
+  const schedule = scheduleOfData(data);
+  const boardDays = useMemo(() => nextBookingDays(addDays(data.boardDays[0]!, -1), 2, schedule), [data.boardDays, schedule]);
   // Tapping the seat just added takes it back.
   const mark = useCallback(
     (s: SeatRef) => setAdded((cur) => (cur && cur.day === s.day && cur.slot === s.slot && cur.seat === s.seat ? null : s)),
@@ -456,7 +460,7 @@ export function PhoneBoard({
     <>
       <div className="fb-muted fb-phone__small">When they pick a time, tap a seat. They go on that day's sheet only then.</div>
       <BookingBoard
-        days={data.boardDays}
+        days={boardDays}
         appointments={data.appointments}
         leadsById={leadsById}
         added={added}

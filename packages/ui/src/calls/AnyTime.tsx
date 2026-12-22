@@ -1,6 +1,7 @@
 import { formatDay, formatTime, type ISODate } from '@fieldbook/core/dates';
 import type { Appointment } from '@fieldbook/core/schema';
 import { firstOpenSeat, slotForAnyTime } from '@fieldbook/core/slots';
+import { useSchedule } from '../settings';
 import { useId, useState } from 'react';
 import type { SeatRef } from '../components/BookingBoard';
 import { Button } from '../components/Button';
@@ -9,6 +10,7 @@ import './calls.css';
 /** Books a day and time that has no seat on the board: early, late, a Sunday, or weeks out. */
 export function AnyTime({ today, appointments, onBook }: { today: ISODate; appointments: readonly Appointment[]; onBook: (seat: SeatRef) => void }) {
   const id = useId();
+  const schedule = useSchedule();
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState(today);
   const [time, setTime] = useState('');
@@ -24,9 +26,9 @@ export function AnyTime({ today, appointments, onBook }: { today: ISODate; appoi
   const book = () => {
     if (!day || !time) return setProblem('Pick a day and a time.');
     if (day < today) return setProblem('That day has passed. Pick today or later.');
-    const slot = slotForAnyTime(day, time).key;
-    const seat = firstOpenSeat(day, slot, appointments);
-    if (seat === null) return setProblem(`Three people are already booked at ${formatTime(time)}.`);
+    const slot = slotForAnyTime(day, time, schedule).key;
+    const seat = firstOpenSeat(day, slot, appointments, schedule);
+    if (seat === null) return setProblem(`${schedule.seats === 1 ? 'Someone is' : `${schedule.seats} people are`} already booked at ${formatTime(time)}.`);
     setProblem('');
     onBook({ day, slot, seat, exact: time });
   };

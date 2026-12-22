@@ -162,6 +162,8 @@ function parseTimestamp(s) {
 * sits in a usual slot shows in an hour of its own, like any odd time.
 */
 const SEATS_PER_SLOT = 3;
+/** Most seats a slot can have. The board and the sheet are laid out for this many. */
+const MOST_SEATS = 6;
 const hourly = (from, to) => Array.from({ length: to - from }, (_, i) => ({
 	start: fromMinutes((from + i) * 60),
 	end: fromMinutes((from + i + 1) * 60)
@@ -332,6 +334,26 @@ function checkSeat(day, slotKey, seat, appointments, ignoreId, schedule = DEFAUL
 }
 function firstOpenSeat(day, slotKey, appointments, schedule = DEFAULT_SCHEDULE) {
 	for (let seat = 1; seat <= schedule.seats; seat++) if (checkSeat(day, slotKey, seat, appointments, void 0, schedule).ok) return seat;
+	return null;
+}
+/** Why a schedule can't be used, in plain words, or null. */
+function scheduleProblem(s) {
+	if (s.days.length === 0) return "Pick at least one day you book on.";
+	if (!Number.isInteger(s.seats) || s.seats < 1 || s.seats > 6) return `Seats per slot can be 1 to ${6}.`;
+	if (!Number.isInteger(s.visitMinutes) || s.visitMinutes < 5 || s.visitMinutes > 480) return "A visit can be 5 minutes to 8 hours long.";
+	if (!Number.isInteger(s.blankRows) || s.blankRows < 1 || s.blankRows > 6) return "Rows per slot on the sheet can be 1 to 6.";
+	for (const [name, list] of [["weekday", s.weekday], ["Saturday and Sunday", s.weekend]]) {
+		const sorted = [...list].sort((a, b) => a.start.localeCompare(b.start));
+		for (const [i, r] of sorted.entries()) {
+			if (!isHHMM(r.start) || !isHHMM(r.end)) return `A ${name} time isn't a time.`;
+			if (toMinutes(r.end) <= toMinutes(r.start)) return `A ${name} slot has to end after it starts.`;
+			if (i > 0 && toMinutes(r.start) < toMinutes(sorted[i - 1].end)) return `Two ${name} slots overlap.`;
+		}
+	}
+	const usesWeekday = s.days.some((d) => d >= 1 && d <= 5);
+	const usesWeekend = s.days.some((d) => d === 0 || d === 6);
+	if (usesWeekday && s.weekday.length === 0) return "Weekdays need at least one time slot.";
+	if (usesWeekend && s.weekend.length === 0) return "Saturday and Sunday need at least one time slot.";
 	return null;
 }
 
@@ -1802,7 +1824,7 @@ var SQLiteTextJson = class extends SQLiteColumn {
 		return JSON.stringify(value);
 	}
 };
-function text$1(a, b = {}) {
+function text$2(a, b = {}) {
 	const { name, config } = getColumnNameAndConfig(a, b);
 	if (config.mode === "json") return new SQLiteTextJsonBuilder(name);
 	return new SQLiteTextBuilder(name, config);
@@ -1816,7 +1838,7 @@ function getSQLiteColumnBuilders() {
 		integer,
 		numeric,
 		real,
-		text: text$1
+		text: text$2
 	};
 }
 
@@ -1874,10 +1896,10 @@ const sqliteTable = (name, columns, extraConfig) => {
 /** Fresh builders per table (Drizzle builders must not be shared). */
 function owned() {
 	return {
-		id: text$1("id").primaryKey(),
-		owner_id: text$1("owner_id").notNull(),
-		created_at: text$1("created_at").notNull(),
-		updated_at: text$1("updated_at").notNull()
+		id: text$2("id").primaryKey(),
+		owner_id: text$2("owner_id").notNull(),
+		created_at: text$2("created_at").notNull(),
+		updated_at: text$2("updated_at").notNull()
 	};
 }
 /** A whole number that starts at 0: 0/1 flags, and counts. */
@@ -2007,58 +2029,58 @@ const STOP_STATUSES = [
 const leads = sqliteTable("leads", {
 	...owned(),
 	/** As he writes it: one person, or a household ("Polly & Ed Grant"). */
-	name: text$1("name").notNull(),
-	phone: text$1("phone"),
+	name: text$2("name").notNull(),
+	phone: text$2("phone"),
 	/** Street address, or a stand-in such as a restaurant. No city or ZIP on his sheet. */
-	address: text$1("address"),
+	address: text$2("address"),
 	lat: real("lat"),
 	lng: real("lng"),
-	geo_source: text$1("geo_source", { enum: GEO_SOURCES }),
+	geo_source: text$2("geo_source", { enum: GEO_SOURCES }),
 	possible: flag("possible"),
 	/** Referral chain: the lead who sent him here. */
-	sponsor_lead_id: text$1("sponsor_lead_id"),
+	sponsor_lead_id: text$2("sponsor_lead_id"),
 	/** Sponsor as written: "Marcus Lee, brother", "Dad". */
-	sponsor_text: text$1("sponsor_text"),
+	sponsor_text: text$2("sponsor_text"),
 	/** Spot-it details: car, house. */
-	spot_it: text$1("spot_it"),
-	notes: text$1("notes"),
+	spot_it: text$2("spot_it"),
+	notes: text$2("notes"),
 	/** Picks the script automatically. */
-	lead_type: text$1("lead_type", { enum: LEAD_TYPES }).notNull().$defaultFn(() => "referral"),
-	source: text$1("source", { enum: LEAD_SOURCES }).notNull().$defaultFn(() => "call"),
+	lead_type: text$2("lead_type", { enum: LEAD_TYPES }).notNull().$defaultFn(() => "referral"),
+	source: text$2("source", { enum: LEAD_SOURCES }).notNull().$defaultFn(() => "call"),
 	do_not_contact: flag("do_not_contact"),
 	/** "DNC" on his sheet. No phone calls or callbacks; he can still visit. */
 	do_not_call: flag("do_not_call"),
 	/** The last visit or virtual where they met. Calls and no-shows never move it. The 1-year date is worked out from it (checkin.ts). */
-	last_met_at: text$1("last_met_at"),
+	last_met_at: text$2("last_met_at"),
 	/** "Later" on the 1-year list: not before this day. Meeting again makes it moot. */
-	checkin_later_until: text$1("checkin_later_until"),
+	checkin_later_until: text$2("checkin_later_until"),
 	/** Hidden instead of deleted. Nothing is permanently deleted through the connector. */
-	archived_at: text$1("archived_at")
+	archived_at: text$2("archived_at")
 });
 const call_attempts = sqliteTable("call_attempts", {
 	...owned(),
-	lead_id: text$1("lead_id").notNull(),
-	at: text$1("at").notNull(),
-	outcome: text$1("outcome", { enum: CALL_OUTCOMES }).notNull(),
-	notes: text$1("notes"),
-	script_id: text$1("script_id"),
+	lead_id: text$2("lead_id").notNull(),
+	at: text$2("at").notNull(),
+	outcome: text$2("outcome", { enum: CALL_OUTCOMES }).notNull(),
+	notes: text$2("notes"),
+	script_id: text$2("script_id"),
 	/** The Call Review recording, which lives only on the Windows PC (Phase 7). */
-	callreview_call_id: text$1("callreview_call_id"),
+	callreview_call_id: text$2("callreview_call_id"),
 	duration_s: integer("duration_s"),
 	/** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
-	hidden_at: text$1("hidden_at")
+	hidden_at: text$2("hidden_at")
 });
 /** Feeds the Call Clinic list: due today and overdue, then later this week. */
 const callbacks = sqliteTable("callbacks", {
 	...owned(),
-	lead_id: text$1("lead_id").notNull(),
-	due_date: text$1("due_date").notNull(),
-	due_time: text$1("due_time"),
-	status: text$1("status", { enum: CALLBACK_STATUSES }).notNull().$defaultFn(() => "open"),
-	note: text$1("note"),
-	closed_at: text$1("closed_at"),
+	lead_id: text$2("lead_id").notNull(),
+	due_date: text$2("due_date").notNull(),
+	due_time: text$2("due_time"),
+	status: text$2("status", { enum: CALLBACK_STATUSES }).notNull().$defaultFn(() => "open"),
+	note: text$2("note"),
+	closed_at: text$2("closed_at"),
 	/** Set when a booking closed this callback. */
-	appointment_id: text$1("appointment_id")
+	appointment_id: text$2("appointment_id")
 });
 /**
 * Something on a day. Booked on the two-day board it holds a slot and a seat.
@@ -2068,139 +2090,139 @@ const callbacks = sqliteTable("callbacks", {
 */
 const appointments = sqliteTable("appointments", {
 	...owned(),
-	lead_id: text$1("lead_id").notNull(),
-	day: text$1("day").notNull(),
-	kind: text$1("kind", { enum: APPOINTMENT_KINDS }).notNull().$defaultFn(() => "visit"),
+	lead_id: text$2("lead_id").notNull(),
+	day: text$2("day").notNull(),
+	kind: text$2("kind", { enum: APPOINTMENT_KINDS }).notNull().$defaultFn(() => "visit"),
 	/** Slot start, 'HH:MM' (see slots.ts): '12:00' is the 12-3 slot on weekdays. Empty when it has no seat. */
-	slot: text$1("slot"),
+	slot: text$2("slot"),
 	/** 1, 2 or 3. Empty exactly when slot is. */
 	seat: integer("seat"),
-	exact_time: text$1("exact_time"),
+	exact_time: text$2("exact_time"),
 	length_min: integer("length_min").notNull(),
-	address: text$1("address"),
-	status: text$1("status", { enum: APPOINTMENT_STATUSES }).notNull().$defaultFn(() => "booked"),
-	rescheduled_from: text$1("rescheduled_from"),
+	address: text$2("address"),
+	status: text$2("status", { enum: APPOINTMENT_STATUSES }).notNull().$defaultFn(() => "booked"),
+	rescheduled_from: text$2("rescheduled_from"),
 	/** The day-sheet photo this row was read from, if any. */
-	source_doc_id: text$1("source_doc_id"),
-	notes: text$1("notes")
+	source_doc_id: text$2("source_doc_id"),
+	notes: text$2("notes")
 });
 const visits = sqliteTable("visits", {
 	...owned(),
-	lead_id: text$1("lead_id").notNull(),
-	appointment_id: text$1("appointment_id"),
-	at: text$1("at").notNull(),
-	outcome: text$1("outcome", { enum: VISIT_OUTCOMES }).notNull(),
+	lead_id: text$2("lead_id").notNull(),
+	appointment_id: text$2("appointment_id"),
+	at: text$2("at").notNull(),
+	outcome: text$2("outcome", { enum: VISIT_OUTCOMES }).notNull(),
 	/** Whether he actually met them. Moves leads.last_met_at. */
 	met: flag("met"),
-	notes: text$1("notes"),
-	next_step: text$1("next_step"),
+	notes: text$2("notes"),
+	next_step: text$2("next_step"),
 	/** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
-	hidden_at: text$1("hidden_at")
+	hidden_at: text$2("hidden_at")
 });
 /** A photographed day sheet. The photo itself sits in the private storage bucket. */
 const source_docs = sqliteTable("source_docs", {
 	...owned(),
-	sheet_date: text$1("sheet_date"),
-	storage_path: text$1("storage_path"),
-	status: text$1("status", { enum: SOURCE_DOC_STATUSES }).notNull().$defaultFn(() => "to_read"),
-	reader: text$1("reader", { enum: READERS }),
+	sheet_date: text$2("sheet_date"),
+	storage_path: text$2("storage_path"),
+	status: text$2("status", { enum: SOURCE_DOC_STATUSES }).notNull().$defaultFn(() => "to_read"),
+	reader: text$2("reader", { enum: READERS }),
 	/** What the reader sent back (sheet/reading.ts, as JSON), so he can paste on one device and check on the other. Goes with the photo. */
-	reading: text$1("reading"),
-	confirmed_at: text$1("confirmed_at"),
+	reading: text$2("reading"),
+	confirmed_at: text$2("confirmed_at"),
 	/** 90 days after confirmation the photo is deleted. */
-	delete_after: text$1("delete_after"),
+	delete_after: text$2("delete_after"),
 	/** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
-	hidden_at: text$1("hidden_at")
+	hidden_at: text$2("hidden_at")
 });
 const route_days = sqliteTable("route_days", {
 	...owned(),
-	day: text$1("day").notNull(),
-	start_address: text$1("start_address"),
+	day: text$2("day").notNull(),
+	start_address: text$2("start_address"),
 	start_lat: real("start_lat"),
 	start_lng: real("start_lng"),
-	planner: text$1("planner", { enum: PLANNERS }).notNull().$defaultFn(() => "rough"),
-	planned_at: text$1("planned_at")
+	planner: text$2("planner", { enum: PLANNERS }).notNull().$defaultFn(() => "rough"),
+	planned_at: text$2("planned_at")
 });
 /** A stop is an appointment or a door knock (lead_id without appointment_id). */
 const route_stops = sqliteTable("route_stops", {
 	...owned(),
-	route_day_id: text$1("route_day_id").notNull(),
+	route_day_id: text$2("route_day_id").notNull(),
 	ord: integer("ord").notNull(),
-	arrival: text$1("arrival"),
-	window_start: text$1("window_start"),
-	window_end: text$1("window_end"),
+	arrival: text$2("arrival"),
+	window_start: text$2("window_start"),
+	window_end: text$2("window_end"),
 	locked: flag("locked"),
-	appointment_id: text$1("appointment_id"),
-	lead_id: text$1("lead_id"),
-	status: text$1("status", { enum: STOP_STATUSES }).notNull().$defaultFn(() => "planned")
+	appointment_id: text$2("appointment_id"),
+	lead_id: text$2("lead_id"),
+	status: text$2("status", { enum: STOP_STATUSES }).notNull().$defaultFn(() => "planned")
 });
 const scripts = sqliteTable("scripts", {
 	...owned(),
-	name: text$1("name").notNull(),
+	name: text$2("name").notNull(),
 	/** Comma-separated LEAD_TYPES this script is picked for automatically. */
-	lead_types: text$1("lead_types").notNull(),
+	lead_types: text$2("lead_types").notNull(),
 	sort: integer("sort").notNull()
 });
 const script_steps = sqliteTable("script_steps", {
 	...owned(),
-	script_id: text$1("script_id").notNull(),
+	script_id: text$2("script_id").notNull(),
 	ord: integer("ord").notNull(),
-	title: text$1("title").notNull(),
-	line: text$1("line").notNull()
+	title: text$2("title").notNull(),
+	line: text$2("line").notNull()
 });
 /** The printed sheet's own fields. Its rows are derived from appointments (slots.ts printedRows). */
 const day_sheets = sqliteTable("day_sheets", {
 	...owned(),
-	day: text$1("day").notNull(),
-	why_line: text$1("why_line"),
-	printed_at: text$1("printed_at")
+	day: text$2("day").notNull(),
+	why_line: text$2("why_line"),
+	printed_at: text$2("printed_at")
 });
 /** Somewhere he knocks: an apartment complex, or a street of houses. */
 const places = sqliteTable("places", {
 	...owned(),
-	kind: text$1("kind", { enum: PLACE_KINDS }).notNull(),
+	kind: text$2("kind", { enum: PLACE_KINDS }).notNull(),
 	/** "Magnolia Pointe", or the street name "Laurel Ln". */
-	name: text$1("name").notNull(),
+	name: text$2("name").notNull(),
 	/** The complex's street address. Empty for a street. */
-	address: text$1("address"),
+	address: text$2("address"),
 	lat: real("lat"),
 	lng: real("lng"),
 	/** Comma-separated building letters or numbers, "A,B,C". Empty for a street or a single building. */
-	buildings: text$1("buildings"),
-	archived_at: text$1("archived_at")
+	buildings: text$2("buildings"),
+	archived_at: text$2("archived_at")
 });
 /** One house or apartment. A door with a name on it is still only a door (knock.ts). */
 const doors = sqliteTable("doors", {
 	...owned(),
-	place_id: text$1("place_id").notNull(),
-	building: text$1("building"),
+	place_id: text$2("place_id").notNull(),
+	building: text$2("building"),
 	/** Apartment or house number. */
-	unit: text$1("unit").notNull(),
+	unit: text$2("unit").notNull(),
 	/** The full address, written when the door is added. "Don't knock" follows this, not the row. */
-	address: text$1("address").notNull(),
+	address: text$2("address").notNull(),
 	lat: real("lat"),
 	lng: real("lng"),
-	name: text$1("name"),
-	phone: text$1("phone"),
-	status: text$1("status", { enum: DOOR_STATUSES }).notNull().$defaultFn(() => "open"),
+	name: text$2("name"),
+	phone: text$2("phone"),
+	status: text$2("status", { enum: DOOR_STATUSES }).notNull().$defaultFn(() => "open"),
 	/** On the try-again list. Set by Not home. */
 	try_again: flag("try_again"),
 	/** The day they asked him to come back, if they said one. */
-	come_back_date: text$1("come_back_date"),
-	last_knock_at: text$1("last_knock_at"),
-	notes: text$1("notes"),
+	come_back_date: text$2("come_back_date"),
+	last_knock_at: text$2("last_knock_at"),
+	notes: text$2("notes"),
 	/** Set once they booked, asked for a callback, or he sat down with them. */
-	lead_id: text$1("lead_id"),
+	lead_id: text$2("lead_id"),
 	/** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
-	hidden_at: text$1("hidden_at")
+	hidden_at: text$2("hidden_at")
 });
 /** What came out of a Closed, COD signed or OPAI signed. Feeds the day and week totals. */
 const sales = sqliteTable("sales", {
 	...owned(),
-	lead_id: text$1("lead_id").notNull(),
-	visit_id: text$1("visit_id"),
-	at: text$1("at").notNull(),
-	kind: text$1("kind", { enum: SALE_KINDS }).notNull().$defaultFn(() => "new"),
+	lead_id: text$2("lead_id").notNull(),
+	visit_id: text$2("visit_id"),
+	at: text$2("at").notNull(),
+	kind: text$2("kind", { enum: SALE_KINDS }).notNull().$defaultFn(() => "new"),
 	/** Accidental death policies. */
 	adp: flag("adp"),
 	/** Discount cards. */
@@ -2212,27 +2234,36 @@ const sales = sqliteTable("sales", {
 	bb: real("bb"),
 	virtual: flag("virtual"),
 	/** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
-	hidden_at: text$1("hidden_at")
+	hidden_at: text$2("hidden_at")
 });
 /** "Good to know": something personal to ask about. Never health, money or legal trouble (facts.ts). */
 const facts = sqliteTable("facts", {
 	...owned(),
-	lead_id: text$1("lead_id").notNull(),
-	kind: text$1("kind", { enum: FACT_KINDS }).notNull(),
-	text: text$1("text").notNull(),
-	source: text$1("source", { enum: FACT_SOURCES }).notNull().$defaultFn(() => "typed"),
-	callreview_call_id: text$1("callreview_call_id"),
+	lead_id: text$2("lead_id").notNull(),
+	kind: text$2("kind", { enum: FACT_KINDS }).notNull(),
+	text: text$2("text").notNull(),
+	source: text$2("source", { enum: FACT_SOURCES }).notNull().$defaultFn(() => "typed"),
+	callreview_call_id: text$2("callreview_call_id"),
 	/** Seconds into the call where it was said. */
 	call_at_s: integer("call_at_s"),
 	/** Undone, not deleted: the row stays so it is never added again. */
-	undone_at: text$1("undone_at")
+	undone_at: text$2("undone_at")
 });
 /** His own wording for a group message. No row means the built-in wording (messages.ts). */
 const message_templates = sqliteTable("message_templates", {
 	...owned(),
-	outcome: text$1("outcome", { enum: VISIT_OUTCOMES }).notNull(),
+	outcome: text$2("outcome", { enum: VISIT_OUTCOMES }).notNull(),
 	/** One item per line, in his order. */
-	body: text$1("body").notNull()
+	body: text$2("body").notNull()
+});
+/**
+* His settings: one row per person, the groups as JSON (settings.ts). Written only by him in the
+* app: there is no connector tool for it and the database turns an AI app's write away.
+*/
+const settings = sqliteTable("settings", {
+	...owned(),
+	/** JSON: only the groups he changed. */
+	body: text$2("body").notNull()
 });
 /**
 * "AI changes": one row for everything an AI app did through the connector,
@@ -2240,26 +2271,26 @@ const message_templates = sqliteTable("message_templates", {
 */
 const ai_changes = sqliteTable("ai_changes", {
 	...owned(),
-	assistant: text$1("assistant", { enum: CHANGE_ASSISTANTS }).notNull(),
+	assistant: text$2("assistant", { enum: CHANGE_ASSISTANTS }).notNull(),
 	/** Which connector tool. */
-	tool: text$1("tool").notNull(),
-	kind: text$1("kind", { enum: AI_CHANGE_KINDS }).notNull().$defaultFn(() => "change"),
+	tool: text$2("tool").notNull(),
+	kind: text$2("kind", { enum: AI_CHANGE_KINDS }).notNull().$defaultFn(() => "change"),
 	/** "Moved Will Ames to Saturday" */
-	summary: text$1("summary").notNull(),
-	before_text: text$1("before_text"),
-	after_text: text$1("after_text"),
+	summary: text$2("summary").notNull(),
+	before_text: text$2("before_text"),
+	after_text: text$2("after_text"),
 	/** Every row it touched, with the values before and after (JSON, Touch[] in ai-changes.ts). */
-	touched: text$1("touched").notNull(),
-	undone_at: text$1("undone_at"),
+	touched: text$2("touched").notNull(),
+	undone_at: text$2("undone_at"),
 	/** What Undo put back and what it left alone, so Redo can reverse exactly that (JSON). */
-	undo: text$1("undo")
+	undo: text$2("undo")
 });
 /** The AI apps he let in, by the id each got when it signed in. Written by the approval page. */
 const ai_apps = sqliteTable("ai_apps", {
 	...owned(),
-	client_id: text$1("client_id").notNull(),
-	name: text$1("name").notNull(),
-	assistant: text$1("assistant", { enum: ASSISTANTS }).notNull()
+	client_id: text$2("client_id").notNull(),
+	name: text$2("name").notNull(),
+	assistant: text$2("assistant", { enum: ASSISTANTS }).notNull()
 });
 
 // packages/core/src/sheet/reading.ts
@@ -2497,9 +2528,12 @@ var Call = class {
 	store;
 	tool;
 	seen = /* @__PURE__ */ new Map();
-	constructor(store, tool) {
+	/** His days, slots and seats, when he has changed them. */
+	schedule;
+	constructor(store, tool, schedule) {
 		this.store = store;
 		this.tool = tool;
+		this.schedule = schedule;
 	}
 	get now() {
 		return this.store.now();
@@ -2511,7 +2545,8 @@ var Call = class {
 		return {
 			ownerId: this.store.ownerId,
 			now: this.now,
-			newId: () => crypto.randomUUID()
+			newId: () => crypto.randomUUID(),
+			schedule: this.schedule
 		};
 	}
 	async read(table, q) {
@@ -3237,8 +3272,8 @@ function placeProgress(doors) {
 /** Rows as an AI app sees them: plain words, no empty fields, and the ids it needs to act. */
 const yes = (n) => n ? true : void 0;
 /** "Sat, Jan 16, 9–10 am at 9:30 am, seat 1" */
-function bookingText(a) {
-	const time = [(a.slot ? slotAt(a.day, a.slot) : null)?.label, a.exact_time && `at ${formatTime(a.exact_time)}`].filter(Boolean).join(" ");
+function bookingText(a, schedule) {
+	const time = [(a.slot ? slotOfBooking(a.day, a.slot, schedule) : null)?.label, a.exact_time && `at ${formatTime(a.exact_time)}`].filter(Boolean).join(" ");
 	return [
 		formatDay(a.day),
 		time,
@@ -3268,12 +3303,12 @@ const showFullLead = (l) => ({
 	lastMet: when(l.last_met_at),
 	checkInNotBefore: l.checkin_later_until
 });
-const showBooking = (a, name) => ({
+const showBooking = (a, name, schedule) => ({
 	appointment_id: a.id,
 	person_id: a.lead_id,
 	name,
 	day: a.day,
-	slot: a.slot ? slotAt(a.day, a.slot)?.label : "no seat",
+	slot: a.slot ? slotOfBooking(a.day, a.slot, schedule).label : "no seat",
 	seat: a.seat,
 	exactTime: a.exact_time,
 	kind: a.kind,
@@ -3333,21 +3368,24 @@ const saved = (summary, ids = {}, more = "") => ({ say: [
 	Object.entries(ids).filter(([, v]) => v).map(([k, v]) => `${k} ${v}.`).join(" "),
 	"The user can undo this in AI changes."
 ].filter(Boolean).join(" ") });
-const pickedText = (s) => bookingText({
+const pickedText = (s, schedule) => bookingText({
 	...s,
 	exact_time: s.exactTime
-});
+}, schedule);
 /** Nobody goes on a day without a time. The first open seat unless one was asked for. */
-function pickSlot(a, appointments) {
+function pickSlot(a, appointments, schedule) {
 	if (!a.day) throw new RuleError("Pick a day first.");
 	const day = dayOk(a.day);
 	if (!a.time && !a.slot) throw new RuleError("Pick a time first. Nobody goes on the day sheet without one. If no time was agreed, use set_callback.");
 	for (const t of [a.time, a.slot]) if (t && !isHHMM(t)) throw new RuleError(`${t} is not a time. Use 24-hour HH:MM.`);
-	const slot = a.time ? slotForAnyTime(day, a.time) : slotAt(day, a.slot);
+	const slot = a.time ? slotForAnyTime(day, a.time, schedule) : slotAt(day, a.slot, schedule);
 	if (!slot) throw new RuleError(`${formatDay(day)} has no slot starting at ${a.slot}. Give the exact time instead.`);
 	if (a.time && a.slot && a.slot !== slot.key) throw new RuleError(`${a.time} is not in the ${a.slot} slot.`);
-	const seat = a.seat ?? firstOpenSeat(day, slot.key, appointments);
-	if (seat === null) throw new RuleError(`All three seats are taken at ${slot.label} on ${formatDay(day)}.`);
+	const seat = a.seat ?? firstOpenSeat(day, slot.key, appointments, schedule);
+	if (seat === null) {
+		const n = schedule?.seats ?? 3;
+		throw new RuleError(`${n === 1 ? "The only seat is" : n === 2 ? "Both seats are" : n === 3 ? "All three seats are" : `All ${n} seats are`} taken at ${slot.label} on ${formatDay(day)}.`);
+	}
 	return {
 		day,
 		slot: slot.key,
@@ -3419,14 +3457,14 @@ async function bookAppointment(call, a) {
 		knockOk(door, doors);
 		if (door.lead_id) mayReach(await call.person(door.lead_id), how);
 		const existing = await call.existing([day], door.lead_id);
-		const slot = pickSlot(a, existing.appointments);
+		const slot = pickSlot(a, existing.appointments, call.schedule);
 		const r = resolveDoor(door, book(slot), doors, existing, call.ctx);
 		fromAssistant(r.changes.insert.leads);
 		const summary = `Booked ${door.name ?? door.address} for ${formatDay(slot.day)}`;
 		await call.write({
 			summary,
 			before: "Not booked",
-			after: pickedText(slot) + tail
+			after: pickedText(slot, call.schedule) + tail
 		}, r.changes);
 		return saved(summary, {
 			person_id: r.leadId,
@@ -3435,18 +3473,18 @@ async function bookAppointment(call, a) {
 	}
 	const { name, lead, person } = await whoIsIt(call, a, how);
 	const existing = await call.existing([day], lead?.id);
-	const slot = pickSlot(a, existing.appointments);
+	const slot = pickSlot(a, existing.appointments, call.schedule);
 	const theirs = existing.appointments.filter((b) => lead && b.lead_id === lead.id && b.status === "booked");
 	const twice = theirs.find((b) => b.kind === kind && b.day === slot.day && b.slot === slot.slot);
 	if (twice) throw new RuleError(`${name} is already booked then (appointment_id ${twice.id}).`);
 	const r = resolveCall(person, book(slot), existing, call.ctx, { noCall: !a.during_call });
 	fromAssistant(r.changes.insert.leads);
-	const also = theirs.map(bookingText).join("; ");
+	const also = theirs.map((t) => bookingText(t, call.schedule)).join("; ");
 	const summary = `${lead ? "Booked" : "Added and booked"} ${name} for ${formatDay(slot.day)}`;
 	await call.write({
 		summary,
 		before: also ? `Also booked ${also}` : "Not booked",
-		after: pickedText(slot) + tail
+		after: pickedText(slot, call.schedule) + tail
 	}, r.changes);
 	return saved(summary, {
 		person_id: r.leadId,
@@ -3460,7 +3498,7 @@ async function changeAppointment(call, a) {
 		const summary = `Cancelled ${lead.name}'s ${appt.kind === "cod" ? "form to sign" : "booking"} on ${formatDay(appt.day)}`;
 		await call.write({
 			summary,
-			before: bookingText(appt),
+			before: bookingText(appt, call.schedule),
 			after: "Cancelled"
 		}, cancelAppointment(appt, await call.existing([appt.day]), call.ctx));
 		return saved(summary);
@@ -3479,11 +3517,11 @@ async function changeAppointment(call, a) {
 		};
 		await call.write({
 			summary,
-			before: bookingText(appt),
+			before: bookingText(appt, call.schedule),
 			after: bookingText({
 				...to,
 				exact_time: to.exactTime
-			})
+			}, call.schedule)
 		}, moveAppointment(appt, to, existing, call.ctx));
 		return saved(summary, { appointment_id: appt.id });
 	}
@@ -3492,11 +3530,11 @@ async function changeAppointment(call, a) {
 		...a,
 		day,
 		slot: a.slot ?? (a.time ? void 0 : appt.slot)
-	}, others);
+	}, others, call.schedule);
 	await call.write({
 		summary,
-		before: bookingText(appt),
-		after: pickedText(to)
+		before: bookingText(appt, call.schedule),
+		after: pickedText(to, call.schedule)
 	}, moveAppointment(appt, to, existing, call.ctx));
 	return saved(summary, { appointment_id: appt.id });
 }
@@ -3595,7 +3633,7 @@ async function logVisit(call, a) {
 	const nextDay = a.next_booking?.day ?? a.next_callback?.day;
 	if (nextDay) notPast(call, dayOk(nextDay));
 	const existing = await call.existing([.../* @__PURE__ */ new Set([call.today, ...nextDay ? [nextDay] : []])], lead.id);
-	const slot = a.next_booking ? pickSlot(a.next_booking, existing.appointments.filter((b) => b.id !== appt?.id)) : null;
+	const slot = a.next_booking ? pickSlot(a.next_booking, existing.appointments.filter((b) => b.id !== appt?.id), call.schedule) : null;
 	const next = slot ? {
 		kind: "book",
 		...slot
@@ -3630,7 +3668,7 @@ async function logVisit(call, a) {
 		s?.referrals && `${s.referrals} refs`,
 		s?.bb && `${s.bb} bb`
 	];
-	const then = slot ? `Next: ${pickedText(slot)}` : a.next_callback ? `Call back ${callbackText({
+	const then = slot ? `Next: ${pickedText(slot, call.schedule)}` : a.next_callback ? `Call back ${callbackText({
 		due_date: a.next_callback.day,
 		due_time: a.next_callback.time,
 		note: a.next_callback.note
@@ -3644,7 +3682,7 @@ async function logVisit(call, a) {
 	].filter(Boolean).join(". ");
 	await call.write({
 		summary,
-		before: appt ? `Booked ${bookingText(appt)}` : null,
+		before: appt ? `Booked ${bookingText(appt, call.schedule)}` : null,
 		after
 	}, changes);
 	return saved(summary, { next_appointment_id: changes.insert.appointments[0]?.id });
@@ -4202,7 +4240,7 @@ async function getPerson(call, a) {
 			secondsIntoCall: f.call_at_s,
 			call_id: f.callreview_call_id
 		})),
-		bookings: bookings.sort((x, y) => y.day.localeCompare(x.day)).slice(0, 30).map((b) => showBooking(b)),
+		bookings: bookings.sort((x, y) => y.day.localeCompare(x.day)).slice(0, 30).map((b) => showBooking(b, void 0, call.schedule)),
 		callbacks: callbacks.sort((x, y) => y.due_date.localeCompare(x.due_date)).slice(0, 20).map((c) => showCallback(c)),
 		calls: newest(calls).map((c) => ({
 			at: when(c.at),
@@ -4219,7 +4257,7 @@ async function getPerson(call, a) {
 async function getDays(call, a) {
 	const { today } = call;
 	const first = a.from ? dayOk(a.from) : today;
-	const days = a.from || a.days ? Array.from({ length: a.days ?? 1 }, (_, i) => addDays(first, i)) : [today, ...nextBookingDays(today, 2)];
+	const days = a.from || a.days ? Array.from({ length: a.days ?? 1 }, (_, i) => addDays(first, i)) : [today, ...nextBookingDays(today, 2, call.schedule)];
 	const [bookings, callbacks] = await Promise.all([call.read("appointments", { is: { day: days } }), call.read("callbacks", { is: {
 		status: "open",
 		due_date: days
@@ -4232,13 +4270,13 @@ async function getDays(call, a) {
 		data: days.map((d) => ({
 			day: d,
 			weekday: formatDay(d).slice(0, 3),
-			slots: seatGrid(d, bookings).map(({ slot, seats }) => ({
+			slots: seatGrid(d, bookings, [], call.schedule).map(({ slot, seats }) => ({
 				slot: slot.label,
 				start: slot.start,
 				openSeats: seats.flatMap((s, i) => s ? [] : [i + 1]).join(", ") || "none",
-				booked: seats.flatMap((s) => s ? [showBooking(s, names.get(s.lead_id))] : [])
+				booked: seats.flatMap((s) => s ? [showBooking(s, names.get(s.lead_id), call.schedule)] : [])
 			})),
-			withoutASeat: bookings.filter((b) => b.day === d && !holdsSeat(b) && b.status !== "cancelled" && b.status !== "rescheduled").map((b) => showBooking(b, names.get(b.lead_id))),
+			withoutASeat: bookings.filter((b) => b.day === d && !holdsSeat(b) && b.status !== "cancelled" && b.status !== "rescheduled").map((b) => showBooking(b, names.get(b.lead_id), call.schedule)),
 			callbacks: callbacks.filter((c) => c.due_date === d).map((c) => showCallback(c, names.get(c.lead_id)))
 		}))
 	};
@@ -4369,7 +4407,7 @@ const newPerson = z.object({
 	not_a_duplicate: z.boolean().optional().describe("Only after the tool said they look like someone already in Fieldbook, and the user said they are two different people.")
 }).describe("Someone not in Fieldbook yet. Search find_people first.");
 const slotArgs = {
-	day: day("The day. Usual hours are weekdays 12 pm to 9 pm and Saturday 8 am to 4 pm. Another time or a Sunday is fine if they agreed on it."),
+	day: day("The day. A time outside the usual slots, or a day he does not usually book, is fine if they agreed on it. get_days shows the usual slots."),
 	time: time("An exact time, if one was agreed.").optional(),
 	slot: time("Start of the time slot, when there is no exact time: 12:00 (12 to 3 on weekdays), then every hour.").optional(),
 	seat: z.number().int().min(1).max(3).optional().describe("1 to 3. Leave out for the first open one. Double and triple booking is normal.")
@@ -4668,13 +4706,13 @@ const TOOLS = [
 		run: reportIgnoredText
 	})
 ];
-const text = (t) => ({
+const text$1 = (t) => ({
 	type: "text",
 	text: t
 });
 const NOT_SAVED = "Nothing was saved.";
 const failed = (t) => ({
-	content: [text(t.includes(NOT_SAVED) ? t : `${t} ${NOT_SAVED}`)],
+	content: [text$1(t.includes(NOT_SAVED) ? t : `${t} ${NOT_SAVED}`)],
 	isError: true
 });
 /** Runs one tool. Every way it can go wrong comes back as a plain sentence, never a crash. */
@@ -4683,14 +4721,15 @@ async function runTool(store, name, input) {
 	if (!t) return failed(`There is no tool called ${name}.`);
 	const args = t.input.safeParse(input ?? {});
 	if (!args.success) return failed(`That didn't fit: ${args.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}.`);
+	const schedule = await store.schedule?.().catch(() => void 0);
 	for (let turn = 0; turn < 2; turn++) {
-		const call = new Call(store, name);
+		const call = new Call(store, name, schedule);
 		try {
 			const r = await t.run(call, args.data);
 			const content = [];
-			if (r.say) content.push(text(r.say));
-			if (r.data !== void 0) content.push(text(wrapRecords(r.data)));
-			for (const p of r.photos ?? []) content.push(text(p.label), {
+			if (r.say) content.push(text$1(r.say));
+			if (r.data !== void 0) content.push(text$1(wrapRecords(r.data)));
+			for (const p of r.photos ?? []) content.push(text$1(p.label), {
 				type: "image",
 				data: p.photo.data,
 				mimeType: p.photo.mimeType
@@ -4740,7 +4779,7 @@ function makeServer(run) {
 
 // packages/core/src/ai-changes.ts
 /** Fields that only make sense together: put back all of them or none. */
-const GROUPS = {
+const GROUPS$1 = {
 	appointments: [[
 		"day",
 		"slot",
@@ -4782,7 +4821,7 @@ const GROUPS = {
 		"status"
 	]]
 };
-const groupOf = (table, field) => GROUPS[table]?.find((g) => g.includes(field)) ?? [field];
+const groupOf = (table, field) => GROUPS$1[table]?.find((g) => g.includes(field)) ?? [field];
 const HOUSEKEEPING = /* @__PURE__ */ new Set([
 	"id",
 	"owner_id",
@@ -4847,6 +4886,359 @@ function toOps(changes, find) {
 	return out;
 }
 
+// packages/core/src/settings.ts
+/**
+* His settings: how Fieldbook is set up for him, one row per person, synced.
+*
+* Every default is what the app did before settings existed, so nothing
+* changes until he changes it. A group that can't be read (an older version,
+* a typo) falls back to its default and the rest are kept: opening the app
+* never fails on a setting.
+*
+* Settings belong to the signed-in agent. They are never something an AI app
+* can read through a write tool or change: the connector has no tool for them
+* and the database refuses an AI app's write (limit_ai_apps).
+*/
+const GROUPS = [
+	"schedule",
+	"messages",
+	"reminders",
+	"look",
+	"menus",
+	"lists",
+	"outcomes",
+	"driving",
+	"printed"
+];
+const THEMES = [
+	"light",
+	"dark",
+	"system"
+];
+const TEXT_SIZES = [
+	"small",
+	"normal",
+	"large",
+	"larger"
+];
+const DENSITIES = ["roomy", "compact"];
+const ACCENTS = [
+	"blue",
+	"teal",
+	"purple",
+	"rust",
+	"ink"
+];
+const PHONE_TAB_IDS = [
+	"calls",
+	"field",
+	"knock",
+	"leads"
+];
+const DESKTOP_SECTION_IDS = [
+	"calls",
+	"field",
+	"knock",
+	"leads",
+	"review",
+	"scripts",
+	"groupme",
+	"ask",
+	"settings"
+];
+const LEAD_COLUMNS = [
+	"phone",
+	"where",
+	"status"
+];
+const STAT_IDS = [
+	"dials",
+	"talked",
+	"booked"
+];
+const MAP_APPS = [
+	"google",
+	"apple",
+	"waze"
+];
+const clone = (v) => JSON.parse(JSON.stringify(v));
+/** Exactly what the app did before settings existed. */
+const DEFAULT_SETTINGS = {
+	schedule: {
+		days: [
+			1,
+			2,
+			3,
+			4,
+			5,
+			6
+		],
+		weekday: [{
+			start: "12:00",
+			end: "15:00"
+		}, ...[
+			15,
+			16,
+			17,
+			18,
+			19,
+			20
+		].map((h) => ({
+			start: `${h}:00`,
+			end: `${h + 1}:00`
+		}))],
+		weekend: [
+			8,
+			9,
+			10,
+			11,
+			12,
+			13,
+			14,
+			15
+		].map((h) => ({
+			start: `${String(h).padStart(2, "0")}:00`,
+			end: `${String(h + 1).padStart(2, "0")}:00`
+		})),
+		seats: 3,
+		visitMinutes: 45
+	},
+	messages: {
+		ottn: "ask",
+		virtWord: "virt",
+		ottnWord: "ottn"
+	},
+	reminders: {
+		minutes: 10,
+		virtuals: true,
+		callbacks: true,
+		visits: true,
+		checkinDays: 0
+	},
+	look: {
+		theme: "light",
+		textSize: "normal",
+		accent: "blue",
+		density: "roomy"
+	},
+	menus: {
+		phoneOrder: [...PHONE_TAB_IDS],
+		phoneHidden: [],
+		phoneFirst: "calls",
+		desktopOrder: [...DESKTOP_SECTION_IDS],
+		desktopHidden: [],
+		desktopFirst: "calls"
+	},
+	lists: {
+		leadColumns: [...LEAD_COLUMNS],
+		stats: [...STAT_IDS]
+	},
+	outcomes: {
+		names: {},
+		hidden: [],
+		extra: []
+	},
+	driving: {
+		mapApp: "google",
+		startAddress: "",
+		startLat: null,
+		startLng: null,
+		extraMinutes: 0
+	},
+	printed: {
+		name: "",
+		why: "",
+		blankRows: 2
+	}
+};
+const isObj = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+const text = (v, max, fallback) => typeof v === "string" ? v.slice(0, max) : fallback;
+const bool = (v, fallback) => typeof v === "boolean" ? v : fallback;
+const int = (v, min, max, fallback) => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : fallback;
+const oneOf = (v, list, fallback) => typeof v === "string" && list.includes(v) ? v : fallback;
+const ids = (v, allowed) => Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string" && allowed.includes(x)))] : null;
+const ranges = (v) => Array.isArray(v) && v.every((r) => isObj(r) && typeof r.start === "string" && typeof r.end === "string" && isHHMM(r.start) && isHHMM(r.end)) ? v.map((r) => ({
+	start: r.start,
+	end: r.end
+})).sort((a, b) => toMinutes(a.start) - toMinutes(b.start)) : null;
+/** An order that holds every id exactly once: his order first, anything he left out at the end. */
+function completeOrder(order, all) {
+	const got = ids(order, all) ?? [];
+	return [...got, ...all.filter((x) => !got.includes(x))];
+}
+const readers = {
+	schedule(raw) {
+		const d = DEFAULT_SETTINGS.schedule;
+		const o = isObj(raw) ? raw : {};
+		const days = Array.isArray(o.days) ? [...new Set(o.days.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort() : null;
+		const s = {
+			days: days?.length ? days : clone(d.days),
+			weekday: ranges(o.weekday) ?? clone(d.weekday),
+			weekend: ranges(o.weekend) ?? clone(d.weekend),
+			seats: int(o.seats, 1, 6, d.seats),
+			visitMinutes: int(o.visitMinutes, 5, 480, d.visitMinutes)
+		};
+		return scheduleProblem({
+			...s,
+			blankRows: 2
+		}) ? clone(d) : s;
+	},
+	messages(raw) {
+		const d = DEFAULT_SETTINGS.messages;
+		const o = isObj(raw) ? raw : {};
+		const word = (v, fallback) => {
+			const w = text(v, 20, fallback).trim().split(/\s+/)[0] ?? "";
+			return /^[\w+.-]{1,20}$/.test(w) ? w : fallback;
+		};
+		return {
+			ottn: oneOf(o.ottn, [
+				"ask",
+				"always",
+				"never"
+			], d.ottn),
+			virtWord: word(o.virtWord, d.virtWord),
+			ottnWord: word(o.ottnWord, d.ottnWord)
+		};
+	},
+	reminders(raw) {
+		const d = DEFAULT_SETTINGS.reminders;
+		const o = isObj(raw) ? raw : {};
+		return {
+			minutes: int(o.minutes, 0, 120, d.minutes),
+			virtuals: bool(o.virtuals, d.virtuals),
+			callbacks: bool(o.callbacks, d.callbacks),
+			visits: bool(o.visits, d.visits),
+			checkinDays: int(o.checkinDays, 0, 90, d.checkinDays)
+		};
+	},
+	look(raw) {
+		const d = DEFAULT_SETTINGS.look;
+		const o = isObj(raw) ? raw : {};
+		return {
+			theme: oneOf(o.theme, THEMES, d.theme),
+			textSize: oneOf(o.textSize, TEXT_SIZES, d.textSize),
+			accent: oneOf(o.accent, ACCENTS, d.accent),
+			density: oneOf(o.density, DENSITIES, d.density)
+		};
+	},
+	menus(raw) {
+		const d = DEFAULT_SETTINGS.menus;
+		const o = isObj(raw) ? raw : {};
+		const phoneOrder = completeOrder(o.phoneOrder, PHONE_TAB_IDS);
+		const desktopOrder = completeOrder(o.desktopOrder, DESKTOP_SECTION_IDS);
+		const phoneHidden = (ids(o.phoneHidden, PHONE_TAB_IDS) ?? []).slice(0, PHONE_TAB_IDS.length - 1);
+		const desktopHidden = (ids(o.desktopHidden, DESKTOP_SECTION_IDS) ?? []).filter((x) => x !== "settings");
+		const shown = (order, hidden, first, fallback) => {
+			const list = order.filter((x) => !hidden.includes(x));
+			return typeof first === "string" && list.includes(first) ? first : list[0] ?? fallback;
+		};
+		return {
+			phoneOrder,
+			phoneHidden,
+			phoneFirst: shown(phoneOrder, phoneHidden, o.phoneFirst, d.phoneFirst),
+			desktopOrder,
+			desktopHidden,
+			desktopFirst: shown(desktopOrder, desktopHidden, o.desktopFirst, d.desktopFirst)
+		};
+	},
+	lists(raw) {
+		const d = DEFAULT_SETTINGS.lists;
+		const o = isObj(raw) ? raw : {};
+		const cols = ids(o.leadColumns, LEAD_COLUMNS);
+		const stats = ids(o.stats, STAT_IDS);
+		return {
+			leadColumns: cols ? LEAD_COLUMNS.filter((c) => cols.includes(c)) : [...d.leadColumns],
+			stats: stats ? STAT_IDS.filter((s) => stats.includes(s)) : [...d.stats]
+		};
+	},
+	outcomes(raw) {
+		const o = isObj(raw) ? raw : {};
+		const names = {};
+		if (isObj(o.names)) {
+			for (const [k, v] of Object.entries(o.names)) if (OUTCOME_IDS.includes(k) && typeof v === "string" && v.trim()) names[k] = v.trim().slice(0, 30);
+		}
+		const extra = Array.isArray(o.extra) ? o.extra.filter((e) => isObj(e) && typeof e.id === "string" && typeof e.label === "string" && typeof e.body === "string" && e.label.trim() !== "" && e.body.trim() !== "").slice(0, 6).map((e) => ({
+			id: String(e.id).slice(0, 40),
+			label: String(e.label).trim().slice(0, 30),
+			body: String(e.body).slice(0, 400)
+		})) : [];
+		return {
+			names,
+			hidden: ids(o.hidden, OUTCOME_IDS) ?? [],
+			extra
+		};
+	},
+	driving(raw) {
+		const d = DEFAULT_SETTINGS.driving;
+		const o = isObj(raw) ? raw : {};
+		const num = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null;
+		const lat = num(o.startLat, -90, 90);
+		const lng = num(o.startLng, -180, 180);
+		const address = text(o.startAddress, 200, d.startAddress);
+		return {
+			mapApp: oneOf(o.mapApp, MAP_APPS, d.mapApp),
+			startAddress: address,
+			startLat: address && lat !== null && lng !== null ? lat : null,
+			startLng: address && lat !== null && lng !== null ? lng : null,
+			extraMinutes: int(o.extraMinutes, 0, 60, d.extraMinutes)
+		};
+	},
+	printed(raw) {
+		const d = DEFAULT_SETTINGS.printed;
+		const o = isObj(raw) ? raw : {};
+		return {
+			name: text(o.name, 60, d.name),
+			why: text(o.why, 200, d.why),
+			blankRows: int(o.blankRows, 1, 6, d.blankRows)
+		};
+	}
+};
+const OUTCOME_IDS = [
+	"closed",
+	"no_show",
+	"thinking",
+	"reschedule",
+	"cod_signed",
+	"opai_signed"
+];
+/** The stored text, group by group. Anything unreadable is the default. */
+function resolveSettings(body) {
+	let raw = null;
+	try {
+		raw = body ? JSON.parse(body) : null;
+	} catch {
+		raw = null;
+	}
+	const o = isObj(raw) ? raw : {};
+	return Object.fromEntries(GROUPS.map((g) => [g, readers[g](o[g])]));
+}
+/** The rule's schedule: his days, slots and seats, with the printed sheet's blank rows. */
+function scheduleOf(s) {
+	return {
+		...s.schedule,
+		blankRows: s.printed.blankRows
+	};
+}
+const rowOf = /* @__PURE__ */ new WeakMap();
+/** His settings from the synced rows (one per person). Rows that haven't changed give the same object, so screens don't redraw. */
+function settingsOf(rows) {
+	if (!rows) return DEFAULT_SETTINGS;
+	let s = rowOf.get(rows);
+	if (!s) {
+		const newest = [...rows].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
+		s = newest ? resolveSettings(newest.body) : DEFAULT_SETTINGS;
+		rowOf.set(rows, s);
+	}
+	return s;
+}
+const scheduleCache = /* @__PURE__ */ new WeakMap();
+/** The same Schedule object for the same settings, so the slot tables are built once. */
+function scheduleFor(s) {
+	let sch = scheduleCache.get(s);
+	if (!sch) scheduleCache.set(s, sch = scheduleOf(s));
+	return sch;
+}
+
 // packages/connector/src/supabase-store.ts
 /**
 * His rows online. `client` is signed in as him with the token his AI app got,
@@ -4896,6 +5288,10 @@ function supabaseStore(client, who, now = () => /* @__PURE__ */ new Date()) {
 			if (error.code === "PT409") return "stale";
 			if (error.code?.startsWith("PT")) throw new RuleError(error.message);
 			throw new Error(`Nothing was saved. The database said: ${error.message}`);
+		},
+		async schedule() {
+			const { data } = await client.from("settings").select("*").order("updated_at", { ascending: false }).limit(1);
+			return data?.length ? scheduleFor(settingsOf(data)) : void 0;
 		},
 		async photo(_id, path) {
 			if (!path || path.startsWith("device/")) return null;

@@ -5,6 +5,7 @@ import { type Slot, slotAt, slotForTime } from '@fieldbook/core/slots';
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '../components/Button';
 import { type CopyResult, copyWords, useGroupMeCopy } from '../groupme';
+import { useSchedule } from '../settings';
 
 type Other = Exclude<VisitOutcome, 'closed'>;
 /** What each one needs from him besides the shared ottn. */
@@ -31,10 +32,11 @@ const HOURS = Array.from({ length: 15 }, (_, i) => `${String(i + 8).padStart(2, 
 /** The five short messages. Each shows exactly what its Copy button copies. */
 export function OtherMessages({ templates, now, ottn }: { templates: readonly MessageTemplate[]; now: Date; ottn: boolean }) {
   const today = toISODate(now);
-  const slots = HOURS.map((h) => slotAt(today, h)).filter((s): s is Slot => s !== null);
+  const schedule = useSchedule();
+  const slots = HOURS.map((h) => slotAt(today, h, schedule)).filter((s): s is Slot => s !== null);
   /** Null until he picks one: the time slot it is now. An empty pick leaves the time out. */
   const [picked, setPicked] = useState<string | null>(null);
-  const slot = picked ?? slotForTime(today, clockOf(now))?.key ?? '';
+  const slot = picked ?? slotForTime(today, clockOf(now), schedule)?.key ?? '';
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i + 1));
   const [day, setDay] = useState(days[0]!);
   const [amounts, setAmounts] = useState<Partial<Record<Other, string>>>({});
@@ -45,7 +47,7 @@ export function OtherMessages({ templates, now, ottn }: { templates: readonly Me
     <section className="fb-card" style={{ padding: '0 14px' }} aria-label="The other messages">
       {OTHERS.map(([outcome, label, needs]) => {
         const text = buildMessage(
-          { outcome, slot: slot ? { day: today, key: slot } : null, ottn, bb: Number.parseFloat(amounts[outcome] ?? '') || 0, callbackDay: day },
+          { outcome, slot: slot ? { day: today, key: slot } : null, schedule, ottn, bb: Number.parseFloat(amounts[outcome] ?? '') || 0, callbackDay: day },
           templateFor(outcome, templates),
         );
         // Changing anything makes "Copied" untrue.
@@ -64,7 +66,7 @@ export function OtherMessages({ templates, now, ottn }: { templates: readonly Me
                   <option value="">No time</option>
                   {slots.map((s) => (
                     <option key={s.key} value={s.key}>
-                      {slotShort(today, s.key)}
+                      {slotShort(today, s.key, schedule)}
                     </option>
                   ))}
                 </Pick>

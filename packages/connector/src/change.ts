@@ -8,7 +8,7 @@ import { addFact, refusedAs } from '@fieldbook/core/facts';
 import { doorKey, newDoor, resolveDoor } from '@fieldbook/core/knock';
 import type { Door, FactKind, Lead, LeadType, NewLead, VisitOutcome } from '@fieldbook/core/schema';
 import { CELLS, type SheetReading, toReading } from '@fieldbook/core/sheet/reading';
-import { firstOpenSeat, type SeatHolder, slotAt, slotForAnyTime } from '@fieldbook/core/slots';
+import { firstOpenSeat, type Schedule, type SeatHolder, slotAt, slotForAnyTime } from '@fieldbook/core/slots';
 import { type Call, dayOk, mayReach, noHealth, Refused, type ToolResult } from './call';
 import { bookingText, callbackText } from './show';
 
@@ -44,19 +44,22 @@ interface NewPersonArgs {
   not_a_duplicate?: boolean;
 }
 type Picked = Required<Pick<BookAction, 'day' | 'slot' | 'seat' | 'exactTime'>>;
-const pickedText = (s: Picked) => bookingText({ ...s, exact_time: s.exactTime });
+const pickedText = (s: Picked, schedule?: Schedule) => bookingText({ ...s, exact_time: s.exactTime }, schedule);
 
 /** Nobody goes on a day without a time. The first open seat unless one was asked for. */
-function pickSlot(a: SlotArgs, appointments: readonly SeatHolder[]): Picked {
+function pickSlot(a: SlotArgs, appointments: readonly SeatHolder[], schedule?: Schedule): Picked {
   if (!a.day) throw new RuleError('Pick a day first.');
   const day = dayOk(a.day);
   if (!a.time && !a.slot) throw new RuleError('Pick a time first. Nobody goes on the day sheet without one. If no time was agreed, use set_callback.');
   for (const t of [a.time, a.slot]) if (t && !isHHMM(t)) throw new RuleError(`${t} is not a time. Use 24-hour HH:MM.`);
-  const slot = a.time ? slotForAnyTime(day, a.time) : slotAt(day, a.slot!);
+  const slot = a.time ? slotForAnyTime(day, a.time, schedule) : slotAt(day, a.slot!, schedule);
   if (!slot) throw new RuleError(`${formatDay(day)} has no slot starting at ${a.slot}. Give the exact time instead.`);
   if (a.time && a.slot && a.slot !== slot.key) throw new RuleError(`${a.time} is not in the ${a.slot} slot.`);
-  const seat = a.seat ?? firstOpenSeat(day, slot.key, appointments);
-  if (seat === null) throw new RuleError(`All three seats are taken at ${slot.label} on ${formatDay(day)}.`);
+  const seat = a.seat ?? firstOpenSeat(day, slot.key, appointments, schedule);
+  if (seat === null) {
+    const n = schedule?.seats ?? 3;
+    throw new RuleError(`${n === 1 ? 'The only seat is' : n === 2 ? 'Both seats are' : n === 3 ? 'All three seats are' : `All ${n} seats are`} taken at ${slot.label} on ${formatDay(day)}.`);
+  }
   return { day, slot: slot.key, seat, exactTime: a.time ?? null };
 }
 
@@ -113,25 +116,25 @@ export async function bookAppointment(
     knockOk(door, doors);
     if (door.lead_id) mayReach(await call.person(door.lead_id), how);
     const existing = await call.existing([day], door.lead_id);
-    const slot = pickSlot(a, existing.appointments);
+    const slot = pickSlot(a, existing.appointments, call.schedule);
     const r = resolveDoor(door, book(slot), doors, existing, call.ctx);
     fromAssistant(r.changes.insert.leads);
     const summary = `Booked ${door.name ?? door.address} for ${formatDay(slot.day)}`;
-    await call.write({ summary, before: 'Not booked', after: pickedText(slot) + tail }, r.changes);
+    await call.write({ summary, before: 'Not booked', after: pickedText(slot, call.schedule) + tail }, r.changes);
     return saved(summary, { person_id: r.leadId, appointment_id: r.changes.insert.appointments[0]?.id });
   }
 
   const { name, lead, person } = await whoIsIt(call, a, how);
   const existing = await call.existing([day], lead?.id);
-  const slot = pickSlot(a, existing.appointments);
+  const slot = pickSlot(a, existing.appointments, call.schedule);
   const theirs = existing.appointments.filter((b) => lead && b.lead_id === lead.id && b.status === 'booked');
   const twice = theirs.find((b) => b.kind === kind && b.day === slot.day && b.slot === slot.slot);
   if (twice) throw new RuleError(`${name} is already booked then (appointment_id ${twice.id}).`);
   const r = resolveCall(person, book(slot), existing, call.ctx, { noCall: !a.during_call });
   fromAssistant(r.changes.insert.leads);
-  const also = theirs.map(bookingText).join('; ');
+  const also = theirs.map((t) => bookingText(t, call.schedule)).join('; ');
   const summary = `${lead ? 'Booked' : 'Added and booked'} ${name} for ${formatDay(slot.day)}`;
-  await call.write({ summary, before: also ? `Also booked ${also}` : 'Not booked', after: pickedText(slot) + tail }, r.changes);
+  await call.write({ summary, before: also ? `Also booked ${also}` : 'Not booked', after: pickedText(slot, call.schedule) + tail }, r.changes);
   return saved(summary, { person_id: r.leadId, appointment_id: r.changes.insert.appointments[0]?.id }, also && `They also still have ${also}.`);
 }
 
@@ -140,7 +143,7 @@ export async function changeAppointment(call: Call, a: SlotArgs & { appointment_
   const lead = await call.person(appt.lead_id);
   if (a.action === 'cancel') {
     const summary = `Cancelled ${lead.name}'s ${appt.kind === 'cod' ? 'form to sign' : 'booking'} on ${formatDay(appt.day)}`;
-    await call.write({ summary, before: bookingText(appt), after: 'Cancelled' }, cancelAppointment(appt, await call.existing([appt.day]), call.ctx));
+    await call.write({ summary, before: bookingText(appt, call.schedule), after: 'Cancelled' }, cancelAppointment(appt, await call.existing([appt.day]), call.ctx));
     return saved(summary);
   }
   mayReach(lead, appt.kind === 'virtual' ? 'call' : 'visit');
@@ -151,13 +154,13 @@ export async function changeAppointment(call: Call, a: SlotArgs & { appointment_
   if (appt.slot === null) {
     // A form to sign has no seat, only a day and maybe a time.
     const to = { day, slot: null, seat: null, exactTime: a.time ?? null };
-    await call.write({ summary, before: bookingText(appt), after: bookingText({ ...to, exact_time: to.exactTime }) }, moveAppointment(appt, to, existing, call.ctx));
+    await call.write({ summary, before: bookingText(appt, call.schedule), after: bookingText({ ...to, exact_time: to.exactTime }, call.schedule) }, moveAppointment(appt, to, existing, call.ctx));
     return saved(summary, { appointment_id: appt.id });
   }
   const others = existing.appointments.filter((b) => b.id !== appt.id);
   // Only a new day: the same slot there, if that day has it.
-  const to = pickSlot({ ...a, day, slot: a.slot ?? (a.time ? undefined : appt.slot) }, others);
-  await call.write({ summary, before: bookingText(appt), after: pickedText(to) }, moveAppointment(appt, to, existing, call.ctx));
+  const to = pickSlot({ ...a, day, slot: a.slot ?? (a.time ? undefined : appt.slot) }, others, call.schedule);
+  await call.write({ summary, before: bookingText(appt, call.schedule), after: pickedText(to, call.schedule) }, moveAppointment(appt, to, existing, call.ctx));
   return saved(summary, { appointment_id: appt.id });
 }
 
@@ -242,7 +245,7 @@ export async function logVisit(
   const nextDay = a.next_booking?.day ?? a.next_callback?.day;
   if (nextDay) notPast(call, dayOk(nextDay));
   const existing = await call.existing([...new Set([call.today, ...(nextDay ? [nextDay] : [])])], lead.id);
-  const slot = a.next_booking ? pickSlot(a.next_booking, existing.appointments.filter((b) => b.id !== appt?.id)) : null;
+  const slot = a.next_booking ? pickSlot(a.next_booking, existing.appointments.filter((b) => b.id !== appt?.id), call.schedule) : null;
   const next: BookAction | CallbackAction | undefined = slot
     ? { kind: 'book', ...slot }
     : a.next_callback && { kind: 'callback', dueDate: a.next_callback.day, dueTime: a.next_callback.time ?? null, note: a.next_callback.note ?? null };
@@ -269,10 +272,10 @@ export async function logVisit(
     s?.referrals && `${s.referrals} refs`,
     s?.bb && `${s.bb} bb`,
   ];
-  const then = slot ? `Next: ${pickedText(slot)}` : a.next_callback ? `Call back ${callbackText({ due_date: a.next_callback.day, due_time: a.next_callback.time, note: a.next_callback.note })}` : '';
+  const then = slot ? `Next: ${pickedText(slot, call.schedule)}` : a.next_callback ? `Call back ${callbackText({ due_date: a.next_callback.day, due_time: a.next_callback.time, note: a.next_callback.note })}` : '';
   const summary = `Logged ${lead.name}'s ${appt?.kind === 'virtual' ? 'virtual' : 'visit'}`;
   const after = [VISIT_WORDS[a.outcome], sold.filter(Boolean).join(', '), then, a.notes?.trim()].filter(Boolean).join('. ');
-  await call.write({ summary, before: appt ? `Booked ${bookingText(appt)}` : null, after }, changes);
+  await call.write({ summary, before: appt ? `Booked ${bookingText(appt, call.schedule)}` : null, after }, changes);
   return saved(summary, { next_appointment_id: changes.insert.appointments[0]?.id });
 }
 

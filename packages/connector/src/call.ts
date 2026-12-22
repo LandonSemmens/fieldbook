@@ -5,6 +5,7 @@ import { type ChangeSet, type Ctx, emptyChanges, RuleError } from '@fieldbook/co
 import { type ISODate, isISODate, toISODate } from '@fieldbook/core/dates';
 import { refusedAs } from '@fieldbook/core/facts';
 import type { Appointment, Callback, Lead } from '@fieldbook/core/schema';
+import type { Schedule } from '@fieldbook/core/slots';
 import type { Photo, Query, ReadTable, RowOf, Store } from './store';
 
 /** Turned down by one of his rules. He sees it in AI changes, marked "Nothing changed". */
@@ -37,9 +38,12 @@ export class Call {
   readonly store: Store;
   readonly tool: string;
   private readonly seen = new Map<string, object>();
-  constructor(store: Store, tool: string) {
+  /** His days, slots and seats, when he has changed them. */
+  readonly schedule: Schedule | undefined;
+  constructor(store: Store, tool: string, schedule?: Schedule) {
     this.store = store;
     this.tool = tool;
+    this.schedule = schedule;
   }
 
   get now(): Date {
@@ -49,7 +53,7 @@ export class Call {
     return toISODate(this.now);
   }
   get ctx(): Ctx {
-    return { ownerId: this.store.ownerId, now: this.now, newId: () => crypto.randomUUID() };
+    return { ownerId: this.store.ownerId, now: this.now, newId: () => crypto.randomUUID(), schedule: this.schedule };
   }
 
   async read<T extends ReadTable>(table: T, q?: Query): Promise<RowOf<T>[]> {

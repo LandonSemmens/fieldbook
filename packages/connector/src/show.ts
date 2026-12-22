@@ -1,13 +1,14 @@
 /** Rows as an AI app sees them: plain words, no empty fields, and the ids it needs to act. */
 import { clockOf, formatDay, formatTime, type HHMM, type ISODate, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import type { Appointment, Callback, Door, Lead, Sale, Visit } from '@fieldbook/core/schema';
-import { slotAt } from '@fieldbook/core/slots';
+import { type Schedule, slotOfBooking } from '@fieldbook/core/slots';
 
 const yes = (n: number) => (n ? true : undefined);
 
 /** "Sat, Jan 16, 9–10 am at 9:30 am, seat 1" */
-export function bookingText(a: Pick<Appointment, 'day' | 'slot' | 'seat' | 'exact_time'>): string {
-  const slot = a.slot ? slotAt(a.day, a.slot) : null;
+export function bookingText(a: Pick<Appointment, 'day' | 'slot' | 'seat' | 'exact_time'>, schedule?: Schedule): string {
+  // A booking outside his usual hours is still shown in an hour of its own.
+  const slot = a.slot ? slotOfBooking(a.day, a.slot, schedule) : null;
   const time = [slot?.label, a.exact_time && `at ${formatTime(a.exact_time)}`].filter(Boolean).join(' ');
   return [formatDay(a.day), time, a.seat && `seat ${a.seat}`].filter(Boolean).join(', ');
 }
@@ -36,12 +37,12 @@ export const showFullLead = (l: Lead) => ({
   lastMet: when(l.last_met_at),
   checkInNotBefore: l.checkin_later_until,
 });
-export const showBooking = (a: Appointment, name?: string) => ({
+export const showBooking = (a: Appointment, name?: string, schedule?: Schedule) => ({
   appointment_id: a.id,
   person_id: a.lead_id,
   name,
   day: a.day,
-  slot: a.slot ? slotAt(a.day, a.slot)?.label : 'no seat',
+  slot: a.slot ? slotOfBooking(a.day, a.slot, schedule).label : 'no seat',
   seat: a.seat,
   exactTime: a.exact_time,
   kind: a.kind,

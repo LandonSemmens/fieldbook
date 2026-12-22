@@ -19,6 +19,7 @@ import type {
   Lead,
   LeadType,
   MessageTemplate,
+  Setting,
   Place,
   RouteDay,
   RouteStop,
@@ -115,6 +116,8 @@ export interface SeedData {
   places: Place[];
   doors: Door[];
   message_templates: MessageTemplate[];
+  /** His settings: none until he changes one (settings.ts). */
+  settings: Setting[];
   /** Photos live on the device (packages/ui/src/sheet/store.ts), so none are made up here. */
   source_docs: SourceDoc[];
   ai_changes: AiChange[];
@@ -583,6 +586,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     places,
     doors,
     message_templates: [],
+    settings: [],
     source_docs: [],
     ai_changes,
   };

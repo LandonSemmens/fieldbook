@@ -1,7 +1,8 @@
 import { formatDay, formatTime, type HHMM, type ISODate, weekday } from '@fieldbook/core/dates';
 import type { NearHint } from '@fieldbook/core/calls';
 import type { Appointment, Lead } from '@fieldbook/core/schema';
-import { isBookingDay, seatGrid, slotText } from '@fieldbook/core/slots';
+import { hoursText, isBookingDay, seatGrid, slotText } from '@fieldbook/core/slots';
+import { useSchedule } from '../settings';
 import { memo } from 'react';
 import { Seat } from './Seat';
 
@@ -50,12 +51,13 @@ export const BookingBoard = memo(function BookingBoard({
   match?: SeatMatch | null;
   layout: 'desktop' | 'phone';
 }) {
+  const schedule = useSchedule();
   return (
     <div className="fb-board">
       {days.map((day) => {
         const also = [match?.day === day ? match.slot : null, added?.day === day ? added.slot : null].filter((k) => k !== null);
-        const grid = seatGrid(day, appointments, also);
-        const usual = isBookingDay(day);
+        const grid = seatGrid(day, appointments, also, schedule);
+        const usual = isBookingDay(day, schedule);
         // The seat just added counts once: it is already in the grid when the booking was saved on the tap.
         const addedInGrid = added?.day === day && !!grid.find((r) => r.slot.key === added.slot)?.seats[added.seat - 1];
         const taken = grid.reduce((n, row) => n + row.seats.filter(Boolean).length, 0) + (added?.day === day && !addedInGrid ? 1 : 0);
@@ -65,7 +67,7 @@ export const BookingBoard = memo(function BookingBoard({
             <div className="fb-board__head">
               <span>
                 <span className="fb-board__title">{formatDay(day)}</span>
-                <span className="fb-board__hours">{!usual ? 'No set hours' : weekday(day) === 6 ? '8 am–4 pm' : '12–9 pm'}</span>
+                <span className="fb-board__hours">{!usual ? 'No set hours' : hoursText(day, schedule)}</span>
               </span>
               <span className="fb-muted">
                 {taken} booked{usual ? ` · ${open} open` : ''}

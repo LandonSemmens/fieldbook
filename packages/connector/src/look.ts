@@ -84,7 +84,7 @@ export async function getPerson(call: Call, a: { person_id: string }): Promise<T
       bookings: bookings
         .sort((x, y) => y.day.localeCompare(x.day))
         .slice(0, 30)
-        .map((b) => showBooking(b)),
+        .map((b) => showBooking(b, undefined, call.schedule)),
       callbacks: callbacks
         .sort((x, y) => y.due_date.localeCompare(x.due_date))
         .slice(0, 20)
@@ -100,7 +100,7 @@ export async function getPerson(call: Call, a: { person_id: string }): Promise<T
 export async function getDays(call: Call, a: { from?: string; days?: number }): Promise<ToolResult> {
   const { today } = call;
   const first = a.from ? dayOk(a.from) : today;
-  const days = a.from || a.days ? Array.from({ length: a.days ?? 1 }, (_, i) => addDays(first, i)) : [today, ...nextBookingDays(today, 2)];
+  const days = a.from || a.days ? Array.from({ length: a.days ?? 1 }, (_, i) => addDays(first, i)) : [today, ...nextBookingDays(today, 2, call.schedule)];
   const [bookings, callbacks] = await Promise.all([call.read('appointments', { is: { day: days } }), call.read('callbacks', { is: { status: 'open', due_date: days } })]);
   const ids = [...new Set([...bookings, ...callbacks].map((r) => r.lead_id))];
   // A long list of ids makes too long a web address, so past that it reads everyone.
@@ -111,13 +111,13 @@ export async function getDays(call: Call, a: { from?: string; days?: number }): 
     data: days.map((d) => ({
       day: d,
       weekday: formatDay(d).slice(0, 3),
-      slots: seatGrid(d, bookings).map(({ slot, seats }) => ({
+      slots: seatGrid(d, bookings, [], call.schedule).map(({ slot, seats }) => ({
         slot: slot.label,
         start: slot.start,
         openSeats: seats.flatMap((s, i) => (s ? [] : [i + 1])).join(', ') || 'none',
-        booked: seats.flatMap((s) => (s ? [showBooking(s, names.get(s.lead_id))] : [])),
+        booked: seats.flatMap((s) => (s ? [showBooking(s, names.get(s.lead_id), call.schedule)] : [])),
       })),
-      withoutASeat: bookings.filter((b) => b.day === d && !holdsSeat(b) && b.status !== 'cancelled' && b.status !== 'rescheduled').map((b) => showBooking(b, names.get(b.lead_id))),
+      withoutASeat: bookings.filter((b) => b.day === d && !holdsSeat(b) && b.status !== 'cancelled' && b.status !== 'rescheduled').map((b) => showBooking(b, names.get(b.lead_id), call.schedule)),
       callbacks: callbacks.filter((c) => c.due_date === d).map((c) => showCallback(c, names.get(c.lead_id))),
     })),
   };

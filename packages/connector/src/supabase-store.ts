@@ -5,7 +5,8 @@
  */
 import { toOps } from '@fieldbook/core/ai-changes';
 import { RuleError } from '@fieldbook/core/booking';
-import type { Assistant } from '@fieldbook/core/schema';
+import type { Assistant, Setting } from '@fieldbook/core/schema';
+import { scheduleFor, settingsOf } from '@fieldbook/core/settings';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ReadTable, RowOf, Store } from './store';
 
@@ -55,6 +56,11 @@ export function supabaseStore(client: SupabaseClient, who: { ownerId: string; as
       if (error.code === 'PT409') return 'stale';
       if (error.code?.startsWith('PT')) throw new RuleError(error.message);
       throw new Error(`Nothing was saved. The database said: ${error.message}`);
+    },
+    async schedule() {
+      // Read only. There is no tool that changes a setting, and the database turns an AI app's write away.
+      const { data } = await client.from('settings').select('*').order('updated_at', { ascending: false }).limit(1);
+      return data?.length ? scheduleFor(settingsOf(data as Setting[])) : undefined;
     },
     async photo(_id, path) {
       // "device/..." is a photo that is still only on his phone or PC.

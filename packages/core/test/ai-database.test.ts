@@ -16,7 +16,7 @@ beforeAll(async () => {
   db = await database();
 }, 60_000);
 beforeEach(async () => {
-  await db.pg.exec('truncate public.leads, public.source_docs, public.ai_changes, public.ai_apps, storage.objects cascade');
+  await db.pg.exec('truncate public.leads, public.settings, public.source_docs, public.ai_changes, public.ai_apps, storage.objects cascade');
   await db.as(me, `insert into public.leads (id, name, notes, do_not_call) values ($1, 'Dana Whitfield', 'After 5', 0), ($2, 'Sean Bryant', null, 1)`, [DANA, SEAN]);
   await db.as({ sub: SOMEBODY }, `insert into public.leads (id, name) values ($1, 'Not his')`, [THEIRS]);
   await db.as(me, `insert into public.ai_apps (client_id, name, assistant) values ($1, 'Claude', 'claude')`, [CLAUDE]);
@@ -53,6 +53,20 @@ describe('every table', () => {
     expect(await db.as(me, 'select 1 from public.leads')).toHaveLength(2);
     expect(await db.as(ai, 'select 1 from storage.objects')).toHaveLength(1);
     await expect(apply(ai, [{ table: 'leads', op: 'delete' as 'update', id: DANA, values: {} }])).rejects.toThrow(/can't do that/);
+  });
+});
+
+describe('his settings', () => {
+  it('are his alone: an AI app can read them but not write or change them', async () => {
+    await db.as(me, `insert into public.settings (id, body) values ($1, '{}')`, [id(50)]);
+    expect(await db.as(ai, 'select id from public.settings')).toHaveLength(1);
+    // Directly, as the AI app's own signed-in session.
+    await expect(db.as(ai, `insert into public.settings (id, body) values ($1, '{}')`, [id(51)])).rejects.toThrow(/row-level security/);
+    expect(await db.as(ai, `update public.settings set body = '{"schedule":{}}' where id = $1 returning 1`, [id(50)])).toEqual([]);
+    // Through the only door it has.
+    await expect(apply(ai, [{ table: 'settings', op: 'update', id: id(50), values: { body: '{}' }, expect: { body: '{}' } }])).rejects.toThrow(/can't do that/);
+    await expect(apply(ai, [{ table: 'settings', op: 'insert', id: id(52), values: { body: '{}' } }])).rejects.toThrow(/can't do that/);
+    expect(await db.as({ sub: SOMEBODY }, 'select 1 from public.settings')).toEqual([]);
   });
 });
 
