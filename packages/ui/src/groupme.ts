@@ -47,23 +47,21 @@ export function useGroupMeCopy() {
   return { copy, opens: bridge !== null };
 }
 
-/** GroupMe's address on an iPhone. Not documented by GroupMe, so a phone that doesn't answer to it just gets the copied message and a plain note. */
-export const GROUPME_URL = 'groupme://';
-
-/** What the shell can do with an address: Capacitor's App plugin on the iPhone. */
-export interface UrlOpener {
-  canOpenUrl(o: { url: string }): Promise<{ value: boolean }>;
-  openUrl(o: { url: string }): Promise<unknown>;
+/**
+ * The iPhone's native side (FieldbookSheetsPlugin.swift) holds GroupMe's address,
+ * groupme://, which GroupMe doesn't document. So a phone that won't open it just
+ * gets the copied message and a plain note.
+ */
+export interface NativeGroupMe {
+  openGroupMe(): Promise<{ opened: boolean }>;
 }
 
 /** Opens GroupMe if the phone has it. Says 'missing' if it isn't there or won't open. */
-export function groupMeBridge(app: UrlOpener, url = GROUPME_URL): GroupMeBridge {
+export function groupMeBridge(native: NativeGroupMe): GroupMeBridge {
   return {
     async open() {
       try {
-        if (!(await app.canOpenUrl({ url })).value) return 'missing';
-        await app.openUrl({ url });
-        return 'opened';
+        return (await native.openGroupMe()).opened ? 'opened' : 'missing';
       } catch {
         return 'missing';
       }

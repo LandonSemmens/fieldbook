@@ -12,7 +12,8 @@ public class FieldbookSheetsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "paste", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sharePhoto", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "savePhoto", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openGroupMe", returnType: CAPPluginReturnPromise)
     ]
 
     /// Fixed here, so the page can't open an address of its own. iPhone opens the
@@ -21,6 +22,11 @@ public class FieldbookSheetsPlugin: CAPPlugin, CAPBridgedPlugin {
         "claude": URL(string: "https://claude.ai/new")!,
         "gemini": URL(string: "https://gemini.google.com/app")!
     ]
+
+    /// GroupMe has no published address. This one opens the app if it is installed.
+    /// It is also listed under LSApplicationQueriesSchemes in Info.plist, which iPhone
+    /// requires before an app may ask whether GroupMe is there.
+    private static let groupMe = URL(string: "groupme://")!
 
     private var saving: CAPPluginCall?
 
@@ -105,6 +111,19 @@ public class FieldbookSheetsPlugin: CAPPlugin, CAPBridgedPlugin {
                 } else {
                     call.reject("It did not open.")
                 }
+            }
+        }
+    }
+
+    /// Resolves `{ opened: false }` when GroupMe is not installed, so the page can say so.
+    @objc func openGroupMe(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard UIApplication.shared.canOpenURL(Self.groupMe) else {
+                call.resolve(["opened": false])
+                return
+            }
+            UIApplication.shared.open(Self.groupMe) { opened in
+                call.resolve(["opened": opened])
             }
         }
     }
