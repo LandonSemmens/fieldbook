@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     env:
       # Public values only (project URL, publishable key). Set as repository
       # *variables*, not secrets, in Settings > Secrets and variables > Actions.
