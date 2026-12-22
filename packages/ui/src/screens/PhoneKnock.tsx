@@ -1,5 +1,5 @@
 import { type ChangeSet, emptyChanges, RuleError } from '@fieldbook/core/booking';
-import { formatDay, toISODate } from '@fieldbook/core/dates';
+import { formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
 import { type DoorAction, knockStats, newDoor, nextOpenDoor, type PlaceHit, placeProgress, progressText, resolveDoor, searchPlaces } from '@fieldbook/core/knock';
 import { addApartments } from '@fieldbook/core/lookup';
 import type { Door, Place } from '@fieldbook/core/schema';
@@ -96,9 +96,9 @@ export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; app
           leadsById={leadsById}
           name={booking.name!}
           onBook={(s) => {
-            if (!act(booking, { kind: 'book', day: s.day, slot: s.slot, seat: s.seat })) return;
+            if (!act(booking, { kind: 'book', day: s.day, slot: s.slot, seat: s.seat, exactTime: s.exact ?? null })) return;
             setBooking(null);
-            setSaid(`${booking.name} is booked for ${formatDay(s.day)}.`);
+            setSaid(`${booking.name} is booked for ${formatDay(s.day)}${s.exact ? ` at ${formatTime(s.exact)}` : ''}.`);
           }}
         />
       </PhoneScreen>

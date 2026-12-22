@@ -61,7 +61,9 @@ describe('small pieces', () => {
     expect(slotShort(THU, '12:00')).toBe('12-3');
     expect(slotShort(THU, '20:00')).toBe('8-9');
     expect(slotShort('2027-01-16', '11:00')).toBe('11-12');
-    expect(slotShort('2027-01-17', '12:00')).toBe('');
+    expect(slotShort(THU, '09:00')).toBe('9-10');
+    expect(slotShort('2027-01-17', '12:00')).toBe('12-1');
+    expect(slotShort(THU, '13:00')).toBe('');
   });
 
   it('writes bb with cents only when there are some', () => {

@@ -44,8 +44,9 @@ export function sheetDays(data: AppData, today: ISODate): ISODate[] {
 /** Print or save the day sheet. Works the same in both apps: the page is a real Letter landscape page. */
 export function PrintPage({ data, now, layout }: { data: AppData; now: Date; layout: 'desktop' | 'phone' }) {
   const today = toISODate(now);
-  const days = useMemo(() => sheetDays(data, today), [data, today]);
-  const [day, setDay] = useState<ISODate>(() => (isBookingDay(today) ? today : days[0]!));
+  const usual = useMemo(() => sheetDays(data, today), [data, today]);
+  const [day, setDay] = useState<ISODate>(() => (isBookingDay(today) ? today : usual[0]!));
+  const days = usual.includes(day) ? usual : [...usual, day].sort();
   const [fill, setFill] = useState<'filled' | 'blank'>('filled');
   const [why, setWhy] = useWhy();
   const whyId = useId();
@@ -74,6 +75,10 @@ export function PrintPage({ data, now, layout }: { data: AppData; now: Date; lay
             {formatDay(d)}
           </button>
         ))}
+        <label className="fb-c-anyday">
+          <span>Any day</span>
+          <input type="date" className="fb-field" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
+        </label>
       </div>
       <Segments
         label="Fill"

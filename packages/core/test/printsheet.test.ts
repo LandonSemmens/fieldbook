@@ -52,6 +52,19 @@ describe('the printed rows', () => {
     expect(rows.filter((r) => r.time === '5pm-6pm')).toHaveLength(3);
     expect(rowHeight(15)).toBeLessThanOrEqual(43);
   });
+  it('an unusual time prints in time order, with only the rows it needs', () => {
+    const appts = [appt('1', 'a', '09:00', 1, { exact_time: '09:30' }), appt('2', 'b', '21:00', 1, { exact_time: '21:15' })];
+    const rows = sheetRows('2027-01-14', appts, leads);
+    expect(rows).toHaveLength(16);
+    expect(rows[0]).toMatchObject({ time: '9am-10am', exact: '9:30', name: 'Andrea Fuller' });
+    expect(rows.at(-1)).toMatchObject({ time: '9pm-10pm', exact: '9:15', name: 'Gary Nolan' });
+    expect(sheetRows('2027-01-14', appts, leads, { blank: true })).toHaveLength(14);
+  });
+  it('Sunday prints who is booked, or his weekday rows when it is empty', () => {
+    const rows = sheetRows('2027-01-17', [appt('1', 'a', '14:00', 1, { day: '2027-01-17' })], leads);
+    expect(rows.map((r) => [r.time, r.name])).toEqual([['2pm-3pm', 'Andrea Fuller']]);
+    expect(sheetRows('2027-01-17', [], leads)).toHaveLength(14);
+  });
   it('fills a person in the way his paper reads', () => {
     const [row] = sheetRows('2027-01-14', [appt('1', 'a', '16:00', 1, { exact_time: '16:00' })], leads).filter((r) => r.name);
     expect(row).toEqual({

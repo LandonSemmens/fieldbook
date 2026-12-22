@@ -641,3 +641,36 @@
     print-color-adjust: exact;
   }
 }
+
+/* ------------------------------------------------------------------ any day, any time */
+
+.fb-c-anytime {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+.fb-c-anytime > div:not(.fb-result) {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.fb-c-anytime > .fb-btn {
+  flex: 1 1 auto;
+  min-height: var(--fb-target);
+}
+.fb-c-anytime > .fb-result {
+  flex: 1 0 100%;
+}
+.fb-desktop .fb-c-anytime {
+  max-width: 720px;
+}
+.fb-c-anyday {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fb-size-13);
+  color: var(--fb-muted);
+}
+.fb-c-anyday .fb-field {
+  width: auto;
+}

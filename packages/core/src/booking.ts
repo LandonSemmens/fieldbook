@@ -40,7 +40,7 @@ import type {
   NewSourceDoc,
   VisitOutcome,
 } from './schema';
-import { checkSeat, type SeatHolder } from './slots';
+import { checkSeat, type SeatHolder, slotForAnyTime } from './slots';
 import { nextTry } from './tries';
 
 /** Default visit length until visit types get their own (PLAN: 15-90 min per type). */
@@ -236,8 +236,7 @@ export function addBooking(
   const exact = action.exactTime ?? null;
   if (exact !== null) {
     if (!isHHMM(exact)) throw new RuleError(`Not a time: ${exact}`);
-    const t = toMinutes(exact);
-    if (t < toMinutes(slot.start) || t >= toMinutes(slot.end))
+    if (slotForAnyTime(action.day, exact).key !== slot.key)
       throw new RuleError(`${exact} is outside the ${slot.label} slot.`);
   }
 

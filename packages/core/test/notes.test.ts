@@ -63,10 +63,13 @@ describe('matching the board', () => {
     expect(matchOnBoard({ weekday: 4, time: '17:30' }, days)).toEqual({ day: '2027-01-14', slot: '17:00', exact: '17:30' });
     expect(matchOnBoard({ weekday: 2, time: '13:00' }, days)).toEqual({ day: '2027-01-12', slot: '12:00', exact: '13:00' });
   });
-  it('says nothing when the day is not on the board or the time is off the sheet', () => {
+  it('says nothing when the day is not on the board', () => {
     expect(matchOnBoard({ weekday: 5, time: '17:30' }, days)).toBeNull();
-    expect(matchOnBoard({ weekday: 4, time: '21:30' }, days)).toBeNull();
     expect(matchOnBoard(null, days)).toBeNull();
+  });
+  it('points a time outside the usual slots at its own hour', () => {
+    expect(matchOnBoard({ weekday: 4, time: '21:30' }, days)).toEqual({ day: '2027-01-14', slot: '21:00', exact: '21:30' });
+    expect(matchOnBoard({ weekday: 4, time: '09:30' }, days)).toEqual({ day: '2027-01-14', slot: '09:00', exact: '09:30' });
   });
   it('turns "cb monday" into a real day after today', () => {
     expect(callbackDateFrom({ weekday: 1 }, '2027-01-11')).toBe('2027-01-18');

@@ -1,7 +1,7 @@
 import { addDays, clockOf, formatDay, toISODate } from '@fieldbook/core/dates';
 import { buildMessage, slotShort, templateFor } from '@fieldbook/core/messages';
 import type { MessageTemplate, VisitOutcome } from '@fieldbook/core/schema';
-import { slotForTime, slotsForDay } from '@fieldbook/core/slots';
+import { type Slot, slotAt, slotForTime } from '@fieldbook/core/slots';
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '../components/Button';
 
@@ -24,10 +24,13 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
+/** 8 am to 11 pm, so a visit outside the usual times can be written too. */
+const HOURS = Array.from({ length: 15 }, (_, i) => `${String(i + 8).padStart(2, '0')}:00`);
+
 /** The five short messages. Each shows exactly what its Copy button copies. */
 export function OtherMessages({ templates, now, ottn }: { templates: readonly MessageTemplate[]; now: Date; ottn: boolean }) {
   const today = toISODate(now);
-  const slots = slotsForDay(today);
+  const slots = HOURS.map((h) => slotAt(today, h)).filter((s): s is Slot => s !== null);
   /** Null until he picks one: the time slot it is now. An empty pick leaves the time out. */
   const [picked, setPicked] = useState<string | null>(null);
   const slot = picked ?? slotForTime(today, clockOf(now))?.key ?? '';

@@ -7,8 +7,11 @@ import {
   type SeatHolder,
   seatGrid,
   SEATS_PER_SLOT,
+  slotAt,
+  slotForAnyTime,
   slotForTime,
   slotsForDay,
+  slotText,
 } from '../src/slots';
 
 // 2027-01-11 is a Monday (the approved board's "Mon, Jan 11").
@@ -100,10 +103,34 @@ describe('seats', () => {
     expect(checkSeat(TUE, '17:00', 1, list)).toMatchObject({ ok: false, reason: 'That seat is already booked.' });
     expect(checkSeat(TUE, '17:00', 2, list).ok).toBe(true);
     expect(checkSeat(TUE, '17:00', 4, list).ok).toBe(false);
-    expect(checkSeat(TUE, '10:00', 1, list).ok).toBe(false);
-    expect(checkSeat(SUN, '12:00', 1, list).ok).toBe(false);
+    // 1 pm is inside the 12-3 slot, so it is not a slot of its own.
+    expect(checkSeat(TUE, '13:00', 1, list).ok).toBe(false);
+    expect(checkSeat(TUE, 'soon', 1, list).ok).toBe(false);
     // The appointment being moved does not block its own seat.
     expect(checkSeat(TUE, '17:00', 1, list, 'a').ok).toBe(true);
+  });
+
+  it('any other time gets an hour of its own', () => {
+    expect(slotForAnyTime(TUE, '17:30').key).toBe('17:00');
+    expect(slotForAnyTime(TUE, '14:30').key).toBe('12:00');
+    expect(slotForAnyTime(TUE, '09:30')).toMatchObject({ key: '09:00', label: '9–10 am', printLabel: '9am-10am' });
+    expect(slotForAnyTime(SAT, '16:15')).toMatchObject({ key: '16:00', printLabel: '4pm-5pm' });
+    expect(slotForAnyTime(SUN, '13:00').key).toBe('13:00');
+    expect(slotForAnyTime(TUE, '23:59')).toMatchObject({ key: '23:00', printLabel: '11pm-12am' });
+    expect(slotAt(TUE, '13:00')).toBeNull();
+    expect(slotText(slotForAnyTime(TUE, '17:30'))).toBe('5–6 pm');
+    expect(slotText(slotForAnyTime(TUE, '09:30'))).toBe('9–10 am');
+    expect(checkSeat(TUE, '09:00', 1, []).ok).toBe(true);
+    expect(checkSeat(SUN, '12:00', 1, []).ok).toBe(true);
+  });
+
+  it('shows an extra hour on the board only when someone is in it, in time order', () => {
+    const keys = (list: SeatHolder[], also: string[] = []) => seatGrid(TUE, list, also).map((r) => r.slot.key);
+    expect(keys([])).toHaveLength(7);
+    expect(keys([appt('a', TUE, '09:00', 1), appt('b', TUE, '21:00', 1)])).toEqual(['09:00', '12:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00']);
+    expect(keys([appt('a', TUE, '09:00', 1, 'cancelled')])).toHaveLength(7);
+    expect(keys([], ['10:00'])[0]).toBe('10:00');
+    expect(seatGrid(SUN, [appt('a', SUN, '14:00', 1)]).map((r) => r.slot.key)).toEqual(['14:00']);
   });
 
   it('finds the first open seat, or none when triple-booked', () => {

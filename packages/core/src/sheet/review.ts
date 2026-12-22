@@ -8,7 +8,7 @@ import { addBooking, addCallback, assertLeadRule, type ChangeSet, closeOpenCallb
 import { addDays, type HHMM, type ISODate, toISODate, weekday } from '../dates';
 import { type DuplicateLevel, findDuplicates, findDuplicatesInBatch } from '../duplicates';
 import type { Appointment, Callback, Lead, RouteDay, RouteStop, SourceDoc } from '../schema';
-import { findSlot, firstOpenSeat, nextBookingDays, type SeatHolder } from '../slots';
+import { firstOpenSeat, nextBookingDays, type SeatHolder, slotAt } from '../slots';
 import { callbackDay, type FieldKey, meaningOf, type RowMeaning, type TidyRow } from './clean';
 import type { Reader } from './reading';
 
@@ -91,10 +91,10 @@ export function planSheet(rows: readonly ReviewRow[], day: ISODate, data: SheetD
     else if (merged && duplicate!.lead?.do_not_contact)
       problem = { field: 'name', text: `${duplicate!.lead.name} is marked Do not contact. Leave this row out.` };
     else if (!folds) {
-      if (!meaning.slot) problem = { field: 'time', text: 'Add a time that is on the sheet.' };
+      if (!meaning.slot) problem = { field: 'time', text: 'Add a time, like 5:30. For an unusual time add am or pm.' };
       else {
         seat = firstOpenSeat(day, meaning.slot, seats);
-        if (seat === null) problem = { field: 'time', text: `${findSlot(day, meaning.slot)!.label} already has three people. Change the time.` };
+        if (seat === null) problem = { field: 'time', text: `${slotAt(day, meaning.slot)!.label} already has three people. Change the time.` };
         else seats.push({ id: row.id, day, slot: meaning.slot, seat, status: 'booked' });
       }
     }
@@ -241,4 +241,4 @@ export function photosToDelete<T extends Pick<SourceDoc, 'storage_path' | 'delet
   return docs.filter((d) => d.status === 'confirmed' && d.storage_path !== null && d.delete_after !== null && d.delete_after <= today);
 }
 
-export const slotOf = (day: ISODate, key: HHMM | null) => (key ? findSlot(day, key) : null);
+export const slotOf = (day: ISODate, key: HHMM | null) => (key ? slotAt(day, key) : null);

@@ -9,6 +9,7 @@ import { RecorderPill, type RecorderState } from '../components/RecorderPill';
 import { Segments } from '../components/Segments';
 import { StatsBar } from '../components/StatsBar';
 import { BannerLine, BoardControls, BookedPanel, CallbackPicker, Legend, NewPersonCard, NotesBox, OutcomeKeys, PersonCard, ScriptBox } from '../calls/Pieces';
+import { AnyTime } from '../calls/AnyTime';
 import { BLANK_DRAFT, type Draft, findPeople } from '../calls/person';
 import { PrintPage } from '../calls/PrintPage';
 import { askForNotifications, useVirtualReminders } from '../calls/reminders';
@@ -118,6 +119,8 @@ export function DesktopCalls({
                 match={desk.match}
                 layout="desktop"
               />
+              {/* The key closes the form once they are booked. */}
+              <AnyTime key={desk.booked ? 'booked' : 'open'} today={today} appointments={data.appointments} onBook={desk.pickSeat} />
             </section>
             {desk.booked ? <BookedPanel booked={desk.booked} name={desk.person.name} onEdit={desk.editBooked} onUndo={desk.undoBooked} onNext={desk.nextCall} /> : null}
             {desk.active ? <OutcomeKeys desk={desk} /> : null}

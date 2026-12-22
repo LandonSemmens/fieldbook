@@ -179,12 +179,20 @@ describe('double and triple booking is on purpose', () => {
     expect(() => resolveCall(four, { kind: 'book', day: '2027-01-12', slot: '17:00', seat: 3 }, existing, ctx())).toThrow('already booked');
     expect(() => resolveCall(four, { kind: 'book', day: '2027-01-12', slot: '17:00', seat: 4 }, existing, ctx())).toThrow('Seat must be');
   });
-  it('Saturday runs 8 am to 4 pm and has no 4 pm slot', () => {
+  it('Saturday runs 8 am to 4 pm, and 4 pm is an hour of its own', () => {
     const sat = '2027-01-16';
     const who: Person = { draft: { name: 'A' } };
     expect(resolveCall(who, { kind: 'book', day: sat, slot: '08:00', seat: 1, exactTime: '08:30' }, noExisting(), ctx()).saved).toBe(true);
-    expect(() => resolveCall(who, { kind: 'book', day: sat, slot: '16:00', seat: 1 }, noExisting(), ctx())).toThrow('No 16:00 slot');
+    expect(resolveCall(who, { kind: 'book', day: sat, slot: '16:00', seat: 1, exactTime: '16:20' }, noExisting(), ctx()).saved).toBe(true);
     expect(() => resolveCall(who, { kind: 'book', day: sat, slot: '15:00', seat: 1, exactTime: '16:00' }, noExisting(), ctx())).toThrow('outside');
+  });
+  it('books any time on any day: early, late, or a Sunday', () => {
+    const who: Person = { draft: { name: 'A' } };
+    const book = (day: string, slot: string, exactTime: string) =>
+      resolveCall(who, { kind: 'book', day, slot, seat: 1, exactTime }, noExisting(), ctx()).changes.insert.appointments[0];
+    expect(book('2027-01-12', '09:00', '09:30')).toMatchObject({ slot: '09:00', exact_time: '09:30' });
+    expect(book('2027-01-12', '23:00', '23:59')).toMatchObject({ slot: '23:00', exact_time: '23:59' });
+    expect(book('2027-01-17', '14:00', '14:15')).toMatchObject({ day: '2027-01-17', slot: '14:00' });
   });
   it('nobody is on a sheet until they pick a time', () => {
     const r = resolveCall({ draft: { name: 'A' } }, { kind: 'outcome', outcome: 'voicemail' }, noExisting(), ctx());

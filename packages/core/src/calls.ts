@@ -176,7 +176,7 @@ export function nearHints(
     let best: NearHint | null = null;
     for (const s of stops) {
       const j = slots.findIndex((x) => x.key === s.slot);
-      if (Math.abs(j - i) > 1) continue;
+      if (j < 0 || Math.abs(j - i) > 1) continue;
       if (!best || s.minutes < best.minutes) best = { slot: slot.key, minutes: s.minutes, who: s.who };
     }
     if (best) out.set(slot.key, best);

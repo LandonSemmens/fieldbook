@@ -52,7 +52,15 @@ describe('the time box', () => {
     expect(parseTimeField(THU, '4–5 pm')).toEqual({ slot: '16:00', exactTime: null });
     expect(parseTimeField(SAT, '11 am–12 pm')).toEqual({ slot: '11:00', exactTime: null });
     expect(parseTimeField(SAT, '9:15')).toEqual({ slot: '09:00', exactTime: '09:15' });
-    expect(parseTimeField(THU, '10am')).toEqual({ slot: null, exactTime: null });
+    // Outside the usual times he has to say am or pm.
+    expect(parseTimeField(THU, '10am')).toEqual({ slot: '10:00', exactTime: '10:00' });
+    expect(parseTimeField(THU, '9–10 am')).toEqual({ slot: '09:00', exactTime: null });
+    expect(parseTimeField(THU, '10')).toEqual({ slot: null, exactTime: null });
+  });
+  it('reads back a row the app printed for an unusual hour, marked to check', () => {
+    const r = tidyRow(readRow('9am-10am', { time: '9:30', name: 'Will Ames', address: 'Eastside Diner', phone: '251-555-0128' }), THU);
+    expect(r.slot).toBe('09:00');
+    expect(r.check.time).toContain('outside the usual times');
   });
 });
 

@@ -62,6 +62,7 @@ Canvas: https://claude.ai/artifact/LyxWCXrAbSh7AKy4HA63ah. The source is copied 
   - two rows per slot, plus an extra row when a slot is triple-booked;
   - Letter landscape, filled in or blank.
 - Weekday slots run 12pm-3pm, then hourly to 9pm. Saturday runs 8am-9am … 3pm-4pm.
+- **He can book any time on any day** (added 2026-12-22), Sunday included. Outside those slots the time gets its own hour, like 9am-10am. It shows on the board and the sheet only when someone is in it, in time order.
 - **Unknown:** whether anything is printed above "Your why" on his sheet (the photo was cut off). Ask him.
 
 ## Added 2026-12-21: how he works in the field

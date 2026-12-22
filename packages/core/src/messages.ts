@@ -11,7 +11,7 @@
 import { RuleError } from './booking';
 import { dayShort, type HHMM, type ISODate } from './dates';
 import type { MessageTemplate, VisitOutcome } from './schema';
-import { findSlot } from './slots';
+import { slotAt } from './slots';
 
 export const MESSAGE_FIELDS = ['slot', 'virt', 'adp', 'dc', 'wk', 'refs', 'bb', 'day', 'ottn'] as const;
 export type MessageField = (typeof MESSAGE_FIELDS)[number];
@@ -45,7 +45,7 @@ export interface MessageInput {
 
 /** '16:00' -> '4-5', the 12-3 slot -> '12-3'. Plain hyphen, no am or pm, like he types it. */
 export function slotShort(day: ISODate, key: HHMM): string {
-  const slot = findSlot(day, key);
+  const slot = slotAt(day, key);
   if (!slot) return '';
   const h = (t: HHMM) => ((Number(t.slice(0, 2)) + 11) % 12) + 1;
   return `${h(slot.start)}-${h(slot.end)}`;

@@ -23,7 +23,7 @@ import { addDays, dayShort, formatDay, formatTime, type HHMM, type ISODate, toIS
 import type { AppointmentKind, Lead } from '@fieldbook/core/schema';
 import { type OutcomeKey, outcomeStatus } from '@fieldbook/core/tries';
 import { fillLine, listScripts, pickScript, type ScriptBook, type ScriptView } from '@fieldbook/core/scripts';
-import { slotsForDay } from '@fieldbook/core/slots';
+import { firstOpenSeat, slotAt, slotForAnyTime, slotText } from '@fieldbook/core/slots';
 import { type Dispatch, type SetStateAction, useCallback, useMemo, useRef, useState } from 'react';
 import type { SeatMatch, SeatRef } from '../components/BookingBoard';
 import { type AppData, applyChanges, type CallRow, makeCtx, revertChanges } from '../data';
@@ -31,6 +31,9 @@ import { BLANK_DRAFT, type Draft, personOf, type PersonView } from './person';
 
 /** 17:30 as he writes it on the sheet: 5:30. */
 const clockText = (hhmm: string) => formatTime(hhmm as HHMM).replace(/ (am|pm)$/i, '');
+
+/** The time as he would type it, with am or pm only when leaving it out would mean another time. */
+const exactText = (t: HHMM, day: ISODate) => (parseExact(clockText(t), day) === t ? clockText(t) : formatTime(t));
 
 export const existingOf = (d: AppData): Existing => ({ ...noExisting(), appointments: d.appointments, callbacks: d.callbacks });
 
@@ -102,7 +105,10 @@ export function useCallDesk({ data, now, update }: DeskInput) {
     return i < 0 ? 0 : i;
   }, [pairs, typed.time]);
   const pairIdx = pairPick ?? autoPair;
-  const boardDays = pairs[pairIdx] ?? pairs[0]!;
+  const pair = pairs[pairIdx] ?? pairs[0]!;
+  // Booked on a day the board isn't showing: show that day, so he can see it.
+  const offBoard = booked && !pair.includes(booked.seat.day) ? booked.seat.day : null;
+  const boardDays = useMemo(() => (offBoard ? [offBoard, pair[0]].sort() : pair), [offBoard, pair]);
   const match: SeatMatch | null = useMemo(() => matchOnBoard(typed.time, boardDays), [typed.time, boardDays]);
   const leadsById = useMemo(() => new Map(data.leads.map((l) => [l.id, l])), [data.leads]);
   const hints = useMemo(() => {
@@ -185,7 +191,8 @@ export function useCallDesk({ data, now, update }: DeskInput) {
   const commitBooking = useCallback(
     (seat: SeatRef, exactText: string, address: string, kind: AppointmentKind, prev: Booked | null) => {
       const before = prev ? prev.before : dataRef.current;
-      const where = `${formatDay(seat.day)}, ${slotsForDay(seat.day).find((s) => s.key === seat.slot)?.label ?? seat.slot}${weekday(seat.day) === 6 ? '' : ' pm'}`;
+      const slot = slotAt(seat.day, seat.slot as HHMM);
+      const where = `${formatDay(seat.day)}, ${slot ? slotText(slot) : seat.slot}`;
       const keep = (error: string) => setBooked(prev ? { ...prev, exact: exactText, address, error } : { seat, as: kind, exact: exactText, address, changes: emptyChanges(), before, error, where });
       const exact = parseExact(exactText, seat.day);
       if (exact === 'bad') return keep('Type the time like 5:30.');
@@ -211,11 +218,13 @@ export function useCallDesk({ data, now, update }: DeskInput) {
 
   const pickSeat = useCallback(
     (seat: SeatRef) => {
+      const at = seat.exact ?? (match && match.day === seat.day && match.slot === seat.slot ? match.exact : null);
+      const exact = at ? exactText(at, seat.day) : '';
       if (booked) {
         // Tapping the seat just added takes it back.
         if (booked.seat.day === seat.day && booked.seat.slot === seat.slot && booked.seat.seat === seat.seat) return undoBooked();
         // Another seat moves the booking there.
-        return commitBooking(seat, match && match.day === seat.day && match.slot === seat.slot ? clockText(match.exact) : '', booked.address, booked.as, booked);
+        return commitBooking(seat, exact, booked.address, booked.as, booked);
       }
       if (!session) {
         setPeek('Start a call first. Pick a callback or a new call, then tap a seat.');
@@ -225,7 +234,6 @@ export function useCallDesk({ data, now, update }: DeskInput) {
         setPeek('Add a name first. They go on the sheet when they pick a time.');
         return;
       }
-      const exact = match && match.day === seat.day && match.slot === seat.slot ? clockText(match.exact) : '';
       commitBooking(seat, exact, person.address ?? '', as, null);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -235,7 +243,18 @@ export function useCallDesk({ data, now, update }: DeskInput) {
   const editBooked = useCallback(
     (patch: Partial<Pick<Booked, 'exact' | 'address'>>) => {
       if (!booked) return;
-      commitBooking(booked.seat, patch.exact ?? booked.exact, patch.address ?? booked.address, booked.as, booked);
+      // A time in another slot takes them to that slot, any hour of the day.
+      const time = patch.exact === undefined ? null : parseExact(patch.exact, booked.seat.day);
+      let seat = booked.seat;
+      if (time && time !== 'bad') {
+        const slot = slotForAnyTime(seat.day, time).key;
+        if (slot !== seat.slot) {
+          const open = firstOpenSeat(seat.day, slot, booked.before.appointments);
+          if (open === null) return setBooked({ ...booked, exact: patch.exact!, error: `Three people are already booked at ${formatTime(time)}.` });
+          seat = { day: seat.day, slot, seat: open };
+        }
+      }
+      commitBooking(seat, patch.exact ?? booked.exact, patch.address ?? booked.address, booked.as, booked);
     },
     [booked, commitBooking],
   );

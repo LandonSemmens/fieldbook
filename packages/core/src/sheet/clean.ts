@@ -11,7 +11,7 @@
 import { addDays, type HHMM, type ISODate, formatTime, isHHMM, toMinutes, weekday } from '../dates';
 import { normalizePhone } from '../duplicates';
 import { refusedAs } from '../facts';
-import { findSlot, type Slot, slotForTime, slotsForDay } from '../slots';
+import { findSlot, slotAt, slotForAnyTime, slotForTime, slotsForDay, slotText } from '../slots';
 import type { Quad, ReadRow, SheetReading } from './reading';
 
 /** The six fields on the review screen. */
@@ -127,25 +127,30 @@ export function timeText(day: ISODate, slot: HHMM | null, exact: HHMM | null): s
     const t = formatTime(exact);
     return t.includes(':') ? t : t.replace(' ', ':00 ');
   }
-  const s = slot ? findSlot(day, slot) : null;
+  const s = slot ? slotAt(day, slot) : null;
   return s ? slotText(s) : '';
 }
-const slotText = (s: Slot) => (/[ap]m/.test(s.label) ? s.label : `${s.label} pm`);
 
 /** Reads the Time box back: a clock time, or a slot like "4–5 pm". */
 export function parseTimeField(day: ISODate, text: string, near: HHMM | null = null): { slot: HHMM | null; exactTime: HHMM | null } {
   const label = slotsForDay(day).find((s) => slotText(s) === text.trim());
   if (label) return { slot: label.key, exactTime: null };
   const asSlot = parseSlotLabel(text);
-  if (asSlot) return { slot: findSlot(day, asSlot.start)?.key ?? null, exactTime: null };
+  if (asSlot) return { slot: slotAt(day, asSlot.start)?.key ?? null, exactTime: null };
   const exact = parseWrittenTime(text, near ?? slotsForDay(day)[0]?.key ?? null);
-  const slot = exact ? slotForTime(day, exact) : null;
+  // Outside the usual times he has to say am or pm, so a slip doesn't book the middle of the night.
+  const slot = exact ? (/[ap]\.?m?\.?$/i.test(text.trim()) ? slotForAnyTime(day, exact) : slotForTime(day, exact)) : null;
   return slot ? { slot: slot.key, exactTime: exact } : { slot: null, exactTime: null };
 }
 
 function tidyTime(day: ISODate, printed: HHMM | null, written: string): { slot: HHMM | null; text: string; why?: string } {
-  const own = printed ? findSlot(day, printed) : null;
+  const own = printed ? slotAt(day, printed) : null;
   const exact = parseWrittenTime(written, printed);
+  // The app prints a row for an unusual hour, so one can come back in a photo. Always marked to check.
+  if (own && !findSlot(day, own.key)) {
+    const at = exact && slotForAnyTime(day, exact).key === own.key ? exact : null;
+    return { slot: own.key, text: timeText(day, own.key, at), why: `${slotText(own)} is outside the usual times.` };
+  }
   if (!written.trim()) return own ? { slot: own.key, text: timeText(day, own.key, null) } : { slot: null, text: '', why: 'No time found for this row.' };
   if (!exact) return { slot: own?.key ?? null, text: own ? timeText(day, own.key, null) : '', why: `"${squash(written)}" is written by the time.` };
   const slot = slotForTime(day, exact);

@@ -12,6 +12,7 @@ import { Segments } from '../components/Segments';
 import { StatsBar } from '../components/StatsBar';
 import { type AppData, type CallRow, callsView, type CallsView, type VirtualCard } from '../data';
 import { BannerLine, BoardControls, BookedPanel, CallbackPicker, Legend, NewPersonCard, NotesBox, OutcomeKeys, PersonCard, ScriptBox } from '../calls/Pieces';
+import { AnyTime } from '../calls/AnyTime';
 import { BLANK_DRAFT, type Draft } from '../calls/person';
 import { askForNotifications, useVirtualReminders } from '../calls/reminders';
 import { type CallDesk, useCallDesk } from '../calls/useCallDesk';
@@ -46,7 +47,7 @@ export function PhoneCalls({
 
   if (desk.active)
     return screen === 'board' ? (
-      <BoardScreen desk={desk} data={data} stats={<StatsBar stats={view.stats} layout="phone" />} pill={pill} onBack={() => setScreen('call')} />
+      <BoardScreen now={now} desk={desk} data={data} stats={<StatsBar stats={view.stats} layout="phone" />} pill={pill} onBack={() => setScreen('call')} />
     ) : (
       <CallScreen desk={desk} data={data} now={now} pill={pill} script={screen === 'script'} onBoard={() => setScreen('board')} />
     );
@@ -382,7 +383,7 @@ function CallScreen({
   );
 }
 
-function BoardScreen({ desk, data, stats, pill, onBack }: { desk: CallDesk; data: AppData; stats: React.ReactNode; pill: React.ReactNode; onBack: () => void }) {
+function BoardScreen({ desk, data, now, stats, pill, onBack }: { desk: CallDesk; data: AppData; now: Date; stats: React.ReactNode; pill: React.ReactNode; onBack: () => void }) {
   const hintId = useId();
   const b = desk.booked;
   return (
@@ -414,6 +415,7 @@ function BoardScreen({ desk, data, stats, pill, onBack }: { desk: CallDesk; data
           match={desk.match}
           layout="phone"
         />
+        {b ? null : <AnyTime today={toISODate(now)} appointments={data.appointments} onBook={desk.pickSeat} />}
         <div style={{ height: b ? 230 : 90 }} />
       </div>
       {b ? (
@@ -462,6 +464,7 @@ export function PhoneBoard({
         onPick={onBook ?? mark}
         layout="phone"
       />
+      {onBook ? <AnyTime today={toISODate(new Date())} appointments={data.appointments} onBook={onBook} /> : null}
     </>
   );
 }

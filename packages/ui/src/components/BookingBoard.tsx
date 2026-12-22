@@ -1,7 +1,7 @@
-import { formatDay, formatTime, type HHMM, type ISODate } from '@fieldbook/core/dates';
+import { formatDay, formatTime, type HHMM, type ISODate, weekday } from '@fieldbook/core/dates';
 import type { NearHint } from '@fieldbook/core/calls';
 import type { Appointment, Lead } from '@fieldbook/core/schema';
-import { seatGrid, slotsForDay } from '@fieldbook/core/slots';
+import { isBookingDay, seatGrid, slotText } from '@fieldbook/core/slots';
 import { memo } from 'react';
 import { Seat } from './Seat';
 
@@ -15,10 +15,13 @@ export interface SeatRef {
   day: ISODate;
   slot: string;
   seat: number;
+  /** The exact time, when he typed one instead of tapping a seat. */
+  exact?: HHMM;
 }
 
 /**
- * The two-day booking board: two day columns, 3 seats per slot.
+ * The two-day booking board: two day columns, 3 seats per slot. An hour outside
+ * the usual times gets a row only when someone is in it, or his notes point at it.
  * `added` is the seat just tapped (shown in ink with "Just added").
  */
 export const BookingBoard = memo(function BookingBoard({
@@ -50,21 +53,22 @@ export const BookingBoard = memo(function BookingBoard({
   return (
     <div className="fb-board">
       {days.map((day) => {
-        const grid = seatGrid(day, appointments);
+        const also = [match?.day === day ? match.slot : null, added?.day === day ? added.slot : null].filter((k) => k !== null);
+        const grid = seatGrid(day, appointments, also);
+        const usual = isBookingDay(day);
         // The seat just added counts once: it is already in the grid when the booking was saved on the tap.
         const addedInGrid = added?.day === day && !!grid.find((r) => r.slot.key === added.slot)?.seats[added.seat - 1];
         const taken = grid.reduce((n, row) => n + row.seats.filter(Boolean).length, 0) + (added?.day === day && !addedInGrid ? 1 : 0);
-        const open = slotsForDay(day).length * 3 - taken;
-        const sat = grid.length === 8;
+        const open = grid.reduce((n, row) => n + row.seats.filter((s) => !s).length, 0) - (added?.day === day && !addedInGrid ? 1 : 0);
         return (
           <div className="fb-board__day" key={day}>
             <div className="fb-board__head">
               <span>
                 <span className="fb-board__title">{formatDay(day)}</span>
-                <span className="fb-board__hours">{sat ? '8 am–4 pm' : '12–9 pm'}</span>
+                <span className="fb-board__hours">{!usual ? 'No set hours' : weekday(day) === 6 ? '8 am–4 pm' : '12–9 pm'}</span>
               </span>
               <span className="fb-muted">
-                {taken} booked · {open} open
+                {taken} booked{usual ? ` · ${open} open` : ''}
               </span>
             </div>
             {grid.map(({ slot, seats }) => (
@@ -87,7 +91,7 @@ export const BookingBoard = memo(function BookingBoard({
                         name={lead?.name ?? 'Booked'}
                         place={a.kind === 'virtual' ? 'Virtual' : (a.address ?? '')}
                         label={`${label}: ${lead?.name ?? 'booked'}`}
-                        onPick={onPeek ? () => onPeek(`${lead?.name ?? 'Booked'}, ${a.kind === 'virtual' ? 'Virtual' : (a.address ?? 'no address')}, ${formatDay(day)} ${slot.label}`) : undefined}
+                        onPick={onPeek ? () => onPeek(`${lead?.name ?? 'Booked'}, ${a.kind === 'virtual' ? 'Virtual' : (a.address ?? 'no address')}, ${formatDay(day)} ${slotText(slot)}`) : undefined}
                       />
                     );
                   }

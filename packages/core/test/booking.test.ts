@@ -102,7 +102,7 @@ describe('booking closes the callback', () => {
     const taken: Existing = { ...existing, appointments: [{ id: 'a', day: TUE, slot: '17:00', seat: 1, status: 'booked' }] };
     expect(() => resolveCall({ lead: dana }, { kind: 'book', day: TUE, slot: '17:00', seat: 1 }, taken, ctx())).toThrow('already booked');
     expect(() => resolveCall({ lead: dana }, { kind: 'book', day: TUE, slot: '17:00', seat: 4 }, taken, ctx())).toThrow(RuleError);
-    expect(() => resolveCall({ lead: dana }, { kind: 'book', day: '2027-01-17', slot: '12:00', seat: 1 }, taken, ctx())).toThrow(RuleError);
+    expect(() => resolveCall({ lead: dana }, { kind: 'book', day: TUE, slot: '13:00', seat: 1 }, taken, ctx())).toThrow(RuleError);
     expect(() =>
       resolveCall({ lead: dana }, { kind: 'book', day: TUE, slot: '17:00', seat: 2, exactTime: '18:15' }, taken, ctx()),
     ).toThrow('outside the 5–6 slot');
