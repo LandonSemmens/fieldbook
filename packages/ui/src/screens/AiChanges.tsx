@@ -1,4 +1,4 @@
-import { aiChangeLists, ASSISTANT_NAMES, keptOf } from '@fieldbook/core/ai-changes';
+import { aiChangeLists, ASSISTANT_NAMES, keptOf, type Override } from '@fieldbook/core/ai-changes';
 import { addDays, clockOf, dayShort, formatDay, formatTime, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import type { AiChange } from '@fieldbook/core/schema';
 import { useMemo, useState } from 'react';
@@ -8,7 +8,7 @@ import { Icon } from '../components/icons';
 import { Segments } from '../components/Segments';
 import type { LiveData } from '../live';
 
-export const AI_SUB = "What Claude, Gemini and Claude Code changed through your connector. Undo puts it back. They can't delete anything.";
+export const AI_SUB = "What Claude, Gemini, ChatGPT and Claude Code changed for you, and day sheets they read. Undo puts it back. They can't delete anything.";
 
 /** "Today 9:12 am", "Sun 9:40 pm", then the date once it's a week old. */
 function whenText(at: string, now: Date): string {
@@ -32,17 +32,33 @@ export function AiChanges({ rows, now, live }: { rows: readonly AiChange[]; now:
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
   const [failed, setFailed] = useState(false);
+  /** Undo anyway: the entry it is for, and what he would lose, shown before anything is written. */
+  const [anyway, setAnyway] = useState<{ id: string; lose: Override[] } | null>(null);
   const show = tab === 'recent' ? recent : undone;
   const moved = said && !said.kept ? rows.find((r) => r.id === said.id) : undefined;
 
-  const act = async (row: AiChange) => {
+  const act = async (row: AiChange, force = false) => {
     setBusy(row.id);
     setFailed(false);
+    setAnyway(null);
     try {
-      const { done, kept } = await (tab === 'recent' ? live.undo(row) : live.redo(row));
+      const { done, kept } = await (tab === 'recent' ? live.undo(row, { force }) : live.redo(row));
       setSaid({ id: row.id, undone: tab === 'recent', kept: done ? null : kept });
     } catch {
       setSaid(null);
+      setFailed(true);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** Looks first: nothing is written until he has seen what would be lost. */
+  const askAnyway = async (row: AiChange) => {
+    setBusy(row.id);
+    setFailed(false);
+    try {
+      setAnyway({ id: row.id, lose: await live.lose(row) });
+    } catch {
       setFailed(true);
     } finally {
       setBusy(null);
@@ -54,7 +70,7 @@ export function AiChanges({ rows, now, live }: { rows: readonly AiChange[]; now:
       <Segments
         label="Show"
         value={tab}
-        onChange={(t) => (setTab(t), setSaid(null), setFailed(false))}
+        onChange={(t) => (setTab(t), setSaid(null), setFailed(false), setAnyway(null))}
         options={[
           { id: 'recent', label: <>Recent <span className="fb-mono">{recent.length}</span></> },
           { id: 'undone', label: <>Undone <span className="fb-mono">{undone.length}</span></> },
@@ -69,20 +85,46 @@ export function AiChanges({ rows, now, live }: { rows: readonly AiChange[]; now:
         ) : null}
       </div>
       {show.map((row) => (
-        <Entry key={row.id} row={row} now={now} busy={busy === row.id} stuck={said?.id === row.id ? said.kept : null} onAct={() => void act(row)} />
+        <Entry
+          key={row.id}
+          row={row}
+          now={now}
+          busy={busy === row.id}
+          stuck={said?.id === row.id ? said.kept : null}
+          onAct={() => void act(row)}
+          lose={anyway?.id === row.id ? anyway.lose : null}
+          onAnyway={() => void askAnyway(row)}
+          onForce={() => void act(row, true)}
+          onCancel={() => setAnyway(null)}
+        />
       ))}
       {show.length ? null : tab === 'undone' ? (
         <Empty title="Nothing undone" text="When you undo an AI change, it waits here. Tap Redo to bring it back." />
       ) : (
-        <Empty title="No AI changes yet" text="When Claude, Gemini or Claude Code changes something for you, it shows here with an Undo button." />
+        <Empty title="No AI changes yet" text="When Claude, Gemini, ChatGPT or Claude Code changes something for you, or you add a day sheet one of them read, it shows here with an Undo button." />
       )}
     </div>
   );
 }
 
-function Entry({ row, now, busy, stuck, onAct }: { row: AiChange; now: Date; busy: boolean; stuck: string[] | null; onAct: () => void }) {
+interface EntryProps {
+  row: AiChange;
+  now: Date;
+  busy: boolean;
+  stuck: string[] | null;
+  onAct: () => void;
+  /** What Undo anyway would write over, once he asked. Null: not asked. */
+  lose: Override[] | null;
+  onAnyway: () => void;
+  onForce: () => void;
+  onCancel: () => void;
+}
+
+function Entry({ row, now, busy, stuck, onAct, lose, onAnyway, onForce, onCancel }: EntryProps) {
   const undone = Boolean(row.undone_at);
   const kept = stuck ?? (undone ? keptOf(row) : []);
+  // Undo anyway is for a change he has edited since: it follows a plain Undo that left something alone, or one that said it couldn't.
+  const canForce = row.kind !== 'nothing' && kept.length > 0;
   return (
     <article className="fb-card fb-ai__card" aria-label={row.summary}>
       <div className="fb-ai__top">
@@ -112,15 +154,52 @@ function Entry({ row, now, busy, stuck, onAct }: { row: AiChange; now: Date; bus
           ))}
         </div>
       ) : null}
+      {lose ? (
+        <div className="fb-card fb-ai__anyway" role="alertdialog" aria-label="Undo anyway">
+          {lose.length ? (
+            <>
+              <strong>Undo anyway puts the old values back over what you changed:</strong>
+              <ul>
+                {lose.map((o) => (
+                  <li key={`${o.who}|${o.label}|${o.now}`}>
+                    <span>
+                      {o.who}, {o.label}
+                    </span>
+                    <span className="fb-mono fb-ai__lose">You have: {o.now}</span>
+                    <span className="fb-mono fb-ai__back">It goes to: {o.back}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <strong>There is nothing of yours to lose here. Plain Undo already did everything it can.</strong>
+          )}
+          <div className="fb-row">
+            <Button onClick={onCancel}>Keep mine</Button>
+            {lose.length ? (
+              <Button variant="action" onClick={onForce} disabled={busy}>
+                Undo anyway
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       {row.kind === 'nothing' ? (
         <span>
           <Chip tone="note">Nothing changed</Chip>
         </span>
-      ) : (
-        <Button onClick={onAct} disabled={busy} aria-label={`${undone ? 'Redo' : 'Undo'}: ${row.summary}`}>
-          <Icon name={undone ? 'redo' : 'undo'} size={18} strokeWidth={2} />
-          {undone ? 'Redo' : 'Undo'}
-        </Button>
+      ) : lose ? null : (
+        <div className="fb-row fb-ai__buttons">
+          <Button onClick={onAct} disabled={busy} aria-label={`${undone ? 'Redo' : 'Undo'}: ${row.summary}`}>
+            <Icon name={undone ? 'redo' : 'undo'} size={18} strokeWidth={2} />
+            {undone ? 'Redo' : 'Undo'}
+          </Button>
+          {canForce ? (
+            <Button onClick={onAnyway} disabled={busy} aria-label={`Undo anyway: ${row.summary}`}>
+              Undo anyway
+            </Button>
+          ) : null}
+        </div>
       )}
     </article>
   );

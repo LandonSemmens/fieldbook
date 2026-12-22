@@ -4,13 +4,17 @@
  * confirmSheet() turns it into one change set through the same booking rules
  * as the two-day board. Every row is an appointment.
  */
+import { aiChangeRow, ASSISTANT_NAMES, toOps, type TouchTable } from '../ai-changes';
 import { addBooking, addCallback, assertLeadRule, type ChangeSet, closeOpenCallbacks, type Ctx, emptyChanges, type Existing, RuleError, stamp } from '../booking';
-import { addDays, type HHMM, type ISODate, toISODate, weekday } from '../dates';
+import { addDays, formatDay, type HHMM, type ISODate, toISODate, weekday } from '../dates';
 import { type DuplicateLevel, findDuplicates, findDuplicatesInBatch } from '../duplicates';
-import type { Appointment, Callback, Lead, RouteDay, RouteStop, SourceDoc } from '../schema';
+import type { Appointment, Callback, ChangeAssistant, Lead, NewAiChange, RouteDay, RouteStop, SourceDoc } from '../schema';
 import { firstOpenSeat, nextBookingDays, type Schedule, type SeatHolder, slotOfBooking } from '../slots';
 import { callbackDay, type FieldKey, meaningOf, type RowMeaning, type TidyRow } from './clean';
 import type { Reader } from './reading';
+
+/** The AI app that read a sheet, or null when he typed it himself. */
+export const sheetAssistant = (reader: Reader | null | undefined): ChangeAssistant | null => (reader === 'claude' || reader === 'gemini' || reader === 'chatgpt' ? reader : null);
 
 /** The photo is deleted this many days after he confirms. */
 export const KEEP_PHOTO_DAYS = 90;
@@ -122,7 +126,8 @@ export interface ConfirmResult {
 
 /** He tapped "Add 7 rows". One change set, or a RuleError and nothing at all. */
 export function confirmSheet(
-  input: { docId: string; reader: Reader; day: ISODate; rows: readonly ReviewRow[] },
+  /** `doc` is the sheet as it is now: its reading is what Undo of the whole sheet puts back. */
+  input: { docId: string; reader: Reader; day: ISODate; rows: readonly ReviewRow[]; doc?: SourceDoc },
   data: SheetData,
   ctx: Ctx,
 ): ConfirmResult {
@@ -199,7 +204,33 @@ export function confirmSheet(
     patch: { sheet_date: day, status: 'confirmed', reader: input.reader, confirmed_at: iso, delete_after: addDays(toISODate(ctx.now), KEEP_PHOTO_DAYS), updated_at: iso },
   });
   assertLeadRule(changes);
+  logSheet(changes, input, data, ctx, added);
   return { changes, added, merged: plan.length - added };
+}
+
+/**
+ * A sheet an AI app read is an AI change too, once he has checked it and added it:
+ * everyone, every booking and callback it added, in one entry he can undo.
+ */
+function logSheet(changes: ChangeSet, input: { docId: string; reader: Reader; day: ISODate; doc?: SourceDoc }, data: SheetData, ctx: Ctx, added: number) {
+  const assistant = sheetAssistant(input.reader);
+  if (!assistant) return;
+  const rows: Partial<Record<TouchTable, readonly { id: string }[] | undefined>> = {
+    leads: data.leads,
+    appointments: data.appointments,
+    callbacks: data.callbacks,
+    route_days: data.routeDays,
+    route_stops: data.routeStops,
+    source_docs: input.doc ? [input.doc] : [{ id: input.docId, status: 'read', reader: input.reader, reading: null, confirmed_at: null, sheet_date: null, delete_after: null } as unknown as SourceDoc],
+  };
+  const ops = toOps(changes, (table, id) => rows[table]?.find((r) => r.id === id));
+  const people = ops.filter((o) => o.table === 'leads' && o.op === 'insert').length;
+  const bookings = ops.filter((o) => o.table === 'appointments' && o.op === 'insert').length;
+  const calls = ops.filter((o) => o.table === 'callbacks' && o.op === 'insert').length;
+  const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+  const parts = [count(people, 'new person', 'new people'), count(bookings, 'booking'), ...(calls ? [count(calls, 'callback')] : [])];
+  const summary = `You added the ${formatDay(input.day)} day sheet that ${ASSISTANT_NAMES[assistant]} read`;
+  changes.insert.ai_changes.push(aiChangeRow({ tool: 'day_sheet', summary, after: parts.join(', ') }, assistant, ops, ctx) as NewAiChange);
 }
 
 /** Merging only fills what is empty. It never writes over what he already has. */

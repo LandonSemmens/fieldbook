@@ -55,10 +55,12 @@ export const SALE_KINDS = ['new', 'cod', 'opai'] as const;
 export const FACT_KINDS = ['family', 'pet', 'work', 'hobby', 'date', 'other'] as const;
 export const FACT_SOURCES = ['call', 'typed', 'assistant'] as const;
 export const SOURCE_DOC_STATUSES = ['to_read', 'read', 'confirmed'] as const;
-/** claude, gemini: his own apps (pasted now, through the connector in Phase 4). manual: he typed it. vision (on the iPhone) is on hold; key (his own API key) is off and not built. */
-export const READERS = ['claude', 'gemini', 'manual', 'vision', 'key'] as const;
+/** claude, gemini, chatgpt: his own apps (pasted, or through the connector). manual: he typed it. vision (on the iPhone) is on hold; key (his own API key) is off and not built. */
+export const READERS = ['claude', 'gemini', 'chatgpt', 'manual', 'vision', 'key'] as const;
 /** Whose change it was. claude and gemini come from the app he approved (ai_apps); claude_code is the one on his PC. */
 export const ASSISTANTS = ['claude', 'gemini', 'claude_code', 'other'] as const;
+/** Whose change it was in the AI changes list: the connected apps, and ChatGPT, whose answers he pastes in (it is never connected). */
+export const CHANGE_ASSISTANTS = ['claude', 'gemini', 'chatgpt', 'claude_code', 'other'] as const;
 /** nothing: it was turned down, or it only told him about something. There is nothing to undo. */
 export const AI_CHANGE_KINDS = ['change', 'nothing'] as const;
 export const PLANNERS = ['rough', 'ors'] as const;
@@ -339,7 +341,7 @@ export const message_templates = sqliteTable('message_templates', {
  */
 export const ai_changes = sqliteTable('ai_changes', {
   ...owned(),
-  assistant: text('assistant', { enum: ASSISTANTS }).notNull(),
+  assistant: text('assistant', { enum: CHANGE_ASSISTANTS }).notNull(),
   /** Which connector tool. */
   tool: text('tool').notNull(),
   kind: text('kind', { enum: AI_CHANGE_KINDS })
@@ -418,6 +420,7 @@ export type AiChange = typeof ai_changes.$inferSelect;
 export type NewAiChange = typeof ai_changes.$inferInsert;
 export type AiApp = typeof ai_apps.$inferSelect;
 export type Assistant = (typeof ASSISTANTS)[number];
+export type ChangeAssistant = (typeof CHANGE_ASSISTANTS)[number];
 
 export type LeadType = (typeof LEAD_TYPES)[number];
 export type CallOutcome = (typeof CALL_OUTCOMES)[number];

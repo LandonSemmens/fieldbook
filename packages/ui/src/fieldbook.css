@@ -2028,3 +2028,40 @@ button.fb-line {
 .fb-addplace__buttons .fb-btn {
   max-width: 200px;
 }
+
+/* ---------------------------------------------------------------- AI changes: Undo anyway */
+
+.fb-ai__buttons {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fb-ai__anyway {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--fb-line);
+  background: var(--fb-surface);
+}
+.fb-ai__anyway ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fb-ai__anyway li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fb-ai__lose,
+.fb-ai__back {
+  font-size: 13px;
+}
+.fb-ai__back {
+  color: var(--fb-muted);
+}

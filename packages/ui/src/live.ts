@@ -6,7 +6,7 @@
  * Sheet photos are kept in their own store on the device (sheet/store.ts);
  * tables() puts their rows in with the rest and commit() sends them back.
  */
-import { redoAiChange, undoAiChange, type UndoResult } from '@fieldbook/core/ai-changes';
+import { type Override, previewUndo, redoAiChange, undoAiChange, type UndoResult } from '@fieldbook/core/ai-changes';
 import { applyChanges, filledRow, visible } from '@fieldbook/core/apply';
 import { type ChangeSet, RuleError } from '@fieldbook/core/booking';
 import { toISODate } from '@fieldbook/core/dates';
@@ -27,8 +27,11 @@ export interface LiveData {
   commit(changes: ChangeSet): Promise<void>;
   photo(sheetId: string): Promise<Blob | null>;
   now(): Date;
-  undo(change: AiChange): Promise<UndoResult>;
+  /** `force` is Undo anyway: what he changed since is written over (look at `lose` first). */
+  undo(change: AiChange, opts?: { force?: boolean }): Promise<UndoResult>;
   redo(change: AiChange): Promise<UndoResult>;
+  /** What Undo anyway would write over. Empty when he has not changed anything since. */
+  lose(change: AiChange): Promise<Override[]>;
 }
 
 /** What he has fixed on the check screen is a change to the reading, so Undo leaves it alone. */
@@ -73,11 +76,14 @@ export function useLiveData(initial: AppData, clock: Date): { data: AppData; liv
       await commitSheets(changes, time.current);
       apply({ insert: { ...changes.insert, source_docs: [] }, update: { ...changes.update, source_docs: [] } });
     };
-    const reverse = (work: typeof undoAiChange) => async (change: AiChange) => {
+    /** The entry as it is this moment: a second tap finds it already done. */
+    const fresh = async (change: AiChange) => {
       const now = await tables();
-      // The entry as it is this moment: a second tap finds it already done.
-      const entry = now.ai_changes.find((c) => c.id === change.id) ?? change;
-      const result = work(entry, now, makeCtx(now, time.current));
+      return { now, entry: now.ai_changes.find((c) => c.id === change.id) ?? change };
+    };
+    const reverse = (work: typeof undoAiChange) => async (change: AiChange, opts?: { force?: boolean }) => {
+      const { now, entry } = await fresh(change);
+      const result = work(entry, now, makeCtx(now, time.current), opts);
       await commit(result.changes);
       return result;
     };
@@ -90,6 +96,10 @@ export function useLiveData(initial: AppData, clock: Date): { data: AppData; liv
       now: () => time.current,
       undo: reverse(undoAiChange),
       redo: reverse(redoAiChange),
+      lose: async (change) => {
+        const { now, entry } = await fresh(change);
+        return previewUndo(entry, now, makeCtx(now, time.current));
+      },
     };
   });
   // What an undone change added is out of sight on every screen.

@@ -114,7 +114,7 @@ export function ReviewSheet({
       return;
     }
     try {
-      const result = confirmSheet({ docId: id, reader, day: draft.day, rows }, data, makeCtx(data, now));
+      const result = confirmSheet({ docId: id, reader, day: draft.day, rows, doc: sheet.doc }, data, makeCtx(data, now));
       setDone(result.added ? `Added ${rowsWord(result.added)} to ${dayName}` : `Merged ${rowsWord(plan.length)}`);
       onAdd(result.changes);
     } catch (e) {

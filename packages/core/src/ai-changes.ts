@@ -10,11 +10,16 @@
  * app's own way: a booking or callback is cancelled, a person is archived, a
  * fact is undone (and so never added again), everything else is hidden.
  * Redo is the same thing the other way round, using what Undo wrote down.
+ *
+ * "Undo anyway" is for when he has changed it since: the old values go back over
+ * his edit. previewUndo() lists exactly what he would lose first. Even then a
+ * booking never lands on a taken seat, and nobody marked Do not call or Do not
+ * contact gets a call or visit back.
  */
 import { parseTimestamp } from './dates';
 import type { TableName, Tables } from './apply';
 import { type ChangeSet, type Ctx, emptyChanges, type Patch, stamp } from './booking';
-import type { AiChange, Appointment, Assistant, NewAiChange } from './schema';
+import type { AiChange, Appointment, ChangeAssistant, NewAiChange } from './schema';
 import { checkSeat, holdsSeat } from './slots';
 
 export type Cell = string | number | null;
@@ -48,7 +53,7 @@ export interface AiEntry {
   after?: string | null;
 }
 
-export const ASSISTANT_NAMES: Record<Assistant, string> = { claude: 'Claude', gemini: 'Gemini', claude_code: 'Claude Code', other: 'Another AI app' };
+export const ASSISTANT_NAMES: Record<ChangeAssistant, string> = { claude: 'Claude', gemini: 'Gemini', chatgpt: 'ChatGPT', claude_code: 'Claude Code', other: 'Another AI app' };
 
 /** Fields that only make sense together: put back all of them or none. */
 const GROUPS: Partial<Record<TouchTable, readonly (readonly string[])[]>> = {
@@ -131,7 +136,7 @@ export function toOps(changes: ChangeSet, find: (table: TouchTable, id: string) 
 export const touchOf = (o: Op): Touch => ({ table: o.table, op: o.op, id: o.id, before: o.op === 'insert' ? null : o.expect, after: { ...o.expect, ...o.values } });
 
 /** The log row for a set of steps. `kind` is 'nothing' when there are none: it was turned down, or he was only told something. */
-export function aiChangeRow(entry: AiEntry, assistant: Assistant, ops: readonly Op[], ctx: Ctx): NewAiChange {
+export function aiChangeRow(entry: AiEntry, assistant: ChangeAssistant, ops: readonly Op[], ctx: Ctx): NewAiChange {
   return {
     id: ctx.newId(),
     ...stamp(ctx),
@@ -150,6 +155,19 @@ export function aiChangeRow(entry: AiEntry, assistant: Assistant, ops: readonly 
 interface UndoRecord {
   touched: Touch[];
   kept: string[];
+  /** What was left because he had changed it since: the only things Undo anyway may still write over. */
+  held?: string[];
+}
+
+/** Something he did after the AI that "Undo anyway" would write over. */
+export interface Override {
+  who: string;
+  /** What it is: "the notes", "the booking". */
+  label: string;
+  /** What is there now (his version). */
+  now: string;
+  /** What would be there after. */
+  back: string;
 }
 
 export interface UndoResult {
@@ -157,6 +175,8 @@ export interface UndoResult {
   changes: ChangeSet;
   /** Plain sentences: what stayed as he has it, and why. */
   kept: string[];
+  /** Only with Undo anyway: what of his was written over. */
+  overrides: Override[];
   /** False when nothing could be put back. The change stays where it is on the list. */
   done: boolean;
 }
@@ -166,13 +186,21 @@ class Working {
   readonly changes = emptyChanges();
   readonly touched: Touch[] = [];
   readonly kept: string[] = [];
+  readonly overrides: Override[] = [];
+  /** Left alone because he had changed it. */
+  readonly held: string[] = [];
+  /** Finishing an Undo that was done before: only what it held may be written over. Left out on a first Undo. */
+  only?: ReadonlySet<string>;
+  /** Undo anyway: his later edits are written over instead of kept. */
+  readonly force: boolean;
   private readonly over = new Map<string, Cells>();
   private readonly index = new Map<TouchTable, Map<string, Cells>>();
   private readonly tables: Tables;
   readonly ctx: Ctx;
-  constructor(tables: Tables, ctx: Ctx) {
+  constructor(tables: Tables, ctx: Ctx, force = false) {
     this.tables = tables;
     this.ctx = ctx;
+    this.force = force;
   }
   row(table: TouchTable, id: string): Cells | undefined {
     let rows = this.index.get(table);
@@ -183,10 +211,11 @@ class Working {
   all(table: TouchTable): Cells[] {
     return (this.tables[table] as readonly { id: string }[]).map((r) => this.row(table, r.id)!);
   }
-  write(table: TouchTable, id: string, values: Cells) {
+  /** `redoFrom`: what Redo should put back when it differs from what is there now (Undo anyway writes over his edit; Redo brings the AI's value back, not his). */
+  write(table: TouchTable, id: string, values: Cells, redoFrom: Cells = {}) {
     const now = this.row(table, id)!;
     const keys = withGroups(table, Object.keys(values));
-    this.touched.push({ table, op: 'update', id, before: pick(now, keys), after: { ...pick(now, keys), ...values } });
+    this.touched.push({ table, op: 'update', id, before: { ...pick(now, keys), ...redoFrom }, after: { ...pick(now, keys), ...values } });
     const key = `${table} ${id}`;
     this.over.set(key, { ...this.over.get(key), ...values });
     (this.changes.update as Record<string, Patch<object>[]>)[table]!.push({ id, patch: { ...values, updated_at: this.ctx.now.toISOString() } });
@@ -199,6 +228,28 @@ class Working {
   keep(text: string) {
     if (!this.kept.includes(text)) this.kept.push(text);
   }
+  /** Undo anyway may write over this. False for what he changed after an earlier Undo. */
+  mayOverride(key: string): 'yes' | 'no' | 'skip' {
+    if (!this.force) return 'no';
+    return !this.only || this.only.has(key) ? 'yes' : 'skip';
+  }
+  hold(key: string) {
+    if (!this.held.includes(key)) this.held.push(key);
+  }
+  overwrite(o: Override) {
+    if (!this.overrides.some((x) => x.who === o.who && x.label === o.label && x.now === o.now && x.back === o.back)) this.overrides.push(o);
+  }
+}
+
+const YES_NO = new Set(['possible', 'do_not_call', 'do_not_contact']);
+/** A value the way he would say it. */
+function say(group: readonly string[], cells: Cells): string {
+  const parts = group
+    .map((f) => (YES_NO.has(f) ? (cells[f] ? 'yes' : 'no') : cells[f]))
+    .filter((v) => v !== null && v !== undefined && v !== '')
+    .map(String);
+  const text = parts.join(' · ');
+  return !text ? 'empty' : text.length > 80 ? `${text.slice(0, 79)}…` : text;
 }
 
 /** Why a booking or callback can't come back as it was, or null. */
@@ -224,6 +275,7 @@ function restore(w: Working, t: Touch): boolean {
   if (!row) return true;
   let whole = true;
   const back: Cells = {};
+  const redoFrom: Cells = {};
   const seen = new Set<string>();
   for (const field of Object.keys(t.after)) {
     if (seen.has(field)) continue;
@@ -231,8 +283,13 @@ function restore(w: Working, t: Touch): boolean {
     group.forEach((f) => seen.add(f));
     if (group.every((f) => sameValue(t.before![f], t.after[f]))) continue;
     if (group.every((f) => sameValue(row[f], t.before![f]))) continue; // Already back.
-    if (!group.every((f) => sameValue(row[f], t.after[f]))) {
+    const edited = !group.every((f) => sameValue(row[f], t.after[f]));
+    const key = `${t.table} ${t.id} ${group[0]}`;
+    const may = edited ? w.mayOverride(key) : 'yes';
+    if (may === 'skip') continue; // He changed it after the earlier Undo: that is his, and it was never held.
+    if (may === 'no') {
       whole = false;
+      w.hold(key);
       w.keep(`${w.who(t.table, row)}: ${labelFor(t.table, group)} changed again since, so that stays as it is now.`);
       continue;
     }
@@ -241,9 +298,13 @@ function restore(w: Working, t: Touch): boolean {
     if (why) {
       whole = false;
       w.keep(why);
-    } else Object.assign(back, values);
+    } else {
+      Object.assign(back, values);
+      if (edited) Object.assign(redoFrom, pick(t.after, Object.keys(values)));
+      if (edited) w.overwrite({ who: w.who(t.table, row), label: labelFor(t.table, group), now: say(group, row), back: say(group, t.before!) });
+    }
   }
-  if (Object.keys(back).length) w.write(t.table, t.id, back);
+  if (Object.keys(back).length) w.write(t.table, t.id, back, redoFrom);
   return whole;
 }
 
@@ -275,17 +336,35 @@ function takeOff(w: Working, t: Touch): boolean {
   if (t.table === 'route_days') return true;
   const row = w.row(t.table, t.id);
   if (!row || isOff(t.table, row)) return true;
+  const who = w.who(t.table, row);
+  const key = `${t.table} ${t.id} row`;
+  const may = (conflict: boolean) => (conflict ? w.mayOverride(key) : 'yes');
   if (t.table === 'source_docs' && row['status'] === 'confirmed') {
-    w.keep('You already checked this day sheet and saved it, so it stays.');
-    return false;
-  }
-  if (t.table !== 'route_stops' && editedSince(row, t)) {
-    w.keep(`${w.who(t.table, row)}: ${t.table === 'leads' ? 'their details' : (GROUP_LABELS[t.table] ?? 'this')} changed again since, so that stays as it is now.`);
-    return false;
+    if (may(true) === 'skip') return true;
+    if (may(true) === 'no') {
+      w.hold(key);
+      w.keep('You already checked this day sheet and saved it, so it stays.');
+      return false;
+    }
+    w.overwrite({ who, label: 'the sheet', now: 'checked and saved', back: 'taken off the list (the people it added stay)' });
+  } else if (t.table !== 'route_stops' && editedSince(row, t)) {
+    const label = t.table === 'leads' ? 'their details' : (GROUP_LABELS[t.table] ?? 'this');
+    if (may(true) === 'skip') return true;
+    if (may(true) === 'no') {
+      w.hold(key);
+      w.keep(`${who}: ${label} changed again since, so that stays as it is now.`);
+      return false;
+    }
+    w.overwrite({ who, label, now: 'as you changed it', back: 'taken off again' });
   }
   if (t.table === 'leads' && stillUsed(w, t.id)) {
-    w.keep(`${w.who('leads', row)} stays in Leads, because something else has been added for them since.`);
-    return false;
+    if (may(true) === 'skip') return true;
+    if (may(true) === 'no') {
+      w.hold(key);
+      w.keep(`${who} stays in Leads, because something else has been added for them since.`);
+      return false;
+    }
+    w.overwrite({ who, label: 'the person', now: 'in Leads, with what you added since', back: 'hidden from Leads (what you added stays, out of sight)' });
   }
   w.write(t.table, t.id, TAKE_OFF[t.table](w.ctx.now.toISOString()));
   return true;
@@ -293,14 +372,16 @@ function takeOff(w: Working, t: Touch): boolean {
 
 const text = (v: unknown) => (typeof v === 'string' ? v : null);
 
-function reverse(touches: readonly Touch[], tables: Tables, ctx: Ctx): Working {
-  const w = new Working(tables, ctx);
+function reverse(touches: readonly Touch[], tables: Tables, ctx: Ctx, force = false, only?: ReadonlySet<string>): Working {
+  const w = new Working(tables, ctx, force);
+  w.only = only;
   const of = (table: TouchTable, op: Touch['op']) => touches.filter((t) => t.table === table && t.op === op);
 
   // A visit, its sale, the booking it finished and the 1-year date are one thing. If he has fixed the visit or the sale since, all of it stays.
   for (const t of [...of('visits', 'insert'), ...of('sales', 'insert')]) {
     const row = w.row(t.table, t.id);
-    if (row && !isOff(t.table, row) && editedSince(row, t)) {
+    if (w.mayOverride(`${t.table} ${t.id} row`) === 'no' && row && !isOff(t.table, row) && editedSince(row, t)) {
+      w.hold(`${t.table} ${t.id} row`);
       w.keep(`${w.who(t.table, row)}: you changed this visit since, so all of it stays.`);
       return w;
     }
@@ -339,18 +420,40 @@ export const touchesOf = (c: Pick<AiChange, 'touched'>): Touch[] => parse<Touch[
 /** What Undo left alone, for the card on the Undone list. */
 export const keptOf = (c: Pick<AiChange, 'undo'>): string[] => parse<UndoRecord>(c.undo, { touched: [], kept: [] }).kept;
 
-const nothing = (done: boolean, kept: string[] = []): UndoResult => ({ changes: emptyChanges(), kept, done });
+const nothing = (done: boolean, kept: string[] = []): UndoResult => ({ changes: emptyChanges(), kept, done, overrides: [] });
 
-/** Puts an AI change back. A second time does nothing. */
-export function undoAiChange(change: AiChange, tables: Tables, ctx: Ctx): UndoResult {
+/**
+ * What "Undo anyway" would write over, in plain words, or nothing when he has not
+ * changed anything since. Look at this before offering the button.
+ */
+export function previewUndo(change: AiChange, tables: Tables, ctx: Ctx): Override[] {
+  if (change.kind === 'nothing') return [];
+  const earlier = change.undone_at ? parse<UndoRecord>(change.undo, { touched: [], kept: [] }) : null;
+  return reverse(touchesOf(change), tables, ctx, true, earlier ? new Set(earlier.held ?? []) : undefined).overrides;
+}
+
+/**
+ * Puts an AI change back. A second time does nothing. With `force` (Undo anyway)
+ * his later edits are written over, and it also finishes an Undo that left things
+ * alone before.
+ */
+export function undoAiChange(change: AiChange, tables: Tables, ctx: Ctx, opts: { force?: boolean } = {}): UndoResult {
+  const force = Boolean(opts.force);
   if (change.kind === 'nothing') return nothing(false);
-  if (change.undone_at) return nothing(true);
-  const { changes, touched, kept } = reverse(touchesOf(change), tables, ctx);
-  if (!touched.length && kept.length) return nothing(false, kept);
+  const earlier = change.undone_at ? parse<UndoRecord>(change.undo, { touched: [], kept: [] }) : null;
+  if (earlier && !force) return nothing(true);
+  const { changes, touched, kept, overrides, held } = reverse(touchesOf(change), tables, ctx, force, earlier ? new Set(earlier.held ?? []) : undefined);
+  if (earlier) {
+    // Undone before, with some things left alone. Anything put back now joins what the first Undo wrote.
+    if (!touched.length) return nothing(true, kept);
+    changes.update.ai_changes.push({ id: change.id, patch: { undo: JSON.stringify({ touched: [...earlier.touched, ...touched], kept, held } satisfies UndoRecord), updated_at: ctx.now.toISOString() } });
+    return { changes, kept, done: true, overrides };
+  }
+  if (!touched.length && kept.length) return { ...nothing(false, kept), overrides };
   const iso = ctx.now.toISOString();
-  const record: UndoRecord = { touched, kept };
+  const record: UndoRecord = { touched, kept, held };
   changes.update.ai_changes.push({ id: change.id, patch: { undone_at: iso, undo: JSON.stringify(record), updated_at: iso } });
-  return { changes, kept, done: true };
+  return { changes, kept, done: true, overrides };
 }
 
 /** Brings back what Undo put away. A second time does nothing. */
@@ -360,7 +463,7 @@ export function redoAiChange(change: AiChange, tables: Tables, ctx: Ctx): UndoRe
   const { changes, touched, kept } = reverse(parse<UndoRecord>(change.undo, { touched: [], kept: [] }).touched, tables, ctx);
   if (!touched.length && kept.length) return nothing(false, kept);
   changes.update.ai_changes.push({ id: change.id, patch: { undone_at: null, undo: null, updated_at: ctx.now.toISOString() } });
-  return { changes, kept, done: true };
+  return { changes, kept, done: true, overrides: [] };
 }
 
 /** Newest first, split the way the screen shows them. */

@@ -89,6 +89,10 @@ function toMinutes(t) {
 	if (!m) throw new Error(`Not a time: ${t}`);
 	return Number(m[1]) * 60 + Number(m[2]);
 }
+function fromMinutes(mins) {
+	const m = Math.max(0, Math.min(1439, Math.round(mins)));
+	return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+}
 function clockOf(d) {
 	const [, , , h, m] = wall(d);
 	return `${pad(h)}:${pad(m)}`;
@@ -141,7 +145,8 @@ function parseTimestamp(s) {
 
 // packages/core/src/slots.ts
 /**
-* Booking slots, exactly like his paper sheet.
+* Booking slots, exactly like his paper sheet, as a schedule he can change in
+* Settings. The defaults are his paper:
 *  - Weekdays (Mon-Fri): 12-3 as one slot, then hourly 3-4 ... 8-9 pm.
 *  - Saturday: hourly 8-9 am ... 3-4 pm (closes at 4).
 *  - Sunday: no slots.
@@ -151,28 +156,61 @@ function parseTimestamp(s) {
 * Those are the usual times. He can book any other time on any day too, Sunday
 * included: it gets an hour slot of its own ('09:00' on a weekday is 9-10 am),
 * which shows on the board and the printed sheet only when someone is in it.
+*
+* Every function takes the schedule last and uses the defaults when it is left
+* out. Changing the schedule never moves or hides a booking: one that no longer
+* sits in a usual slot shows in an hour of its own, like any odd time.
 */
 const SEATS_PER_SLOT = 3;
+const hourly = (from, to) => Array.from({ length: to - from }, (_, i) => ({
+	start: fromMinutes((from + i) * 60),
+	end: fromMinutes((from + i + 1) * 60)
+}));
+const DEFAULT_SCHEDULE = {
+	days: [
+		1,
+		2,
+		3,
+		4,
+		5,
+		6
+	],
+	weekday: [{
+		start: "12:00",
+		end: "15:00"
+	}, ...hourly(15, 21)],
+	weekend: hourly(8, 16),
+	seats: 3,
+	visitMinutes: 45,
+	blankRows: 2
+};
+const hourOf = (t) => Math.floor(toMinutes(t) / 60);
+const minOf = (t) => toMinutes(t) % 60;
 const h12 = (h) => h % 12 === 0 ? 12 : h % 12;
 const ap = (h) => h < 12 ? "am" : "pm";
-function makeSlot(startH, endH, saturday) {
-	const start = `${String(startH).padStart(2, "0")}:00`;
-	const end = `${String(endH).padStart(2, "0")}:00`;
+/** '5', or '5:30' when it is not on the hour. */
+const clock$1 = (t) => `${h12(hourOf(t))}${minOf(t) ? `:${String(minOf(t)).padStart(2, "0")}` : ""}`;
+/** `compact`: weekday style, where an afternoon slot is just '5–6' (pm is understood). */
+function makeSlot(r, compact) {
+	const [sh, eh] = [hourOf(r.start), hourOf(r.end)];
 	let label;
-	if (!saturday) label = `${h12(startH)}–${h12(endH)}`;
-	else if (ap(startH) === ap(endH)) label = `${h12(startH)}–${h12(endH)} ${ap(endH)}`;
-	else label = `${h12(startH)} ${ap(startH)}–${h12(endH)} ${ap(endH)}`;
+	if (compact && sh >= 12) label = `${clock$1(r.start)}–${clock$1(r.end)}`;
+	else if (ap(sh) === ap(eh)) label = `${clock$1(r.start)}–${clock$1(r.end)} ${ap(eh)}`;
+	else label = `${clock$1(r.start)} ${ap(sh)}–${clock$1(r.end)} ${ap(eh)}`;
 	return {
-		key: start,
-		start,
-		end,
+		key: r.start,
+		start: r.start,
+		end: r.end,
 		label,
-		printLabel: `${h12(startH)}${ap(startH)}-${h12(endH)}${ap(endH)}`
+		printLabel: `${clock$1(r.start)}${ap(sh)}-${clock$1(r.end)}${ap(eh)}`
 	};
 }
 /** The hour outside the usual slots that a time falls in. Its label always says am or pm. */
 function hourSlot(h) {
-	if (h < 23) return makeSlot(h, h + 1, true);
+	if (h < 23) return makeSlot({
+		start: fromMinutes(h * 60),
+		end: fromMinutes((h + 1) * 60)
+	}, false);
 	return {
 		key: "23:00",
 		start: "23:00",
@@ -181,61 +219,69 @@ function hourSlot(h) {
 		printLabel: "11pm-12am"
 	};
 }
-const WEEKDAY_SLOTS = [makeSlot(12, 15, false), ...[
-	15,
-	16,
-	17,
-	18,
-	19,
-	20
-].map((h) => makeSlot(h, h + 1, false))];
-const SATURDAY_SLOTS = [
-	8,
-	9,
-	10,
-	11,
-	12,
-	13,
-	14,
-	15
-].map((h) => makeSlot(h, h + 1, true));
-function slotsForDay(day) {
-	const wd = weekday(day);
-	if (wd === 0) return [];
-	if (wd === 6) return SATURDAY_SLOTS;
-	return WEEKDAY_SLOTS;
+/** A booking whose slot is not a usual one now (he changed his hours): it shows in an hour of its own, starting where it started. */
+function ownSlot(key) {
+	const end = Math.min(toMinutes(key) + 60, 1439);
+	return makeSlot({
+		start: key,
+		end: fromMinutes(end)
+	}, false);
 }
-function isBookingDay(day) {
-	return slotsForDay(day).length > 0;
+const built = /* @__PURE__ */ new WeakMap();
+function slotSets(s) {
+	let sets = built.get(s);
+	if (!sets) {
+		const make = (list, compact) => [...list].sort((a, b) => a.start.localeCompare(b.start)).map((r) => makeSlot(r, compact));
+		sets = {
+			weekday: make(s.weekday, true),
+			weekend: make(s.weekend, false)
+		};
+		built.set(s, sets);
+	}
+	return sets;
+}
+function slotsForDay(day, schedule = DEFAULT_SCHEDULE) {
+	const wd = weekday(day);
+	if (!schedule.days.includes(wd)) return [];
+	const sets = slotSets(schedule);
+	return wd === 0 || wd === 6 ? sets.weekend : sets.weekday;
+}
+function isBookingDay(day, schedule = DEFAULT_SCHEDULE) {
+	return slotsForDay(day, schedule).length > 0;
 }
 /** The slot a typed time falls in ('17:30' on a weekday is the 5-6 slot), or null outside the sheet's hours. */
-function slotForTime(day, time) {
+function slotForTime(day, time, schedule = DEFAULT_SCHEDULE) {
 	const t = toMinutes(time);
-	return slotsForDay(day).find((s) => t >= toMinutes(s.start) && t < toMinutes(s.end)) ?? null;
+	return slotsForDay(day, schedule).find((s) => t >= toMinutes(s.start) && t < toMinutes(s.end)) ?? null;
 }
 /** The slot for any time at all: the usual one, or that hour's own slot outside the usual times. */
-function slotForAnyTime(day, time) {
-	return slotForTime(day, time) ?? hourSlot(Math.floor(toMinutes(time) / 60));
+function slotForAnyTime(day, time, schedule = DEFAULT_SCHEDULE) {
+	return slotForTime(day, time, schedule) ?? hourSlot(Math.floor(toMinutes(time) / 60));
 }
 /** The slot with this key: a usual one, or an hour outside the usual times. Null for a key inside a longer slot, like 13:00 on a weekday. */
-function slotAt(day, key) {
+function slotAt(day, key, schedule = DEFAULT_SCHEDULE) {
 	if (!isHHMM(key)) return null;
-	const slot = slotForAnyTime(day, key);
+	const slot = slotForAnyTime(day, key, schedule);
 	return slot.key === key ? slot : null;
 }
+/** The slot a booking sits in, whatever the schedule says now. Never null for a key that was saved. */
+function slotOfBooking(day, key, schedule = DEFAULT_SCHEDULE) {
+	return slotAt(day, key, schedule) ?? ownSlot(key);
+}
 /** The day's usual slots, plus the extra hours in `keys`, in order. */
-function slotsWith(day, keys) {
-	const out = new Map(slotsForDay(day).map((s) => [s.key, s]));
-	for (const key of keys) {
-		const slot = out.has(key) ? null : slotAt(day, key);
-		if (slot) out.set(key, slot);
-	}
+function slotsWith(day, keys, schedule) {
+	const out = new Map(slotsForDay(day, schedule).map((s) => [s.key, s]));
+	for (const key of keys) if (!out.has(key)) out.set(key, slotOfBooking(day, key, schedule));
 	return [...out.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
-/** The next `count` days that have slots, starting the day after `from`. */
-function nextBookingDays(from, count) {
+/** The next `count` days that have slots, starting the day after `from`. Gives up after a year if no day is ever a booking day. */
+function nextBookingDays(from, count, schedule = DEFAULT_SCHEDULE) {
 	const out = [];
-	for (let d = addDays(from, 1); out.length < count; d = addDays(d, 1)) if (isBookingDay(d)) out.push(d);
+	let d = from;
+	for (let i = 0; i < 400 && out.length < count; i++) {
+		d = addDays(d, 1);
+		if (isBookingDay(d, schedule)) out.push(d);
+	}
 	return out;
 }
 /** Cancelled and rescheduled appointments free their seat. A no-show still held it. */
@@ -246,7 +292,7 @@ function holdsSeat(a) {
 * The two-day booking board's column for one day: the usual slots, plus any
 * other hour someone is booked in. `also` adds an hour he is about to book.
 */
-function seatGrid(day, appointments, also = []) {
+function seatGrid(day, appointments, also = [], schedule = DEFAULT_SCHEDULE) {
 	const bySlot = /* @__PURE__ */ new Map();
 	for (const a of appointments) {
 		if (a.day !== day || !holdsSeat(a)) continue;
@@ -254,24 +300,26 @@ function seatGrid(day, appointments, also = []) {
 		if (list) list.push(a);
 		else bySlot.set(a.slot, [a]);
 	}
-	return slotsWith(day, [...bySlot.keys(), ...also]).map((slot) => {
-		const seats = Array.from({ length: 3 }, () => null);
-		for (const a of bySlot.get(slot.key) ?? []) if (a.seat !== null && a.seat >= 1 && a.seat <= 3) seats[a.seat - 1] = a;
+	return slotsWith(day, [...bySlot.keys(), ...also], schedule).map((slot) => {
+		const held = bySlot.get(slot.key) ?? [];
+		const length = Math.max(schedule.seats, ...held.map((a) => a.seat ?? 0));
+		const seats = Array.from({ length }, () => null);
+		for (const a of held) if (a.seat !== null && a.seat >= 1) seats[a.seat - 1] = a;
 		return {
 			slot,
 			seats
 		};
 	});
 }
-function checkSeat(day, slotKey, seat, appointments, ignoreId) {
-	const slot = slotAt(day, slotKey);
+function checkSeat(day, slotKey, seat, appointments, ignoreId, schedule = DEFAULT_SCHEDULE) {
+	const slot = slotAt(day, slotKey, schedule);
 	if (!slot) return {
 		ok: false,
 		reason: `No ${slotKey} slot on ${day}.`
 	};
-	if (!Number.isInteger(seat) || seat < 1 || seat > 3) return {
+	if (!Number.isInteger(seat) || seat < 1 || seat > schedule.seats) return {
 		ok: false,
-		reason: `Seat must be 1 to ${3}.`
+		reason: `Seat must be 1 to ${schedule.seats}.`
 	};
 	if (appointments.some((a) => a.id !== ignoreId && a.day === day && a.slot === slotKey && a.seat === seat && holdsSeat(a))) return {
 		ok: false,
@@ -282,8 +330,8 @@ function checkSeat(day, slotKey, seat, appointments, ignoreId) {
 		slot
 	};
 }
-function firstOpenSeat(day, slotKey, appointments) {
-	for (let seat = 1; seat <= 3; seat++) if (checkSeat(day, slotKey, seat, appointments).ok) return seat;
+function firstOpenSeat(day, slotKey, appointments, schedule = DEFAULT_SCHEDULE) {
+	for (let seat = 1; seat <= schedule.seats; seat++) if (checkSeat(day, slotKey, seat, appointments, void 0, schedule).ok) return seat;
 	return null;
 }
 
@@ -419,13 +467,13 @@ function addBooking(lead, action, existing, ctx, changes, extra = {}, ignoreAppo
 	if (!isISODate(action.day)) throw new RuleError(`Not a date: ${action.day}`);
 	const kind = action.as ?? "visit";
 	const pending = [...existing.appointments, ...changes.insert.appointments];
-	const check = checkSeat(action.day, action.slot, action.seat, pending, ignoreAppointmentId);
+	const check = checkSeat(action.day, action.slot, action.seat, pending, ignoreAppointmentId, ctx.schedule);
 	if (!check.ok) throw new RuleError(check.reason);
 	const { slot } = check;
 	const exact = action.exactTime ?? null;
 	if (exact !== null) {
 		if (!isHHMM(exact)) throw new RuleError(`Not a time: ${exact}`);
-		if (slotForAnyTime(action.day, exact).key !== slot.key) throw new RuleError(`${exact} is outside the ${slot.label} slot.`);
+		if (slotForAnyTime(action.day, exact, ctx.schedule).key !== slot.key) throw new RuleError(`${exact} is outside the ${slot.label} slot.`);
 	}
 	const appointmentId = ctx.newId();
 	changes.insert.appointments.push({
@@ -437,7 +485,7 @@ function addBooking(lead, action, existing, ctx, changes, extra = {}, ignoreAppo
 		slot: slot.key,
 		seat: action.seat,
 		exact_time: exact,
-		length_min: action.lengthMin ?? 45,
+		length_min: action.lengthMin ?? ctx.schedule?.visitMinutes ?? 45,
 		address: kind === "virtual" ? null : action.address?.trim() || lead.address || null,
 		status: "booked",
 		...extra
@@ -1923,10 +1971,11 @@ const SOURCE_DOC_STATUSES = [
 	"read",
 	"confirmed"
 ];
-/** claude, gemini: his own apps (pasted now, through the connector in Phase 4). manual: he typed it. vision (on the iPhone) is on hold; key (his own API key) is off and not built. */
+/** claude, gemini, chatgpt: his own apps (pasted, or through the connector). manual: he typed it. vision (on the iPhone) is on hold; key (his own API key) is off and not built. */
 const READERS = [
 	"claude",
 	"gemini",
+	"chatgpt",
 	"manual",
 	"vision",
 	"key"
@@ -1935,6 +1984,14 @@ const READERS = [
 const ASSISTANTS = [
 	"claude",
 	"gemini",
+	"claude_code",
+	"other"
+];
+/** Whose change it was in the AI changes list: the connected apps, and ChatGPT, whose answers he pastes in (it is never connected). */
+const CHANGE_ASSISTANTS = [
+	"claude",
+	"gemini",
+	"chatgpt",
 	"claude_code",
 	"other"
 ];
@@ -2183,7 +2240,7 @@ const message_templates = sqliteTable("message_templates", {
 */
 const ai_changes = sqliteTable("ai_changes", {
 	...owned(),
-	assistant: text$1("assistant", { enum: ASSISTANTS }).notNull(),
+	assistant: text$1("assistant", { enum: CHANGE_ASSISTANTS }).notNull(),
 	/** Which connector tool. */
 	tool: text$1("tool").notNull(),
 	kind: text$1("kind", { enum: AI_CHANGE_KINDS }).notNull().$defaultFn(() => "change"),
@@ -2538,7 +2595,7 @@ function moveAppointment(a, to, existing, ctx) {
 	if (to.slot === null || to.seat === null) {
 		if (a.slot !== null) throw new RuleError("Pick a time slot and a seat.");
 	} else {
-		const check = checkSeat(to.day, to.slot, to.seat, existing.appointments, a.id);
+		const check = checkSeat(to.day, to.slot, to.seat, existing.appointments, a.id, ctx.schedule);
 		if (!check.ok) throw new RuleError(check.reason);
 		end = check.slot.end;
 		if (exact !== null && (toMinutes(exact) < toMinutes(check.slot.start) || toMinutes(exact) >= toMinutes(end))) throw new RuleError(`${exact} is outside the ${check.slot.label} slot.`);
@@ -3024,7 +3081,7 @@ function resolveDoor(door, action, doors, existing, ctx) {
 			slot: null,
 			seat: null,
 			exact_time: clockOf(ctx.now),
-			length_min: 45,
+			length_min: ctx.schedule?.visitMinutes ?? 45,
 			address: door.address,
 			status: "booked"
 		});
