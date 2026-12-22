@@ -28,7 +28,9 @@ import { ScriptsPage } from '../calls/ScriptsPage';
 import { AI_SUB, AiChanges } from './AiChanges';
 import { DesktopCalls } from './DesktopCalls';
 import { PersonPage } from './PersonPage';
+import { AskContext, type AskEngine } from '../ask';
 import { AddPlace } from './AddPlace';
+import { AskAi } from './AskAi';
 import { GroupMePage } from './GroupMePage';
 import type { ReminderDevice } from '@fieldbook/core/reminders';
 
@@ -45,6 +47,7 @@ export function DesktopApp({
   sheetBridge = BROWSER,
   reminders,
   connect,
+  askEngine = null,
 }: {
   /** Made-up data for now. Changes live in memory until the database replaces it. */
   initial: AppData;
@@ -56,6 +59,8 @@ export function DesktopApp({
   reminders?: ReminderDevice;
   /** The Windows shell's way in for Claude Code. Returns how to stop. */
   connect?: (live: LiveData) => () => void;
+  /** Loads Ask AI's engine (the connector's rules) when it is opened. */
+  askEngine?: (() => Promise<AskEngine>) | null;
 }) {
   const now = useNow(fixedNow);
   const { data, live } = useLiveData(initial, now);
@@ -67,6 +72,7 @@ export function DesktopApp({
   const [person, setPerson] = useState<string | null>(null);
   const pick = useCallback((s: DesktopSection) => (setPerson(null), setSection(s)), []);
   return (
+    <AskContext.Provider value={askEngine}>
     <div className="fb-desktop">
       <SideMenu active={section} onSelect={pick} />
       <div className="fb-desktop__main">
@@ -78,9 +84,11 @@ export function DesktopApp({
         {person ? null : section === 'review' ? <Review now={now} recorder={recorder} /> : null}
         {person ? null : section === 'scripts' ? <Scripts data={data} now={now} update={live.update} /> : null}
         {person ? null : section === 'groupme' ? <GroupMe data={data} now={now} /> : null}
+        {person ? null : section === 'ask' ? <Ask data={data} now={now} live={live} bridge={sheetBridge} /> : null}
         {person ? null : section === 'settings' ? <Settings data={data} now={now} live={live} /> : null}
       </div>
     </div>
+    </AskContext.Provider>
   );
 }
 
@@ -522,6 +530,20 @@ function Scripts({ data, now, update }: { data: AppData; now: Date; update: Disp
       <Header section="scripts" now={now} />
       <main className="fb-desktop__content" style={{ maxWidth: 640 }}>
         <ScriptsPage data={data} now={now} update={update} layout="desktop" />
+      </main>
+    </>
+  );
+}
+
+function Ask({ data, now, live, bridge }: { data: AppData; now: Date; live: LiveData; bridge: SheetBridge }) {
+  return (
+    <>
+      <Header section="ask" now={now} />
+      <main className="fb-desktop__content" style={{ maxWidth: 680 }}>
+        <p className="fb-muted" style={{ margin: 0 }}>
+          You say what you want. Claude, Gemini or ChatGPT works it out in your own account. You check it, then save. Every change can be undone in AI changes.
+        </p>
+        <AskAi data={data} now={now} live={live} bridge={bridge} layout="desktop" />
       </main>
     </>
   );

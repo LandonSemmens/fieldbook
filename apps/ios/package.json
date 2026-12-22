@@ -17,6 +17,7 @@
     "@capacitor/ios": "^9.2.0",
     "@capacitor/local-notifications": "^9.0.1",
     "@capgo/capacitor-updater": "^9.1.7",
+    "@fieldbook/connector": "*",
     "@fieldbook/core": "*",
     "@fieldbook/foundation-models": "*",
     "@fieldbook/ui": "*",

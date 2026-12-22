@@ -1,6 +1,6 @@
 import type { IconName } from './components/icons';
 
-/** Desktop left menu (DESIGN.md): eight sections. */
+/** Desktop left menu (DESIGN.md): nine sections. */
 export const DESKTOP_SECTIONS = [
   { id: 'calls', label: 'Calls', icon: 'calls' },
   { id: 'field', label: 'Field', icon: 'field' },
@@ -9,6 +9,7 @@ export const DESKTOP_SECTIONS = [
   { id: 'review', label: 'Review', icon: 'review' },
   { id: 'scripts', label: 'Scripts', icon: 'scripts' },
   { id: 'groupme', label: 'GroupMe', icon: 'chat' },
+  { id: 'ask', label: 'Ask AI', icon: 'sparkle' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ] as const satisfies readonly { id: string; label: string; icon: IconName }[];
 

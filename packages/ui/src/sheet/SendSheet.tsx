@@ -2,11 +2,11 @@ import { SHEET_PROMPT } from '@fieldbook/core/sheet/paste';
 import { ReadingError } from '@fieldbook/core/sheet/reading';
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/Button';
-import { type Assistant, ASSISTANT_NAME, type SheetBridge } from './bridge';
+import { type Assistant, ASSISTANT_NAME, ASSISTANTS, type SheetBridge } from './bridge';
+import { ChatGptNotice } from './chatgpt';
 
-const APPS: readonly Assistant[] = ['claude', 'gemini'];
 const LAST = 'fieldbook.assistant';
-const lastUsed = (): Assistant => (localStorage.getItem(LAST) === 'gemini' ? 'gemini' : 'claude');
+const lastUsed = (): Assistant => ASSISTANTS.find((a) => a === localStorage.getItem(LAST)) ?? 'claude';
 
 export function usePhotoUrl(photo: Blob | null): string | null {
   const [url, setUrl] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export interface Sending {
 }
 
 /**
- * The whole trip: pick Claude or Gemini (the question is copied and the photo
+ * The whole trip: pick Claude, Gemini or ChatGPT (the question is copied and the photo
  * goes along), then paste the answer. `accept` checks the answer and throws a
  * ReadingError in plain words when it can't be read.
  */
@@ -166,6 +166,7 @@ export function useSending(photo: Blob | null, bridge: SheetBridge, accept: (tex
             Fieldbook copies the question for you and {bridge.sharePhoto ? 'opens the share list with the photo' : 'opens the one you pick'}. It goes from your own account, so there’s nothing extra to pay.
           </span>
         )}
+        <ChatGptNotice app={app} />
         {note ? (
           <div role={note.bad ? 'alert' : 'status'} className={`fb-result ${note.bad ? 'fb-result--bad' : 'fb-result--ok'}`}>
             {note.text}
@@ -188,7 +189,7 @@ export function useSending(photo: Blob | null, bridge: SheetBridge, accept: (tex
                 setNote(null);
               }}
             >
-              Use {ASSISTANT_NAME[app === 'claude' ? 'gemini' : 'claude']} instead
+              Pick a different app
             </Button>
           </div>
         ) : bridge.openClaudeApp ? (
@@ -205,7 +206,7 @@ export function useSending(photo: Blob | null, bridge: SheetBridge, accept: (tex
       {busy ? 'Checking…' : 'Paste the answer'}
     </Button>
   ) : (
-    APPS.map((a) => (
+    ASSISTANTS.map((a) => (
       <Button key={a} variant="action" block onClick={() => send(a)}>
         {ASSISTANT_NAME[a]}
       </Button>

@@ -3,6 +3,7 @@ import type { RecorderState } from '../components/RecorderPill';
 import { TabBar } from '../components/TabBar';
 import type { AppData } from '../data';
 import { useLiveData } from '../live';
+import { AskContext, type AskEngine } from '../ask';
 import { type GroupMeBridge, GroupMeContext } from '../groupme';
 import { PHONE_TABS, type PhoneTab } from '../sections';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
@@ -29,6 +30,7 @@ export function PhoneApp({
   sheetBridge = BROWSER,
   reminders,
   groupMe = null,
+  askEngine = null,
 }: {
   /** Made-up data for now. Changes live in memory until the database replaces it. */
   initial: AppData;
@@ -44,6 +46,8 @@ export function PhoneApp({
   reminders?: ReminderDevice;
   /** The iPhone shell's way to open GroupMe after Copy. Left out: Copy only copies. */
   groupMe?: GroupMeBridge | null;
+  /** Loads Ask AI's engine (the connector's rules) when it is opened. Left out: Ask AI says it isn't in this build. */
+  askEngine?: (() => Promise<AskEngine>) | null;
 }) {
   const now = useNow(fixedNow);
   useOldPhotoSweep();
@@ -60,6 +64,7 @@ export function PhoneApp({
   }, []);
 
   return (
+    <AskContext.Provider value={askEngine}>
     <GroupMeContext.Provider value={groupMe}>
     <div className="fb-phone">
       <main className="fb-phone__main" key={visit}>
@@ -73,5 +78,6 @@ export function PhoneApp({
       <TabBar active={tab} onSelect={select} />
     </div>
     </GroupMeContext.Provider>
+    </AskContext.Provider>
   );
 }

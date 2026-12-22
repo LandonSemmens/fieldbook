@@ -76,6 +76,6 @@ const data = buildSeed(toISODate(fixedNow ?? new Date()));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <PhoneApp initial={data} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} reminders={native ? phoneReminders : undefined} groupMe={native ? phoneGroupMe : null} />
+    <PhoneApp initial={data} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} reminders={native ? phoneReminders : undefined} groupMe={native ? phoneGroupMe : null} askEngine={() => import('@fieldbook/connector/ask')} />
   </StrictMode>,
 );

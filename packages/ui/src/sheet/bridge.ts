@@ -1,16 +1,18 @@
 /**
- * Getting the photo and the question to Claude or Gemini, and the answer back.
+ * Getting the photo and the question to Claude, Gemini or ChatGPT, and the answer back.
  * Fieldbook never talks to either one itself: he sends it from his own account.
  * Each app passes its own version (iPhone share list, Windows clipboard); this
  * file has the plain-browser one.
  */
-export type Assistant = 'claude' | 'gemini';
-export const ASSISTANT_NAME: Record<Assistant, string> = { claude: 'Claude', gemini: 'Gemini' };
+export type Assistant = 'claude' | 'gemini' | 'chatgpt';
+export const ASSISTANTS: readonly Assistant[] = ['claude', 'gemini', 'chatgpt'];
+export const ASSISTANT_NAME: Record<Assistant, string> = { claude: 'Claude', gemini: 'Gemini', chatgpt: 'ChatGPT' };
 
 /** The iPhone opens its app for these when it is installed, and the website when it isn't. */
 export const ASSISTANT_URL: Record<Assistant, string> = {
   claude: 'https://claude.ai/new',
   gemini: 'https://gemini.google.com/app',
+  chatgpt: 'https://chatgpt.com/',
 };
 
 export interface SheetBridge {

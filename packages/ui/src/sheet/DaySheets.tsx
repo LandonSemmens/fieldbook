@@ -15,7 +15,7 @@ import { usePhotoUrl, useSending } from './SendSheet';
 import type { Draft, Sheet } from './store';
 import { lineUp, readAnswer, useSheets } from './useSheets';
 
-/** Day sheet photos: the "To read" list, then sending one to Claude or Gemini, then checking it. */
+/** Day sheet photos: the "To read" list, then sending one to Claude, Gemini or ChatGPT, then checking it. */
 export function DaySheets({
   layout,
   data,
@@ -112,7 +112,7 @@ export function DaySheets({
     <SheetFrame
       layout={layout}
       title="Day sheet photos"
-      sub="Claude or Gemini reads your paper sheet. You check it before anything is saved."
+      sub="Claude, Gemini or ChatGPT reads your paper sheet. You check it before anything is saved."
       backLabel={backLabel}
       onBack={onBack}
       bar={
@@ -183,7 +183,7 @@ function useLinedUp(reading: SheetReading | null, sheet: Sheet | undefined): { r
 }
 
 function lineText({ doc, photo }: Sheet): string {
-  if (doc.status === 'to_read') return 'Send it to Claude or Gemini';
+  if (doc.status === 'to_read') return 'Send it to Claude, Gemini or ChatGPT';
   if (doc.status === 'read') return 'Check the rows next';
   if (doc.delete_after && photo) return `Photo is deleted ${formatDay(doc.delete_after)}`;
   return `Added ${formatDay(toISODate(parseTimestamp(doc.confirmed_at ?? doc.updated_at)))}`;
@@ -233,7 +233,7 @@ function SendPage({
 }) {
   const { body, bar } = useSending(sheet.photo, bridge, accept);
   return (
-    <SheetFrame layout={layout} title="Read this sheet" sub="Send it to Claude or Gemini, then paste the answer." backLabel="Day sheets" onBack={onBack} bar={bar}>
+    <SheetFrame layout={layout} title="Read this sheet" sub="Send it to Claude, Gemini or ChatGPT, then paste the answer." backLabel="Day sheets" onBack={onBack} bar={bar}>
       {body}
       <button type="button" className="fb-review__skip" onClick={onRemove}>
         Delete this photo

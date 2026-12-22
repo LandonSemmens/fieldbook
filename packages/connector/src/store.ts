@@ -6,7 +6,7 @@
 import { type AiEntry, aiChangeRow, type Cell, toOps, type TouchTable } from '@fieldbook/core/ai-changes';
 import type { Tables } from '@fieldbook/core/apply';
 import type { ChangeSet } from '@fieldbook/core/booking';
-import type { Assistant, Script, ScriptStep } from '@fieldbook/core/schema';
+import type { ChangeAssistant, Script, ScriptStep } from '@fieldbook/core/schema';
 
 export interface AllTables extends Omit<Tables, 'ai_changes'> {
   scripts: readonly Script[];
@@ -31,7 +31,7 @@ export interface Photo {
 
 export interface Store {
   readonly ownerId: string;
-  readonly assistant: Assistant;
+  readonly assistant: ChangeAssistant;
   now(): Date;
   read<T extends ReadTable>(table: T, q?: Query): Promise<RowOf<T>[]>;
   /**
@@ -51,7 +51,7 @@ const matches = (row: Record<string, unknown>, q: Query): boolean =>
 
 export interface LocalSource {
   ownerId: string;
-  assistant: Assistant;
+  assistant: ChangeAssistant;
   now(): Date;
   /** The rows as they are right now. */
   data(): AllTables | Promise<AllTables>;

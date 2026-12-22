@@ -2065,3 +2065,120 @@ button.fb-line {
 .fb-ai__back {
   color: var(--fb-muted);
 }
+
+/* ---------------------------------------------------------------- a heads-up that is not an error (ChatGPT's training setting) */
+
+.fb-result--note {
+  background: var(--fb-amber-tint);
+  color: var(--fb-amber-ink);
+  border: 1px solid var(--fb-amber-line);
+}
+.fb-chatgpt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+.fb-chatgpt p {
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------- Ask AI */
+
+.fb-ask {
+  max-width: 640px;
+}
+.fb-ask__request {
+  width: 100%;
+  resize: vertical;
+  min-height: 96px;
+}
+.fb-ask__empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 24px 16px;
+  text-align: center;
+}
+.fb-ask__who {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fb-ask__people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fb-ask__person,
+.fb-ask__out {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.fb-ask__out {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 12px;
+}
+.fb-ask__person input,
+.fb-ask__out input {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  accent-color: var(--fb-blue);
+}
+.fb-ask__pre {
+  margin: 8px 0 0;
+  padding: 10px;
+  max-height: 280px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  background: var(--fb-sand);
+  border-radius: var(--fb-radius-control);
+}
+.fb-ask__exact summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--fb-blue);
+  font-weight: 600;
+}
+.fb-ask__apps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fb-ask__buttons {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fb-ask__said {
+  margin: 0;
+}
+.fb-ask__examples {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fb-ask__example {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fb-blue);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}

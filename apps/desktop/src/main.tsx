@@ -25,6 +25,6 @@ const data = buildSeed(toISODate(fixedNow ?? new Date()));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <DesktopApp initial={data} fixedNow={fixedNow} connect={connect} sheetBridge={window.fieldbookShell ? shellSheets(window.fieldbookShell.sheets) : undefined} />
+    <DesktopApp initial={data} fixedNow={fixedNow} connect={connect} askEngine={() => import('@fieldbook/connector/ask')} sheetBridge={window.fieldbookShell ? shellSheets(window.fieldbookShell.sheets) : undefined} />
   </StrictMode>,
 );

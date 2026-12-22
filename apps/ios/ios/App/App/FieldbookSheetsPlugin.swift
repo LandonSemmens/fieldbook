@@ -20,7 +20,8 @@ public class FieldbookSheetsPlugin: CAPPlugin, CAPBridgedPlugin {
     /// app when it is installed and Safari when it isn't.
     private static let pages = [
         "claude": URL(string: "https://claude.ai/new")!,
-        "gemini": URL(string: "https://gemini.google.com/app")!
+        "gemini": URL(string: "https://gemini.google.com/app")!,
+        "chatgpt": URL(string: "https://chatgpt.com/")!
     ]
 
     /// GroupMe has no published address. This one opens the app if it is installed.
@@ -101,7 +102,7 @@ public class FieldbookSheetsPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func open(_ call: CAPPluginCall) {
         guard let page = Self.pages[call.getString("app") ?? ""] else {
-            call.reject("app must be claude or gemini")
+            call.reject("app must be claude, gemini or chatgpt")
             return
         }
         DispatchQueue.main.async {
