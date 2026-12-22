@@ -213,7 +213,7 @@ function blocked(w: Working, table: TouchTable, row: Cells, next: Cells): string
   }
   if (table === 'appointments' && holdsSeat(next as unknown as Appointment)) {
     const n = next as unknown as Appointment;
-    if (!checkSeat(n.day, n.slot!, n.seat!, w.all('appointments') as unknown as Appointment[], n.id).ok) return `${who}: that seat is taken now, so the booking stays as it is.`;
+    if (!checkSeat(n.day, n.slot!, n.seat!, w.all('appointments') as unknown as Appointment[], n.id, w.ctx.schedule).ok) return `${who}: that seat is taken now, so the booking stays as it is.`;
   }
   return null;
 }

@@ -47,7 +47,7 @@ export function startVirtualNow(lead: Pick<Lead, 'id' | 'name' | 'do_not_contact
     slot: null,
     seat: null,
     exact_time: clockOf(ctx.now),
-    length_min: DEFAULT_VISIT_MINUTES,
+    length_min: ctx.schedule?.visitMinutes ?? DEFAULT_VISIT_MINUTES,
     address: null,
     status: 'booked',
   });

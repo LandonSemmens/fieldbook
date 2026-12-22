@@ -11,7 +11,7 @@
 import { addDays, type HHMM, type ISODate, formatTime, isHHMM, toMinutes, weekday } from '../dates';
 import { normalizePhone } from '../duplicates';
 import { refusedAs } from '../facts';
-import { findSlot, slotAt, slotForAnyTime, slotForTime, slotsForDay, slotText } from '../slots';
+import { findSlot, type Schedule, slotAt, slotForAnyTime, slotForTime, slotsForDay, slotText } from '../slots';
 import type { Quad, ReadRow, SheetReading } from './reading';
 
 /** The six fields on the review screen. */
@@ -67,18 +67,19 @@ const unstruck = (s: string) => s.replace(/~~.*?~~/g, ' ').replace(/[[(](?:cross
 
 /** "5pm-6pm", "5-6 pm", "11am–12pm" -> the slot's start, '17:00'. */
 export function parseSlotLabel(label: string): { start: HHMM; saturday: boolean | null } | null {
-  const m = /(\d{1,2})\s*(am|pm)?\s*(?:-|–|—|to)\s*(\d{1,2})\s*(am|pm)?/i.exec(label);
+  const m = /(\d{1,2})(?::([0-5]\d))?\s*(am|pm)?\s*(?:-|–|—|to)\s*(\d{1,2})(?::[0-5]\d)?\s*(am|pm)?/i.exec(label);
   if (!m) return null;
   const from = Number(m[1]);
-  const to = Number(m[3]);
+  const to = Number(m[4]);
+  const minutes = m[2] ?? '00';
   if (from < 1 || from > 12 || to < 1 || to > 12) return null;
-  const endAp = (m[4] ?? m[2])?.toLowerCase();
-  const startAp = (m[2] ?? (from === 11 && to === 12 && endAp === 'pm' ? 'am' : endAp))?.toLowerCase();
+  const endAp = (m[5] ?? m[3])?.toLowerCase();
+  const startAp = (m[3] ?? (from === 11 && to === 12 && endAp === 'pm' ? 'am' : endAp))?.toLowerCase();
   // No am or pm at all: 8 to 11 only exist in the morning on his Saturday sheet; "8-9" is the exception and stays pm.
   const pm = startAp ? startAp === 'pm' : !(from >= 9 && from <= 11);
   const hour = (from % 12) + (pm ? 12 : 0);
   const saturday = hour < 12 || (hour === 12 && to === 1) || hour === 13 || hour === 14 ? true : hour >= 16 || (hour === 12 && to === 3) ? false : null;
-  return { start: `${String(hour).padStart(2, '0')}:00`, saturday };
+  return { start: `${String(hour).padStart(2, '0')}:${minutes}`, saturday };
 }
 
 /** Which of his two sheets this is, from its printed labels. Null when they don't say. */
@@ -122,41 +123,41 @@ export function parseWrittenTime(text: string, slot: HHMM | null): HHMM | null {
 }
 
 /** What the Time box shows: the exact time, or the slot when he wrote none. */
-export function timeText(day: ISODate, slot: HHMM | null, exact: HHMM | null): string {
+export function timeText(day: ISODate, slot: HHMM | null, exact: HHMM | null, schedule?: Schedule): string {
   if (exact) {
     const t = formatTime(exact);
     return t.includes(':') ? t : t.replace(' ', ':00 ');
   }
-  const s = slot ? slotAt(day, slot) : null;
+  const s = slot ? slotAt(day, slot, schedule) : null;
   return s ? slotText(s) : '';
 }
 
 /** Reads the Time box back: a clock time, or a slot like "4–5 pm". */
-export function parseTimeField(day: ISODate, text: string, near: HHMM | null = null): { slot: HHMM | null; exactTime: HHMM | null } {
-  const label = slotsForDay(day).find((s) => slotText(s) === text.trim());
+export function parseTimeField(day: ISODate, text: string, near: HHMM | null = null, schedule?: Schedule): { slot: HHMM | null; exactTime: HHMM | null } {
+  const label = slotsForDay(day, schedule).find((s) => slotText(s) === text.trim());
   if (label) return { slot: label.key, exactTime: null };
   const asSlot = parseSlotLabel(text);
-  if (asSlot) return { slot: slotAt(day, asSlot.start)?.key ?? null, exactTime: null };
-  const exact = parseWrittenTime(text, near ?? slotsForDay(day)[0]?.key ?? null);
+  if (asSlot) return { slot: slotAt(day, asSlot.start, schedule)?.key ?? null, exactTime: null };
+  const exact = parseWrittenTime(text, near ?? slotsForDay(day, schedule)[0]?.key ?? null);
   // Outside the usual times he has to say am or pm, so a slip doesn't book the middle of the night.
-  const slot = exact ? (/[ap]\.?m?\.?$/i.test(text.trim()) ? slotForAnyTime(day, exact) : slotForTime(day, exact)) : null;
+  const slot = exact ? (/[ap]\.?m?\.?$/i.test(text.trim()) ? slotForAnyTime(day, exact, schedule) : slotForTime(day, exact, schedule)) : null;
   return slot ? { slot: slot.key, exactTime: exact } : { slot: null, exactTime: null };
 }
 
-function tidyTime(day: ISODate, printed: HHMM | null, written: string): { slot: HHMM | null; text: string; why?: string } {
-  const own = printed ? slotAt(day, printed) : null;
+function tidyTime(day: ISODate, printed: HHMM | null, written: string, schedule?: Schedule): { slot: HHMM | null; text: string; why?: string } {
+  const own = printed ? slotAt(day, printed, schedule) : null;
   const exact = parseWrittenTime(written, printed);
   // The app prints a row for an unusual hour, so one can come back in a photo. Always marked to check.
-  if (own && !findSlot(day, own.key)) {
-    const at = exact && slotForAnyTime(day, exact).key === own.key ? exact : null;
-    return { slot: own.key, text: timeText(day, own.key, at), why: `${slotText(own)} is outside the usual times.` };
+  if (own && !findSlot(day, own.key, schedule)) {
+    const at = exact && slotForAnyTime(day, exact, schedule).key === own.key ? exact : null;
+    return { slot: own.key, text: timeText(day, own.key, at, schedule), why: `${slotText(own)} is outside the usual times.` };
   }
-  if (!written.trim()) return own ? { slot: own.key, text: timeText(day, own.key, null) } : { slot: null, text: '', why: 'No time found for this row.' };
-  if (!exact) return { slot: own?.key ?? null, text: own ? timeText(day, own.key, null) : '', why: `"${squash(written)}" is written by the time.` };
-  const slot = slotForTime(day, exact);
-  if (!slot) return { slot: own?.key ?? null, text: own ? timeText(day, own.key, null) : '', why: `${formatTime(exact)} is written, but the sheet has no slot then.` };
-  if (own && slot.key !== own.key) return { slot: slot.key, text: timeText(day, slot.key, exact), why: `Written in the ${slotText(own)} row.` };
-  return { slot: slot.key, text: timeText(day, slot.key, exact) };
+  if (!written.trim()) return own ? { slot: own.key, text: timeText(day, own.key, null, schedule) } : { slot: null, text: '', why: 'No time found for this row.' };
+  if (!exact) return { slot: own?.key ?? null, text: own ? timeText(day, own.key, null, schedule) : '', why: `"${squash(written)}" is written by the time.` };
+  const slot = slotForTime(day, exact, schedule);
+  if (!slot) return { slot: own?.key ?? null, text: own ? timeText(day, own.key, null, schedule) : '', why: `${formatTime(exact)} is written, but the sheet has no slot then.` };
+  if (own && slot.key !== own.key) return { slot: slot.key, text: timeText(day, slot.key, exact, schedule), why: `Written in the ${slotText(own)} row.` };
+  return { slot: slot.key, text: timeText(day, slot.key, exact, schedule) };
 }
 
 // ---------------------------------------------------------------- names, phones, addresses
@@ -358,7 +359,7 @@ function splitName(text: string): { name: string; extra: string } {
 // ---------------------------------------------------------------- one row
 
 /** One read row -> the six fields on the review screen, with unsure ones marked. */
-export function tidyRow(row: ReadRow, day: ISODate): TidyRow {
+export function tidyRow(row: ReadRow, day: ISODate, schedule?: Schedule): TidyRow {
   const check: TidyRow['check'] = {};
   const c = row.cells;
   const unsure = (field: FieldKey) => {
@@ -367,7 +368,7 @@ export function tidyRow(row: ReadRow, day: ISODate): TidyRow {
   FIELDS.forEach(unsure);
 
   const printed = parseSlotLabel(row.slot);
-  const time = tidyTime(day, printed?.start ?? null, c.time.text);
+  const time = tidyTime(day, printed?.start ?? null, c.time.text, schedule);
   if (time.why) check.time = time.why;
 
   const split = splitName(c.name.text);
@@ -409,15 +410,15 @@ export function tidyRow(row: ReadRow, day: ISODate): TidyRow {
   };
 }
 
-export const tidySheet = (reading: Pick<SheetReading, 'rows'>, day: ISODate): TidyRow[] => reading.rows.map((r) => tidyRow(r, day));
+export const tidySheet = (reading: Pick<SheetReading, 'rows'>, day: ISODate, schedule?: Schedule): TidyRow[] => reading.rows.map((r) => tidyRow(r, day, schedule));
 
 /** Reads the six fields back, after any fixing. The same rules, so an edit counts the same as what was read. */
-export function meaningOf(fields: Record<FieldKey, string>, day: ISODate, near: HHMM | null = null): RowMeaning {
+export function meaningOf(fields: Record<FieldKey, string>, day: ISODate, near: HHMM | null = null, schedule?: Schedule): RowMeaning {
   const { name, names } = tidyName(fields.name);
   const s = sortCells(fields.sponsor, fields.notes);
   const phone = normalizePhone(fields.phone);
   return {
-    ...parseTimeField(day, fields.time, near),
+    ...parseTimeField(day, fields.time, near, schedule),
     name,
     names,
     address: squash(fields.address) || null,

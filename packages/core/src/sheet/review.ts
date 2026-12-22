@@ -8,7 +8,7 @@ import { addBooking, addCallback, assertLeadRule, type ChangeSet, closeOpenCallb
 import { addDays, type HHMM, type ISODate, toISODate, weekday } from '../dates';
 import { type DuplicateLevel, findDuplicates, findDuplicatesInBatch } from '../duplicates';
 import type { Appointment, Callback, Lead, RouteDay, RouteStop, SourceDoc } from '../schema';
-import { firstOpenSeat, nextBookingDays, type SeatHolder, slotAt } from '../slots';
+import { firstOpenSeat, nextBookingDays, type Schedule, type SeatHolder, slotOfBooking } from '../slots';
 import { callbackDay, type FieldKey, meaningOf, type RowMeaning, type TidyRow } from './clean';
 import type { Reader } from './reading';
 
@@ -32,6 +32,8 @@ export interface SheetData {
   callbacks: readonly Callback[];
   routeDays?: readonly RouteDay[];
   routeStops?: readonly RouteStop[];
+  /** His hours. Left out: his paper's. */
+  schedule?: Schedule;
 }
 
 export interface RowDuplicate {
@@ -54,11 +56,12 @@ export interface PlannedRow {
   problem: { field: FieldKey; text: string } | null;
 }
 
+const NUMBER_WORDS = ["", "one", "two", "three", "four", "five", "six"];
 const personOf = (m: RowMeaning) => ({ name: m.name, phone: m.phone, address: m.address });
 
 export function planSheet(rows: readonly ReviewRow[], day: ISODate, data: SheetData): PlannedRow[] {
   const live = rows.filter((r) => !r.skip);
-  const meanings = live.map((r) => meaningOf(r.fields, day, r.slot));
+  const meanings = live.map((r) => meaningOf(r.fields, day, r.slot, data.schedule));
   const leads = data.leads.filter((l) => !l.archived_at);
   const booked = data.appointments.filter((a) => a.status === 'booked');
 
@@ -93,8 +96,8 @@ export function planSheet(rows: readonly ReviewRow[], day: ISODate, data: SheetD
     else if (!folds) {
       if (!meaning.slot) problem = { field: 'time', text: 'Add a time, like 5:30. For an unusual time add am or pm.' };
       else {
-        seat = firstOpenSeat(day, meaning.slot, seats);
-        if (seat === null) problem = { field: 'time', text: `${slotAt(day, meaning.slot)!.label} already has three people. Change the time.` };
+        seat = firstOpenSeat(day, meaning.slot, seats, data.schedule);
+        if (seat === null) problem = { field: 'time', text: `${slotOfBooking(day, meaning.slot, data.schedule).label} already has ${NUMBER_WORDS[data.schedule?.seats ?? 3] ?? data.schedule?.seats} ${(data.schedule?.seats ?? 3) === 1 ? "person" : "people"}. Change the time.` };
         else seats.push({ id: row.id, day, slot: meaning.slot, seat, status: 'booked' });
       }
     }
@@ -124,7 +127,7 @@ export function confirmSheet(
   ctx: Ctx,
 ): ConfirmResult {
   const { day, docId } = input;
-  const plan = planSheet(input.rows, day, data);
+  const plan = planSheet(input.rows, day, { ...data, schedule: data.schedule ?? ctx.schedule });
   const open = openItems(plan);
   if (open.duplicates) throw new RuleError('Settle the duplicates first.');
   const stuck = plan.find((p) => p.problem);
@@ -217,12 +220,12 @@ function fillBlanks(lead: Lead, m: RowMeaning): Partial<Lead> {
  * none written, the next booking days after the photo: he books the next two
  * days at every Call Clinic. A Saturday sheet can only be a Saturday.
  */
-export function dayChoices(photoDay: ISODate, written: ISODate | null, kind: 'weekday' | 'saturday' | null): { days: ISODate[]; guess: ISODate } {
-  const nextDays = (from: ISODate) => nextBookingDays(from, 3);
-  if (written && nextBookingDays(addDays(written, -1), 1)[0] === written) {
+export function dayChoices(photoDay: ISODate, written: ISODate | null, kind: 'weekday' | 'saturday' | null, schedule?: Schedule): { days: ISODate[]; guess: ISODate } {
+  const nextDays = (from: ISODate) => nextBookingDays(from, 3, schedule);
+  if (written && nextBookingDays(addDays(written, -1), 1, schedule)[0] === written) {
     let before = addDays(written, -1);
-    while (weekday(before) === 0) before = addDays(before, -1);
-    return { days: [before, written, nextBookingDays(written, 1)[0]!], guess: written };
+    for (let i = 0; i < 7 && nextBookingDays(addDays(before, -1), 1, schedule)[0] !== before; i++) before = addDays(before, -1);
+    return { days: [before, written, nextBookingDays(written, 1, schedule)[0]!], guess: written };
   }
   const days = nextDays(photoDay);
   const fits = days.find((d) => (kind === 'saturday' ? weekday(d) === 6 : kind === 'weekday' ? weekday(d) !== 6 : true));
@@ -241,4 +244,4 @@ export function photosToDelete<T extends Pick<SourceDoc, 'storage_path' | 'delet
   return docs.filter((d) => d.status === 'confirmed' && d.storage_path !== null && d.delete_after !== null && d.delete_after <= today);
 }
 
-export const slotOf = (day: ISODate, key: HHMM | null) => (key ? slotAt(day, key) : null);
+export const slotOf = (day: ISODate, key: HHMM | null, schedule?: Schedule) => (key ? slotOfBooking(day, key, schedule) : null);

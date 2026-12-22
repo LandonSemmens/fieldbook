@@ -45,7 +45,7 @@ import type {
   Visit,
   VisitOutcome,
 } from './schema';
-import { checkSeat, type SeatHolder, slotForAnyTime } from './slots';
+import { checkSeat, type Schedule, type SeatHolder, slotForAnyTime } from './slots';
 import { nextTry } from './tries';
 
 /** Default visit length until visit types get their own (PLAN: 15-90 min per type). */
@@ -55,6 +55,8 @@ export interface Ctx {
   ownerId: string;
   now: Date;
   newId: () => string;
+  /** His hours, seats and visit length from Settings. Left out: his paper's defaults. */
+  schedule?: Schedule;
 }
 
 /** The rows the rules need to look at. Pass only what is relevant (that lead, those days). */
@@ -254,13 +256,13 @@ export function addBooking(
   if (!isISODate(action.day)) throw new RuleError(`Not a date: ${action.day}`);
   const kind = action.as ?? 'visit';
   const pending = [...existing.appointments, ...(changes.insert.appointments as SeatHolder[])];
-  const check = checkSeat(action.day, action.slot, action.seat, pending, ignoreAppointmentId);
+  const check = checkSeat(action.day, action.slot, action.seat, pending, ignoreAppointmentId, ctx.schedule);
   if (!check.ok) throw new RuleError(check.reason);
   const { slot } = check;
   const exact = action.exactTime ?? null;
   if (exact !== null) {
     if (!isHHMM(exact)) throw new RuleError(`Not a time: ${exact}`);
-    if (slotForAnyTime(action.day, exact).key !== slot.key)
+    if (slotForAnyTime(action.day, exact, ctx.schedule).key !== slot.key)
       throw new RuleError(`${exact} is outside the ${slot.label} slot.`);
   }
 
@@ -274,7 +276,7 @@ export function addBooking(
     slot: slot.key,
     seat: action.seat,
     exact_time: exact,
-    length_min: action.lengthMin ?? DEFAULT_VISIT_MINUTES,
+    length_min: action.lengthMin ?? ctx.schedule?.visitMinutes ?? DEFAULT_VISIT_MINUTES,
     // The printed sheet writes "Virtual" where the address goes.
     address: kind === 'virtual' ? null : action.address?.trim() || lead.address || null,
     status: 'booked',

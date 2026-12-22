@@ -171,7 +171,7 @@ export function resolveDoor(
       slot: null,
       seat: null,
       exact_time: clockOf(ctx.now),
-      length_min: DEFAULT_VISIT_MINUTES,
+      length_min: ctx.schedule?.visitMinutes ?? DEFAULT_VISIT_MINUTES,
       address: door.address,
       status: 'booked',
     });

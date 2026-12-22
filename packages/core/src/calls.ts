@@ -22,7 +22,7 @@ import {
 import { addDays, clockOf, dayShort, type HHMM, type ISODate, isHHMM, isISODate, toISODate, weekday } from './dates';
 import { driveMinutes, haversineKm } from './route';
 import type { Appointment, Callback, Lead } from './schema';
-import { type SeatHolder, nextBookingDays, slotsForDay } from './slots';
+import { type Schedule, type SeatHolder, nextBookingDays, slotsForDay } from './slots';
 
 type Callable = Pick<Lead, 'id' | 'name'> & Partial<Pick<Lead, 'do_not_call' | 'do_not_contact'>>;
 
@@ -124,7 +124,7 @@ export function startVirtualNowFor(person: VirtualPerson, ctx: Ctx): { leadId: s
     slot: null,
     seat: null,
     exact_time: clockOf(ctx.now),
-    length_min: DEFAULT_VISIT_MINUTES,
+    length_min: ctx.schedule?.visitMinutes ?? DEFAULT_VISIT_MINUTES,
     address: null,
     status: 'booked',
   });
@@ -134,8 +134,8 @@ export function startVirtualNowFor(person: VirtualPerson, ctx: Ctx): { leadId: s
 // ------------------------------------------------------------------ the board
 
 /** Pairs of days for the board: the next days that have slots, two at a time. First pair is what opens. */
-export function boardPairs(today: ISODate, pairs = 3): [ISODate, ISODate][] {
-  const days = nextBookingDays(today, pairs + 1);
+export function boardPairs(today: ISODate, pairs = 3, schedule?: Schedule): [ISODate, ISODate][] {
+  const days = nextBookingDays(today, pairs + 1, schedule);
   return Array.from({ length: pairs }, (_, i) => [days[i]!, days[i + 1]!]);
 }
 
@@ -159,11 +159,12 @@ export function nearHints(
   at: { lat: number | null; lng: number | null } | null | undefined,
   appointments: readonly (SeatHolder & { lead_id: string; kind?: Appointment['kind'] })[],
   leadsById: ReadonlyMap<string, Pick<Lead, 'name' | 'lat' | 'lng'>>,
+  schedule?: Schedule,
 ): Map<HHMM, NearHint> {
   const out = new Map<HHMM, NearHint>();
   if (!at || at.lat === null || at.lng === null) return out;
   const here = { lat: at.lat, lng: at.lng };
-  const slots = slotsForDay(day);
+  const slots = slotsForDay(day, schedule);
   const stops: { slot: HHMM; minutes: number; who: string }[] = [];
   for (const a of appointments) {
     if (a.day !== day || !a.slot || a.status === 'cancelled' || a.status === 'rescheduled' || a.kind === 'virtual') continue;

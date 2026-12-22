@@ -8,7 +8,7 @@
  *     -> Time Thu 5:30 pm . Interest Possible . Spot it red nissan, brick house . Note husband home after 5
  */
 import { addDays, fromMinutes, type HHMM, type ISODate, weekday } from './dates';
-import { slotForAnyTime } from './slots';
+import { type Schedule, slotForAnyTime } from './slots';
 
 export type ChipKind = 'Time' | 'Callback' | 'Interest' | 'Do not call' | 'Spot it' | 'Note';
 
@@ -144,10 +144,11 @@ export function nextWeekday(from: ISODate, weekdayNo: number): ISODate {
 export function matchOnBoard(
   typed: TypedTime | null,
   boardDays: readonly ISODate[],
+  schedule?: Schedule,
 ): { day: ISODate; slot: HHMM; exact: HHMM } | null {
   if (!typed) return null;
   const day = boardDays.find((d) => weekday(d) === typed.weekday);
-  return day ? { day, slot: slotForAnyTime(day, typed.time).key, exact: typed.time } : null;
+  return day ? { day, slot: slotForAnyTime(day, typed.time, schedule).key, exact: typed.time } : null;
 }
 
 /** A callback day he typed ("cb monday"), as a real date after today. */

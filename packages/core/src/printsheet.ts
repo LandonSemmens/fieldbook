@@ -6,7 +6,7 @@
  */
 import { type HHMM, type ISODate, parseISODate, toMinutes } from './dates';
 import type { Appointment, Lead } from './schema';
-import { printedRows, type SeatHolder } from './slots';
+import { printedRows, type Schedule, type SeatHolder } from './slots';
 
 export interface PrintRow {
   /** '5pm-6pm'. Repeated on each row of the slot, like the paper. */
@@ -57,6 +57,8 @@ export function notesCell(lead: Pick<PrintLead, 'spot_it' | 'notes' | 'do_not_ca
 export interface SheetOptions {
   /** A blank sheet: the same rows, nothing written. */
   blank?: boolean;
+  /** His hours and rows per slot. */
+  schedule?: Schedule;
 }
 
 export function sheetRows<T extends Appt>(
@@ -67,7 +69,7 @@ export function sheetRows<T extends Appt>(
 ): PrintRow[] {
   const byId = new Map(appointments.map((a) => [a.id, a]));
   const rows: PrintRow[] = [];
-  for (const { slot, rows: slotRows } of printedRows(day, options.blank ? [] : appointments)) {
+  for (const { slot, rows: slotRows } of printedRows(day, options.blank ? [] : appointments, options.schedule)) {
     for (const a of slotRows) {
       if (!a) {
         rows.push({ time: slot.printLabel, ...EMPTY });

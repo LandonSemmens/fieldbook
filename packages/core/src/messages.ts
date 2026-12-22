@@ -11,7 +11,7 @@
 import { RuleError } from './booking';
 import { dayShort, type HHMM, type ISODate } from './dates';
 import type { MessageTemplate, VisitOutcome } from './schema';
-import { slotAt } from './slots';
+import { type Schedule, slotAt } from './slots';
 
 export const MESSAGE_FIELDS = ['slot', 'virt', 'adp', 'dc', 'wk', 'refs', 'bb', 'day', 'ottn'] as const;
 export type MessageField = (typeof MESSAGE_FIELDS)[number];
@@ -30,6 +30,8 @@ export interface MessageInput {
   outcome: VisitOutcome;
   /** "Add 4-5": the time slot. Leave out for no slot. */
   slot?: { day: ISODate; key: HHMM } | null;
+  /** His hours, so "4-5" is worked out from the slots he really has. */
+  schedule?: Schedule;
   virtual?: boolean;
   ottn?: boolean;
   adp?: number;
@@ -44,10 +46,10 @@ export interface MessageInput {
 }
 
 /** '16:00' -> '4-5', the 12-3 slot -> '12-3'. Plain hyphen, no am or pm, like he types it. */
-export function slotShort(day: ISODate, key: HHMM): string {
-  const slot = slotAt(day, key);
+export function slotShort(day: ISODate, key: HHMM, schedule?: Schedule): string {
+  const slot = key ? slotAt(day, key, schedule) : null;
   if (!slot) return '';
-  const h = (t: HHMM) => ((Number(t.slice(0, 2)) + 11) % 12) + 1;
+  const h = (t: HHMM) => `${((Number(t.slice(0, 2)) + 11) % 12) + 1}${t.slice(3) === '00' ? '' : `:${t.slice(3)}`}`;
   return `${h(slot.start)}-${h(slot.end)}`;
 }
 
@@ -63,7 +65,7 @@ const FIELD_RE = /\{(\w+)\}/g;
 export function buildMessage(input: MessageInput, template: string = DEFAULT_TEMPLATES[input.outcome]): string {
   const count = (n: number | undefined) => (n ? String(n) : '');
   const values: Record<MessageField, string> = {
-    slot: input.slot ? slotShort(input.slot.day, input.slot.key) : '',
+    slot: input.slot ? slotShort(input.slot.day, input.slot.key, input.schedule) : '',
     virt: input.virtual ? 'virt' : '',
     ottn: input.ottn ? 'ottn' : '',
     adp: count(input.adp),

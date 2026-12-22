@@ -32,7 +32,7 @@ export function moveAppointment(a: Booked, to: MoveInput, existing: ExistingStop
   if (to.slot === null || to.seat === null) {
     if (a.slot !== null) throw new RuleError('Pick a time slot and a seat.');
   } else {
-    const check = checkSeat(to.day, to.slot, to.seat, existing.appointments, a.id);
+    const check = checkSeat(to.day, to.slot, to.seat, existing.appointments, a.id, ctx.schedule);
     if (!check.ok) throw new RuleError(check.reason);
     end = check.slot.end;
     if (exact !== null && (toMinutes(exact) < toMinutes(check.slot.start) || toMinutes(exact) >= toMinutes(end)))
