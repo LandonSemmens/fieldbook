@@ -1,17 +1,23 @@
 import { formatDay, toISODate } from '@fieldbook/core/dates';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '../components/Button';
 import { DayRow } from '../components/DayRow';
 import type { AppData } from '../data';
-import { fieldView } from '../field';
+import { DaySwitch } from '../components/DaySwitch';
+import { fieldDays, fieldView } from '../field';
 import { PhoneScreen } from './PhoneScreen';
 
 export function PhoneField({ data, now, onOpen }: { data: AppData; now: Date; onOpen: (leadId: string) => void }) {
-  const v = useMemo(() => fieldView(data, now), [data, now]);
+  const today = toISODate(now);
+  /** Null is today, so it follows the clock past midnight. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const day = picked ?? today;
+  const v = useMemo(() => fieldView(data, now, day), [data, now, day]);
+  const days = useMemo(() => fieldDays(data, today), [data, today]);
   return (
     <PhoneScreen
       title="Field"
-      sub={formatDay(toISODate(now))}
+      sub={day === today ? formatDay(day) : `${formatDay(day)}, not today`}
       stats={[
         { label: 'Left', value: v.left },
         { label: 'Driving', value: `${v.driveMin} min` },
@@ -23,6 +29,7 @@ export function PhoneField({ data, now, onOpen }: { data: AppData; now: Date; on
         </Button>
       }
     >
+      <DaySwitch day={day} today={today} days={days} onPick={setPicked} />
       {v.leaveBy ? (
         <section className="fb-card fb-leaveby" style={{ padding: '10px 14px' }}>
           <div>
@@ -40,7 +47,7 @@ export function PhoneField({ data, now, onOpen }: { data: AppData; now: Date; on
       {v.rows.map((r) => (
         <DayRow key={r.id} row={r} onOpen={onOpen} />
       ))}
-      {v.rows.length === 0 ? <p className="fb-muted">Nothing on today. Book a visit from Calls or Knock.</p> : null}
+      {v.rows.length === 0 ? <p className="fb-muted">{day === today ? 'Nothing on today. Book a visit from Calls or Knock.' : `Nothing booked on ${formatDay(day)}.`}</p> : null}
     </PhoneScreen>
   );
 }

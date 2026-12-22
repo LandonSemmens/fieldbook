@@ -1,5 +1,5 @@
 /** What the Field tab shows: the one list for the day, worked out from the day's appointments. */
-import { formatTime, fromMinutes, type HHMM, toISODate, toMinutes } from '@fieldbook/core/dates';
+import { formatTime, fromMinutes, type HHMM, type ISODate, toISODate, toMinutes } from '@fieldbook/core/dates';
 import { type TryAgain, tryAgainList, tryAgainNear } from '@fieldbook/core/knock';
 import { roughRoute, type RouteInput } from '@fieldbook/core/route';
 import type { Appointment, AppointmentKind, Lead } from '@fieldbook/core/schema';
@@ -48,8 +48,21 @@ export const clockShort = (t: HHMM) => `${((Number(t.slice(0, 2)) + 11) % 12) + 
 const timeOf = (a: Appointment): HHMM => a.exact_time ?? a.slot ?? '12:00';
 const streetOf = (t: TryAgain) => (t.address ?? '').replace(/^\d+\w*\s+/, '');
 
-export function fieldView(data: AppData, now: Date): FieldView {
-  const today = toISODate(now);
+/** Days that have something on them, with how many, soonest first. Today is always in the list. */
+export function fieldDays(data: AppData, today: ISODate): { day: ISODate; count: number }[] {
+  const counts = new Map<ISODate, number>([[today, 0]]);
+  for (const a of data.appointments) {
+    if (a.status === 'cancelled' || a.status === 'rescheduled') continue;
+    counts.set(a.day, (counts.get(a.day) ?? 0) + 1);
+  }
+  return [...counts].map(([day, count]) => ({ day, count })).sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** The one list for a day. Today by default; any other day shows what is on it, without the things that only mean something right now ("Leave by"). */
+export function fieldView(data: AppData, now: Date, onDay?: ISODate): FieldView {
+  const realToday = toISODate(now);
+  const today = onDay ?? realToday;
+  const isToday = today === realToday;
   const leads = new Map<string, Lead>(data.leads.map((l) => [l.id, l]));
   const todays = data.appointments
     .filter((a) => a.day === today && a.status !== 'cancelled' && a.status !== 'rescheduled')
@@ -98,7 +111,7 @@ export function fieldView(data: AppData, now: Date): FieldView {
         });
     }
 
-    if (!leaveBy && !isDone && a.kind !== 'virtual' && drive && start > nowMin) {
+    if (isToday && !leaveBy && !isDone && a.kind !== 'virtual' && drive && start > nowMin) {
       const leave = start - drive;
       leaveBy = { time: formatTime(fromMinutes(leave)), inMin: leave - nowMin, name: lead?.name ?? '', driveMin: drive };
     }

@@ -14,7 +14,8 @@ import { SideMenu } from '../components/SideMenu';
 import { type Stat, StatsBar } from '../components/StatsBar';
 import { ThemePicker } from '../components/ThemePicker';
 import { type AppData, type CallRow, callsView, type CallsView, leadsView } from '../data';
-import { fieldView } from '../field';
+import { DaySwitch } from '../components/DaySwitch';
+import { fieldDays, fieldView } from '../field';
 import { DOOR_STATE } from '../knock';
 import { type LiveData, useLiveData } from '../live';
 import { LookOnline } from '../lookup';
@@ -80,14 +81,14 @@ export function DesktopApp({
   );
 }
 
-function Header({ section, now, stats, pill = <SavedPill device="PC" /> }: { section: DesktopSection; now: Date; stats?: readonly Stat[]; pill?: ReactNode }) {
+function Header({ section, now, day, stats, pill = <SavedPill device="PC" /> }: { section: DesktopSection; now: Date; /** The day shown, when it is not today. */ day?: string; stats?: readonly Stat[]; pill?: ReactNode }) {
   return (
     <header className="fb-desktop__header">
       <div>
         <h1 className="fb-title" style={{ margin: 0 }}>
           {DESKTOP_SECTIONS.find((s) => s.id === section)!.label}
         </h1>
-        <div className="fb-muted">{formatDay(toISODate(now))}</div>
+        <div className="fb-muted">{day && day !== toISODate(now) ? `${formatDay(day)}, not today` : formatDay(toISODate(now))}</div>
       </div>
       {stats ? <StatsBar stats={stats} layout="desktop" /> : null}
       <span style={{ marginLeft: 'auto' }}>{pill}</span>
@@ -174,7 +175,11 @@ function DueRow({ row }: { row: CallRow }) {
 // ---------------------------------------------------------------- Field
 
 function Field({ data, now, bridge, apply, onOpen }: { data: AppData; now: Date; bridge: SheetBridge; apply: (c: ChangeSet) => void; onOpen: (leadId: string) => void }) {
-  const v = useMemo(() => fieldView(data, now), [data, now]);
+  const today = toISODate(now);
+  const [picked, setPicked] = useState<string | null>(null);
+  const day = picked ?? today;
+  const v = useMemo(() => fieldView(data, now, day), [data, now, day]);
+  const days = useMemo(() => fieldDays(data, today), [data, today]);
   const [photos, setPhotos] = useState(false);
   if (photos)
     return (
@@ -187,6 +192,7 @@ function Field({ data, now, bridge, apply, onOpen }: { data: AppData; now: Date;
       <Header
         section="field"
         now={now}
+        day={day}
         stats={[
           { label: 'Left', value: v.left },
           { label: 'Driving', value: `${v.driveMin} min` },
@@ -203,9 +209,11 @@ function Field({ data, now, bridge, apply, onOpen }: { data: AppData; now: Date;
         }
       />
       <main className="fb-desktop__content" style={{ maxWidth: 720 }}>
+        <DaySwitch day={day} today={today} days={days} onPick={setPicked} />
         {v.rows.map((r) => (
           <DayRow key={r.id} row={r} onOpen={onOpen} />
         ))}
+        {v.rows.length === 0 ? <p className="fb-muted">{day === today ? 'Nothing on today. Book a visit from Calls or Knock.' : `Nothing booked on ${formatDay(day)}.`}</p> : null}
       </main>
     </>
   );

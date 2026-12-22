@@ -1,6 +1,6 @@
 import { buildSeed } from '@fieldbook/core/seed';
 import { describe, expect, it } from 'vitest';
-import { fieldView } from '../src/field';
+import { fieldDays, fieldView } from '../src/field';
 import { bookingLine, personPage } from '../src/person';
 
 const TODAY = '2027-01-11';
@@ -27,5 +27,29 @@ describe('one person page, from the records', () => {
     const rows = fieldView(data, now).rows;
     expect(rows.filter((r) => r.kind !== 'Knock').every((r) => r.leadId)).toBe(true);
     expect(rows.filter((r) => r.kind === 'Knock').every((r) => r.leadId === null)).toBe(true);
+  });
+});
+
+describe('Field on another day', () => {
+  it('marks the days that have something, with how many, and always lists today', () => {
+    const days = fieldDays(data, TODAY);
+    expect(days.some((d) => d.day === TODAY)).toBe(true);
+    const busy = days.find((d) => d.day !== TODAY && d.count > 0)!;
+    expect(busy).toBeTruthy();
+    expect(busy.count).toBe(data.appointments.filter((a) => a.day === busy.day && a.status !== 'cancelled' && a.status !== 'rescheduled').length);
+    expect(days.map((d) => d.day)).toEqual([...days.map((d) => d.day)].sort());
+  });
+
+  it('shows that day, and never "Leave by", which only means something today', () => {
+    const busy = fieldDays(data, TODAY).find((d) => d.day !== TODAY && d.count > 0)!;
+    const v = fieldView(data, now, busy.day);
+    expect(v.rows.filter((r) => r.kind !== 'Knock')).toHaveLength(busy.count);
+    expect(v.leaveBy).toBeNull();
+    // Even at a time that would leave a stop still ahead of him.
+    expect(fieldView(data, new Date(`${busy.day}T08:00:00`), busy.day).leaveBy).toBeNull();
+  });
+
+  it('an empty day is just empty', () => {
+    expect(fieldView(data, now, '2031-05-05').rows).toEqual([]);
   });
 });

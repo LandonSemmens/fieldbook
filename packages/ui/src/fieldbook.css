@@ -1953,3 +1953,66 @@ button.fb-line {
 .fb-person__foot {
   flex-wrap: wrap;
 }
+
+/* ---------------------------------------------------------------- Field: which day */
+
+.fb-dayswitch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fb-dayswitch__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fb-dayswitch__date {
+  flex: 1;
+  min-width: 0;
+}
+.fb-dayswitch__date .fb-field {
+  text-align: center;
+  font-weight: 600;
+}
+.fb-dayswitch__marks {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+.fb-dayswitch__mark {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--fb-edge);
+  border-radius: var(--fb-radius-control);
+  background: var(--fb-surface);
+  color: var(--fb-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fb-dayswitch__mark[aria-pressed='true'] {
+  background: var(--fb-ink);
+  border-color: var(--fb-ink);
+  color: var(--fb-surface);
+}
+.fb-dayswitch__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fb-booked-green);
+}
+.fb-dayswitch__dot--none {
+  background: transparent;
+  border: 1px solid var(--fb-edge);
+}
+.fb-dayswitch__mark[aria-pressed='true'] .fb-dayswitch__dot {
+  background: var(--fb-surface);
+  border-color: var(--fb-surface);
+}
