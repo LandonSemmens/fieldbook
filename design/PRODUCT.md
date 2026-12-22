@@ -8,7 +8,7 @@ Facts below come from `fieldbook/PLAN.md` (approved 2026-12-20) and the design L
 
 web
 
-Fieldbook ships as a Capacitor iPhone app (sideloaded, running inside LiveContainer) and an Electron Windows app. Both are web-wrapped shells, so the platform stays `web`. One design covers iPhone, Windows and the Call Review screens.
+Fieldbook ships as a Capacitor iPhone app (sideloaded straight through SideStore, with a SwiftUI widget extension) and an Electron Windows app. Both are web-wrapped shells, so the platform stays `web`. One design covers iPhone, Windows and the Call Review screens.
 
 ## Users
 
@@ -16,9 +16,11 @@ Landon, a life insurance sales agent. He books appointments by phone at Call Cli
 
 ## Product Purpose
 
-Fieldbook replaces the paper day sheet and the loose notes around it. It has three parts:
-- **Call Clinic:** phone booking from a list of callbacks, with a two-day booking board.
-- **Field mode:** the day's visits in order, a map, time-window routes, running late, visit outcomes.
+Fieldbook replaces the paper day sheet and the loose notes around it. It has five parts:
+- **Calls:** phone booking from a list of callbacks, with a two-day booking board, and virtual presentations by phone.
+- **Field:** the whole day in one list, a map, time-window routes, running late, visit outcomes, and the Closed message he copies to his group.
+- **Knock:** house to house or a whole apartment complex.
+- **Leads:** clients, personal notes from calls, 1-year check-ins.
 - **Call Review:** the existing call recorder, rebuilt to match, with transcripts and coaching.
 
 Success: he can book a person while still on the line, print a sheet that looks like his paper, and see every call, visit and note for a person in one place.
@@ -39,10 +41,10 @@ A sales tool built around one person's real paper sheet: the same columns, the s
 
 - **$0 to run.** Free tiers only, no card on file.
 - **Decisions that are final:** no new-leads list; nobody goes on a sheet until they pick a time; no SSN button; several scripts (Referral, POS, Callback, Reschedule).
-- A lead exists only after a booking or a callback request.
+- A lead exists only after a booking, a callback request, or sitting down at the door. A knocked door with a name is still just a door.
 - No health information in notes.
 - Prospect data never goes in git. Mockups and seed data are fictional (251-555-01xx numbers, made-up names).
-- Not available under SideStore and LiveContainer: push notifications, iCloud, Sign in with Apple, universal links. Reminders are scheduled on the phone.
+- Not available under SideStore: push notifications, iCloud, Sign in with Apple, universal links. Reminders are scheduled on the phone.
 - **Open:** whether anything is printed above "Your why:" on his sheet. Ask him.
 
 ## Brand Commitments

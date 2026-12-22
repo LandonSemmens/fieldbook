@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone: Closed, with your message</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}
+.ph{width:402px;height:874px;box-sizing:border-box;background:#F7F5F0;color:#1C2230;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ph a{color:inherit;text-decoration:none}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E6573}
+.muted{color:#5E6573}
+.btn{min-height:44px;border:1px solid #8C8678;background:#FFFFFF;color:#1C2230;border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.btn.pri{background:#1C2230;border-color:#1C2230;color:#FFFFFF}
+.btn.act{min-height:48px;background:#2F4FB3;border-color:#2F4FB3;color:#FFFFFF}
+.btn.dash{border-style:dashed;border-color:#1C2230}
+.btn.late{color:#8F2A1E;border-color:#B83A2B}
+.card{background:#FFFFFF;border:1px solid #E3DFD5;border-radius:10px;padding:14px}
+.chip{border-radius:4px;padding:3px 8px;font-size:13px;font-weight:500;line-height:1.3;display:inline-flex;align-items:center;gap:4px}
+.c-blue{background:#E9EEFB;color:#1F3A8C}.c-green{background:#EAF4EE;color:#1F5C39}.c-sand{background:#EFECE4;color:#1C2230}.c-amber{background:#FFF6D6;color:#7A5208}.c-red{background:#FBECE9;color:#8F2A1E}
+.field{width:100%;min-height:44px;border:1px solid #8C8678;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;font-size:16px;color:#1C2230;outline:none}
+.field:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+.ph :focus-visible{outline:2px solid #2F4FB3;outline-offset:2px}
+.scroll>*{flex-shrink:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{padding:58px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;border-bottom:1px solid #E3DFD5}
+.hrow{display:flex;align-items:center;gap:10px}
+.ttl{font-size:22px;font-weight:700;line-height:1.15}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3DFD5;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:#FFFFFF;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #E3DFD5}
+.st{display:flex;align-items:baseline;gap:6px}
+.st .n{font-size:22px;font-weight:600}
+.st .k{font-size:13px;color:#5E6573}
+.tabs{height:83px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;justify-content:space-around;padding:3px 4px 34px;flex:0 0 auto}
+.tab{width:72px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#5E6573}
+.tab.on{background:#1C2230;color:#FFFFFF}
+.bar{padding:10px 16px 12px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;gap:8px;flex:0 0 auto}
+.bar.safe{padding-bottom:34px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(28,34,48,.14);padding:16px 16px 34px;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:600;font-size:16px;color:#2F4FB3}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid #E3DFD5}
+.seg{display:flex;gap:0;border:1px solid #8C8678;border-radius:8px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;min-height:44px;border:0;text-align:center;font-weight:600;font-size:15px;background:#FFFFFF}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.good{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:52px;height:32px;border-radius:999px;border:0;padding:3px;display:flex;flex:0 0 auto}
+.sw i{width:26px;height:26px;border-radius:50%;background:#FFFFFF;display:block}
+.swb{min-width:52px;min-height:44px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:flex-end}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:#2F4FB3!important}
+.ph button.btn{font-weight:600;font-size:15px}
+::selection{background:#E9EEFB}
+
+</style>
+</helmet>
+<div class="ph">
+<header class="hd"><div class="hrow"><a class="back" href="PhoneOutcome2.dc.html"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Visit</a><span style="flex:1"></span><span class="pill"><span class="dot" style="background:#2B774B"></span>Saved on this phone</span></div><div class="ttl">Closed: Andrea Fuller</div></header>
+<div class="scroll" style="gap:10px">
+<div class="card" style="padding:2px 14px">
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:8px;min-height:52px;border-bottom:1px solid #E3DFD5">
+<span style="flex:1;font-weight:600">{{l.name}}</span>
+<button class="btn" onClick="{{l.dec}}" aria-label="One less {{l.name}}" style="width:44px;padding:0"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M4 10h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<span class="mono" style="width:30px;text-align:center;font-size:18px;font-weight:600">{{l.n}}</span>
+<button class="btn" onClick="{{l.inc}}" aria-label="One more {{l.name}}" style="width:44px;padding:0"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+</sc-for>
+<div style="display:flex;align-items:center;gap:8px;min-height:56px"><label for="bb" style="flex:1;font-weight:600">Sale <span class="muted" style="font-weight:400">(bb)</span></label><input id="bb" class="field mono" inputmode="decimal" value="{{bb}}" onChange="{{onBb}}" style="width:134px;text-align:right;font-size:18px;font-weight:600"></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{opts}}" as="o" hint-placeholder-count="3"><button class="btn" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="background:{{o.bg}};color:{{o.fg}};border-color:{{o.bd}};padding:0 4px">{{o.label}}</button></sc-for></div>
+<div class="card" style="display:flex;flex-direction:column;gap:8px;padding:12px 14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><b>Your message</b><button class="btn" onClick="{{toggleEdit}}"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M4 16l1-4 8-8 3 3-8 8zM11 6l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>{{editLabel}}</button></div>
+<sc-if value="{{reading}}" hint-placeholder-val="{{ true }}"><div style="white-space:pre-line;background:#F7F5F0;border-radius:6px;padding:10px 12px;font-size:17px;line-height:1.4">{{msg}}</div></sc-if>
+<sc-if value="{{editing}}" hint-placeholder-val="{{ false }}"><textarea class="field" rows="6" aria-label="Edit your message" value="{{msg}}" onChange="{{onMsg}}" style="font-size:17px;line-height:1.4"></textarea></sc-if>
+</div>
+<div style="font-size:14px" class="muted">Now a client. 1-year check-in set for Jan 14, 2028.</div>
+</div>
+<div class="bar safe"><a href="PhoneField2.dc.html" class="btn" style="flex:1;min-height:48px">Next stop</a><button class="btn act" onClick="{{copy}}" style="flex:1.6"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M7 7h9v10H7zM4 13V3h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>{{copyLabel}}</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { n: [1, 1, 0, 5], bb: '13.15', slot: false, virt: false, ottn: true, edit: false, own: null, copied: false }; }
+  renderVals() {
+    const s = this.state;
+    const names = [['Accidental death policy', 'adp'], ['Discount card', 'dc'], ['Will kit', 'wk'], ['Referrals', 'refs']];
+    const bump = (i, d) => () => { const n = s.n.slice(); n[i] = Math.max(0, n[i] + d); this.setState({ n, own: null, copied: false }); };
+    const lines = names.map(([name], i) => ({ name, n: s.n[i], inc: bump(i, 1), dec: bump(i, -1) }));
+    const made = [];
+    if (s.slot) made.push('4-5');
+    if (s.virt) made.push('virt');
+    names.forEach(([, k], i) => { if (s.n[i]) made.push(s.n[i] + ' ' + (k === 'refs' && s.n[i] === 1 ? 'ref' : k)); });
+    if (s.bb) made.push(s.bb + ' bb');
+    if (s.ottn) made.push('ottn');
+    const msg = s.own === null ? made.join('\n') : s.own;
+    const opts = [['slot', 'Add 4-5'], ['virt', 'Virtual'], ['ottn', 'ottn']].map(([k, label]) => { const on = s[k]; return { label, on: String(on), pick: () => this.setState({ [k]: !on, own: null, copied: false }), bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230', bd: on ? '#1C2230' : '#8C8678' }; });
+    return { lines, opts, msg, bb: s.bb, onBb: (e) => this.setState({ bb: e.target.value, own: null, copied: false }), onMsg: (e) => this.setState({ own: e.target.value, copied: false }), reading: !s.edit, editing: s.edit, toggleEdit: () => this.setState({ edit: !s.edit }), editLabel: s.edit ? 'Done' : 'Edit', copyLabel: s.copied ? 'Copied' : 'Copy message', copy: () => { try { navigator.clipboard.writeText(msg).catch(() => {}); } catch (e) {} this.setState({ copied: true }); } };
+  }
+}
+</script>
+</body>
+</html>

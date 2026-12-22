@@ -323,3 +323,19 @@ Letter landscape (11 x 8.5 in). Black 1.5 px borders on every cell, `print-ink` 
 - **Don't** use drop shadows, gradients, glass or emoji; the bottom sheet's single shadow is the exception.
 - **Don't** use red and green as the only difference between two states.
 - **Don't** change the approved boards; add new boards in new rows.
+
+## Additions 2026-12-21 (approved)
+
+Boards: rows "New 1" to "New 4" at the top of the canvas. Tokens are unchanged. Where a new board and an older one show the same screen, the new one wins.
+
+- **Phone tabs:** Calls, Field, Knock, Leads, More. Call Review sits first in More. **Desktop menu:** Calls, Field, Knock, Leads, Review, Scripts, Settings.
+- **Segments** (`.seg`) split a tab in two or three: Callbacks / Virtual, Houses / Apartments, All / Clients / 1 year. Never more than three.
+- **Day list row:** time, name, place, then a kind chip with an icon (Visit, Virtual, Knock, COD form to sign) and one state chip. A gap to knock is a dashed row on paper.
+- **Apartment tile:** 4 across, at least 58 px tall, unit number in mono over a status word. Not home sand, Booked green-tint, Closed solid green, Come back blue-tint, No white, Don't knock red-tint, Open dashed. The word is always there. The chosen tile has a 3 px ink border.
+- **Door sheet:** name and phone, four door results in a 2 x 2 grid, then Book another day (ink) and Sit down now (blue).
+- **Closed screen:** full names on the counters, his short words only in the message. The message box updates with every tap. Copy message is the blue button.
+- **Outcomes (replaces the four):** Closed (blue, first), No show, Thinking, Reschedule, COD signed, OPAI signed.
+- **Good to know:** a plain list with a small kind line over each fact. Shown elsewhere as one line that starts with "Ask about". New ones from a call carry Undo.
+- **Switch:** 52 x 32, booked-green when on, edge when off, knob on the matching side, with the state in words on the main one.
+- **Widgets:** paper ground, one job each, number or time in mono, and the whole widget opens that screen. At most four buttons, on the Quick buttons widget only.
+- **Live card:** paper on the Lock Screen. The island is black because iPhone makes it black; text is white, `#A9BCF5` for time and `#8FD3A8` for booked and virtual. These two colors are for the island only.

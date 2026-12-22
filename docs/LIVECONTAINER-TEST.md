@@ -1,5 +1,7 @@
 # Phone test: reminders and Apple Intelligence inside LiveContainer
 
+> **Changed 2026-12-21:** install Fieldbook with **SideStore directly**, not into LiveContainer. Widgets and the Dynamic Island don't work inside LiveContainer. In step 2, open the file in SideStore, and wherever the steps say LiveContainer, use the Fieldbook app itself.
+
 This answers the two "not proven yet" items from Phase 2. About 10 minutes. You need the Fieldbook IPA from the GitHub release **latest** (it exists after you OK the repo and the first push).
 
 ## Before you start

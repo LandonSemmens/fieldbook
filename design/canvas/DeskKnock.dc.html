@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PC: Knock, a whole complex</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}
+.ph{width:402px;height:874px;box-sizing:border-box;background:#F7F5F0;color:#1C2230;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ph a{color:inherit;text-decoration:none}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E6573}
+.muted{color:#5E6573}
+.btn{min-height:44px;border:1px solid #8C8678;background:#FFFFFF;color:#1C2230;border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.btn.pri{background:#1C2230;border-color:#1C2230;color:#FFFFFF}
+.btn.act{min-height:48px;background:#2F4FB3;border-color:#2F4FB3;color:#FFFFFF}
+.btn.dash{border-style:dashed;border-color:#1C2230}
+.btn.late{color:#8F2A1E;border-color:#B83A2B}
+.card{background:#FFFFFF;border:1px solid #E3DFD5;border-radius:10px;padding:14px}
+.chip{border-radius:4px;padding:3px 8px;font-size:13px;font-weight:500;line-height:1.3;display:inline-flex;align-items:center;gap:4px}
+.c-blue{background:#E9EEFB;color:#1F3A8C}.c-green{background:#EAF4EE;color:#1F5C39}.c-sand{background:#EFECE4;color:#1C2230}.c-amber{background:#FFF6D6;color:#7A5208}.c-red{background:#FBECE9;color:#8F2A1E}
+.field{width:100%;min-height:44px;border:1px solid #8C8678;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;font-size:16px;color:#1C2230;outline:none}
+.field:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+.ph :focus-visible{outline:2px solid #2F4FB3;outline-offset:2px}
+.scroll>*{flex-shrink:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{padding:58px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;border-bottom:1px solid #E3DFD5}
+.hrow{display:flex;align-items:center;gap:10px}
+.ttl{font-size:22px;font-weight:700;line-height:1.15}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3DFD5;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:#FFFFFF;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #E3DFD5}
+.st{display:flex;align-items:baseline;gap:6px}
+.st .n{font-size:22px;font-weight:600}
+.st .k{font-size:13px;color:#5E6573}
+.tabs{height:83px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;justify-content:space-around;padding:3px 4px 34px;flex:0 0 auto}
+.tab{width:72px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#5E6573}
+.tab.on{background:#1C2230;color:#FFFFFF}
+.bar{padding:10px 16px 12px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;gap:8px;flex:0 0 auto}
+.bar.safe{padding-bottom:34px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(28,34,48,.14);padding:16px 16px 34px;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:600;font-size:16px;color:#2F4FB3}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid #E3DFD5}
+.seg{display:flex;gap:0;border:1px solid #8C8678;border-radius:8px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;min-height:44px;border:0;text-align:center;font-weight:600;font-size:15px;background:#FFFFFF}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.good{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:52px;height:32px;border-radius:999px;border:0;padding:3px;display:flex;flex:0 0 auto}
+.sw i{width:26px;height:26px;border-radius:50%;background:#FFFFFF;display:block}
+.swb{min-width:52px;min-height:44px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:flex-end}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:#2F4FB3!important}
+.ph button.btn{font-weight:600;font-size:15px}
+::selection{background:#E9EEFB}
+.dkk .mono{font-family:"IBM Plex Mono",monospace}.dkk *{box-sizing:border-box}
+</style>
+</helmet>
+<div class="dkk">
+<div style="width: 100%; min-height: 900px; box-sizing: border-box; background: #F7F5F0; color: #1C2230; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; display: flex; flex-wrap: wrap">
+<nav aria-label="Sections" style="flex: 0 0 84px; box-sizing: border-box; padding: 14px 8px; background: #FFFFFF; border-right: 1px solid #E3DFD5; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<svg width="34" height="34" viewBox="0 0 22 22" role="img" aria-label="Fieldbook" style="margin-bottom: 12px"><rect x="1.5" y="1.5" width="19" height="19" rx="3" fill="none" stroke="#1C2230" stroke-width="1.6"/><path d="M5 8h12M5 12h12M5 16h8" stroke="#2F4FB3" stroke-width="1.6"/><path d="M8 1.5v19" stroke="#B83A2B" stroke-width="1.2"/></svg>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<a href="{{n.href}}" style="width: 68px; box-sizing: border-box; padding: 9px 4px; border-radius: 8px; background: {{n.bg}}; color: {{n.fg}}; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 500">
+<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="{{n.icon}}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{{n.label}}
+</a>
+</sc-for>
+</nav>
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 10px 24px; background: #FFFFFF; border-bottom: 1px solid #E3DFD5">
+<div><div style="font-size: 18px; font-weight: 700">Knock</div><div style="color: #5E6573">Thu, Jan 14</div></div>
+<div style="display: flex; gap: 26px" aria-label="Today so far"><sc-for list="{{stats}}" as="s" hint-placeholder-count="3"><div style="display: flex; align-items: baseline; gap: 7px"><span class="mono" style="font-size: 26px; font-weight: 600; color: {{s.c}}">{{s.v}}</span><span style="color: #5E6573">{{s.k}}</span></div></sc-for></div>
+<div style="margin-left: auto" class="pill"><span class="dot" style="background:#2B774B"></span>Synced from your phone 2 min ago</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<aside aria-label="Places" style="flex: 0 0 260px; box-sizing: border-box; padding: 16px 14px; border-right: 1px solid #E3DFD5; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 16px; font-weight: 700">Apartments</div>
+<sc-for list="{{apts}}" as="p" hint-placeholder-count="3"><button style="text-align: left; border: 1px solid {{p.bd}}; background: {{p.bg}}; border-radius: 8px; padding: 9px 10px; font: inherit; color: #1C2230; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px"><b>{{p.n}}</b><span style="color: #1F5C39; font-weight: 600">{{p.b}}</span><span style="color: #5E6573; font-size: 12px">{{p.s}}</span></button></sc-for>
+<div style="font-size: 16px; font-weight: 700; margin-top: 8px">Streets</div>
+<div><sc-for list="{{streets}}" as="p" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; gap: 8px; padding: 8px 2px; border-bottom: 1px solid #E3DFD5"><span><b>{{p.n}}</b><br><span style="color: #5E6573; font-size: 12px">{{p.s}}</span></span><span style="color: #1F5C39; font-weight: 600">{{p.b}}</span></div></sc-for></div>
+<button style="min-height: 44px; border: 1px dashed #1C2230; background: #FFFFFF; border-radius: 8px; font: inherit; font-weight: 600; color: #1C2230; cursor: pointer">+ Add a complex or street</button>
+</aside>
+<main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><div><h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em">Magnolia Pointe</h1><div style="color: #5E6573">1200 Cedar Ave · 3 buildings · 14 of 36 knocked</div></div>
+<div style="margin-left: auto; display: flex; gap: 6px"><sc-for list="{{filters}}" as="f" hint-placeholder-count="4"><button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="border: 1px solid {{f.bd}}; background: {{f.bg}}; color: {{f.fg}}; border-radius: 6px; padding: 7px 12px; font: inherit; font-weight: 500; cursor: pointer">{{f.label}}</button></sc-for></div></div>
+<div style="background: #FFFFFF; border: 1px solid #E3DFD5; border-radius: 10px; overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 13px"><tr style="text-align: left; color: #5E6573; font-size: 12px"><th style="padding: 10px 14px">Apt</th><th>Name</th><th>Phone</th><th>Last knock</th><th>Status</th><th>Next</th></tr>
+<sc-for list="{{units}}" as="u" hint-placeholder-count="9"><tr style="border-top: 1px solid #E3DFD5; height: 46px"><td class="mono" style="padding: 0 14px; font-weight: 600; font-size: 14px">{{u.a}}</td><td style="font-weight: 600">{{u.n}}</td><td class="mono">{{u.p}}</td><td style="color: #5E6573">{{u.d}}</td><td><span class="chip {{u.c}}">{{u.s}}</span></td><td>{{u.x}}</td></tr></sc-for></table></div>
+<div style="color: #5E6573">Best time here so far: <b style="color: #1C2230">5 to 7 pm</b>, 6 of 9 doors answered.</div>
+</main>
+</div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { f: 'All' }; }
+  renderVals() {
+    const s = this.state;
+    const icons = {
+      calls: 'M5 3h3l1.5 4-2 1.2a10 10 0 0 0 4.3 4.3L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2z',
+      field: 'M10 18s6-5.2 6-10a6 6 0 0 0-12 0c0 4.8 6 10 6 10zM10 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+      knock: 'M5 17V3h10v14M3 17h14M12 10h.01',
+      leads: 'M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 17a5 5 0 0 1 10 0M14 5h4M14 9h4M14 13h3',
+      review: 'M3 10h2l2-5 3 10 2-6 1 1h4',
+      scripts: 'M5 2h7l3 3v13H5zM8 8h5M8 11h5M8 14h3',
+      settings: 'M10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4'
+    };
+    const nav = [['Calls', 'DeskCalls2.dc.html', 'calls'], ['Field', '#', 'field'], ['Knock', 'DeskKnock.dc.html', 'knock', true], ['Leads', '#', 'leads'], ['Review', 'DeskReview2.dc.html', 'review'], ['Scripts', '#', 'scripts'], ['Settings', '#', 'settings']]
+      .map(([label, href, ic, on]) => ({ label, href, icon: icons[ic], bg: on ? '#1C2230' : 'transparent', fg: on ? '#FFFFFF' : '#5E6573' }));
+    const all = [['B101', 'No name', '', 'Today 4:51', 'Not home', 'c-sand', 'Try Sat morning'], ['B102', 'Angie Doyle', '251-555-0141', 'Today 4:53', 'Booked', 'c-green', 'Fri 6:30 pm'], ['B103', 'No name', '', 'Today 4:58', 'Not interested', 'c-sand', ''], ['B104', 'No name', '', 'Today 4:59', 'Not home', 'c-sand', 'Try Sat morning'], ['B201', 'Lena Ortiz', '251-555-0167', 'Today 5:02', 'Come back', 'c-blue', 'Sat after 10'], ['B202', 'Roy Sims', '251-555-0190', 'Today 5:05', 'Closed', 'c-green', '1-year on Jan 14, 2028'], ['B203', 'Marcus Bell', '251-555-0148', 'Today 5:31', 'Come back', 'c-blue', 'Call Mon'], ['A304', 'No name', '', 'Jan 9', "Don't knock", 'c-red', ''], ['A302', 'Pia Grant', '251-555-0112', 'Jan 9', 'Booked', 'c-green', 'Sat 11:00 am']];
+    const units = all.filter((u) => s.f === 'All' || u[4] === s.f).map(([a, n, p, d, st, c, x]) => ({ a, n, p, d, s: st, c, x }));
+    return { nav, units,
+      stats: [{ v: '18', k: 'Doors', c: '#1C2230' }, { v: '7', k: 'Talked', c: '#1C2230' }, { v: '2', k: 'Booked', c: '#2B774B' }],
+      filters: ['All', 'Not home', 'Come back', 'Booked'].map((label) => { const on = s.f === label; return { label, on: String(on), pick: () => this.setState({ f: label }), bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230', bd: on ? '#1C2230' : '#8C8678' }; }),
+      apts: [{ n: 'Magnolia Pointe', s: '14 of 36 knocked', b: '3 booked', bd: '#2F4FB3', bg: '#E9EEFB' }, { n: 'Bayview Terrace', s: 'All 40 knocked', b: '5 booked', bd: '#E3DFD5', bg: '#FFFFFF' }, { n: 'The Oaks', s: '6 of 24 knocked', b: '1 booked', bd: '#E3DFD5', bg: '#FFFFFF' }],
+      streets: [{ n: 'Laurel Ln', s: '11 doors, today', b: '1 booked' }, { n: 'Oakleigh Dr', s: '22 doors, Jan 9', b: '2 booked' }, { n: 'Fern Hollow Dr', s: '9 doors, Jan 7', b: '' }] };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,13 +1,15 @@
 # Fieldbook plan
 
-Fieldbook is Landon's life insurance sales app. It has three parts:
-- **Call Clinic:** phone booking, with callbacks and two-day booking.
-- **Field mode:** door-to-door visits, the map and routes.
+Fieldbook is Landon's life insurance sales app. It has five parts:
+- **Calls:** phone booking at Call Clinic, with callbacks and two-day booking, plus **virtual presentations** done over the phone.
+- **Field:** the whole day in one list, with visits, the map and routes.
+- **Knock:** house to house, or a whole apartment complex.
+- **Leads:** everyone he booked, met or signed, with personal notes and **1-year check-ins**.
 - **Call Review:** the existing call recorder, rebuilt to match.
 
-It runs as an iPhone app (sideloaded, inside LiveContainer) and a Windows app, synced between the two.
+It runs as an iPhone app (sideloaded **straight through SideStore**, not inside LiveContainer) and a Windows app, synced between the two.
 
-Approved 2026-12-20. Design approved 2026-12-21. Phase 0 started 2026-12-21.
+Approved 2026-12-20. Design approved 2026-12-21. Phase 0 started 2026-12-21. **Knocking, virtual calls, closed messages, 1-year check-ins, widgets and personal notes added 2026-12-21; their new screens are approved.**
 
 ## Hard rules
 
@@ -61,6 +63,92 @@ Canvas: https://claude.ai/artifact/LyxWCXrAbSh7AKy4HA63ah. The source is copied 
 - Weekday slots run 12pm-3pm, then hourly to 9pm. Saturday runs 8am-9am … 3pm-4pm.
 - **Unknown:** whether anything is printed above "Your why" on his sheet (the photo was cut off). Ask him.
 
+## Added 2026-12-21: how he works in the field
+
+The new screens are the "New 1" to "New 4" rows at the top of the canvas. They keep the approved look. Where a new board covers the same screen as an older one, the new board wins. **All approved 2026-12-21.**
+
+**Where everything lives**
+- **Phone tabs:** Calls, Field, Knock, Leads, More. Call Review moved into More, because recording happens on the PC.
+- **PC menu:** Calls, Field, Knock, Leads, Review, Scripts, Settings.
+- **Field is the one list for the day.** It mixes visits, virtual calls, forms to sign, and open gaps to knock.
+
+**His words** (use these in messages, and the full names on screens)
+
+| Short | Means |
+|---|---|
+| adp | Accidental death policy |
+| dc | Discount card |
+| wk | Will kit |
+| bb | The actual sale (a number, like 13.15) |
+| refs | Referrals |
+| opai | Option to purchase additional insurance |
+| ns | No show |
+| cod | Someone he signed gets a letter from the home office about a week later: something they found raises the premium. He goes back out to get a form signed |
+| ottn | On to the next |
+
+**Knock**
+- **Houses:** the app fills in the street and house number from his location, and + and - fix it. Name and phone are optional.
+- **Apartments:** add a complex once (name, address, buildings, unit numbers). Tap an apartment, write the name and number, tap what happened. It jumps to the next apartment.
+- **At each door:** Not home, Come back, Not interested, Don't knock, **Book another day** (opens the two-day board), or **Sit down now** (starts the visit there and then).
+- **A door is not a lead.** It becomes one when they book, ask for a callback, or he sits down with them. Until then the name and number stay on the door.
+- "Don't knock" follows the address, so it never comes back as a door to try.
+- Not-home doors and no-shows go in one try-again list, which also fills gaps near his next stop. This replaces the "door-knock pool".
+
+**Closed, and the message**
+- Outcomes after any visit or virtual: **Closed, No show, Thinking, Reschedule, COD signed, OPAI signed.**
+- **Closed** asks for the counts (adp, dc, wk, refs) and the bb, and the message is already written as he taps. One button copies it. He can edit it first.
+- Format: one item per line, zeros left out. Optional lines: the time slot (4-5), virt, ottn.
+  ```
+  1 adp
+  1 dc
+  5 refs
+  13.15 bb
+  ottn
+  ```
+- The other outcomes get a short message the same way ("4-5 ns", "COD signed +50bb", "Opai signed"). The wording is editable in Scripts and messages.
+- The app only copies. He pastes it into the group himself.
+- **COD letter came** on a client adds "COD form to sign" to a day, until he taps COD signed.
+- The counts feed the day and week totals.
+
+**1-year check-in**
+- One year after he last **met** someone, in person or on a virtual, the app reminds him and lists them under Leads > 1 year. Phone calls don't count as meeting, and no-shows don't either.
+- It starts over every time they meet. Later pushes it back. Don't-contact people are skipped.
+- The list also shows the next 30 days.
+
+**Virtual calls**
+- A section inside Calls: the next one with a Call button, then what's coming up.
+- Booked on the same two-day board with a Visit / Virtual switch, so they take a seat and show on the day's list with no driving. "Start one now" covers on-the-spot ones.
+- Reminders 10 minutes before and at the time. On the printed sheet, the address says "Virtual".
+- The presentation is a script like the others.
+
+**Good to know** (personal details)
+- After a call, Call Review looks for family, pets, work, hobbies and dates, and **saves them by itself** to that person. Each one keeps the time in the call it came from, and has Undo. Undone ones aren't added again.
+- Shown as "Ask about…" on the visit, the call card, the virtual card and the 1-year list.
+- He can type his own.
+- **Still no health info.** The finder skips anything about health, money trouble or legal trouble, plus ID and bank numbers.
+- Who does the finding, free: a local model on his PC first, his AI apps through the connector as the backup. No paid key.
+
+**Widgets: 24**
+- **Home Screen, small (8):** next stop, callbacks due, virtual calls, knocking today, 1-year check-ins, Call Clinic numbers, forms to sign, SideStore days left.
+- **Home Screen, medium (4):** next three stops, quick buttons, signed today, before you knock (what to ask about).
+- **Home Screen, large (2):** whole day, your week.
+- **Lock Screen (6):** stops left, callbacks, next stop, next virtual, knocking, one line over the clock.
+- **Control Center and Action button (4):** start knocking, new call, copy last message, running late.
+
+**Live card (Live Activity) and Dynamic Island**
+- Three kinds: **my route** (countdown to when he must leave), **knocking** (doors, booked, time left), **virtual call** (countdown).
+- More > Widgets and live card turns them off at any time, or for just one kind.
+- **iPhone doesn't let an app turn off only the island.** The live card and the island go on and off together, so it's one switch.
+- "Hide names when locked" is on to start.
+- Limits: without push, a card can only start while the app is open or from one of its buttons. The countdown runs by itself, but other numbers change only when he uses the app or a button. iPhone ends a card after about 8 hours.
+
+**What this changes in setup**
+- **Fieldbook installs straight through SideStore.** LiveContainer can't run widgets, the live card or the island for apps inside it. This replaces the earlier LiveContainer choice.
+- A free Apple ID allows 3 sideloaded apps at once: LiveContainer with SideStore built in (1), Glovebox (2), Fieldbook (3). That's full. If SideStore and LiveContainer are installed separately, switch to the combined one first.
+- All widgets live in one extension, so Fieldbook uses 2 of the 10 App IDs a week.
+- Widgets and the live card are Swift, so changes to them need a new .ipa. Everything else still updates over the air.
+- iPhone allows 64 waiting reminders per app, so the app schedules the nearest ones and refills each time it opens.
+
 ## His day sheet: the paper intake
 
 - He fills a paper day sheet during calls at Call Clinic (Mondays and Thursdays), then photographs it. He only writes someone on it when they pick a time, so **every row is an appointment**. He double- and triple-books on purpose.
@@ -95,6 +183,7 @@ After reading:
 packages/core     types, Drizzle schema, rules (callbacks due, duplicates, rough route order), tested
 packages/ui       React + TS + Vite screens; phone layout + desktop layout
 apps/ios          Capacitor → unsigned .ipa from GitHub Actions macOS runner (Glovebox's build.yml pattern)
+                  + a SwiftUI widget extension (widgets, live card, island), fed by a small file in a shared App Group
 apps/desktop      Electron + Call Review sidecar (Python stays Python)
 backend/          Supabase tables, row rules, Edge Functions (MCP connector, routing helper)
 ```
@@ -119,10 +208,10 @@ backend/          Supabase tables, row rules, Edge Functions (MCP connector, rou
 - A local stdio connector in the Electron app for Claude Code.
 - Code to reuse: the MCP TypeScript SDK and mcp-use. The Vercel AI SDK is only for the optional key reader.
 
-**SideStore / LiveContainer**
+**SideStore** (installed directly, not in LiveContainer)
 - 7-day refresh.
 - Not available: push notifications, iCloud, Sign in with Apple, universal links.
-- So sign-in is by email, deep links use a custom URL scheme, and reminders are scheduled on the phone. Reminders must be tested inside LiveContainer, with the PC as the fallback.
+- So sign-in is by email, deep links use a custom URL scheme, and reminders are scheduled on the phone. Reminders must be tested on the phone, with the PC as the fallback.
 
 **Call Review inside the Windows app**
 - Electron starts the Python server in the background if it isn't running (it already blocks a second copy). Its screens are rebuilt in the new design.
@@ -134,18 +223,26 @@ backend/          Supabase tables, row rules, Edge Functions (MCP connector, rou
 ## Data model
 
 ```
+Place ─< Door   place: complex or street; door: unit or number, name, phone, status, try_again → Lead once booked
+
 Lead ─┬─< CallAttempt ─── CallReview call (Windows only)
       ├─< Callback      due_date, due_time?, status → Call Clinic list
-      ├─< Appointment   day, slot, seat, exact time, length, status, rescheduled_from
-      ├─< Visit         outcome, notes, next step
+      ├─< Appointment   kind (visit, virtual, cod, opai), day, slot, seat, exact time, length, status, rescheduled_from
+      ├─< Visit         outcome, met yes/no, notes, next step
+      ├─< Sale          adp, dc, wk, refs, bb, kind (new, cod, opai), virtual
+      ├─< Fact          family, pet, work, hobby, date; text, call + time it came from, undone
+      ├── last_met_at   → 1-year check-in
       └── sponsor → Lead (referral chain)        SourceDoc (sheet photo) ─< Appointment
 RouteDay ─< RouteStop   order, arrival, window, locked → Appointment | Lead (door knock)
 Script ─< ScriptStep    lead types it auto-picks for
 DaySheet                date, why line, printed rows (derived from Appointments)
+MessageTemplate         outcome → lines, in his order
 ```
 
 **Rules**
-- A Lead exists only after a booking or a callback request.
+- A Lead exists only after a booking, a callback request, or sitting down with them at the door. A knocked door with a name is still just a Door.
+- `last_met_at` moves only on a visit or virtual where they met. The 1-year date is always worked out from it, never typed.
+- Once undone, a Fact is never added again. Health facts are never saved.
 - Booking closes the callback and adds a route stop.
 - A visit marked Reschedule creates a new appointment or callback.
 - One history list per lead.
@@ -160,17 +257,20 @@ DaySheet                date, why line, printed rows (derived from Appointments)
 |---|---|---|---|
 | 0 | Call Review reliability: git, crash-safe saves, crash recovery, device-drop warnings, ffmpeg retry, offline Whisper, quiet log, device check, tests | Sonnet | Done 2026-12-21: 10 local commits in `CallReview` (latest `4e1c73e`), 72 tests pass. Still needs his first real Phone Link call. Waiting on his OK to delete the demo call and sample script book |
 | 1 | Design: desktop approved on the canvas. Done 2026-12-21: [DESIGN.md](design/DESIGN.md) tokens + components, PRODUCT.md, and 12 iPhone boards (Field, map, outcome, reschedule, callbacks, on a call, two-day board, menu, photo review, lead history, AI changes, print/share) | Sonnet | Done; phone boards **approved 2026-12-21** (the phone's Recording pill shows the PC recorder's state) |
-| 2 | Foundations: monorepo, schema, Supabase + PowerSync, unsigned IPA build, LiveContainer tests for reminders and Apple AI | Opus | Built 2026-12-21, local commits only (npm workspaces). Core rules + 113 tests pass; both shells boot in the approved look; migration with owner RLS, sync rules and email-code sign-in written; CI workflow written, not run yet. **Waiting on Landon:** OK to create the public GitHub repo and push (then the first IPA), the Supabase + PowerSync accounts ([backend/SETUP.md](backend/SETUP.md)), and the phone test ([docs/LIVECONTAINER-TEST.md](docs/LIVECONTAINER-TEST.md)) |
+| 2 | Foundations: monorepo, schema, Supabase + PowerSync, unsigned IPA build, phone tests for reminders and Apple AI | Opus | Built 2026-12-21 (npm workspaces). Pushed to the public repo github.com/LandonSemmens/fieldbook. Core rules + 113 tests pass; both shells boot in the approved look; migration with owner RLS, sync rules and email-code sign-in written; First IPA build is waiting in line for a GitHub Mac (first try was cancelled unrun). **Waiting on Landon:** the Supabase + PowerSync accounts ([backend/SETUP.md](backend/SETUP.md)), and the phone test ([docs/LIVECONTAINER-TEST.md](docs/LIVECONTAINER-TEST.md)) |
+| 2b | Foundations update for the 2026-12-21 additions: new tables and rules with tests (doors, sales, facts, virtual, 1-year), the 5 new tabs, message maker, the widget extension with one test widget and one test live card, direct SideStore install | Opus | Screens approved 2026-12-21; started in its own session |
 | 3 | Day-sheet reader + accuracy test of all four readers on the real sheet | Opus | |
 | 4 | MCP connector + the AI changes list with Undo | Opus | |
-| 5 | Call Clinic: callbacks, New call, scripts, two-day board, stats bar, printed sheet | Sonnet | |
-| 6 | Field mode, map, time-window routing, running late | Opus | |
-| 7 | Windows app + the Call Review rebuild in the new design | Sonnet | |
+| 5 | Calls: callbacks, New call, virtual calls + reminders, scripts, two-day board, stats bar, printed sheet | Sonnet | |
+| 6 | Field: the day list, map, time-window routing, running late, outcomes, Closed + message, COD and OPAI | Opus | |
+| 6b | Knock: houses, apartments, try-again list. Leads: clients, 1-year check-ins | Sonnet | |
+| 6c | All 24 widgets, the live card and island, on/off settings (SwiftUI; use swiftui-expert-skill and swiftui-pro, copy Glovebox's pattern) | Opus | |
+| 7 | Windows app + the Call Review rebuild in the new design, with Good to know saved from calls | Sonnet | |
 | 8 | Extras, polish, then make the repo private | Sonnet / Haiku | |
 
 **v1 extras**
 - Outcome buttons that set the next step.
-- Missed callbacks move to a door-knock pool, which fills gaps near appointments.
+- Missed callbacks join the try-again list in Knock, which fills gaps near appointments.
 - Morning briefing.
 - Calling-hours guard and Do Not Contact flag.
 - Nightly backup outside OneDrive.
@@ -186,5 +286,7 @@ DaySheet                date, why line, printed rows (derived from Appointments)
 
 **Not proven yet**
 - Reader accuracy on his handwriting (Phase 3).
-- Reminders and Apple AI inside LiveContainer (Phase 2).
+- Reminders and Apple AI on his phone (Phase 2).
+- Widgets, the live card and the island in a Capacitor app signed by SideStore (Phase 2b). Glovebox builds them the same way, but they haven't been confirmed on his phone.
+- How well a free local model picks out personal details from a call (Phase 7).
 - A real Phone Link call in Call Review (his first real call).

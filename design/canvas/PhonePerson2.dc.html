@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone: One person, with good to know</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}
+.ph{width:402px;height:874px;box-sizing:border-box;background:#F7F5F0;color:#1C2230;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ph a{color:inherit;text-decoration:none}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E6573}
+.muted{color:#5E6573}
+.btn{min-height:44px;border:1px solid #8C8678;background:#FFFFFF;color:#1C2230;border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.btn.pri{background:#1C2230;border-color:#1C2230;color:#FFFFFF}
+.btn.act{min-height:48px;background:#2F4FB3;border-color:#2F4FB3;color:#FFFFFF}
+.btn.dash{border-style:dashed;border-color:#1C2230}
+.btn.late{color:#8F2A1E;border-color:#B83A2B}
+.card{background:#FFFFFF;border:1px solid #E3DFD5;border-radius:10px;padding:14px}
+.chip{border-radius:4px;padding:3px 8px;font-size:13px;font-weight:500;line-height:1.3;display:inline-flex;align-items:center;gap:4px}
+.c-blue{background:#E9EEFB;color:#1F3A8C}.c-green{background:#EAF4EE;color:#1F5C39}.c-sand{background:#EFECE4;color:#1C2230}.c-amber{background:#FFF6D6;color:#7A5208}.c-red{background:#FBECE9;color:#8F2A1E}
+.field{width:100%;min-height:44px;border:1px solid #8C8678;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;font-size:16px;color:#1C2230;outline:none}
+.field:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+.ph :focus-visible{outline:2px solid #2F4FB3;outline-offset:2px}
+.scroll>*{flex-shrink:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{padding:58px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;border-bottom:1px solid #E3DFD5}
+.hrow{display:flex;align-items:center;gap:10px}
+.ttl{font-size:22px;font-weight:700;line-height:1.15}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3DFD5;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:#FFFFFF;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #E3DFD5}
+.st{display:flex;align-items:baseline;gap:6px}
+.st .n{font-size:22px;font-weight:600}
+.st .k{font-size:13px;color:#5E6573}
+.tabs{height:83px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;justify-content:space-around;padding:3px 4px 34px;flex:0 0 auto}
+.tab{width:72px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#5E6573}
+.tab.on{background:#1C2230;color:#FFFFFF}
+.bar{padding:10px 16px 12px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;gap:8px;flex:0 0 auto}
+.bar.safe{padding-bottom:34px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(28,34,48,.14);padding:16px 16px 34px;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:600;font-size:16px;color:#2F4FB3}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid #E3DFD5}
+.seg{display:flex;gap:0;border:1px solid #8C8678;border-radius:8px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;min-height:44px;border:0;text-align:center;font-weight:600;font-size:15px;background:#FFFFFF}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.good{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:52px;height:32px;border-radius:999px;border:0;padding:3px;display:flex;flex:0 0 auto}
+.sw i{width:26px;height:26px;border-radius:50%;background:#FFFFFF;display:block}
+.swb{min-width:52px;min-height:44px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:flex-end}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:#2F4FB3!important}
+.ph button.btn{font-weight:600;font-size:15px}
+::selection{background:#E9EEFB}
+
+</style>
+</helmet>
+<div class="ph">
+<header class="hd"><div class="hrow"><a class="back" href="PhoneLeads2.dc.html"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Leads</a><span style="flex:1"></span><span class="chip c-amber">1 year, Tue</span></div><div class="ttl" style="font-size:24px">Ruth Palmer</div>
+<div><span class="mono">251-555-0152</span> · 19 Fern Hollow Dr</div>
+<div class="good" style="padding-bottom:4px"><span class="chip c-green">Client</span><span class="chip c-sand">1 adp</span><span class="chip c-sand">1 will kit</span><span class="chip c-sand">Sponsor: Joy Kern</span></div></header>
+<div class="scroll">
+<div style="display:flex;gap:8px"><button class="btn" style="flex:1"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M5 3h3l1.5 4-2 1.2a10 10 0 0 0 4.3 4.3L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Call</button><button class="btn" style="flex:1.2;padding:0 6px"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 2l6 14-6-3-6 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Directions</button><a href="PhoneTwoDay.dc.html" class="btn" style="flex:1"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M3 5h14v12H3zM3 9h14M7 3v4M13 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Book</a></div>
+<div class="card" style="padding:12px 14px;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:17px;font-weight:700">Good to know</span><button class="btn"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Add</button></div>
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #E3DFD5;min-height:56px;padding:6px 0"><span style="flex:1;min-width:0"><span class="muted" style="display:block;font-size:13px">{{f.k}}</span><span style="display:block">{{f.t}}</span></span><sc-if value="{{f.isNew}}" hint-placeholder-val="{{ false }}"><button class="btn" onClick="{{f.drop}}" style="padding:0 10px;font-size:14px"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M4 8h8a4 4 0 1 1 0 8H8M4 8l3-3M4 8l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Undo</button></sc-if></div>
+</sc-for>
+<div class="muted" style="font-size:14px;padding-top:8px">{{foot}}</div>
+</div>
+<div class="lbl">History</div>
+<div class="card" style="padding:0 14px">
+<sc-for list="{{hist}}" as="h" hint-placeholder-count="3"><div style="display:grid;grid-template-columns:104px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #E3DFD5"><span class="mono muted" style="font-size:13px;padding-top:2px">{{h.d}}</span><span><b>{{h.k}}</b> {{h.t}}</span></div></sc-for>
+</div>
+</div>
+<div class="bar safe"><button class="btn" style="flex:1;min-height:48px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M3 16h14M4 13c3-9 5-9 5-5s-3 5-1 5 3-4 4-4 0 3 2 3 2-1 2-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>COD letter came</button><button class="btn act" style="flex:1"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M4 16l1-4 8-8 3 3-8 8zM11 6l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Add a note</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { gone: false }; }
+  renderVals() {
+    const g = this.state.gone;
+    const facts = [{ k: 'Family', t: 'Grandson Eli, 6. Daughter Tess lives in Pensacola.' }, { k: 'Pets', t: 'Old beagle named Biscuit' }, { k: 'Likes', t: 'Her rose garden, church choir' }];
+    if (!g) facts.push({ k: 'New from Monday\'s call', t: 'Eli just started T-ball', isNew: true, drop: () => this.setState({ gone: true }) });
+    return { facts, foot: g ? 'Removed. It won\'t be added again.' : 'Call Review adds these from your calls.', hist: [{ d: 'Mon, Jan 11', k: 'Call', t: '4 min, happy with everything' }, { d: 'Jan 12, 2026', k: 'Closed', t: '1 adp, 1 wk, 3 refs' }, { d: 'Jan 8, 2026', k: 'Booked', t: 'from a door knock' }] };
+  }
+}
+</script>
+</body>
+</html>

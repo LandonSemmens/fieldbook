@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone: Leads, clients and 1-year check-ins</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}
+.ph{width:402px;height:874px;box-sizing:border-box;background:#F7F5F0;color:#1C2230;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ph a{color:inherit;text-decoration:none}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E6573}
+.muted{color:#5E6573}
+.btn{min-height:44px;border:1px solid #8C8678;background:#FFFFFF;color:#1C2230;border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.btn.pri{background:#1C2230;border-color:#1C2230;color:#FFFFFF}
+.btn.act{min-height:48px;background:#2F4FB3;border-color:#2F4FB3;color:#FFFFFF}
+.btn.dash{border-style:dashed;border-color:#1C2230}
+.btn.late{color:#8F2A1E;border-color:#B83A2B}
+.card{background:#FFFFFF;border:1px solid #E3DFD5;border-radius:10px;padding:14px}
+.chip{border-radius:4px;padding:3px 8px;font-size:13px;font-weight:500;line-height:1.3;display:inline-flex;align-items:center;gap:4px}
+.c-blue{background:#E9EEFB;color:#1F3A8C}.c-green{background:#EAF4EE;color:#1F5C39}.c-sand{background:#EFECE4;color:#1C2230}.c-amber{background:#FFF6D6;color:#7A5208}.c-red{background:#FBECE9;color:#8F2A1E}
+.field{width:100%;min-height:44px;border:1px solid #8C8678;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;font-size:16px;color:#1C2230;outline:none}
+.field:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+.ph :focus-visible{outline:2px solid #2F4FB3;outline-offset:2px}
+.scroll>*{flex-shrink:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{padding:58px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;border-bottom:1px solid #E3DFD5}
+.hrow{display:flex;align-items:center;gap:10px}
+.ttl{font-size:22px;font-weight:700;line-height:1.15}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3DFD5;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:#FFFFFF;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #E3DFD5}
+.st{display:flex;align-items:baseline;gap:6px}
+.st .n{font-size:22px;font-weight:600}
+.st .k{font-size:13px;color:#5E6573}
+.tabs{height:83px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;justify-content:space-around;padding:3px 4px 34px;flex:0 0 auto}
+.tab{width:72px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#5E6573}
+.tab.on{background:#1C2230;color:#FFFFFF}
+.bar{padding:10px 16px 12px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;gap:8px;flex:0 0 auto}
+.bar.safe{padding-bottom:34px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(28,34,48,.14);padding:16px 16px 34px;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:600;font-size:16px;color:#2F4FB3}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid #E3DFD5}
+.seg{display:flex;gap:0;border:1px solid #8C8678;border-radius:8px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;min-height:44px;border:0;text-align:center;font-weight:600;font-size:15px;background:#FFFFFF}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.good{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:52px;height:32px;border-radius:999px;border:0;padding:3px;display:flex;flex:0 0 auto}
+.sw i{width:26px;height:26px;border-radius:50%;background:#FFFFFF;display:block}
+.swb{min-width:52px;min-height:44px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:flex-end}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:#2F4FB3!important}
+.ph button.btn{font-weight:600;font-size:15px}
+::selection{background:#E9EEFB}
+
+</style>
+</helmet>
+<div class="ph">
+<header class="hd"><div class="hrow"><svg width="28" height="28" viewBox="0 0 22 22" role="img" aria-label="Fieldbook" style="flex:0 0 auto"><rect x="1.5" y="1.5" width="19" height="19" rx="3" fill="none" stroke="#1C2230" stroke-width="1.6"/><path d="M5 8h12M5 12h12M5 16h8" stroke="#2F4FB3" stroke-width="1.6"/><path d="M8 1.5v19" stroke="#B83A2B" stroke-width="1.2"/></svg><div style="flex:1"><div class="ttl">Leads</div><div class="muted" style="font-size:14px">Booked, met, signed</div></div><span class="pill"><span class="dot" style="background:#2B774B"></span>Saved on this phone</span></div>
+<label style="position:relative;display:block"><span style="position:absolute;left:12px;top:12px;color:#5E6573"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M9 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM13.5 13.5L17 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><input class="field" aria-label="Search people" placeholder="Name, street, apartment or phone" style="padding-left:40px"></label></header>
+<div class="scroll">
+<div class="seg" role="group" aria-label="Show"><sc-for list="{{segs}}" as="g" hint-placeholder-count="3"><button onClick="{{g.pick}}" aria-pressed="{{g.on}}" style="background:{{g.bg}};color:{{g.fg}}">{{g.label}}</button></sc-for></div>
+<sc-if value="{{year}}" hint-placeholder-val="{{ true }}">
+<div class="lbl">A year since you met</div>
+<sc-for list="{{due}}" as="d" hint-placeholder-count="2">
+<div class="card" style="display:flex;flex-direction:column;gap:10px;padding:12px 14px">
+<a href="PhonePerson2.dc.html" style="display:flex;justify-content:space-between;gap:10px"><span><span style="display:block;font-size:18px;font-weight:700">{{d.name}}</span><span class="muted" style="display:block;font-size:14px">{{d.has}}</span></span><span style="text-align:right"><span class="chip {{d.cls}}">{{d.st}}</span><span class="muted" style="display:block;font-size:13px;margin-top:4px">Met {{d.met}}</span></span></a>
+<div style="font-size:15px"><b>Ask about</b> {{d.ask}}</div>
+<div style="display:flex;gap:8px"><button class="btn act" style="flex:1;min-height:44px"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M5 3h3l1.5 4-2 1.2a10 10 0 0 0 4.3 4.3L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Call</button><a href="PhoneTwoDay.dc.html" class="btn" style="flex:1"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M3 5h14v12H3zM3 9h14M7 3v4M13 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Book</a><button class="btn" style="flex:1">Later</button></div>
+</div>
+</sc-for>
+<div class="lbl">Next 30 days</div>
+<div><sc-for list="{{soon}}" as="v" hint-placeholder-count="3"><a href="PhonePerson2.dc.html" class="row"><span style="flex:1"><span style="display:block;font-weight:600">{{v.name}}</span><span class="muted" style="display:block;font-size:14px">{{v.has}}</span></span><span class="mono" style="font-size:15px">{{v.on}}</span></a></sc-for></div>
+</sc-if>
+<sc-if value="{{list}}" hint-placeholder-val="{{ false }}">
+<div><sc-for list="{{people}}" as="v" hint-placeholder-count="6"><a href="PhonePerson2.dc.html" class="row" style="min-height:62px"><span style="flex:1;min-width:0"><span style="display:block;font-size:17px;font-weight:600">{{v.name}}</span><span class="muted" style="display:block;font-size:14px">{{v.sub}}</span></span><span class="chip {{v.cls}}">{{v.st}}</span></a></sc-for></div>
+</sc-if>
+</div>
+<nav aria-label="Sections" class="tabs"><a href="PhoneCalls2.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M5 3h3l1.5 4-2 1.2a10 10 0 0 0 4.3 4.3L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Calls</a><a href="PhoneField2.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 18s6-5.2 6-10a6 6 0 0 0-12 0c0 4.8 6 10 6 10zM10 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Field</a><a href="PhoneKnock.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M5 17V3h10v14M3 17h14M12 10h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Knock</a><a href="PhoneLeads2.dc.html" class="tab on" aria-current="page"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 17a5 5 0 0 1 10 0M14 5h4M14 9h4M14 13h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Leads</a><a href="PhoneMore2.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M4 10h.01M10 10h.01M16 10h.01" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>More</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { g: 'y' }; }
+  renderVals() {
+    const s = this.state;
+    const all = [['Andrea Fuller', '908 Magnolia Ct', 'Client', 'c-green', 1], ['Chloe Barnes', 'Virtual tonight 7:00', 'Booked', 'c-blue'], ['Dana Whitfield', '2207 Hollow Bend Rd', 'Booked', 'c-blue'], ['Janelle Pruitt', '406 Laurel Ln', 'Come back', 'c-sand'], ['Marcus Bell', 'Magnolia Pointe, apt B203', 'Callback', 'c-sand'], ['Rita Owens', 'COD form to sign', 'Client', 'c-green', 1], ['Ruth Palmer', '1 year on Tue', 'Client', 'c-green', 1]];
+    return { year: s.g === 'y', list: s.g !== 'y',
+      segs: [['a', 'All'], ['c', 'Clients'], ['y', '1 year (2)']].map(([id, label]) => { const on = s.g === id; return { label, on: String(on), pick: () => this.setState({ g: id }), bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230' }; }),
+      due: [{ name: 'Ruth Palmer', has: '1 adp, 1 will kit', met: 'Jan 12, 2026', st: '1 year', cls: 'c-amber', ask: 'her garden, and grandson Eli.' }, { name: 'Calvin Tran', has: '2 adp, 1 discount card', met: 'Jan 14, 2026', st: 'Today', cls: 'c-amber', ask: 'the bass boat he was fixing.' }],
+      soon: [{ name: 'Bev Lawson', has: 'Virtual, 1 adp', on: 'Jan 18' }, { name: 'Ed & Polly Grant', has: '2 adp', on: 'Jan 29' }, { name: 'Hector Diaz', has: '1 discount card', on: 'Feb 6' }],
+      people: all.filter((p) => s.g === 'a' || p[4]).map(([name, sub, st, cls]) => ({ name, sub, st, cls })) };
+  }
+}
+</script>
+</body>
+</html>

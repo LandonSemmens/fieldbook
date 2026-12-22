@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone: One apartment complex</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}
+.ph{width:402px;height:874px;box-sizing:border-box;background:#F7F5F0;color:#1C2230;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ph a{color:inherit;text-decoration:none}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E6573}
+.muted{color:#5E6573}
+.btn{min-height:44px;border:1px solid #8C8678;background:#FFFFFF;color:#1C2230;border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.btn.pri{background:#1C2230;border-color:#1C2230;color:#FFFFFF}
+.btn.act{min-height:48px;background:#2F4FB3;border-color:#2F4FB3;color:#FFFFFF}
+.btn.dash{border-style:dashed;border-color:#1C2230}
+.btn.late{color:#8F2A1E;border-color:#B83A2B}
+.card{background:#FFFFFF;border:1px solid #E3DFD5;border-radius:10px;padding:14px}
+.chip{border-radius:4px;padding:3px 8px;font-size:13px;font-weight:500;line-height:1.3;display:inline-flex;align-items:center;gap:4px}
+.c-blue{background:#E9EEFB;color:#1F3A8C}.c-green{background:#EAF4EE;color:#1F5C39}.c-sand{background:#EFECE4;color:#1C2230}.c-amber{background:#FFF6D6;color:#7A5208}.c-red{background:#FBECE9;color:#8F2A1E}
+.field{width:100%;min-height:44px;border:1px solid #8C8678;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;font-size:16px;color:#1C2230;outline:none}
+.field:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+.ph :focus-visible{outline:2px solid #2F4FB3;outline-offset:2px}
+.scroll>*{flex-shrink:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{padding:58px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;border-bottom:1px solid #E3DFD5}
+.hrow{display:flex;align-items:center;gap:10px}
+.ttl{font-size:22px;font-weight:700;line-height:1.15}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3DFD5;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:#FFFFFF;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #E3DFD5}
+.st{display:flex;align-items:baseline;gap:6px}
+.st .n{font-size:22px;font-weight:600}
+.st .k{font-size:13px;color:#5E6573}
+.tabs{height:83px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;justify-content:space-around;padding:3px 4px 34px;flex:0 0 auto}
+.tab{width:72px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#5E6573}
+.tab.on{background:#1C2230;color:#FFFFFF}
+.bar{padding:10px 16px 12px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;gap:8px;flex:0 0 auto}
+.bar.safe{padding-bottom:34px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(28,34,48,.14);padding:16px 16px 34px;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:600;font-size:16px;color:#2F4FB3}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid #E3DFD5}
+.seg{display:flex;gap:0;border:1px solid #8C8678;border-radius:8px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;min-height:44px;border:0;text-align:center;font-weight:600;font-size:15px;background:#FFFFFF}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.good{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:52px;height:32px;border-radius:999px;border:0;padding:3px;display:flex;flex:0 0 auto}
+.sw i{width:26px;height:26px;border-radius:50%;background:#FFFFFF;display:block}
+.swb{min-width:52px;min-height:44px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:flex-end}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:#2F4FB3!important}
+.ph button.btn{font-weight:600;font-size:15px}
+::selection{background:#E9EEFB}
+
+</style>
+</helmet>
+<div class="ph">
+<header class="hd"><div class="hrow"><a class="back" href="PhoneKnock.dc.html"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Knock</a><span style="flex:1"></span><span class="muted" style="font-size:14px"><span class="mono" style="font-weight:600;color:#1C2230">{{knocked}}</span> of 36 knocked</span></div><div class="ttl">Magnolia Pointe</div>
+<div class="seg" role="group" aria-label="Building"><sc-for list="{{blds}}" as="b" hint-placeholder-count="3"><button onClick="{{b.pick}}" aria-pressed="{{b.on}}" style="background:{{b.bg}};color:{{b.fg}}">Bldg {{b.id}}</button></sc-for></div></header>
+<div class="scroll" style="gap:8px;padding-bottom:{{pad}}px">
+<sc-for list="{{floors}}" as="f" hint-placeholder-count="3">
+<div><div class="muted" style="font-size:14px;font-weight:600;margin-bottom:5px">{{f.name}}</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"><sc-for list="{{f.units}}" as="u" hint-placeholder-count="4">
+<button onClick="{{u.pick}}" aria-label="Apartment {{u.n}}, {{u.st}}" style="min-height:58px;border:{{u.bw}}px {{u.bs}} {{u.bd}};background:{{u.bg}};color:{{u.fg}};border-radius:6px;padding:4px 2px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="mono" style="font-size:16px;font-weight:600">{{u.n}}</span><span style="font-size:12px;line-height:1.2">{{u.st}}</span></button>
+</sc-for></div></div>
+</sc-for>
+<button class="btn dash"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Add an apartment number</button>
+</div>
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<div class="sheet" role="dialog" aria-label="Apartment {{sel}}" style="gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="ttl">Apt {{sel}}</span><button class="btn" onClick="{{close}}">Close</button></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label for="an" class="muted" style="font-size:13px">Name</label><input id="an" class="field" value="{{name}}" onChange="{{onName}}"></div><div><label for="ap" class="muted" style="font-size:13px">Phone</label><input id="ap" class="field mono" inputmode="tel" value="{{phone}}" onChange="{{onPhone}}"></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><sc-for list="{{marks}}" as="m" hint-placeholder-count="4"><button class="btn" onClick="{{m.pick}}">{{m.label}}</button></sc-for></div>
+<div style="display:flex;gap:8px"><a href="PhoneTwoDay.dc.html" class="btn pri" style="flex:1.2;min-height:48px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M3 5h14v12H3zM3 9h14M7 3v4M13 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Book another day</a><a href="PhoneOutcome2.dc.html" class="btn act" style="flex:1">Sit down now</a></div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { b: 'B', sel: 203, name: 'Marcus Bell', phone: '251-555-0148', d: { 101: 'Not home', 102: 'Booked', 103: 'No', 104: 'Not home', 201: 'Come back', 202: 'Closed' } }; }
+  renderVals() {
+    const s = this.state;
+    const look = { 'Not home': ['#EFECE4', '#1C2230', '#8C8678', 'solid'], Booked: ['#EAF4EE', '#1F5C39', '#2B774B', 'solid'], Closed: ['#2B774B', '#FFFFFF', '#2B774B', 'solid'], 'Come back': ['#E9EEFB', '#1F3A8C', '#2F4FB3', 'solid'], No: ['#FFFFFF', '#5E6573', '#8C8678', 'solid'], "Don't knock": ['#FBECE9', '#8F2A1E', '#B83A2B', 'solid'], Open: ['#F7F5F0', '#5E6573', '#8C8678', 'dashed'] };
+    const floors = [1, 2, 3].map((f) => ({ name: 'Floor ' + f, units: [1, 2, 3, 4].map((i) => { const n = f * 100 + i; const st = (s.b === 'B' && s.d[n]) || 'Open'; const L = look[st]; const on = s.sel === n; return { n, st, bg: L[0], fg: L[1], bd: on ? '#1C2230' : L[2], bs: on ? 'solid' : L[3], bw: on ? 3 : 1, pick: () => this.setState({ sel: n, name: '', phone: '' }) }; }) }));
+    const mark = (st) => () => { const d = { ...s.d, [s.sel]: st }; const i = s.sel % 100; const nx = i < 4 ? s.sel + 1 : (s.sel < 300 ? s.sel + 97 : null); this.setState({ d, sel: nx, name: '', phone: '' }); };
+    return { floors, open: !!s.sel, sel: s.sel, pad: s.sel ? 340 : 34, name: s.name, phone: s.phone, onName: (e) => this.setState({ name: e.target.value }), onPhone: (e) => this.setState({ phone: e.target.value }), close: () => this.setState({ sel: null }), knocked: 8 + Object.keys(s.d).length,
+      marks: [['Not home', 'Not home'], ['Come back', 'Come back'], ['Not interested', 'No'], ["Don't knock", "Don't knock"]].map(([label, st]) => ({ label, pick: mark(st) })),
+      blds: ['A', 'B', 'C'].map((id) => { const on = s.b === id; return { id, on: String(on), pick: () => this.setState({ b: id, sel: null }), bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230' }; }) };
+  }
+}
+</script>
+</body>
+</html>

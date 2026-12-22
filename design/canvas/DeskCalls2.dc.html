@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PC: Calls, with virtual and good to know</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}a:hover{color:#1F3A8C}
+input.box{width:100%;box-sizing:border-box;border:1px solid #D6D1C4;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;color:#1C2230;outline:none}
+input.box:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1040px; box-sizing: border-box; background: #F7F5F0; color: #1C2230; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Sections" style="flex: 0 0 84px; box-sizing: border-box; padding: 14px 8px; background: #FFFFFF; border-right: 1px solid #E3DFD5; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<svg width="34" height="34" viewBox="0 0 22 22" role="img" aria-label="Fieldbook" style="margin-bottom: 12px"><rect x="1.5" y="1.5" width="19" height="19" rx="3" fill="none" stroke="#1C2230" stroke-width="1.6"/><path d="M5 8h12M5 12h12M5 16h8" stroke="#2F4FB3" stroke-width="1.6"/><path d="M8 1.5v19" stroke="#B83A2B" stroke-width="1.2"/></svg>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<a href="{{n.href}}" style="width: 68px; box-sizing: border-box; padding: 9px 4px; border-radius: 8px; background: {{n.bg}}; color: {{n.fg}}; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 500">
+<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="{{n.icon}}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{{n.label}}
+</a>
+</sc-for>
+</nav>
+
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 10px 24px; background: #FFFFFF; border-bottom: 1px solid #E3DFD5">
+<div>
+<div style="font-size: 18px; font-weight: 700">Calls</div>
+<div style="color: #5E6573">Mon, Jan 11</div>
+</div>
+<div style="display: flex; gap: 26px" aria-label="Today so far">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+<div style="display: flex; align-items: baseline; gap: 7px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 600; color: {{s.c}}">{{s.v}}</span><span style="color: #5E6573">{{s.k}}</span></div>
+</sc-for>
+</div>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 12px; border: 1px solid #E3DFD5; border-radius: 999px; padding: 6px 14px">
+<span style="width: 9px; height: 9px; border-radius: 50%; background: #B83A2B"></span>
+<span style="font-weight: 600">Recording</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 15px">03:12</span>
+<span style="display: flex; align-items: center; gap: 5px; color: #5E6573; font-size: 12px">You<span style="width: 38px; height: 5px; border-radius: 3px; background: #E3DFD5"><span style="display: block; width: 62%; height: 5px; border-radius: 3px; background: #2F4FB3"></span></span></span>
+<span style="display: flex; align-items: center; gap: 5px; color: #5E6573; font-size: 12px">Them<span style="width: 38px; height: 5px; border-radius: 3px; background: #E3DFD5"><span style="display: block; width: 38%; height: 5px; border-radius: 3px; background: #B07A0A"></span></span></span>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+
+<aside aria-label="Call list" style="flex: 0 0 250px; box-sizing: border-box; padding: 16px 14px; border-right: 1px solid #E3DFD5; display: flex; flex-direction: column; gap: 10px">
+<div role="group" aria-label="Kind of call" style="display: flex; border: 1px solid #8C8678; border-radius: 8px; overflow: hidden"><button onClick="{{goC}}" aria-pressed="{{cOn}}" style="flex: 1; min-height: 38px; border: 0; background: {{cBg}}; color: {{cFg}}; font: inherit; font-weight: 600; cursor: pointer">Callbacks 3</button><button onClick="{{goV}}" aria-pressed="{{vOn}}" style="flex: 1; min-height: 38px; border: 0; background: {{vBg}}; color: {{vFg}}; font: inherit; font-weight: 600; cursor: pointer">Virtual 4</button></div>
+<sc-if value="{{listC}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5E6573">Callbacks due</div>
+<sc-for list="{{callbacks}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" style="text-align: left; border: 1px solid {{c.border}}; background: {{c.bg}}; border-radius: 8px; padding: 8px 10px; font: inherit; color: #1C2230; cursor: pointer; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600">{{c.name}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: {{c.wc}}">{{c.when}}</span></span>
+<span style="color: #5E6573; font-size: 12px">{{c.sub}}</span>
+</button>
+</sc-for>
+<div style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5E6573; margin-top: 4px">Later this week</div>
+<sc-for list="{{later}}" as="n" hint-placeholder-count="3">
+<div style="display: flex; justify-content: space-between; gap: 8px; padding: 6px 2px; border-bottom: 1px solid #E3DFD5"><span><span style="font-weight: 500">{{n.name}}</span><br><span style="color: #5E6573; font-size: 12px">{{n.sub}}</span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5E6573; align-self: center">{{n.when}}</span></div>
+</sc-for>
+<button onClick="{{startNew}}" style="margin-top: 10px; min-height: 44px; border: 1px dashed #1C2230; background: {{newBg}}; border-radius: 8px; font: inherit; font-weight: 600; color: #1C2230; cursor: pointer">+ New call</button>
+<div style="color: #5E6573; font-size: 12px; line-height: 1.45">Calling someone from your company's lead app? Start a blank card. They're saved only if they book or ask for a callback.</div>
+</div>
+</sc-if>
+<sc-if value="{{listV}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{virtuals}}" as="v" hint-placeholder-count="4"><button style="text-align: left; border: 1px solid #E3DFD5; background: #FFFFFF; border-radius: 8px; padding: 8px 10px; font: inherit; color: #1C2230; cursor: pointer; display: flex; justify-content: space-between; gap: 8px"><span><span style="display: block; font-weight: 600">{{v.name}}</span><span style="color: #5E6573; font-size: 12px">{{v.sub}}</span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600">{{v.when}}</span></button></sc-for>
+<button style="min-height: 44px; border: 1px dashed #1C2230; background: #FFFFFF; border-radius: 8px; font: inherit; font-weight: 600; color: #1C2230; cursor: pointer">+ Start a virtual now</button>
+<div style="color: #5E6573; font-size: 12px; line-height: 1.45">Your phone reminds you 10 minutes before each one.</div>
+</div>
+</sc-if>
+</aside>
+
+<main style="flex: 999 1 600px; min-width: 0; box-sizing: border-box; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+
+<section aria-label="On the line" style="background: #FFFFFF; border: 1px solid #E3DFD5; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 14px 28px">
+<div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5E6573">On the line</div>
+<sc-if value="{{isCb}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.01em">Dana Whitfield</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<span style="background: #E9EEFB; color: #1F3A8C; border-radius: 4px; padding: 3px 8px; font-weight: 500">Possible</span>
+<span style="background: #EFECE4; border-radius: 4px; padding: 3px 8px">Sponsor: Marcus Lee, brother</span>
+<span style="background: #EFECE4; border-radius: 4px; padding: 3px 8px">2nd call</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 18px"><span style="font-family: 'IBM Plex Mono', monospace">251-555-0163</span><span>2207 Hollow Bend Rd</span></div>
+<div style="color: #5E6573">Last time: no answer, Fri 6:10 pm</div>
+<div style="font-size: 14px; border-top: 1px solid #E3DFD5; padding-top: 7px"><b>Ask about</b> her brother Marcus's new truck.</div>
+</div>
+</sc-if>
+<sc-if value="{{isNew}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div><label for="n-name" style="display: block; font-size: 12px; color: #5E6573; margin-bottom: 3px">Name</label><input id="n-name" class="box" value="{{nf.name}}" onChange="{{onNName}}"></div>
+<div><label for="n-phone" style="display: block; font-size: 12px; color: #5E6573; margin-bottom: 3px">Phone</label><input id="n-phone" class="box" value="{{nf.phone}}" onChange="{{onNPhone}}" style="font-family: 'IBM Plex Mono', monospace"></div>
+<div><label for="n-addr" style="display: block; font-size: 12px; color: #5E6573; margin-bottom: 3px">Address</label><input id="n-addr" class="box" value="{{nf.addr}}" onChange="{{onNAddr}}"></div>
+<div><label for="n-spon" style="display: block; font-size: 12px; color: #5E6573; margin-bottom: 3px">Sponsor</label><input id="n-spon" class="box" value="{{nf.sponsor}}" onChange="{{onNSponsor}}"></div>
+</div>
+<div style="color: #5E6573; font-size: 12px">From your lead app · fill in what you'd write on the sheet</div>
+</sc-if>
+</div>
+<div style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5E6573">Script</span>
+<sc-for list="{{scripts}}" as="sc" hint-placeholder-count="4">
+<button onClick="{{sc.pick}}" style="border: 1px solid {{sc.border}}; background: {{sc.bg}}; color: {{sc.fg}}; border-radius: 6px; padding: 5px 9px; font: inherit; font-weight: 500; cursor: pointer">{{sc.name}}</button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 4px; flex-wrap: wrap">
+<sc-for list="{{steps}}" as="st" hint-placeholder-count="4">
+<button onClick="{{st.pick}}" style="border: 0; border-bottom: 2px solid {{st.line}}; background: transparent; padding: 4px 6px; font: inherit; font-size: 12px; font-weight: {{st.weight}}; color: {{st.fg}}; cursor: pointer">{{st.n}}. {{st.title}}</button>
+</sc-for>
+</div>
+<div style="line-height: 1.5; font-size: 14px; background: #F7F5F0; border-radius: 6px; padding: 8px 10px">{{line}}</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="talk" style="font-weight: 600">Notes from the call <span style="font-weight: 400; color: #5E6573">· type it how you'd write it</span></label>
+<input id="talk" class="box" value="{{notes}}" onChange="{{onNotes}}">
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+<span style="border-radius: 4px; padding: 3px 8px; background: {{c.bg}}; color: {{c.fg}}"><span style="font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.75; margin-right: 5px">{{c.kind}}</span>{{c.text}}</span>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section aria-label="Pick a time" style="background: #FFFFFF; border: 1px solid #E3DFD5; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px">
+<span style="font-size: 16px; font-weight: 700">When they pick a time, tap a seat</span>
+<span role="group" aria-label="Kind of appointment" style="display: flex; gap: 4px"><sc-for list="{{kinds}}" as="k" hint-placeholder-count="2"><button onClick="{{k.pick}}" aria-pressed="{{k.on}}" style="border: 1px solid {{k.border}}; background: {{k.bg}}; color: {{k.fg}}; border-radius: 6px; padding: 4px 9px; font: inherit; font-size: 12px; font-weight: 500; cursor: pointer">{{k.label}}</button></sc-for></span>
+<span role="group" aria-label="Days on the board" style="display: flex; align-items: center; gap: 4px"><sc-for list="{{pairs}}" as="p" hint-placeholder-count="2"><button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="border: 1px solid {{p.border}}; background: {{p.bg}}; color: {{p.fg}}; border-radius: 6px; padding: 4px 9px; font: inherit; font-size: 12px; font-weight: 500; cursor: pointer">{{p.label}}</button></sc-for></span>
+<span style="margin-left: auto; display: flex; gap: 10px; font-size: 12px; color: #5E6573"><span style="display: flex; align-items: center; gap: 4px"><span style="width: 10px; height: 10px; border: 1px dashed #2B774B; background: #EAF4EE"></span>Close to a stop</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 10px; height: 10px; border: 1px solid #2F4FB3; background: #E9EEFB"></span>Matches your notes</span></span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="2">
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px 6px; border-bottom: 2px solid #1C2230"><span><span style="font-weight: 700; font-size: 15px">{{d.title}}</span><span style="margin-left: 8px; font-size: 12px; color: #5E6573">{{d.hours}}</span></span><span style="color: #5E6573">{{d.count}}</span></div>
+<sc-for list="{{d.slots}}" as="sl" hint-placeholder-count="7">
+<div style="display: grid; grid-template-columns: 58px repeat(3, minmax(0, 1fr)); gap: 5px; padding: 4px 0; border-bottom: 1px solid #EFECE4; align-items: stretch">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; align-self: center">{{sl.label}}</span>
+<sc-for list="{{sl.seats}}" as="se" hint-placeholder-count="3">
+<button onClick="{{se.pick}}" aria-label="{{se.aria}}" style="min-height: 38px; text-align: left; border: 1px {{se.bs}} {{se.border}}; background: {{se.bg}}; color: {{se.fg}}; border-radius: 6px; padding: 3px 7px; font: inherit; cursor: {{se.cursor}}; display: flex; flex-direction: column; justify-content: center; line-height: 1.25; min-width: 0">
+<span style="font-weight: {{se.w}}; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{se.top}}</span>
+<span style="font-size: 11px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{se.sub}}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</section>
+
+<sc-if value="{{isBooked}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Added to the sheet" style="background: #EAF4EE; border: 1px solid #B9DCC6; border-radius: 10px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<span style="font-weight: 600; color: #1F5C39">{{bookedText}}</span>
+<label for="b-time" style="color: #1F5C39">Exact time</label><input id="b-time" class="box" value="{{bookedTime}}" style="width: 80px; font-family: 'IBM Plex Mono', monospace">
+<label for="b-addr" style="color: #1F5C39">Address</label><input id="b-addr" class="box" value="{{bookedAddr}}" style="width: 180px">
+<button onClick="{{undo}}" style="margin-left: auto; border: 1px solid #1F5C39; background: transparent; color: #1F5C39; border-radius: 6px; padding: 6px 12px; font: inherit; font-weight: 500; cursor: pointer">Undo</button>
+</section>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="font-weight: 600; margin-right: 2px">No time picked?</span>
+<sc-for list="{{outcomes}}" as="o" hint-placeholder-count="5">
+<button onClick="{{o.pick}}" style="display: flex; align-items: center; gap: 7px; min-height: 40px; border: 1px solid {{o.border}}; background: {{o.bg}}; color: {{o.fg}}; border-radius: 6px; padding: 6px 12px; font: inherit; font-weight: 500; cursor: pointer"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; border: 1px solid {{o.kb}}; border-radius: 3px; padding: 0 4px">{{o.key}}</span>{{o.label}}</button>
+</sc-for>
+<span style="margin-left: auto; color: {{statusColor}}; font-weight: 500">{{status}}</span>
+</div>
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { notes: 'husband home after 5, red nissan, brick house, pos, thu 5:30', script: 'ref', step: 2, booked: null, outcome: '', mode: 'cb', nName: '', nPhone: '', nAddr: '', nSponsor: '', pair: 'tt' };
+  }
+  renderVals() {
+    const s = this.state;
+    const icons = {
+      calls: 'M5 3h3l1.5 4-2 1.2a10 10 0 0 0 4.3 4.3L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2z',
+      field: 'M10 18s6-5.2 6-10a6 6 0 0 0-12 0c0 4.8 6 10 6 10zM10 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+      knock: 'M5 17V3h10v14M3 17h14M12 10h.01',
+      leads: 'M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 17a5 5 0 0 1 10 0M14 5h4M14 9h4M14 13h3',
+      review: 'M3 10h2l2-5 3 10 2-6 1 1h4',
+      scripts: 'M5 2h7l3 3v13H5zM8 8h5M8 11h5M8 14h3',
+      settings: 'M10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4'
+    };
+    const nav = [['Calls', 'DeskCalls2.dc.html', 'calls', true], ['Field', '#', 'field'], ['Knock', 'DeskKnock.dc.html', 'knock'], ['Leads', '#', 'leads'], ['Review', 'DeskReview2.dc.html', 'review'], ['Scripts', '#', 'scripts'], ['Settings', '#', 'settings']]
+      .map(([label, href, ic, on]) => ({ label, href, icon: icons[ic], bg: on ? '#1C2230' : 'transparent', fg: on ? '#FFFFFF' : '#5E6573' }));
+
+    const SCRIPTS = {
+      ref: { name: 'Referral', steps: [['Intro', '“Hi Dana, this is Landon. Marcus asked me to give you a call.”'], ['Why I’m calling', '“He wanted to make sure you heard about the same coverage he looked at.”'], ['Set the time', '“Is 5:30 or 7:00 better for you and your husband?”'], ['Confirm', '“Let me read your address back to you…”']] },
+      pos: { name: 'POS', steps: [['Intro', '“Hi, this is Landon, I’m the agent checking in on your policy.”'], ['Review', '“I just need about 20 minutes to go over what you have.”'], ['Set the time', '“Would this week or next work better?”'], ['Confirm', '“I’ll see you then. Who else should be there?”']] },
+      cb: { name: 'Callback', steps: [['Intro', '“Hi, it’s Landon. You asked me to call back today.”'], ['Set the time', '“Do evenings work better for you?”'], ['Confirm', '“Perfect, I’ll put you down.”']] },
+      res: { name: 'Reschedule', steps: [['Intro', '“Hi, it’s Landon. I missed you on Thursday, no problem.”'], ['Set the time', '“What’s a better day this week?”'], ['Confirm', '“Got it. Same address?”']] }
+    };
+    const isNew = s.mode === 'new';
+    const who = isNew ? (s.nName || 'New person') : 'Dana Whitfield';
+    const cur = SCRIPTS[s.script];
+    const stepIdx = Math.min(s.step, cur.steps.length - 1);
+    const scripts = Object.keys(SCRIPTS).map((id) => {
+      const on = id === s.script;
+      return { name: SCRIPTS[id].name + (id === 'ref' ? ' (auto)' : ''), pick: () => this.setState({ script: id, step: 0 }), border: on ? '#1C2230' : '#D6D1C4', bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230' };
+    });
+    const steps = cur.steps.map(([title], i) => ({ n: i + 1, title, pick: () => this.setState({ step: i }), line: i === stepIdx ? '#2F4FB3' : 'transparent', weight: i === stepIdx ? 600 : 400, fg: i === stepIdx ? '#1C2230' : '#5E6573' }));
+
+    const DAY = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat' };
+    let match = null;
+    const chips = [];
+    String(s.notes || '').split(/[,;]+/).map((p) => p.trim()).filter(Boolean).forEach((p) => {
+      const pl = p.toLowerCase();
+      const dm = pl.match(/\b(mon|tue|wed|thu|fri|sat)[a-z]*/);
+      const tm = pl.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/);
+      if (dm && tm) { const h = parseInt(tm[1], 10); match = { day: DAY[dm[1]], h, t: h + ':' + (tm[2] || '00') }; chips.push({ kind: 'Time', text: DAY[dm[1]] + ' ' + match.t + ((DAY[dm[1]] === 'Sat' && h >= 8 && h <= 11) ? ' am' : ' pm'), bg: '#E9EEFB', fg: '#1F3A8C' }); return; }
+      if (/^pos(sible)?$/.test(pl)) { chips.push({ kind: 'Interest', text: 'Possible', bg: '#E9EEFB', fg: '#1F3A8C' }); return; }
+      if (/\b(red|blue|white|black|gr[ae]y|silver|green)\s+\w+|\b(house|trailer|brick|carport)\b/.test(pl)) { chips.push({ kind: 'Spot it', text: p, bg: '#EAF4EE', fg: '#1F5C39' }); return; }
+      chips.push({ kind: 'Note', text: p, bg: '#EFECE4', fg: '#1C2230' });
+    });
+
+    const slotOf = (dk, h) => dk === 'Sat' ? (h + '–' + (h % 12 + 1)) : ((h === 12 || h === 1 || h === 2) ? '12–3' : (h + '–' + (h + 1)));
+    const satText = { '8–9': '8–9 am', '9–10': '9–10 am', '10–11': '10–11 am', '11–12': '11 am–12 pm', '12–1': '12–1 pm', '1–2': '1–2 pm', '2–3': '2–3 pm', '3–4': '3–4 pm' };
+    const slotText = (dk, sk) => dk === 'Sat' ? satText[sk] : sk + ' pm';
+    const plan = {
+      Tue: { title: 'Tue, Jan 12', slots: { '12–3': [['Maria Lopez', 'Cedar Point']], '3–4': [['Kevin Shaw', 'Brookhaven']], '4–5': [], '5–6': [['Tasha Reed', 'Pine Hill'], ['Daniel Ruiz', 'Airport Blvd']], '6–7': [['Hollis Webb', 'Hollow Bend Rd']], '7–8': [], '8–9': [['Erin Cole', 'Moffett Rd']] }, near: { '6–7': '3 min from Hollis', '7–8': '3 min from Hollis' } },
+      Thu: { title: 'Thu, Jan 14', slots: { '12–3': [['Gary Nolan', 'Virtual']], '3–4': [], '4–5': [['Andrea Fuller', 'Magnolia Ct']], '5–6': [['Jamal Price', 'Oakleigh Dr']], '6–7': [['Polly & Ed Grant', 'Laurel Ln']], '7–8': [['Sean Bryant', 'Ridgeview Cir']], '8–9': [['Will Ames', 'Eastside Diner']] }, near: { '5–6': '6 min from Jamal', '6–7': '8 min from Polly' } },
+      Sat: { title: 'Sat, Jan 16', hours: '8 am–4 pm', slots: { '8–9': [['Brianna Cole', 'Spring Hill']], '9–10': [], '10–11': [['Hector Diaz', 'Tillmans Corner']], '11–12': [['Will Ames', 'Eastside Diner']], '12–1': [['Ray & Lena Fox', 'Dauphin St']], '1–2': [], '2–3': [['Tina Park', 'Hollow Bend Rd']], '3–4': [] }, near: { '1–2': '5 min from Ray & Lena', '3–4': '2 min from Tina' } }
+    };
+    const order = ['12–3', '3–4', '4–5', '5–6', '6–7', '7–8', '8–9'];
+    const satOrder = ['8–9', '9–10', '10–11', '11–12', '12–1', '1–2', '2–3', '3–4'];
+    let bookedCount = 0;
+    const days = (s.pair === 'ts' ? ['Thu', 'Sat'] : ['Tue', 'Thu']).map((dk) => {
+      const P = plan[dk];
+      let taken = 0;
+      const slots = (dk === 'Sat' ? satOrder : order).map((sk) => {
+        const people = P.slots[sk] || [];
+        taken += people.length;
+        const seats = [0, 1, 2].map((i) => {
+          const isNew = s.booked && s.booked.day === dk && s.booked.slot === sk && i === people.length;
+          if (i < people.length) return { top: people[i][0], sub: people[i][1], bg: '#FFFFFF', fg: '#1C2230', border: '#D6D1C4', bs: 'solid', w: 600, cursor: 'default', aria: people[i][0] + ', booked', pick: () => {} };
+          if (isNew) return { top: who, sub: 'Just added', bg: '#1C2230', fg: '#FFFFFF', border: '#1C2230', bs: 'solid', w: 600, cursor: 'pointer', aria: who + ', just added', pick: () => this.setState({ booked: null }) };
+          const first = i === people.length && !(s.booked && s.booked.day === dk && s.booked.slot === sk);
+          const isMatch = first && match && match.day === dk && slotOf(dk, match.h) === sk;
+          const near = first && P.near[sk];
+          const base = { w: 500, cursor: 'pointer', aria: 'Book ' + who + ' ' + P.title + ' ' + sk, pick: () => this.setState({ booked: { day: dk, slot: sk, title: P.title, when: slotText(dk, sk), t: isMatch ? match.t : '' }, outcome: '' }) };
+          if (isMatch) return { ...base, top: 'Matches your notes', sub: near || 'Open', bg: '#E9EEFB', fg: '#1F3A8C', border: '#2F4FB3', bs: 'solid' };
+          if (near) return { ...base, top: 'Open', sub: near, bg: '#EAF4EE', fg: '#1F5C39', border: '#2B774B', bs: 'dashed' };
+          return { ...base, top: 'Open', sub: '', bg: 'transparent', fg: '#5E6573', border: '#8C8678', bs: 'dashed' };
+        });
+        return { label: sk, seats };
+      });
+      if (s.booked && s.booked.day === dk) taken += 1;
+      bookedCount += taken;
+      return { title: P.title, hours: P.hours || '12–9 pm', count: taken + ' booked · ' + (slots.length * 3 - taken) + ' open', slots };
+    });
+
+    const defs = [['1', 'No answer', 'Trying again tomorrow, same time'], ['2', 'Voicemail', 'Voicemail logged · next try Wed'], ['3', 'Callback…', 'Pick a day for the callback'], ['4', 'Not interested', 'Off the list · sponsor kept'], ['5', 'Wrong number', 'Number flagged · keep for a door knock']];
+    const outcomes = defs.map(([key, label]) => {
+      const on = s.outcome === label;
+      return { key, label, pick: () => this.setState({ outcome: label, booked: null }), border: on ? '#1C2230' : '#D6D1C4', bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230', kb: on ? 'rgba(255,255,255,.6)' : '#8C8678' };
+    });
+    const picked = defs.find((d) => d[1] === s.outcome);
+    const booked = !!s.booked;
+    return {
+      nav, scripts, steps, line: cur.steps[stepIdx][1], chips, days, outcomes,
+      notes: s.notes, onNotes: (e) => this.setState({ notes: e.target.value }),
+      stats: [{ v: '23', k: 'Dials', c: '#1C2230' }, { v: '9', k: 'Talked', c: '#1C2230' }, { v: booked ? '5' : '4', k: 'Booked', c: '#2B774B' }],
+      callbacks: [
+        { name: 'Dana Whitfield', when: isNew ? '4:00 pm' : 'On call', sub: 'Callback 4:00 · Possible', on: !isNew },
+        { name: 'Terrence Boyd', when: '6:30 pm', sub: 'Ref. Gina Boyd, mother' },
+        { name: 'Keisha Monroe', when: 'Overdue', sub: 'Was due Fri', late: true }
+      ].map((c) => ({ ...c, pick: () => this.setState({ mode: 'cb', booked: null, outcome: '' }), border: c.on ? '#2F4FB3' : '#E3DFD5', bg: c.on ? '#E9EEFB' : '#FFFFFF', wc: c.on ? '#2F4FB3' : (c.late ? '#B83A2B' : '#5E6573') })),
+      later: [{ name: 'Luis Ortega', sub: 'Asked for Wednesday', when: 'Wed' }, { name: 'Brandon Kell', sub: 'Call after his shift', when: 'Wed 7pm' }, { name: 'Marissa Tate', sub: 'Possible · wants husband there', when: 'Fri' }],
+      listC: !s.virt, listV: !!s.virt, cOn: String(!s.virt), vOn: String(!!s.virt), cBg: s.virt ? '#FFFFFF' : '#1C2230', cFg: s.virt ? '#1C2230' : '#FFFFFF', vBg: s.virt ? '#1C2230' : '#FFFFFF', vFg: s.virt ? '#FFFFFF' : '#1C2230', goC: () => this.setState({ virt: false }), goV: () => this.setState({ virt: true }),
+      virtuals: [{ name: 'Chloe Barnes', sub: '40 min, possible', when: 'Thu 7:00' }, { name: 'Omar Vance', sub: '40 min', when: 'Fri 1:00' }, { name: 'Tina & Joe Park', sub: 'Both on speaker', when: 'Sat 10:00' }, { name: 'Bev Lawson', sub: '1-year check-in', when: 'Mon 6:00' }],
+      startNew: () => this.setState({ mode: 'new', booked: null, outcome: '', notes: '', nName: '', nPhone: '', nAddr: '', nSponsor: '' }),
+      newBg: isNew ? '#EFECE4' : '#FFFFFF',
+      isNew, isCb: !isNew,
+      nf: { name: s.nName, phone: s.nPhone, addr: s.nAddr, sponsor: s.nSponsor },
+      onNName: (e) => this.setState({ nName: e.target.value }), onNPhone: (e) => this.setState({ nPhone: e.target.value }),
+      onNAddr: (e) => this.setState({ nAddr: e.target.value }), onNSponsor: (e) => this.setState({ nSponsor: e.target.value }),
+      bookedAddr: isNew ? s.nAddr : '2207 Hollow Bend Rd',
+      kinds: ['Visit', 'Virtual'].map((label) => { const on = (s.kind || 'Visit') === label; return { label, on: String(on), pick: () => this.setState({ kind: label }), border: on ? '#1C2230' : '#8C8678', bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230' }; }),
+      pairs: [['tt', 'Tue & Thu'], ['ts', 'Thu & Sat']].map(([id, label]) => { const on = s.pair === id; return { label, on: String(on), pick: () => this.setState({ pair: id, booked: null }), border: on ? '#1C2230' : '#D6D1C4', bg: on ? '#1C2230' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1C2230' }; }),
+      isBooked: booked,
+      bookedText: booked ? who + ' is on the ' + s.booked.title + ' sheet, ' + s.booked.when : '',
+      bookedTime: booked ? (s.booked.t || '') : '',
+      undo: () => this.setState({ booked: null }),
+      status: booked ? 'Booked · Enter for the next call' : (picked ? picked[2] : 'Number keys work: 1–5'),
+      statusColor: booked ? '#2B774B' : (picked ? '#1C2230' : '#5E6573')
+    };
+  }
+}
+</script>
+</body>
+</html>

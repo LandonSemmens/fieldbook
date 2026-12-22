@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone: Field, the whole day</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F4FB3}
+.ph{width:402px;height:874px;box-sizing:border-box;background:#F7F5F0;color:#1C2230;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.4;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ph a{color:inherit;text-decoration:none}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5E6573}
+.muted{color:#5E6573}
+.btn{min-height:44px;border:1px solid #8C8678;background:#FFFFFF;color:#1C2230;border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.btn.pri{background:#1C2230;border-color:#1C2230;color:#FFFFFF}
+.btn.act{min-height:48px;background:#2F4FB3;border-color:#2F4FB3;color:#FFFFFF}
+.btn.dash{border-style:dashed;border-color:#1C2230}
+.btn.late{color:#8F2A1E;border-color:#B83A2B}
+.card{background:#FFFFFF;border:1px solid #E3DFD5;border-radius:10px;padding:14px}
+.chip{border-radius:4px;padding:3px 8px;font-size:13px;font-weight:500;line-height:1.3;display:inline-flex;align-items:center;gap:4px}
+.c-blue{background:#E9EEFB;color:#1F3A8C}.c-green{background:#EAF4EE;color:#1F5C39}.c-sand{background:#EFECE4;color:#1C2230}.c-amber{background:#FFF6D6;color:#7A5208}.c-red{background:#FBECE9;color:#8F2A1E}
+.field{width:100%;min-height:44px;border:1px solid #8C8678;border-radius:6px;background:#FFFFFF;padding:8px 10px;font:inherit;font-size:16px;color:#1C2230;outline:none}
+.field:focus{border-color:#2F4FB3;box-shadow:0 0 0 3px rgba(47,79,179,.2)}
+.ph :focus-visible{outline:2px solid #2F4FB3;outline-offset:2px}
+.scroll>*{flex-shrink:0}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{padding:58px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#FFFFFF;border-bottom:1px solid #E3DFD5}
+.hrow{display:flex;align-items:center;gap:10px}
+.ttl{font-size:22px;font-weight:700;line-height:1.15}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #E3DFD5;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:#FFFFFF;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.stats{display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid #E3DFD5}
+.st{display:flex;align-items:baseline;gap:6px}
+.st .n{font-size:22px;font-weight:600}
+.st .k{font-size:13px;color:#5E6573}
+.tabs{height:83px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;justify-content:space-around;padding:3px 4px 34px;flex:0 0 auto}
+.tab{width:72px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#5E6573}
+.tab.on{background:#1C2230;color:#FFFFFF}
+.bar{padding:10px 16px 12px;background:#FFFFFF;border-top:1px solid #E3DFD5;display:flex;gap:8px;flex:0 0 auto}
+.bar.safe{padding-bottom:34px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(28,34,48,.14);padding:16px 16px 34px;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:600;font-size:16px;color:#2F4FB3}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid #E3DFD5}
+.seg{display:flex;gap:0;border:1px solid #8C8678;border-radius:8px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;min-height:44px;border:0;text-align:center;font-weight:600;font-size:15px;background:#FFFFFF}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.good{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:52px;height:32px;border-radius:999px;border:0;padding:3px;display:flex;flex:0 0 auto}
+.sw i{width:26px;height:26px;border-radius:50%;background:#FFFFFF;display:block}
+.swb{min-width:52px;min-height:44px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:flex-end}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:#2F4FB3!important}
+.ph button.btn{font-weight:600;font-size:15px}
+::selection{background:#E9EEFB}
+
+</style>
+</helmet>
+<div class="ph">
+<header class="hd"><div class="hrow"><svg width="28" height="28" viewBox="0 0 22 22" role="img" aria-label="Fieldbook" style="flex:0 0 auto"><rect x="1.5" y="1.5" width="19" height="19" rx="3" fill="none" stroke="#1C2230" stroke-width="1.6"/><path d="M5 8h12M5 12h12M5 16h8" stroke="#2F4FB3" stroke-width="1.6"/><path d="M8 1.5v19" stroke="#B83A2B" stroke-width="1.2"/></svg><div style="flex:1"><div class="ttl">Field</div><div class="muted" style="font-size:14px">Thu, Jan 14</div></div><span class="pill"><span class="dot" style="background:#2B774B"></span>Saved on this phone</span></div><div class="stats" aria-label="Today so far"><div class="st"><span class="mono n" style="color:#1C2230">5</span><span class="k">Left</span></div><div class="st"><span class="mono n" style="color:#1C2230">56 min</span><span class="k">Driving</span></div><div class="st"><span class="mono n" style="color:#2B774B">1</span><span class="k">Done</span></div></div></header>
+<div class="scroll" style="gap:8px">
+<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px">
+<div><div class="lbl">Leave by</div><div class="mono" style="font-size:26px;font-weight:600;line-height:1.15">3:40 pm</div></div>
+<div style="text-align:right"><div style="font-weight:600">in 28 min</div><div class="muted" style="font-size:14px">Andrea Fuller, 18 min drive</div></div>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<a href="{{r.href}}" class="card" style="display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:start;padding:10px 12px;background:{{r.bg}};border:1px {{r.bs}} {{r.bd}}">
+<div class="mono" style="font-size:16px;font-weight:600;padding-top:1px">{{r.time}}</div>
+<div style="min-width:0"><div style="font-size:17px;font-weight:600">{{r.name}}</div><div class="muted" style="font-size:14px">{{r.sub}}</div>
+<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><span class="chip c-sand"><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="{{r.icon}}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>{{r.kind}}</span><sc-if value="{{r.hint}}" hint-placeholder-val="{{ true }}"><span class="chip c-green">{{r.hint}}</span></sc-if></div></div>
+<span class="chip {{r.cls}}">{{r.status}}</span>
+</a>
+</sc-for>
+</div>
+<div class="bar"><button class="btn late" style="flex:1"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM10 6v4l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Running late</button><a href="PhoneFieldMap.dc.html" class="btn act" style="flex:1.2"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 2l6 14-6-3-6 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Start route</a></div>
+<nav aria-label="Sections" class="tabs"><a href="PhoneCalls2.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M5 3h3l1.5 4-2 1.2a10 10 0 0 0 4.3 4.3L13 10.5l4 1.5v3a2 2 0 0 1-2 2A13 13 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Calls</a><a href="PhoneField2.dc.html" class="tab on" aria-current="page"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M10 18s6-5.2 6-10a6 6 0 0 0-12 0c0 4.8 6 10 6 10zM10 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Field</a><a href="PhoneKnock.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M5 17V3h10v14M3 17h14M12 10h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Knock</a><a href="PhoneLeads2.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 17a5 5 0 0 1 10 0M14 5h4M14 9h4M14 13h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Leads</a><a href="PhoneMore2.dc.html" class="tab"><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true" style="flex:0 0 auto"><path d="M4 10h.01M10 10h.01M16 10h.01" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>More</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const I = {'car': 'M3 12v-2l2-4h10l2 4v2M3 12h14M3 12v3h3v-3M14 12v3h3v-3', 'video': 'M3 6h9v8H3zM12 9l5-3v8l-5-3', 'knock': 'M5 17V3h10v14M3 17h14M12 10h.01', 'sign': 'M3 16h14M4 13c3-9 5-9 5-5s-3 5-1 5 3-4 4-4 0 3 2 3 2-1 2-1'};
+    const rows = [
+      { time: '1:00', name: 'Gary Nolan', sub: 'Phone presentation, 45 min', kind: 'Virtual', icon: I.video, status: 'Done', cls: 'c-green', href: 'PhoneCalls2.dc.html' },
+      { time: '4:00', name: 'Andrea Fuller', sub: '908 Magnolia Ct', kind: 'Visit', icon: I.car, hint: 'Blue Mazda', status: 'On time', cls: 'c-green', href: 'PhoneOutcome2.dc.html' },
+      { time: '4:45', name: '2 doors to try', sub: '22 min open near Laurel Ln', kind: 'Knock', icon: I.knock, status: 'Gap', cls: 'c-blue', bg: '#F7F5F0', bs: 'dashed', bd: '#8C8678', href: 'PhoneKnock.dc.html' },
+      { time: '5:30', name: 'Dana Whitfield', sub: '2207 Hollow Bend Rd', kind: 'Visit', icon: I.car, hint: 'Red Nissan', status: 'On time', cls: 'c-green', href: 'PhoneOutcome2.dc.html' },
+      { time: '6:15', name: 'Rita Owens', sub: '51 Laurel Ln', kind: 'COD form to sign', icon: I.sign, status: 'Tight', cls: 'c-amber', href: 'PhoneOutcome2.dc.html' },
+      { time: '7:00', name: 'Chloe Barnes', sub: 'Phone presentation, 40 min', kind: 'Virtual', icon: I.video, status: 'Call', cls: 'c-blue', href: 'PhoneCalls2.dc.html' }
+    ].map((r) => ({ bg: '#FFFFFF', bs: 'solid', bd: '#E3DFD5', hint: '', ...r }));
+    return { rows };
+  }
+}
+</script>
+</body>
+</html>
