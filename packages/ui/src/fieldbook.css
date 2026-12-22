@@ -281,6 +281,10 @@ a:hover {
   color: var(--fb-ink);
   outline: none;
 }
+.fb-field::placeholder {
+  color: var(--fb-muted);
+  opacity: 1;
+}
 .fb-field:focus {
   border-color: var(--fb-blue);
   box-shadow: var(--fb-focus-ring);
