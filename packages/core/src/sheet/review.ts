@@ -1,0 +1,239 @@
+/**
+ * From checked rows to leads and appointments. Nothing here is saved until he
+ * confirms: planSheet() is worked out fresh from what is on the screen, and
+ * confirmSheet() turns it into one change set through the same booking rules
+ * as the two-day board. Every row is an appointment.
+ */
+import { addBooking, addCallback, assertLeadRule, type ChangeSet, type Ctx, emptyChanges, type Existing, RuleError, stamp } from '../booking';
+import { addDays, type HHMM, type ISODate, toISODate, weekday } from '../dates';
+import { type DuplicateLevel, findDuplicates, findDuplicatesInBatch } from '../duplicates';
+import type { Appointment, Callback, Lead, RouteDay, RouteStop, SourceDoc } from '../schema';
+import { findSlot, firstOpenSeat, nextBookingDays, type SeatHolder } from '../slots';
+import { callbackDay, type FieldKey, meaningOf, type RowMeaning, type TidyRow } from './clean';
+import type { Reader } from './reading';
+
+/** The photo is deleted this many days after he confirms. */
+export const KEEP_PHOTO_DAYS = 90;
+
+/** merge: the same person. both: two different people, keep both. */
+export type DuplicateChoice = 'merge' | 'both';
+
+/** One row as he left it on the review screen. */
+export interface ReviewRow extends TidyRow {
+  id: string;
+  /** Left out: not a real row, or he doesn't want it. */
+  skip?: boolean;
+  choice?: DuplicateChoice;
+}
+
+export interface SheetData {
+  leads: readonly Lead[];
+  appointments: readonly Appointment[];
+  callbacks: readonly Callback[];
+  routeDays?: readonly RouteDay[];
+  routeStops?: readonly RouteStop[];
+}
+
+export interface RowDuplicate {
+  level: DuplicateLevel;
+  /** Someone already in his leads, with what they have booked that day (or next). */
+  lead: Lead | null;
+  appointment: Appointment | null;
+  /** Or an earlier row on this same sheet. */
+  rowId: string | null;
+}
+
+export interface PlannedRow {
+  row: ReviewRow;
+  meaning: RowMeaning;
+  duplicate: RowDuplicate | null;
+  /** Merged into something already on that day (or an earlier row): no new appointment. */
+  folds: boolean;
+  seat: number | null;
+  /** Stops him from adding the sheet until it is fixed. In plain words. */
+  problem: { field: FieldKey; text: string } | null;
+}
+
+const personOf = (m: RowMeaning) => ({ name: m.name, phone: m.phone, address: m.address });
+
+export function planSheet(rows: readonly ReviewRow[], day: ISODate, data: SheetData): PlannedRow[] {
+  const live = rows.filter((r) => !r.skip);
+  const meanings = live.map((r) => meaningOf(r.fields, day, r.slot));
+  const leads = data.leads.filter((l) => !l.archived_at);
+  const booked = data.appointments.filter((a) => a.status === 'booked');
+
+  // An earlier row on the same sheet, strongest match first.
+  const inBatch = new Map<number, { a: number; level: DuplicateLevel }>();
+  for (const p of findDuplicatesInBatch(meanings.map(personOf))) if (p.level !== 'maybe' && !inBatch.has(p.b)) inBatch.set(p.b, p);
+
+  const seats: SeatHolder[] = data.appointments.map((a) => a);
+  return live.map((row, i): PlannedRow => {
+    const meaning = meanings[i]!;
+    const twin = inBatch.get(i);
+    const match = findDuplicates(personOf(meaning), leads)[0];
+    let duplicate: RowDuplicate | null = null;
+    if (twin) duplicate = { level: twin.level, lead: null, appointment: null, rowId: live[twin.a]!.id };
+    else if (match) {
+      const theirs = booked.filter((a) => a.lead_id === match.lead.id && a.slot !== null).sort((a, b) => a.day.localeCompare(b.day));
+      duplicate = {
+        level: match.level,
+        lead: match.lead,
+        appointment: theirs.find((a) => a.day === day) ?? theirs.find((a) => a.day > day) ?? null,
+        rowId: null,
+      };
+    }
+    const merged = row.choice === 'merge' && duplicate !== null;
+    const folds = merged && (duplicate!.rowId !== null || duplicate!.appointment?.day === day);
+
+    let problem: PlannedRow['problem'] = null;
+    let seat: number | null = null;
+    if (!meaning.name) problem = { field: 'name', text: 'Add a name, or leave this row out.' };
+    else if (merged && duplicate!.lead?.do_not_contact)
+      problem = { field: 'name', text: `${duplicate!.lead.name} is marked Do not contact. Leave this row out.` };
+    else if (!folds) {
+      if (!meaning.slot) problem = { field: 'time', text: 'Add a time that is on the sheet.' };
+      else {
+        seat = firstOpenSeat(day, meaning.slot, seats);
+        if (seat === null) problem = { field: 'time', text: `${findSlot(day, meaning.slot)!.label} already has three people. Change the time.` };
+        else seats.push({ id: row.id, day, slot: meaning.slot, seat, status: 'booked' });
+      }
+    }
+    return { row, meaning, duplicate, folds, seat, problem };
+  });
+}
+
+/** Duplicates he still has to settle, then rows that can't be added as they are. */
+export function openItems(plan: readonly PlannedRow[]): { duplicates: number; problems: number } {
+  return {
+    duplicates: plan.filter((p) => p.duplicate && !p.row.choice).length,
+    problems: plan.filter((p) => p.problem).length,
+  };
+}
+
+export interface ConfirmResult {
+  changes: ChangeSet;
+  /** Appointments added. Merged rows don't count. */
+  added: number;
+  merged: number;
+}
+
+/** He tapped "Add 7 rows". One change set, or a RuleError and nothing at all. */
+export function confirmSheet(
+  input: { docId: string; reader: Reader; day: ISODate; rows: readonly ReviewRow[] },
+  data: SheetData,
+  ctx: Ctx,
+): ConfirmResult {
+  const { day, docId } = input;
+  const plan = planSheet(input.rows, day, data);
+  const open = openItems(plan);
+  if (open.duplicates) throw new RuleError('Settle the duplicates first.');
+  const stuck = plan.find((p) => p.problem);
+  if (stuck) throw new RuleError(`${stuck.meaning.name || 'A row'}: ${stuck.problem!.text}`);
+  if (!plan.length) throw new RuleError('There are no rows to add.');
+
+  const changes = emptyChanges();
+  const existing: Existing = {
+    appointments: data.appointments,
+    callbacks: data.callbacks,
+    routeDays: data.routeDays ?? [],
+    routeStops: data.routeStops ?? [],
+  };
+  const iso = ctx.now.toISOString();
+  /** Row -> the lead it became, so a later row can merge into it. */
+  const leadOf = new Map<string, string>();
+  let added = 0;
+
+  for (const p of plan) {
+    const m = p.meaning;
+    const merged = p.row.choice === 'merge' ? p.duplicate : null;
+    let leadId = merged ? (merged.lead?.id ?? leadOf.get(merged.rowId!)) : undefined;
+    if (leadId && merged?.lead) {
+      const patch = fillBlanks(merged.lead, m);
+      if (Object.keys(patch).length) changes.update.leads.push({ id: leadId, patch: { ...patch, updated_at: iso } });
+    }
+    if (!leadId) {
+      leadId = ctx.newId();
+      changes.insert.leads.push({
+        id: leadId,
+        ...stamp(ctx),
+        name: m.name,
+        phone: m.phone,
+        address: m.address,
+        sponsor_text: m.sponsor,
+        possible: m.possible ? 1 : 0,
+        spot_it: m.spotIt,
+        notes: m.notes,
+        lead_type: m.possible ? 'pos' : 'referral',
+        source: 'sheet',
+        do_not_contact: 0,
+      });
+    }
+    leadOf.set(p.row.id, leadId);
+
+    if (!p.folds) {
+      addBooking(
+        { id: leadId, address: m.address ?? merged?.lead?.address },
+        { kind: 'book', as: m.virtual ? 'virtual' : 'visit', day, slot: m.slot!, seat: p.seat!, exactTime: m.exactTime, address: m.address },
+        existing,
+        ctx,
+        changes,
+        // On a new lead the notes are already on the person.
+        { source_doc_id: docId, notes: merged ? m.notes : null },
+      );
+      added++;
+    }
+    // After the booking: booking closes old callbacks, and this one is still to come.
+    const due = m.callback ? callbackDay(day, m.callback) : null;
+    if (due) addCallback(leadId, { kind: 'callback', dueDate: due, note: 'From the day sheet' }, existing, ctx, changes);
+  }
+
+  changes.update.source_docs.push({
+    id: docId,
+    patch: { sheet_date: day, status: 'confirmed', reader: input.reader, confirmed_at: iso, delete_after: addDays(toISODate(ctx.now), KEEP_PHOTO_DAYS), updated_at: iso },
+  });
+  assertLeadRule(changes);
+  return { changes, added, merged: plan.length - added };
+}
+
+/** Merging only fills what is empty. It never writes over what he already has. */
+function fillBlanks(lead: Lead, m: RowMeaning): Partial<Lead> {
+  const patch: Partial<Lead> = {};
+  if (!lead.phone && m.phone) patch.phone = m.phone;
+  if (!lead.address && m.address) patch.address = m.address;
+  if (!lead.sponsor_text && m.sponsor) patch.sponsor_text = m.sponsor;
+  if (!lead.spot_it && m.spotIt) patch.spot_it = m.spotIt;
+  if (!lead.notes && m.notes) patch.notes = m.notes;
+  if (!lead.possible && m.possible) patch.possible = 1;
+  return patch;
+}
+
+/**
+ * The days to offer. A written date sits in the middle, like the board. With
+ * none written, the next booking days after the photo: he books the next two
+ * days at every Call Clinic. A Saturday sheet can only be a Saturday.
+ */
+export function dayChoices(photoDay: ISODate, written: ISODate | null, kind: 'weekday' | 'saturday' | null): { days: ISODate[]; guess: ISODate } {
+  const nextDays = (from: ISODate) => nextBookingDays(from, 3);
+  if (written && nextBookingDays(addDays(written, -1), 1)[0] === written) {
+    let before = addDays(written, -1);
+    while (weekday(before) === 0) before = addDays(before, -1);
+    return { days: [before, written, nextBookingDays(written, 1)[0]!], guess: written };
+  }
+  const days = nextDays(photoDay);
+  const fits = days.find((d) => (kind === 'saturday' ? weekday(d) === 6 : kind === 'weekday' ? weekday(d) !== 6 : true));
+  if (fits) return { days, guess: fits };
+  // A Saturday sheet early in the week.
+  let sat = photoDay;
+  while (weekday(sat) !== 6) sat = addDays(sat, 1);
+  return { days: [days[0]!, days[1]!, sat], guess: sat };
+}
+
+/** "This is a Saturday sheet, and Thu isn't a Saturday." Null when they agree. */
+export const dayFits = (day: ISODate, kind: 'weekday' | 'saturday' | null) => kind === null || (weekday(day) === 6) === (kind === 'saturday');
+
+/** Confirmed sheets whose 90 days are up. The app deletes the photo and what was read from it, never the leads. */
+export function photosToDelete<T extends Pick<SourceDoc, 'storage_path' | 'delete_after' | 'status'>>(docs: readonly T[], today: ISODate): T[] {
+  return docs.filter((d) => d.status === 'confirmed' && d.storage_path !== null && d.delete_after !== null && d.delete_after <= today);
+}
+
+export const slotOf = (day: ISODate, key: HHMM | null) => (key ? findSlot(day, key) : null);

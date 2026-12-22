@@ -35,6 +35,8 @@ import type {
   NewVisit,
   RouteDay,
   RouteStop,
+  SourceDoc,
+  NewSourceDoc,
   VisitOutcome,
 } from './schema';
 import { checkSeat, type SeatHolder } from './slots';
@@ -75,6 +77,7 @@ export interface ChangeSet {
     doors: NewDoor[];
     sales: NewSale[];
     facts: NewFact[];
+    source_docs: NewSourceDoc[];
   };
   update: {
     leads: Patch<Lead>[];
@@ -82,6 +85,7 @@ export interface ChangeSet {
     appointments: Patch<Appointment>[];
     doors: Patch<Door>[];
     facts: Patch<Fact>[];
+    source_docs: Patch<SourceDoc>[];
   };
 }
 
@@ -98,8 +102,9 @@ export function emptyChanges(): ChangeSet {
       doors: [],
       sales: [],
       facts: [],
+      source_docs: [],
     },
-    update: { leads: [], callbacks: [], appointments: [], doors: [], facts: [] },
+    update: { leads: [], callbacks: [], appointments: [], doors: [], facts: [], source_docs: [] },
   };
 }
 
