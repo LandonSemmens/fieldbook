@@ -8,6 +8,9 @@ import { GROUP_WORDS, type GroupId } from '@fieldbook/core/settings';
 import { SheetFrame } from '../sheet/Frame';
 import { SettingsGroupPage, SettingsIndex } from './SettingsPage';
 import type { AppData } from '../data';
+import type { DeviceBridge } from '../device';
+import { useSettings } from '../settings';
+import { teamPages } from '../team/pages';
 import type { LiveData } from '../live';
 import type { SheetBridge } from '../sheet/bridge';
 import { AI_SUB, AiChanges } from './AiChanges';
@@ -59,18 +62,27 @@ export function PhoneMore({
   phoneItems,
   bridge,
   live,
+  device,
+  hasTeam,
+  start = null,
 }: {
   data: AppData;
   now: Date;
   phoneItems: readonly MoreItem[];
   bridge: SheetBridge;
   live: LiveData;
+  device: DeviceBridge;
+  hasTeam: boolean;
+  /** Opens on this page. */
+  start?: string | null;
 }) {
-  const [page, setPage] = useState<string | null>(null);
+  const { settings } = useSettings();
+  const [page, setPage] = useState<string | null>(start);
   const [group, setGroup] = useState<GroupId | null>(null);
-  const work = WORK(data, now, live, bridge);
-  const phone = [...phoneItems, SETTINGS];
-  const open = [...work, ...phone].find((m) => m.id === page);
+  const more = teamPages({ data, now, live, device, layout: 'phone', settings, hasTeam });
+  const work = [...more.work, ...WORK(data, now, live, bridge)];
+  const phone = [...more.device, ...phoneItems, SETTINGS];
+  const open = [...work, ...more.team, ...phone].find((m) => m.id === page);
 
   // Has its own frame: it takes the whole screen.
   if (page === PHOTOS)
@@ -99,12 +111,13 @@ export function PhoneMore({
   return (
     <PhoneScreen title="More" sub="Everything else">
       <Group label="Work" items={work} onOpen={setPage} />
-      <Group label="Phone" items={phone} onOpen={setPage} />
+      {more.team.length ? <Group label="Team" items={more.team} onOpen={setPage} /> : null}
+      <Group label={device.kind === 'web' ? 'This device' : 'Phone'} items={phone} onOpen={setPage} />
     </PhoneScreen>
   );
 }
 
-function Group({ label, items, onOpen }: { label: string; items: readonly MoreItem[]; onOpen: (id: string) => void }) {
+export function Group({ label, items, onOpen }: { label: string; items: readonly MoreItem[]; onOpen: (id: string) => void }) {
   return (
     <div>
       <div className="fb-label" style={{ margin: '2px 0' }}>

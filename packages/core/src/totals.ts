@@ -1,6 +1,6 @@
 /** Day and week totals from what he signed. Weeks run Monday to Sunday. */
 import { addDays, endOfWeek, type ISODate, parseTimestamp, startOfWeek, toISODate } from './dates';
-import type { Sale, Visit } from './schema';
+import type { CallAttempt, Sale, Visit } from './schema';
 
 export interface Totals {
   /** People he met, in person or on a virtual. */
@@ -45,6 +45,23 @@ export function totalsBetween(sales: readonly SaleLike[], visits: readonly Visit
 
 export const dayTotals = (sales: readonly SaleLike[], visits: readonly VisitLike[], day: ISODate): Totals =>
   totalsBetween(sales, visits, day, day);
+
+export interface MyWeek {
+  dials: number;
+  booked: number;
+  signed: number;
+}
+/** The three counts for goals and the scoreboard. The server counts a teammate's the same way (team_numbers). */
+export function myWeek(attempts: readonly Pick<CallAttempt, 'at' | 'outcome'>[], sales: readonly Pick<Sale, 'at' | 'kind'>[], day: ISODate): MyWeek {
+  const from = startOfWeek(day);
+  const to = endOfWeek(day);
+  const inside = (at: string) => {
+    const d = toISODate(parseTimestamp(at));
+    return d >= from && d <= to;
+  };
+  const calls = attempts.filter((a) => inside(a.at));
+  return { dials: calls.length, booked: calls.filter((a) => a.outcome === 'booked').length, signed: sales.filter((s) => s.kind === 'new' && inside(s.at)).length };
+}
 
 export interface WeekTotals {
   days: { day: ISODate; totals: Totals }[];

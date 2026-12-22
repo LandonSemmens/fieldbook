@@ -1,6 +1,7 @@
 import { callbackDayChoices, CALLBACK_TIMES } from '@fieldbook/core/calls';
 import { formatTime, type HHMM, type ISODate } from '@fieldbook/core/dates';
 import type { NoteChip } from '@fieldbook/core/notes';
+import { recordingWarning } from '@fieldbook/core/recording';
 import { OUTCOME_KEYS } from '@fieldbook/core/tries';
 import { useId } from 'react';
 import { Button } from '../components/Button';
@@ -8,6 +9,9 @@ import { Chip, type ChipTone } from '../components/Chip';
 import { Icon } from '../components/icons';
 import { findPeople, type Draft, type PersonView } from './person';
 import type { AppData } from '../data';
+import { useSettings } from '../settings';
+import { TeamDncNote } from '../team/context';
+import '../team/team.css';
 import type { Banner, Booked, CallbackEditor, CallDesk } from './useCallDesk';
 import './calls.css';
 
@@ -16,6 +20,7 @@ type Layout = 'desktop' | 'phone';
 // ---------------------------------------------------------------- the person
 
 export function PersonCard({ p }: { p: PersonView }) {
+  const recording = recordingWarning(useSettings().settings.recording.on, { phone: p.phone, address: p.address });
   return (
     <section className="fb-card fb-c-person" aria-label="On the line">
       <h2 className="fb-headline fb-c-name">{p.name}</h2>
@@ -40,6 +45,13 @@ export function PersonCard({ p }: { p: PersonView }) {
       {p.last ? <div className="fb-muted fb-c-last">Last time: {p.last}</div> : null}
       {p.doNotCall ? (
         <div className="fb-c-dnc">Do not call. You can still book a visit.</div>
+      ) : null}
+      {p.doNotCall ? null : <TeamDncNote phone={p.phone} />}
+      {recording && !p.doNotCall ? (
+        <p className="fb-teamnote">
+          {recording.title}
+          <span>{recording.body}</span>
+        </p>
       ) : null}
       {p.ask ? (
         <div className="fb-ask">

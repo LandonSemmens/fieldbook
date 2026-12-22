@@ -36,22 +36,22 @@ import { AddPlace } from './AddPlace';
 import { AskAi } from './AskAi';
 import { GroupMePage } from './GroupMePage';
 import type { ReminderDevice } from '@fieldbook/core/reminders';
+import type { TeamApi } from '@fieldbook/core/team';
+import { type DeviceBridge, WEB_DEVICE } from '../device';
+import { LockGate, useLock } from '../lock';
+import { useSettings } from '../settings';
+import { TeamGate, TextsLine } from '../team/Gate';
+import { teamPages, TEXTS_PAGE } from '../team/pages';
+import { Group, type MoreItem } from './PhoneMore';
 
 const DaySheets = lazy(() => import('../sheet/DaySheets').then((m) => ({ default: m.DaySheets })));
 
 const IDLE: RecorderState = { recording: false };
 const BROWSER = browserBridge('pc');
 
-/** Windows layout: 84 px menu, header with the day's numbers, then the section. */
-export function DesktopApp({
-  initial,
-  fixedNow,
-  recorder = IDLE,
-  sheetBridge = BROWSER,
-  reminders,
-  connect,
-  askEngine = null,
-}: {
+const NO_ITEMS: readonly MoreItem[] = [];
+
+export interface DesktopAppProps {
   /** Made-up data for now. Changes live in memory until the database replaces it. */
   initial: AppData;
   fixedNow?: Date;
@@ -64,12 +64,42 @@ export function DesktopApp({
   connect?: (live: LiveData) => () => void;
   /** Loads Ask AI's engine (the connector's rules) when it is opened. */
   askEngine?: (() => Promise<AskEngine>) | null;
-}) {
+  /** What this PC can do by itself: nightly backups, saving a file. */
+  device?: DeviceBridge;
+  /** The team this agent is on. Left out: no team screens. */
+  team?: TeamApi | null;
+  /** The shell's own rows on More. */
+  moreItems?: readonly MoreItem[];
+}
+
+/** Windows layout: 84 px menu, header with the day's numbers, then the section. */
+export function DesktopApp(props: DesktopAppProps) {
+  return (
+    <LockGate device={props.device}>
+      <DesktopInner {...props} />
+    </LockGate>
+  );
+}
+
+function DesktopInner({
+  initial,
+  fixedNow,
+  recorder = IDLE,
+  sheetBridge = BROWSER,
+  reminders,
+  connect,
+  askEngine = null,
+  device = WEB_DEVICE,
+  team = null,
+  moreItems = NO_ITEMS,
+}: DesktopAppProps) {
   const now = useNow(fixedNow);
   const { data, live } = useLiveData(initial, now);
   const { apply } = live;
   useOldPhotoSweep();
-  useEffect(() => connect?.(live), [connect, live]);
+  // Claude Code can't reach anything while the PIN screen is up.
+  const { locked } = useLock();
+  useEffect(() => (locked ? undefined : connect?.(live)), [connect, live, locked]);
   const settings = settingsOf(data.settings);
   const sections = useMemo(() => desktopSections(settings.menus), [settings.menus]);
   const [section, setSection] = useState<DesktopSection>(() => settings.menus.desktopFirst as DesktopSection);
@@ -77,27 +107,33 @@ export function DesktopApp({
   const [person, setPerson] = useState<string | null>(null);
   /** Picking a section goes to its front page, even from a page inside it. Calls keeps the call he is on. */
   const [visit, setVisit] = useState(0);
-  const pick = useCallback((s: DesktopSection) => (setPerson(null), setSection(s), setVisit((n) => n + 1)), []);
+  /** A page inside More, opened from another section. */
+  const [inMore, setInMore] = useState<string | null>(null);
+  const pick = useCallback((s: DesktopSection) => (setPerson(null), setInMore(null), setSection(s), setVisit((n) => n + 1)), []);
+  const openTexts = useCallback(() => (pick('more'), setInMore(TEXTS_PAGE)), [pick]);
   return (
     <SettingsProvider data={data} live={live}>
     <LookEffects />
+    <TeamGate api={team} data={data} now={now} live={live} device={device} layout="desktop">
     <AskContext.Provider value={askEngine}>
     <div className="fb-desktop">
       <SideMenu active={section} onSelect={pick} sections={sections} />
       <div className="fb-desktop__main">
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="desktop" backLabel={DESKTOP_SECTIONS.find((s) => s.id === section)!.label} onBack={() => setPerson(null)} /> : null}
         {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
-        {person ? null : section === 'field' ? <Field key={visit} data={data} now={now} bridge={sheetBridge} apply={apply} onOpen={setPerson} /> : null}
+        {person ? null : section === 'field' ? <Field key={visit} data={data} now={now} bridge={sheetBridge} apply={apply} onOpen={setPerson} onTexts={openTexts} /> : null}
         {person ? null : section === 'knock' ? <Knock key={visit} data={data} now={now} apply={apply} /> : null}
         {person ? null : section === 'leads' ? <Leads data={data} now={now} onOpen={setPerson} /> : null}
         {person ? null : section === 'review' ? <Review now={now} recorder={recorder} /> : null}
         {person ? null : section === 'scripts' ? <Scripts data={data} now={now} update={live.update} /> : null}
         {person ? null : section === 'groupme' ? <GroupMe data={data} now={now} /> : null}
         {person ? null : section === 'ask' ? <Ask data={data} now={now} live={live} bridge={sheetBridge} /> : null}
+        {person ? null : section === 'more' ? <More key={visit} data={data} now={now} live={live} device={device} hasTeam={team !== null} items={moreItems} start={inMore} /> : null}
         {person ? null : section === 'settings' ? <Settings key={visit} data={data} now={now} live={live} /> : null}
       </div>
     </div>
     </AskContext.Provider>
+    </TeamGate>
     </SettingsProvider>
   );
 }
@@ -195,7 +231,7 @@ function DueRow({ row }: { row: CallRow }) {
 
 // ---------------------------------------------------------------- Field
 
-function Field({ data, now, bridge, apply, onOpen }: { data: AppData; now: Date; bridge: SheetBridge; apply: (c: ChangeSet) => void; onOpen: (leadId: string) => void }) {
+function Field({ data, now, bridge, apply, onOpen, onTexts }: { onTexts: () => void; data: AppData; now: Date; bridge: SheetBridge; apply: (c: ChangeSet) => void; onOpen: (leadId: string) => void }) {
   const today = toISODate(now);
   const [picked, setPicked] = useState<string | null>(null);
   const day = picked ?? today;
@@ -231,6 +267,7 @@ function Field({ data, now, bridge, apply, onOpen }: { data: AppData; now: Date;
       />
       <main className="fb-desktop__content" style={{ maxWidth: 720 }}>
         <DaySwitch day={day} today={today} days={days} onPick={setPicked} />
+        <TextsLine data={data} now={now} onOpen={onTexts} />
         {v.rows.map((r) => (
           <DayRow key={r.id} row={r} onOpen={onOpen} />
         ))}
@@ -573,6 +610,30 @@ function GroupMe({ data, now }: { data: AppData; now: Date }) {
       <Header section="groupme" now={now} />
       <main className="fb-desktop__content" style={{ maxWidth: 640 }}>
         <GroupMePage data={data} now={now} />
+      </main>
+    </>
+  );
+}
+
+function More({ data, now, live, device, hasTeam, items, start }: { data: AppData; now: Date; live: LiveData; device: DeviceBridge; hasTeam: boolean; items: readonly MoreItem[]; start: string | null }) {
+  const { settings } = useSettings();
+  const [page, setPage] = useState<string | null>(start);
+  const more = teamPages({ data, now, live, device, layout: 'desktop', settings, hasTeam });
+  const pc = [...more.device, ...items];
+  const open = [...more.work, ...more.team, ...pc].find((m) => m.id === page);
+  if (open?.render)
+    return (
+      <SheetFrame layout="desktop" title={open.label} sub={open.sub ?? open.hint} backLabel="More" onBack={() => setPage(null)}>
+        {open.render()}
+      </SheetFrame>
+    );
+  return (
+    <>
+      <Header section="more" now={now} />
+      <main className="fb-desktop__content" style={{ maxWidth: 640 }}>
+        <Group label="Work" items={more.work} onOpen={setPage} />
+        {more.team.length ? <Group label="Team" items={more.team} onOpen={setPage} /> : null}
+        <Group label={device.kind === 'web' ? 'This device' : 'This PC'} items={pc} onOpen={setPage} />
       </main>
     </>
   );

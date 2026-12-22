@@ -27,7 +27,7 @@ import { firstOpenSeat, slotAt, slotForAnyTime, slotText } from '@fieldbook/core
 import { type Dispatch, type SetStateAction, useCallback, useMemo, useRef, useState } from 'react';
 import type { SeatMatch, SeatRef } from '../components/BookingBoard';
 import { applyChanges, revertChanges } from '@fieldbook/core/apply';
-import { type AppData, type CallRow, makeCtx, scheduleOfData } from '../data';
+import { type AppData, type CallRow, makeCtx, scheduleOfData, myName } from '../data';
 import { BLANK_DRAFT, type Draft, personOf, type PersonView } from './person';
 
 /** 17:30 as he writes it on the sheet: 5:30. */
@@ -127,7 +127,7 @@ export function useCallDesk({ data, now, update }: DeskInput) {
   const stepNo = script ? Math.min(step, script.steps.length - 1) : 0;
   const [first, second] = match ? [formatTime(match.exact).replace(/ (am|pm)$/, ''), '7:00'] : ['5:30', '7:00'];
   const line = script?.steps[stepNo]
-    ? fillLine(script.steps[stepNo]!.line, { name: person.name || null, sponsor: person.sponsor, time1: first, time2: second })
+    ? fillLine(script.steps[stepNo]!.line, { me: myName(data), name: person.name || null, sponsor: person.sponsor, time1: first, time2: second })
     : '';
 
   const canCall = !person.doNotCall;

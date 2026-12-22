@@ -4,7 +4,7 @@ import { Chip } from '../components/Chip';
 import { Icon } from '../components/icons';
 import { useSettings } from '../settings';
 
-// The nine editors are opened now and then, so they load when the first one is opened.
+// The editors are opened now and then, so they load when the first one is opened.
 const Groups = lazy(() => import('./SettingsGroups').then((m) => ({ default: m.SettingsGroup })));
 
 /** What each group is called and does, in the order they are listed. */

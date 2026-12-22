@@ -21,6 +21,8 @@ export interface ReminderOptions {
   virtuals: boolean;
   callbacks: boolean;
   visits: boolean;
+  /** A PIN is on: the reminder says a client, not who. */
+  hideNames?: boolean;
   /** Open callbacks with a time. Only used when `callbacks` is on. */
   callbackRows?: readonly Pick<Callback, 'id' | 'lead_id' | 'status' | 'due_date' | 'due_time'>[];
 }
@@ -81,19 +83,19 @@ export function reminderPlan(
     if (lead?.do_not_call || lead?.do_not_contact) continue;
     const start = startsAt(a);
     if (!start) continue;
-    const name = lead?.name ?? 'Your virtual call';
+    const name = options.hideNames ? 'A client' : (lead?.name ?? 'Your virtual call');
     const time = formatTime(`${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`);
     // A visit is not a phone call: it has one reminder, ahead of the time (or at it, with 0 minutes).
     const times = isVirtual ? virtualReminders(a, now, minutes) : [new Date(start.getTime() - minutes * 60_000)].filter((d) => d > now);
     for (const at of times) {
       const before = at.getTime() < start.getTime();
-      const key = `${isVirtual ? 'virtual' : 'visit'}:${a.id}:${at.getTime()}`;
+      const key = `${isVirtual ? 'virtual' : 'visit'}:${a.id}:${at.getTime()}${options.hideNames ? ':private' : ''}`;
       out.push({
         key,
         id: reminderId(key),
         at,
         title: isVirtual ? (before ? `Virtual in ${ahead}` : 'Virtual call now') : before ? `Visit in ${ahead}` : 'Visit now',
-        body: isVirtual ? (before ? `${name} at ${time}` : `Call ${name.split(/\s+/)[0]} now`) : `${name} at ${time}`,
+        body: isVirtual ? (before ? `${name} at ${time}` : options.hideNames ? 'Open Fieldbook to call' : `Call ${name.split(/\s+/)[0]} now`) : `${name} at ${time}`,
         appointmentId: a.id,
         when: before ? 'before' : 'now',
       });
@@ -107,9 +109,10 @@ export function reminderPlan(
       const due = atTime(c.due_date, c.due_time);
       const at = new Date(due.getTime() - minutes * 60_000);
       if (at <= now) continue;
-      const key = `callback:${c.id}:${at.getTime()}`;
-      const first = (lead?.name ?? 'them').split(/\s+/)[0];
-      out.push({ key, id: reminderId(key), at, title: minutes > 0 ? `Call back in ${ahead}` : 'Call back now', body: `${lead?.name ?? 'A callback'} at ${formatTime(c.due_time)}${minutes > 0 ? '' : `: call ${first}`}`, appointmentId: c.id, when: minutes > 0 ? 'before' : 'now' });
+      const key = `callback:${c.id}:${at.getTime()}${options.hideNames ? ':private' : ''}`;
+      const who = options.hideNames ? 'A client' : (lead?.name ?? 'A callback');
+      const first = options.hideNames ? 'them' : (lead?.name ?? 'them').split(/\s+/)[0];
+      out.push({ key, id: reminderId(key), at, title: minutes > 0 ? `Call back in ${ahead}` : 'Call back now', body: `${who} at ${formatTime(c.due_time)}${minutes > 0 ? '' : `: call ${first}`}`, appointmentId: c.id, when: minutes > 0 ? 'before' : 'now' });
     }
   return out.sort((x, y) => x.at.getTime() - y.at.getTime()).slice(0, Math.max(0, limit));
 }

@@ -18,22 +18,17 @@ import { PhoneKnock } from './PhoneKnock';
 import { PhoneLeads } from './PhoneLeads';
 import { PersonPage } from './PersonPage';
 import { type MoreItem, PhoneMore } from './PhoneMore';
+import type { TeamApi } from '@fieldbook/core/team';
+import { type DeviceBridge, WEB_DEVICE } from '../device';
+import { LockGate } from '../lock';
+import { TeamGate } from '../team/Gate';
+import { TEXTS_PAGE } from '../team/pages';
 
 const IDLE: RecorderState = { recording: false };
 const NO_ITEMS: readonly MoreItem[] = [];
 const BROWSER = browserBridge('phone');
 
-/** iPhone layout: one screen per tab, over the bottom tab bar. Tapping a tab again goes back to its start. */
-export function PhoneApp({
-  initial,
-  fixedNow,
-  recorder = IDLE,
-  phoneItems = NO_ITEMS,
-  sheetBridge = BROWSER,
-  reminders,
-  groupMe = null,
-  askEngine = null,
-}: {
+export interface PhoneAppProps {
   /** Made-up data for now. Changes live in memory until the database replaces it. */
   initial: AppData;
   /** Holds the clock still, for screenshots. Left out, the app keeps real time. */
@@ -50,7 +45,33 @@ export function PhoneApp({
   groupMe?: GroupMeBridge | null;
   /** Loads Ask AI's engine (the connector's rules) when it is opened. Left out: Ask AI says it isn't in this build. */
   askEngine?: (() => Promise<AskEngine>) | null;
-}) {
+  /** What this phone can do by itself: backups, Face ID, sharing a file. */
+  device?: DeviceBridge;
+  /** The team this agent is on. Left out: no team screens. */
+  team?: TeamApi | null;
+}
+
+/** iPhone layout: one screen per tab, over the bottom tab bar. Tapping a tab again goes back to its start. */
+export function PhoneApp(props: PhoneAppProps) {
+  return (
+    <LockGate device={props.device}>
+      <PhoneInner {...props} />
+    </LockGate>
+  );
+}
+
+function PhoneInner({
+  initial,
+  fixedNow,
+  recorder = IDLE,
+  phoneItems = NO_ITEMS,
+  sheetBridge = BROWSER,
+  reminders,
+  groupMe = null,
+  askEngine = null,
+  device = WEB_DEVICE,
+  team = null,
+}: PhoneAppProps) {
   const now = useNow(fixedNow);
   useOldPhotoSweep();
   const { data, live } = useLiveData(initial, now);
@@ -61,30 +82,40 @@ export function PhoneApp({
   const [visit, setVisit] = useState(0);
   /** Someone's page, open over the tab it was opened from. */
   const [person, setPerson] = useState<string | null>(null);
+  /** A page inside More, opened from another tab. */
+  const [inMore, setInMore] = useState<string | null>(null);
   const select = useCallback((t: PhoneTab) => {
     setTab(t);
     setPerson(null);
+    setInMore(null);
     setVisit((n) => n + 1);
   }, []);
+
+  const openTexts = useCallback(() => {
+    select('more');
+    setInMore(TEXTS_PAGE);
+  }, [select]);
 
   return (
     <SettingsProvider data={data} live={live}>
     <LookEffects />
+    <TeamGate api={team} data={data} now={now} live={live} device={device} layout="phone">
     <AskContext.Provider value={askEngine}>
     <GroupMeContext.Provider value={groupMe}>
     <div className="fb-phone">
       <main className="fb-phone__main" key={visit}>
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="phone" backLabel={PHONE_TABS.find((t) => t.id === tab)!.label} onBack={() => setPerson(null)} /> : null}
         {person ? null : tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
-        {person ? null : tab === 'field' ? <PhoneField data={data} now={now} onOpen={setPerson} /> : null}
+        {person ? null : tab === 'field' ? <PhoneField data={data} now={now} onOpen={setPerson} onTexts={openTexts} /> : null}
         {person ? null : tab === 'knock' ? <PhoneKnock data={data} now={now} apply={apply} /> : null}
         {person ? null : tab === 'leads' ? <PhoneLeads data={data} now={now} apply={apply} onOpen={setPerson} /> : null}
-        {person ? null : tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} live={live} /> : null}
+        {person ? null : tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} live={live} device={device} hasTeam={team !== null} start={inMore} /> : null}
       </main>
       <TabBar active={tab} onSelect={select} tabs={tabs} />
     </div>
     </GroupMeContext.Provider>
     </AskContext.Provider>
+    </TeamGate>
     </SettingsProvider>
   );
 }

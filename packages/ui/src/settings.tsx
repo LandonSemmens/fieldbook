@@ -15,12 +15,14 @@ import {
 } from '@fieldbook/core/settings';
 import type { Schedule } from '@fieldbook/core/slots';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo } from 'react';
-import { type AppData, makeCtx } from './data';
+import { type AppData, makeCtx, myName } from './data';
 import type { LiveData } from './live';
 
 export interface SettingsApi {
   settings: Settings;
   schedule: Schedule;
+  /** The agent's own name, for {me} in scripts and the printed sheet. */
+  me: string;
   /** Saves one group. Throws a plain sentence, and saves nothing, when it can't be used yet. */
   save<G extends GroupId>(group: G, value: Settings[G]): void;
   reset(group: GroupId): void;
@@ -29,6 +31,7 @@ export interface SettingsApi {
 const NONE: SettingsApi = {
   settings: DEFAULT_SETTINGS,
   schedule: scheduleFor(DEFAULT_SETTINGS),
+  me: '',
   save: () => {},
   reset: () => {},
 };
@@ -37,6 +40,7 @@ const Ctx = createContext<SettingsApi>(NONE);
 /** What every screen below reads. `live.update` writes the one row the way other synced rows are written. */
 export function SettingsProvider({ data, live, children }: { data: AppData; live: Pick<LiveData, 'update' | 'now'>; children: ReactNode }) {
   const settings = settingsOf(data.settings);
+  const me = myName(data);
   const { update, now } = live;
   const save = useCallback(
     <G extends GroupId>(group: G, value: Settings[G]) => {
@@ -48,7 +52,7 @@ export function SettingsProvider({ data, live, children }: { data: AppData; live
     [update, now],
   );
   const reset = useCallback((group: GroupId) => update((d) => ({ ...d, settings: resetGroup(d.settings, group, makeCtx(d, now())).rows })), [update, now]);
-  const api = useMemo<SettingsApi>(() => ({ settings, schedule: scheduleFor(settings), save, reset }), [settings, save, reset]);
+  const api = useMemo<SettingsApi>(() => ({ settings, schedule: scheduleFor(settings), me, save, reset }), [settings, me, save, reset]);
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
 

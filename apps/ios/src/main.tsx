@@ -1,8 +1,7 @@
 import '@fieldbook/ui/fonts';
 import '@fieldbook/ui/fieldbook.css';
 import { Capacitor } from '@capacitor/core';
-import { toISODate } from '@fieldbook/core/dates';
-import { buildSeed } from '@fieldbook/core/seed';
+import { demoStart } from '@fieldbook/ui/demo';
 import { PhoneApp } from '@fieldbook/ui/screens/PhoneApp';
 import type { MoreItem } from '@fieldbook/ui/screens/PhoneMore';
 import { connectShell } from '@fieldbook/ui/theme';
@@ -34,7 +33,7 @@ const PHONE_ITEMS: MoreItem[] = [
     ),
   },
   { id: 'reminders', label: 'Reminders', hint: 'Calls, virtuals and check-ins', icon: 'bell' },
-  { id: 'sync', label: 'Sync and backup', hint: 'Comes with sign in', icon: 'sync' },
+  { id: 'sync', label: 'Sync', hint: 'Comes with sign in', icon: 'sync' },
   {
     id: 'tests',
     label: 'Device tests',
@@ -72,10 +71,10 @@ if (native) connectShell((theme) => void FieldbookLive.setTheme({ theme }).catch
 
 // Fictional demo data only. The local PowerSync database replaces it once sync is set up.
 const fixedNow = native ? undefined : clockFromAddress();
-const data = buildSeed(toISODate(fixedNow ?? new Date()));
+const { data, team } = demoStart(fixedNow);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <PhoneApp initial={data} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} reminders={native ? phoneReminders : undefined} groupMe={native ? phoneGroupMe : null} askEngine={() => import('@fieldbook/connector/ask')} />
+    <PhoneApp initial={data} team={team} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} reminders={native ? phoneReminders : undefined} groupMe={native ? phoneGroupMe : null} askEngine={() => import('@fieldbook/connector/ask')} />
   </StrictMode>,
 );

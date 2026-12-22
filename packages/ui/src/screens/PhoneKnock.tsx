@@ -1,6 +1,6 @@
 import { type ChangeSet, emptyChanges, RuleError } from '@fieldbook/core/booking';
 import { formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
-import { type DoorAction, knockStats, newDoor, nextOpenDoor, type PlaceHit, placeProgress, progressText, resolveDoor, searchPlaces } from '@fieldbook/core/knock';
+import { doorAddress, type DoorAction, knockStats, newDoor, nextOpenDoor, type PlaceHit, placeProgress, progressText, resolveDoor, searchPlaces } from '@fieldbook/core/knock';
 import { addApartments } from '@fieldbook/core/lookup';
 import { applyChanges } from '@fieldbook/core/apply';
 import type { Door, Place } from '@fieldbook/core/schema';
@@ -16,6 +16,7 @@ import { DOOR_STATE } from '../knock';
 import { LookOnline } from '../lookup';
 import { PhoneBoard } from './PhoneCalls';
 import { AddPlace } from './AddPlace';
+import { TeamDoorNote } from '../team/context';
 import { PhoneScreen } from './PhoneScreen';
 
 type Tab = 'houses' | 'apartments';
@@ -356,6 +357,7 @@ function Houses({ startAt, sub, stats, segments, data, now, act, said, sitDown, 
             <Icon name="plus" strokeWidth={2.2} />
           </Button>
         </div>
+        {log.some((d) => d.unit === String(num) && d.status !== 'open') ? null : <TeamDoorNote address={doorAddress(street, String(num))} />}
         <DoorForm contact={contact} onContact={setContact} onResult={(kind) => act(door(), { kind }) && go(num + 2)} />
         {said ? <Said text={said} /> : null}
       </section>
@@ -498,6 +500,7 @@ function Apartments({ place, startAt, data, now, apply, act, said, sitDown, book
             <Button onClick={() => pick(null)}>Close</Button>
           </div>
           {said ? <Said text={said} /> : null}
+          {door.status === 'open' ? <TeamDoorNote address={door.address} /> : null}
           <DoorForm contact={contact} onContact={setContact} onResult={(kind) => act(withContact(door, contact), { kind }) && next()} />
           <div className="fb-row">
             <Button variant="primary" style={{ flex: 1.2, minHeight: 48 }} onClick={() => book(withContact(door, contact))}>

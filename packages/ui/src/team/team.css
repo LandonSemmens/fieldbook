@@ -1,0 +1,223 @@
+/* Phase 5c screens: lock, team, admin, walkthrough, texts, best times, backups. Tokens only. */
+
+.fb-behind {
+  display: contents;
+}
+.fb-behind[hidden] {
+  display: none;
+}
+.fb-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: calc(var(--fb-safe-top, env(safe-area-inset-top)) + 24px) 24px calc(var(--fb-safe-bottom, env(safe-area-inset-bottom)) + 24px);
+  background: var(--fb-paper);
+  color: var(--fb-ink);
+}
+.fb-lock__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fb-space-sm);
+  width: min(100%, 320px);
+}
+.fb-lock__form .fb-headline {
+  margin: var(--fb-space-sm) 0 var(--fb-space-md);
+}
+.fb-lock__pin {
+  min-height: 52px;
+  font-size: var(--fb-size-22);
+  letter-spacing: 0.3em;
+}
+.fb-lock__said {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--fb-red-deep);
+  font-weight: 600;
+}
+.fb-lock__forgot {
+  min-height: var(--fb-target);
+  border: 0;
+  background: transparent;
+  color: var(--fb-blue);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media print {
+  html[data-locked] body > * {
+    display: none !important;
+  }
+}
+
+.fb-teamnote {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--fb-amber-line);
+  border-radius: var(--fb-radius-control);
+  background: var(--fb-amber-tint);
+  color: var(--fb-amber-ink);
+  font-weight: 600;
+}
+.fb-teamnote--stop {
+  border-color: var(--fb-red);
+  background: var(--fb-red-tint);
+  color: var(--fb-red-deep);
+}
+.fb-teamnote span {
+  display: block;
+  font-weight: 400;
+}
+
+.fb-team {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fb-space-lg);
+}
+.fb-team p {
+  margin: 0;
+  max-width: 62ch;
+}
+.fb-team h2 {
+  margin: 0;
+  font-size: var(--fb-size-16);
+  font-weight: 700;
+}
+.fb-team__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fb-space-sm);
+}
+.fb-team__part + .fb-team__part {
+  padding-top: var(--fb-space-lg);
+  border-top: 1px solid var(--fb-rule);
+}
+.fb-team__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fb-space-sm);
+  padding: var(--fb-space-md) 0;
+  border-bottom: 1px solid var(--fb-rule);
+}
+.fb-team__row:last-child {
+  border-bottom: 0;
+}
+.fb-team__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.fb-team__name {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fb-team__line {
+  overflow-wrap: anywhere;
+}
+.fb-team__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fb-space-sm);
+}
+.fb-team__box {
+  padding: 12px 14px;
+  border: 1px solid var(--fb-rule);
+  border-radius: var(--fb-radius-control);
+  background: var(--fb-surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.fb-team__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fb-space-sm);
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+/* Numbers in columns: name wraps, counts never do. */
+.fb-counts {
+  width: 100%;
+  border-collapse: collapse;
+}
+.fb-counts th,
+.fb-counts td {
+  padding: 10px 0 10px 12px;
+  border-bottom: 1px solid var(--fb-rule);
+  text-align: right;
+  vertical-align: baseline;
+}
+.fb-counts tr:last-child > * {
+  border-bottom: 0;
+}
+.fb-counts th:first-child {
+  padding-left: 0;
+  text-align: left;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fb-counts thead th {
+  color: var(--fb-muted);
+  font-size: var(--fb-size-12);
+  font-weight: 600;
+}
+.fb-counts td {
+  font-family: var(--fb-font-mono);
+  white-space: nowrap;
+}
+.fb-counts td .fb-muted {
+  font-weight: 400;
+}
+
+.fb-welcome {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--fb-paper);
+  color: var(--fb-ink);
+}
+.fb-welcome--inside {
+  height: auto;
+}
+.fb-welcome__scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: calc(var(--fb-safe-top, env(safe-area-inset-top)) + 24px) 16px 24px;
+}
+.fb-welcome--inside .fb-welcome__scroll {
+  overflow: visible;
+  padding: 0 0 24px;
+}
+.fb-welcome__in {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fb-space-md);
+  width: min(100%, 560px);
+  margin: 0 auto;
+}
+.fb-welcome__in p {
+  margin: 0;
+  max-width: 62ch;
+}
+.fb-welcome__in .fb-headline {
+  margin: 0;
+  text-wrap: balance;
+}
+.fb-welcome__bar {
+  display: flex;
+  gap: var(--fb-space-sm);
+  width: min(100%, 592px);
+  margin: 0 auto;
+  padding: 12px 16px calc(var(--fb-safe-bottom, env(safe-area-inset-bottom)) + 12px);
+}
+.fb-welcome__bar > * {
+  min-height: 48px;
+}
+.fb-welcome--inside .fb-welcome__bar {
+  padding: 12px 0;
+}

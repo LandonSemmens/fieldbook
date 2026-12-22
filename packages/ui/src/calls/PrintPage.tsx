@@ -23,8 +23,8 @@ const legacy = (field: 'name' | 'why') => {
 
 /** His name or "Your why": typed here, kept in Settings (Printed sheet). Saved when he leaves the box, not on every letter. */
 function usePrinted(field: 'name' | 'why'): [string, (v: string) => void, () => void] {
-  const { settings, save } = useSettings();
-  const kept = settings.printed[field] || legacy(field);
+  const { settings, save, me } = useSettings();
+  const kept = settings.printed[field] || legacy(field) || (field === 'name' ? me : '');
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
     if (draft === null || draft === settings.printed[field]) return setDraft(null);

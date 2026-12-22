@@ -1,10 +1,12 @@
 /**
- * The nine groups of Settings. Each one is a few controls with a line of plain words under them.
+ * The groups of Settings. Each one is a few controls with a line of plain words under them.
  * A choice (a switch, a step, a pick) saves at once. Typing saves when he stops or leaves the box.
  * Something that has to be right as a whole (the time slots) saves with its own button.
  * "Put back the usual" is at the bottom of every group and asks twice.
  */
-import { fromMinutes, toISODate, toMinutes } from '@fieldbook/core/dates';
+import { fillConfirm } from '@fieldbook/core/confirm';
+import { formatTime, fromMinutes, toISODate, toMinutes } from '@fieldbook/core/dates';
+import { RECORDING_RULES } from '@fieldbook/core/recording';
 import { buildMessage, checkTemplate, DEFAULT_TEMPLATES, MESSAGE_FIELDS, templateFor } from '@fieldbook/core/messages';
 import { RuleError } from '@fieldbook/core/booking';
 import { VISIT_OUTCOMES, type VisitOutcome } from '@fieldbook/core/schema';
@@ -755,7 +757,7 @@ function PrintedGroup() {
   const { reset } = useSettings();
   return (
     <Group group="printed" onReset={() => reset('printed')}>
-      <Setting title="Your name" hint="Printed at the top of the day sheet. You can also type it on the print page.">
+      <Setting title="Your name" hint="Printed at the top of the day sheet. Left empty, it’s the name on your You page.">
         <TextSetting label="Name" value={value.name} onCommit={(v) => put({ name: v.trim() })} max={60} />
       </Setting>
       <Setting title="Your why" hint="A line printed at the top of the sheet to read before you start.">
@@ -763,6 +765,73 @@ function PrintedGroup() {
       </Setting>
       <Setting title="Blank rows in each slot" hint="Space to write in people who aren’t booked yet.">
         <Stepper name="blank rows" value={value.blankRows} min={1} max={6} words={(n) => `${n} ${n === 1 ? 'row' : 'rows'}`} onChange={(n) => put({ blankRows: n })} />
+      </Setting>
+    </Group>
+  );
+}
+
+// ---------------------------------------------------------------- Texts for tomorrow
+
+function ConfirmGroup({ data, now }: GroupProps) {
+  const { value, put } = useGroup('confirm');
+  const { reset, me } = useSettings();
+  const next = data.appointments.find((a) => a.status === 'booked' && a.day >= toISODate(now));
+  const lead = data.leads.find((l) => l.id === next?.lead_id);
+  return (
+    <Group group="confirm" onReset={() => reset('confirm')}>
+      <Setting title="Texts for tomorrow" hint="A text for each of tomorrow’s visits, ready to send from your own Messages app. You send it. Fieldbook never does. People marked Do not call or Do not contact get none.">
+        <SwitchRow label="Make them" hint={value.on ? 'On' : 'Off'} on={value.on} onChange={(on) => put({ on })} />
+      </Setting>
+      <Setting title="What it says" hint="Use {first}, {me}, {day}, {time} and {address}. A virtual says “by phone” for the address.">
+        <TextSetting label="Text" value={value.body} onCommit={(v) => put({ body: v })} multiline rows={4} max={400} />
+        <p className="fb-settings__hint">
+          Shows as: {fillConfirm(value.body, { name: lead?.name ?? 'Dana Whitfield', me, day: next?.day ?? toISODate(now), time: formatTime(next?.exact_time ?? next?.slot ?? '17:30'), address: next?.address ?? lead?.address ?? '14 Elm St', virtual: next?.kind === 'virtual' })}
+        </p>
+      </Setting>
+    </Group>
+  );
+}
+
+// ---------------------------------------------------------------- Weekly goals
+
+function GoalsGroup() {
+  const { value, put } = useGroup('goals');
+  const { reset } = useSettings();
+  return (
+    <Group group="goals" onReset={() => reset('goals')}>
+      <Setting title="Weekly goals" hint="Monday to Sunday. They show on Numbers and goals. Only you see them, not your admin or your team.">
+        <SwitchRow label="Have goals" hint={value.on ? 'On' : 'Off'} on={value.on} onChange={(on) => put({ on })} />
+      </Setting>
+      {value.on ? (
+        <>
+          <Setting title="Dials">
+            <Stepper name="dials a week" value={value.dials} min={0} max={2000} step={10} onChange={(dials) => put({ dials })} />
+          </Setting>
+          <Setting title="Booked">
+            <Stepper name="booked a week" value={value.booked} min={0} max={300} onChange={(booked) => put({ booked })} />
+          </Setting>
+          <Setting title="Signed" hint="Set one to 0 to leave it out.">
+            <Stepper name="signed a week" value={value.signed} min={0} max={200} onChange={(signed) => put({ signed })} />
+          </Setting>
+        </>
+      ) : null}
+    </Group>
+  );
+}
+
+// ---------------------------------------------------------------- Call recording
+
+function RecordingGroup() {
+  const { value, put } = useGroup('recording');
+  const { reset } = useSettings();
+  return (
+    <Group group="recording" onReset={() => reset('recording')}>
+      <Setting title="Call recording" hint="Fieldbook can’t record calls yet. That comes with Call Review. This is your choice for when it does.">
+        <SwitchRow label="Record my calls" hint={value.on ? 'On. Fieldbook warns you first when someone looks to be in Florida.' : 'Off. Nothing is ever recorded.'} on={value.on} onChange={(on) => put({ on })} />
+      </Setting>
+      <Setting title="Ask first">
+        <p className="fb-settings__hint">{RECORDING_RULES}</p>
+        <p className="fb-settings__hint">A recording is never hidden. The Recording light stays on the whole time.</p>
       </Setting>
     </Group>
   );
@@ -790,5 +859,11 @@ export function SettingsGroup({ group, ...ctx }: GroupProps & { group: GroupId }
       return <DrivingGroup />;
     case 'printed':
       return <PrintedGroup />;
+    case 'confirm':
+      return <ConfirmGroup {...ctx} />;
+    case 'goals':
+      return <GoalsGroup />;
+    case 'recording':
+      return <RecordingGroup />;
   }
 }

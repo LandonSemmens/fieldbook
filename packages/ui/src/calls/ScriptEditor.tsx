@@ -2,6 +2,7 @@ import { LEAD_TYPES, type LeadType } from '@fieldbook/core/schema';
 import { addScript, addStep, editStep, fillLine, listScripts, moveStep, removeScript, removeStep, renameScript, type ScriptBook, setScriptType } from '@fieldbook/core/scripts';
 import { useId, useMemo, useState } from 'react';
 import { Button } from '../components/Button';
+import { useSettings } from '../settings';
 import './calls.css';
 
 const TYPE_LABEL: Record<LeadType, string> = { referral: 'Referral', pos: 'POS', callback: 'Callback', reschedule: 'Reschedule', door: 'Door' };
@@ -39,7 +40,7 @@ export function ScriptEditor({
       </div>
     );
   }
-  const sample = { name: 'Dana Whitfield', sponsor: 'Marcus Lee, brother' };
+  const sample = { me: useSettings().me, name: 'Dana Whitfield', sponsor: 'Marcus Lee, brother' };
   return (
     <div className={layout === 'phone' ? 'fb-stack' : 'fb-stack fb-c-editor'}>
       <div className="fb-c-scripts" role="group" aria-label="Scripts">
@@ -81,6 +82,7 @@ export function ScriptEditor({
       </div>
 
       <div className="fb-label">Steps</div>
+      <p className="fb-muted fb-small" style={{ margin: 0 }}>{'{me} is your first name. {first} is theirs, {sponsor} is who sent them, {time1} and {time2} are the times you offer.'}</p>
       {view.steps.map((s, i) => (
         <div key={s.id} className="fb-card fb-c-stepedit">
           <div className="fb-c-between">

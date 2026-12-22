@@ -5,9 +5,10 @@ import { DayRow } from '../components/DayRow';
 import type { AppData } from '../data';
 import { DaySwitch } from '../components/DaySwitch';
 import { fieldDays, fieldView } from '../field';
+import { TextsLine } from '../team/Gate';
 import { PhoneScreen } from './PhoneScreen';
 
-export function PhoneField({ data, now, onOpen }: { data: AppData; now: Date; onOpen: (leadId: string) => void }) {
+export function PhoneField({ data, now, onOpen, onTexts }: { data: AppData; now: Date; onOpen: (leadId: string) => void; onTexts?: () => void }) {
   const today = toISODate(now);
   /** Null is today, so it follows the clock past midnight. */
   const [picked, setPicked] = useState<string | null>(null);
@@ -30,6 +31,7 @@ export function PhoneField({ data, now, onOpen }: { data: AppData; now: Date; on
       }
     >
       <DaySwitch day={day} today={today} days={days} onPick={setPicked} />
+      {onTexts ? <TextsLine data={data} now={now} onOpen={onTexts} /> : null}
       {v.leaveBy ? (
         <section className="fb-card fb-leaveby" style={{ padding: '10px 14px' }}>
           <div>

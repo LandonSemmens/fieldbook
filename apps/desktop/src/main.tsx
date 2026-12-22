@@ -1,7 +1,6 @@
 import '@fieldbook/ui/fonts';
 import '@fieldbook/ui/fieldbook.css';
-import { toISODate } from '@fieldbook/core/dates';
-import { buildSeed } from '@fieldbook/core/seed';
+import { demoStart } from '@fieldbook/ui/demo';
 import { DesktopApp } from '@fieldbook/ui/screens/DesktopApp';
 import { connectShell, type ThemePref } from '@fieldbook/ui/theme';
 import { clockFromAddress } from '@fieldbook/ui/useNow';
@@ -21,10 +20,10 @@ if (window.fieldbookShell) connectShell(window.fieldbookShell.setTheme);
 // Fictional demo data only. The local PowerSync database replaces it once sync is set up.
 const fixedNow = clockFromAddress();
 const connect = window.fieldbookShell ? connectClaudeCode(window.fieldbookShell.connector) : undefined;
-const data = buildSeed(toISODate(fixedNow ?? new Date()));
+const { data, team } = demoStart(fixedNow);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <DesktopApp initial={data} fixedNow={fixedNow} connect={connect} askEngine={() => import('@fieldbook/connector/ask')} sheetBridge={window.fieldbookShell ? shellSheets(window.fieldbookShell.sheets) : undefined} />
+    <DesktopApp initial={data} team={team} fixedNow={fixedNow} connect={connect} askEngine={() => import('@fieldbook/connector/ask')} sheetBridge={window.fieldbookShell ? shellSheets(window.fieldbookShell.sheets) : undefined} />
   </StrictMode>,
 );
