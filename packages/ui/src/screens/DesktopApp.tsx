@@ -26,6 +26,7 @@ import { useNow } from '../useNow';
 import { ScriptsPage } from '../calls/ScriptsPage';
 import { AI_SUB, AiChanges } from './AiChanges';
 import { DesktopCalls } from './DesktopCalls';
+import { PersonPage } from './PersonPage';
 import type { ReminderDevice } from '@fieldbook/core/reminders';
 
 const DaySheets = lazy(() => import('../sheet/DaySheets').then((m) => ({ default: m.DaySheets })));
@@ -59,17 +60,21 @@ export function DesktopApp({
   useOldPhotoSweep();
   useEffect(() => connect?.(live), [connect, live]);
   const [section, setSection] = useState<DesktopSection>('calls');
+  /** Someone's page, open over the section it was opened from. */
+  const [person, setPerson] = useState<string | null>(null);
+  const pick = useCallback((s: DesktopSection) => (setPerson(null), setSection(s)), []);
   return (
     <div className="fb-desktop">
-      <SideMenu active={section} onSelect={setSection} />
+      <SideMenu active={section} onSelect={pick} />
       <div className="fb-desktop__main">
-        {section === 'calls' ? <DesktopCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
-        {section === 'field' ? <Field data={data} now={now} bridge={sheetBridge} apply={apply} /> : null}
-        {section === 'knock' ? <Knock data={data} now={now} apply={apply} /> : null}
-        {section === 'leads' ? <Leads data={data} now={now} /> : null}
-        {section === 'review' ? <Review now={now} recorder={recorder} /> : null}
-        {section === 'scripts' ? <Scripts data={data} now={now} update={live.update} /> : null}
-        {section === 'settings' ? <Settings data={data} now={now} live={live} /> : null}
+        {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="desktop" backLabel={DESKTOP_SECTIONS.find((s) => s.id === section)!.label} onBack={() => setPerson(null)} /> : null}
+        {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
+        {person ? null : section === 'field' ? <Field data={data} now={now} bridge={sheetBridge} apply={apply} onOpen={setPerson} /> : null}
+        {person ? null : section === 'knock' ? <Knock data={data} now={now} apply={apply} /> : null}
+        {person ? null : section === 'leads' ? <Leads data={data} now={now} onOpen={setPerson} /> : null}
+        {person ? null : section === 'review' ? <Review now={now} recorder={recorder} /> : null}
+        {person ? null : section === 'scripts' ? <Scripts data={data} now={now} update={live.update} /> : null}
+        {person ? null : section === 'settings' ? <Settings data={data} now={now} live={live} /> : null}
       </div>
     </div>
   );
@@ -168,7 +173,7 @@ function DueRow({ row }: { row: CallRow }) {
 
 // ---------------------------------------------------------------- Field
 
-function Field({ data, now, bridge, apply }: { data: AppData; now: Date; bridge: SheetBridge; apply: (c: ChangeSet) => void }) {
+function Field({ data, now, bridge, apply, onOpen }: { data: AppData; now: Date; bridge: SheetBridge; apply: (c: ChangeSet) => void; onOpen: (leadId: string) => void }) {
   const v = useMemo(() => fieldView(data, now), [data, now]);
   const [photos, setPhotos] = useState(false);
   if (photos)
@@ -199,7 +204,7 @@ function Field({ data, now, bridge, apply }: { data: AppData; now: Date; bridge:
       />
       <main className="fb-desktop__content" style={{ maxWidth: 720 }}>
         {v.rows.map((r) => (
-          <DayRow key={r.id} row={r} />
+          <DayRow key={r.id} row={r} onOpen={onOpen} />
         ))}
       </main>
     </>
@@ -357,7 +362,7 @@ function Knock({ data, now, apply }: { data: AppData; now: Date; apply: (c: Chan
 
 // ---------------------------------------------------------------- Leads
 
-function Leads({ data, now }: { data: AppData; now: Date }) {
+function Leads({ data, now, onOpen }: { data: AppData; now: Date; onOpen: (leadId: string) => void }) {
   const view = useMemo(() => leadsView(data, now), [data, now]);
   const [show, setShow] = useState<'all' | 'clients' | 'year'>('all');
   const rows = show === 'clients' ? view.all.filter((r) => r.client) : view.all;
@@ -392,7 +397,11 @@ function Leads({ data, now }: { data: AppData; now: Date }) {
               <tbody>
                 {view.due.map((d) => (
                   <tr key={d.id}>
-                    <td style={{ fontWeight: 600 }}>{d.name}</td>
+                    <td style={{ fontWeight: 600 }}>
+                      <button type="button" className="fb-namelink" onClick={() => onOpen(d.id)} aria-label={`Open ${d.name}`}>
+                        {d.name}
+                      </button>
+                    </td>
                     <td>{d.has}</td>
                     <td className="fb-mono">
                       {d.phone} {d.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
@@ -427,7 +436,11 @@ function Leads({ data, now }: { data: AppData; now: Date }) {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td style={{ fontWeight: 600 }}>{r.name}</td>
+                    <td style={{ fontWeight: 600 }}>
+                      <button type="button" className="fb-namelink" onClick={() => onOpen(r.id)} aria-label={`Open ${r.name}`}>
+                        {r.name}
+                      </button>
+                    </td>
                     <td className="fb-mono">
                       {r.phone} {r.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
                     </td>

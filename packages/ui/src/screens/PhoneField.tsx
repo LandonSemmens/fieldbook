@@ -6,7 +6,7 @@ import type { AppData } from '../data';
 import { fieldView } from '../field';
 import { PhoneScreen } from './PhoneScreen';
 
-export function PhoneField({ data, now }: { data: AppData; now: Date }) {
+export function PhoneField({ data, now, onOpen }: { data: AppData; now: Date; onOpen: (leadId: string) => void }) {
   const v = useMemo(() => fieldView(data, now), [data, now]);
   return (
     <PhoneScreen
@@ -38,7 +38,7 @@ export function PhoneField({ data, now }: { data: AppData; now: Date }) {
         </section>
       ) : null}
       {v.rows.map((r) => (
-        <DayRow key={r.id} row={r} />
+        <DayRow key={r.id} row={r} onOpen={onOpen} />
       ))}
       {v.rows.length === 0 ? <p className="fb-muted">Nothing on today. Book a visit from Calls or Knock.</p> : null}
     </PhoneScreen>

@@ -9,6 +9,8 @@ import type { AppData } from './data';
 
 export interface DayListRow {
   id: string;
+  /** Whose page opens when the name is tapped. Empty for a gap to knock. */
+  leadId: string | null;
   time: string;
   name: string;
   sub: string;
@@ -84,6 +86,7 @@ export function fieldView(data: AppData, now: Date): FieldView {
       if (near.length)
         rows.push({
           id: `gap-${a.id}`,
+          leadId: null,
           time: clockShort(fromMinutes(start - drive - leg.waitMin)),
           name: near.length === 1 ? '1 door to try' : `${near.length} doors to try`,
           sub: `${leg.waitMin} min open near ${streetOf(near[0]!)}`,
@@ -110,6 +113,7 @@ export function fieldView(data: AppData, now: Date): FieldView {
 
     rows.push({
       id: a.id,
+      leadId: lead?.id ?? null,
       time: clockShort(timeOf(a)),
       name: lead?.name ?? 'Unknown',
       sub: a.kind === 'virtual' ? `Phone presentation, ${a.length_min} min` : (a.address ?? 'No address yet'),

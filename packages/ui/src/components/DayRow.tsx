@@ -4,12 +4,20 @@ import { Chip } from './Chip';
 import { Icon } from './icons';
 
 /** One line of the day: time, name, place, what it is, and one state chip. A gap to knock is dashed. */
-export const DayRow = memo(function DayRow({ row }: { row: DayListRow }) {
+export const DayRow = memo(function DayRow({ row, onOpen }: { row: DayListRow; onOpen?: (leadId: string) => void }) {
   return (
     <div className={row.kind === 'Knock' ? 'fb-dayrow fb-dayrow--gap' : 'fb-dayrow'}>
       <div className="fb-mono fb-dayrow__time">{row.time}</div>
       <div style={{ minWidth: 0 }}>
-        <div className="fb-dayrow__name">{row.name}</div>
+        <div className="fb-dayrow__name">
+          {onOpen && row.leadId ? (
+            <button type="button" className="fb-namelink" onClick={() => onOpen(row.leadId!)} aria-label={`Open ${row.name}`}>
+              {row.name}
+            </button>
+          ) : (
+            row.name
+          )}
+        </div>
         <div className="fb-muted fb-dayrow__sub">{row.sub}</div>
         <div className="fb-chips">
           <Chip tone="note">

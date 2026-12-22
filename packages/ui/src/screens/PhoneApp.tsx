@@ -3,7 +3,7 @@ import type { RecorderState } from '../components/RecorderPill';
 import { TabBar } from '../components/TabBar';
 import type { AppData } from '../data';
 import { useLiveData } from '../live';
-import type { PhoneTab } from '../sections';
+import { PHONE_TABS, type PhoneTab } from '../sections';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
 import { useOldPhotoSweep } from '../sheet/useSheets';
 import { useNow } from '../useNow';
@@ -12,6 +12,7 @@ import { PhoneCalls } from './PhoneCalls';
 import { PhoneField } from './PhoneField';
 import { PhoneKnock } from './PhoneKnock';
 import { PhoneLeads } from './PhoneLeads';
+import { PersonPage } from './PersonPage';
 import { type MoreItem, PhoneMore } from './PhoneMore';
 
 const IDLE: RecorderState = { recording: false };
@@ -46,19 +47,23 @@ export function PhoneApp({
   const { apply } = live;
   const [tab, setTab] = useState<PhoneTab>('calls');
   const [visit, setVisit] = useState(0);
+  /** Someone's page, open over the tab it was opened from. */
+  const [person, setPerson] = useState<string | null>(null);
   const select = useCallback((t: PhoneTab) => {
     setTab(t);
+    setPerson(null);
     setVisit((n) => n + 1);
   }, []);
 
   return (
     <div className="fb-phone">
       <main className="fb-phone__main" key={visit}>
-        {tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
-        {tab === 'field' ? <PhoneField data={data} now={now} /> : null}
-        {tab === 'knock' ? <PhoneKnock data={data} now={now} apply={apply} /> : null}
-        {tab === 'leads' ? <PhoneLeads data={data} now={now} apply={apply} /> : null}
-        {tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} live={live} /> : null}
+        {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="phone" backLabel={PHONE_TABS.find((t) => t.id === tab)!.label} onBack={() => setPerson(null)} /> : null}
+        {person ? null : tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
+        {person ? null : tab === 'field' ? <PhoneField data={data} now={now} onOpen={setPerson} /> : null}
+        {person ? null : tab === 'knock' ? <PhoneKnock data={data} now={now} apply={apply} /> : null}
+        {person ? null : tab === 'leads' ? <PhoneLeads data={data} now={now} apply={apply} onOpen={setPerson} /> : null}
+        {person ? null : tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} live={live} /> : null}
       </main>
       <TabBar active={tab} onSelect={select} />
     </div>

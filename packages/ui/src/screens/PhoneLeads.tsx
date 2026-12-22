@@ -12,7 +12,7 @@ type Show = 'all' | 'clients' | 'year';
 /** How far Later pushes a check-in. */
 const LATER_DAYS = 14;
 
-export function PhoneLeads({ data, now, apply }: { data: AppData; now: Date; apply: (c: ChangeSet) => void }) {
+export function PhoneLeads({ data, now, apply, onOpen }: { data: AppData; now: Date; apply: (c: ChangeSet) => void; onOpen: (leadId: string) => void }) {
   const [show, setShow] = useState<Show>('all');
   const [find, setFind] = useState('');
   const query = useDeferredValue(find.trim().toLowerCase());
@@ -36,24 +36,24 @@ export function PhoneLeads({ data, now, apply }: { data: AppData; now: Date; app
         ]}
       />
       {show === 'year' ? (
-        <OneYear view={view} onLater={later} />
+        <OneYear view={view} onLater={later} onOpen={onOpen} />
       ) : (
         <>
           <input type="search" className="fb-field" aria-label="Find someone" placeholder="Name, address or phone" value={find} onChange={(e) => setFind(e.target.value)} />
-          <People view={view} clientsOnly={show === 'clients'} query={query} />
+          <People view={view} clientsOnly={show === 'clients'} query={query} onOpen={onOpen} />
         </>
       )}
     </PhoneScreen>
   );
 }
 
-function People({ view, clientsOnly, query }: { view: LeadsView; clientsOnly: boolean; query: string }) {
+function People({ view, clientsOnly, query, onOpen }: { view: LeadsView; clientsOnly: boolean; query: string; onOpen: (leadId: string) => void }) {
   const rows = view.all.filter((p) => (!clientsOnly || p.client) && (!query || `${p.name} ${p.sub} ${p.phone ?? ''}`.toLowerCase().includes(query)));
   if (rows.length === 0) return <p className="fb-muted">Nobody matches that.</p>;
   return (
     <div>
       {rows.map((p) => (
-        <div className="fb-line" style={{ minHeight: 62 }} key={p.id}>
+        <button type="button" className="fb-line" style={{ minHeight: 62 }} key={p.id} onClick={() => onOpen(p.id)} aria-label={`Open ${p.name}`}>
           <span className="fb-line__main">
             <span className="fb-line__name">{p.name}</span>
             <span className="fb-muted fb-line__sub">
@@ -63,20 +63,20 @@ function People({ view, clientsOnly, query }: { view: LeadsView; clientsOnly: bo
             </span>
           </span>
           <Chip tone={p.tone}>{p.state}</Chip>
-        </div>
+        </button>
       ))}
     </div>
   );
 }
 
-function OneYear({ view, onLater }: { view: LeadsView; onLater: (id: string) => void }) {
+function OneYear({ view, onLater, onOpen }: { view: LeadsView; onLater: (id: string) => void; onOpen: (leadId: string) => void }) {
   return (
     <>
       <div className="fb-label" style={{ marginTop: 4 }}>
         A year since you met
       </div>
       {view.due.map((d) => (
-        <YearCard key={d.id} d={d} onLater={onLater} />
+        <YearCard key={d.id} d={d} onLater={onLater} onOpen={onOpen} />
       ))}
       {view.due.length === 0 ? <p className="fb-muted">Nobody today.</p> : null}
       <div className="fb-label" style={{ marginTop: 4 }}>
@@ -99,12 +99,14 @@ function OneYear({ view, onLater }: { view: LeadsView; onLater: (id: string) => 
   );
 }
 
-function YearCard({ d, onLater }: { d: CheckinCard; onLater: (id: string) => void }) {
+function YearCard({ d, onLater, onOpen }: { d: CheckinCard; onLater: (id: string) => void; onOpen: (leadId: string) => void }) {
   return (
     <section className="fb-card fb-stack" aria-label={d.name}>
       <div className="fb-phone__between" style={{ alignItems: 'flex-start', gap: 10 }}>
         <span>
-          <span className="fb-title">{d.name}</span>
+          <button type="button" className="fb-namelink fb-title" onClick={() => onOpen(d.id)} aria-label={`Open ${d.name}`}>
+            {d.name}
+          </button>
           <span className="fb-muted fb-line__sub">{d.has}</span>
         </span>
         <span style={{ textAlign: 'right' }}>

@@ -1851,3 +1851,105 @@ button.fb-line {
   flex-direction: column;
   gap: 10px;
 }
+
+/* ---------------------------------------------------------------- one person's page */
+
+.fb-namelink {
+  display: inline;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--fb-line);
+  text-underline-offset: 3px;
+}
+.fb-namelink:hover {
+  text-decoration-color: var(--fb-ink);
+}
+.fb-person {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 640px;
+}
+.fb-person__actions {
+  align-items: stretch;
+}
+.fb-person__actions .fb-btn {
+  text-decoration: none;
+}
+.fb-person__status:empty {
+  display: none;
+}
+.fb-person__saved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fb-person__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fb-person__head {
+  align-items: center;
+}
+.fb-person__head .fb-label {
+  margin: 0;
+}
+.fb-person__row {
+  min-height: 56px;
+}
+.fb-person__kind {
+  display: block;
+}
+.fb-person__title {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fb-person__none {
+  margin: 0;
+}
+.fb-person__dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.fb-person__dl dt {
+  margin: 0;
+}
+.fb-person__dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.fb-person__hist {
+  display: grid;
+  grid-template-columns: 78px 56px 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--fb-rule);
+  font-size: 14px;
+}
+.fb-person__hist:last-of-type {
+  border-bottom: 0;
+}
+.fb-person__form {
+  border-color: var(--fb-edge);
+}
+.fb-person__box {
+  display: block;
+}
+.fb-person__foot {
+  flex-wrap: wrap;
+}
