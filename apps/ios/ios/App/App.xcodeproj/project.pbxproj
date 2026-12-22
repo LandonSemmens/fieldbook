@@ -18,6 +18,7 @@
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		FB2B0000000000000000000F /* FieldbookLivePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000001 /* FieldbookLivePlugin.swift */; };
+		FB3A00000000000000000002 /* FieldbookSheetsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB3A00000000000000000001 /* FieldbookSheetsPlugin.swift */; };
 		FB2B00000000000000000010 /* FieldbookViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000002 /* FieldbookViewController.swift */; };
 		FB2B00000000000000000011 /* LiveCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000003 /* LiveCard.swift */; };
 		FB2B00000000000000000012 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000004 /* AppGroup.swift */; };
@@ -69,6 +70,7 @@
 		9575E844302683A6004C1ED7 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		FB3A00000000000000000001 /* FieldbookSheetsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldbookSheetsPlugin.swift; sourceTree = "<group>"; };
 		FB2B00000000000000000001 /* FieldbookLivePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldbookLivePlugin.swift; sourceTree = "<group>"; };
 		FB2B00000000000000000002 /* FieldbookViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldbookViewController.swift; sourceTree = "<group>"; };
 		FB2B00000000000000000003 /* LiveCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCard.swift; sourceTree = "<group>"; };
@@ -132,6 +134,7 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
 				FB2B00000000000000000001 /* FieldbookLivePlugin.swift */,
+				FB3A00000000000000000001 /* FieldbookSheetsPlugin.swift */,
 				FB2B00000000000000000002 /* FieldbookViewController.swift */,
 				FB2B00000000000000000003 /* LiveCard.swift */,
 				FB2B0000000000000000000B /* App.entitlements */,
@@ -283,6 +286,7 @@
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 				FB2B0000000000000000000F /* FieldbookLivePlugin.swift in Sources */,
+				FB3A00000000000000000002 /* FieldbookSheetsPlugin.swift in Sources */,
 				FB2B00000000000000000010 /* FieldbookViewController.swift in Sources */,
 				FB2B00000000000000000011 /* LiveCard.swift in Sources */,
 				FB2B00000000000000000012 /* AppGroup.swift in Sources */,

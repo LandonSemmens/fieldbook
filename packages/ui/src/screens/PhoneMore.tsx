@@ -1,9 +1,14 @@
-import { type ReactNode, useState } from 'react';
+import type { ChangeSet } from '@fieldbook/core/booking';
+import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { Icon, type IconName } from '../components/icons';
 import { ThemePicker } from '../components/ThemePicker';
 import type { AppData } from '../data';
+import type { SheetBridge } from '../sheet/bridge';
 import { MessageMaker } from './MessageMaker';
 import { PhoneScreen } from './PhoneScreen';
+
+// Opened now and then, so it stays out of the first screen.
+const DaySheets = lazy(() => import('../sheet/DaySheets').then((m) => ({ default: m.DaySheets })));
 
 export interface MoreItem {
   id: string;
@@ -14,6 +19,7 @@ export interface MoreItem {
   render?: () => ReactNode;
 }
 
+const PHOTOS = 'photos';
 const WORK = (data: AppData, now: Date): MoreItem[] => [
   { id: 'review', label: 'Call Review', hint: 'From your PC', icon: 'review' },
   {
@@ -23,7 +29,7 @@ const WORK = (data: AppData, now: Date): MoreItem[] => [
     icon: 'scripts',
     render: () => <MessageMaker templates={data.message_templates} now={now} />,
   },
-  { id: 'photos', label: 'Day sheet photos', hint: 'Read your paper sheet', icon: 'camera' },
+  { id: PHOTOS, label: 'Day sheet photos', hint: 'Read your paper sheet', icon: 'camera', render: () => null },
   { id: 'print', label: 'Print or share a sheet', hint: 'Make a PDF of any day', icon: 'print' },
   { id: 'ai', label: 'AI changes', hint: 'What your AI apps changed', icon: 'sparkle' },
 ];
@@ -36,12 +42,31 @@ const SETTINGS: MoreItem = {
   render: () => <ThemePicker device="phone" />,
 };
 
-export function PhoneMore({ data, now, phoneItems }: { data: AppData; now: Date; phoneItems: readonly MoreItem[] }) {
+export function PhoneMore({
+  data,
+  now,
+  phoneItems,
+  bridge,
+  apply,
+}: {
+  data: AppData;
+  now: Date;
+  phoneItems: readonly MoreItem[];
+  bridge: SheetBridge;
+  apply: (c: ChangeSet) => void;
+}) {
   const [page, setPage] = useState<string | null>(null);
   const work = WORK(data, now);
   const phone = [...phoneItems, SETTINGS];
   const open = [...work, ...phone].find((m) => m.id === page);
 
+  // Has its own frame: it takes the whole screen.
+  if (page === PHOTOS)
+    return (
+      <Suspense fallback={null}>
+        <DaySheets layout="phone" data={data} now={now} bridge={bridge} apply={apply} backLabel="More" onBack={() => setPage(null)} />
+      </Suspense>
+    );
   if (open?.render)
     return (
       <PhoneScreen title={open.label} sub={open.hint} pill={null} onBack={() => setPage(null)} backLabel="More">

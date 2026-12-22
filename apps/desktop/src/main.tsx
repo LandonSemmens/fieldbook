@@ -7,11 +7,12 @@ import { connectShell, type ThemePref } from '@fieldbook/ui/theme';
 import { clockFromAddress } from '@fieldbook/ui/useNow';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { type ShellSheets, shellSheets } from './sheets';
 
 // The Windows shell (electron/preload.cjs). Missing when this runs in a plain browser.
 declare global {
   interface Window {
-    fieldbookShell?: { setTheme(pref: ThemePref): void };
+    fieldbookShell?: { setTheme(pref: ThemePref): void; sheets: ShellSheets };
   }
 }
 if (window.fieldbookShell) connectShell(window.fieldbookShell.setTheme);
@@ -22,6 +23,6 @@ const data = buildSeed(toISODate(fixedNow ?? new Date()));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <DesktopApp data={data} fixedNow={fixedNow} />
+    <DesktopApp initial={data} fixedNow={fixedNow} sheetBridge={window.fieldbookShell ? shellSheets(window.fieldbookShell.sheets) : undefined} />
   </StrictMode>,
 );

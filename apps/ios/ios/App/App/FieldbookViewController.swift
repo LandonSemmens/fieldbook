@@ -32,6 +32,7 @@ enum AppTheme: String {
 class FieldbookViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(FieldbookLivePlugin())
+        bridge?.registerPluginInstance(FieldbookSheetsPlugin())
     }
 
     override func viewDidLoad() {

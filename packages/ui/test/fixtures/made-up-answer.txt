@@ -1,0 +1,14 @@
+Here’s the sheet:
+
+```json
+{"sheetDate": null, "rows": [
+{"slot": "12pm-3pm", "time": "", "name": "Walt Hensley", "address": "114 Juniper St", "phone": "251-555-0181", "sponsor": "Pos", "notes": "red Ford truck", "unsure": []},
+{"slot": "3pm-4pm", "time": "3:30", "name": "Andrea Fuller", "address": "908 Magnolia Ct", "phone": "251-555-0177", "sponsor": "Kim Fuller sis.", "notes": "blue Mazda", "unsure": []},
+{"slot": "3pm-4pm", "time": "", "name": "Priya / Dev Nair", "address": "2 Harbor Pt", "phone": "251-555-0182", "sponsor": "Walt", "notes": "CB Monday", "unsure": ["address"]},
+{"slot": "4pm-5pm", "time": "", "name": "Joan Birdsong", "address": "77 Orchard Ln", "phone": "555-0183", "sponsor": "church", "notes": "", "unsure": []},
+{"slot": "5pm-6pm", "time": "5:30", "name": "Curtis Yates", "address": "Waffle Barn", "phone": "251-555-0184", "sponsor": "Pos", "notes": "gray Honda", "unsure": ["name"]},
+{"slot": "6pm-7pm", "time": "", "name": "IDK", "address": "640 Mill Pond Rd", "phone": "251-555-0185", "sponsor": "Joan B", "notes": "white house", "unsure": []},
+{"slot": "6pm-7pm", "time": "", "name": "Lorna Quick", "address": "19 Spruce Ct", "phone": "251-555-0186", "sponsor": "", "notes": "new baby", "unsure": []},
+]}
+```
+Let me know if you need anything else!

@@ -7,6 +7,7 @@
 const { app, BrowserWindow, ipcMain, nativeTheme, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const sheets = require('./sheets.cjs');
 
 const devUrl = process.env.FIELDBOOK_DEV_URL;
 const snapIdx = process.argv.indexOf('--snapshot');
@@ -102,6 +103,7 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(() => {
+  sheets.listen();
   loadTheme();
   createWindow();
 });

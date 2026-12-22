@@ -4,6 +4,8 @@ import type { RecorderState } from '../components/RecorderPill';
 import { TabBar } from '../components/TabBar';
 import { type AppData, applyChanges } from '../data';
 import type { PhoneTab } from '../sections';
+import { browserBridge, type SheetBridge } from '../sheet/bridge';
+import { useOldPhotoSweep } from '../sheet/useSheets';
 import { useNow } from '../useNow';
 import { PhoneCalls } from './PhoneCalls';
 import { PhoneField } from './PhoneField';
@@ -13,6 +15,7 @@ import { type MoreItem, PhoneMore } from './PhoneMore';
 
 const IDLE: RecorderState = { recording: false };
 const NO_ITEMS: readonly MoreItem[] = [];
+const BROWSER = browserBridge('phone');
 
 /** iPhone layout: one screen per tab, over the bottom tab bar. Tapping a tab again goes back to its start. */
 export function PhoneApp({
@@ -20,6 +23,7 @@ export function PhoneApp({
   fixedNow,
   recorder = IDLE,
   phoneItems = NO_ITEMS,
+  sheetBridge = BROWSER,
 }: {
   /** Made-up data for now. Changes live in memory until the database replaces it. */
   initial: AppData;
@@ -29,8 +33,11 @@ export function PhoneApp({
   recorder?: RecorderState;
   /** The iPhone shell's own rows on More: widgets, sign in, device tests. */
   phoneItems?: readonly MoreItem[];
+  /** How a day sheet photo gets to Claude or Gemini. */
+  sheetBridge?: SheetBridge;
 }) {
   const now = useNow(fixedNow);
+  useOldPhotoSweep();
   const [data, setData] = useState(initial);
   const [tab, setTab] = useState<PhoneTab>('calls');
   const [visit, setVisit] = useState(0);
@@ -47,7 +54,7 @@ export function PhoneApp({
         {tab === 'field' ? <PhoneField data={data} now={now} /> : null}
         {tab === 'knock' ? <PhoneKnock data={data} now={now} apply={apply} /> : null}
         {tab === 'leads' ? <PhoneLeads data={data} now={now} apply={apply} /> : null}
-        {tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} /> : null}
+        {tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} apply={apply} /> : null}
       </main>
       <TabBar active={tab} onSelect={select} />
     </div>

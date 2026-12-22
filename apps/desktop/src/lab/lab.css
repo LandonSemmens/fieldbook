@@ -1,0 +1,16 @@
+.lab {
+  height: 100vh;
+}
+.lab__steps {
+  max-width: 560px;
+  margin-top: 6px;
+}
+.lab__scores {
+  border-collapse: collapse;
+}
+.lab__scores th,
+.lab__scores td {
+  padding: 6px 28px 6px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--fb-rule);
+}

@@ -1,35 +1,57 @@
+import type { ChangeSet } from '@fieldbook/core/booking';
 import { formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
 import { knockStats, placeProgress } from '@fieldbook/core/knock';
 import type { Door, DoorStatus } from '@fieldbook/core/schema';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useCallback, useMemo, useState } from 'react';
 import { BookingBoard, type SeatRef } from '../components/BookingBoard';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { DayRow } from '../components/DayRow';
+import { Icon } from '../components/icons';
 import { RecorderPill, type RecorderState, SavedPill } from '../components/RecorderPill';
 import { Segments } from '../components/Segments';
 import { SideMenu } from '../components/SideMenu';
 import { type Stat, StatsBar } from '../components/StatsBar';
 import { ThemePicker } from '../components/ThemePicker';
-import { type AppData, type CallRow, callsView, type CallsView, leadsView } from '../data';
+import { type AppData, applyChanges, type CallRow, callsView, type CallsView, leadsView } from '../data';
 import { fieldView } from '../field';
 import { DOOR_STATE } from '../knock';
 import { DESKTOP_SECTIONS, type DesktopSection } from '../sections';
+import { browserBridge, type SheetBridge } from '../sheet/bridge';
+import { useOldPhotoSweep } from '../sheet/useSheets';
 import { useNow } from '../useNow';
 import { MessageMaker } from './MessageMaker';
 
+const DaySheets = lazy(() => import('../sheet/DaySheets').then((m) => ({ default: m.DaySheets })));
+
 const IDLE: RecorderState = { recording: false };
+const BROWSER = browserBridge('pc');
 
 /** Windows layout: 84 px menu, header with the day's numbers, then the section. */
-export function DesktopApp({ data, fixedNow, recorder = IDLE }: { data: AppData; fixedNow?: Date; recorder?: RecorderState }) {
+export function DesktopApp({
+  initial,
+  fixedNow,
+  recorder = IDLE,
+  sheetBridge = BROWSER,
+}: {
+  /** Made-up data for now. Changes live in memory until the database replaces it. */
+  initial: AppData;
+  fixedNow?: Date;
+  recorder?: RecorderState;
+  /** How a day sheet photo gets to Claude or Gemini. */
+  sheetBridge?: SheetBridge;
+}) {
   const now = useNow(fixedNow);
+  const [data, setData] = useState(initial);
+  const apply = useCallback((c: ChangeSet) => setData((d) => applyChanges(d, c)), []);
+  useOldPhotoSweep();
   const [section, setSection] = useState<DesktopSection>('calls');
   return (
     <div className="fb-desktop">
       <SideMenu active={section} onSelect={setSection} />
       <div className="fb-desktop__main">
         {section === 'calls' ? <Calls data={data} now={now} recorder={recorder} /> : null}
-        {section === 'field' ? <Field data={data} now={now} /> : null}
+        {section === 'field' ? <Field data={data} now={now} bridge={sheetBridge} apply={apply} /> : null}
         {section === 'knock' ? <Knock data={data} now={now} /> : null}
         {section === 'leads' ? <Leads data={data} now={now} /> : null}
         {section === 'review' ? <Review now={now} recorder={recorder} /> : null}
@@ -185,8 +207,15 @@ function DueRow({ row }: { row: CallRow }) {
 
 // ---------------------------------------------------------------- Field
 
-function Field({ data, now }: { data: AppData; now: Date }) {
+function Field({ data, now, bridge, apply }: { data: AppData; now: Date; bridge: SheetBridge; apply: (c: ChangeSet) => void }) {
   const v = useMemo(() => fieldView(data, now), [data, now]);
+  const [photos, setPhotos] = useState(false);
+  if (photos)
+    return (
+      <Suspense fallback={null}>
+        <DaySheets layout="desktop" data={data} now={now} bridge={bridge} apply={apply} backLabel="Field" onBack={() => setPhotos(false)} />
+      </Suspense>
+    );
   return (
     <>
       <Header
@@ -197,6 +226,15 @@ function Field({ data, now }: { data: AppData; now: Date }) {
           { label: 'Driving', value: `${v.driveMin} min` },
           { label: 'Done', value: v.done, good: true },
         ]}
+        pill={
+          <span className="fb-desktop__tools">
+            <Button onClick={() => setPhotos(true)}>
+              <Icon name="camera" size={16} />
+              Day sheet photos
+            </Button>
+            <SavedPill device="PC" />
+          </span>
+        }
       />
       <main className="fb-desktop__content" style={{ maxWidth: 720 }}>
         {v.rows.map((r) => (

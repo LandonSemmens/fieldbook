@@ -10,6 +10,7 @@
     "build": "vite build",
     "start": "electron .",
     "snapshot": "electron . --snapshot",
+    "lab": "electron electron/lab.cjs",
     "typecheck": "tsc -p ."
   },
   "dependencies": {

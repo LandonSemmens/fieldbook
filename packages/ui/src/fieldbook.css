@@ -654,6 +654,11 @@ button.fb-seat {
   background: var(--fb-surface);
   border-bottom: 1px solid var(--fb-rule);
 }
+.fb-desktop__tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .fb-desktop__body {
   display: flex;
   flex: 1;
@@ -1333,4 +1338,357 @@ button.fb-line {
   height: 46px;
   padding: 0 14px;
   border-top: 1px solid var(--fb-rule);
+}
+
+/* ------------------------------------------------------------------ day sheet photos (board: PhonePhotoReview) */
+
+/* Covers the tab bar, as on the approved board: this is one job with one way out. */
+.fb-phone__main:has(> .fb-sheetpage--phone) {
+  position: static;
+}
+/* Keeps the screen-reader text inside the scroll; outside it, the whole app could slide. */
+.fb-sheetpage__body {
+  position: relative;
+}
+.fb-sheetpage--phone .fb-phone__bar {
+  padding-bottom: calc(12px + var(--fb-safe-bottom));
+}
+.fb-sheetpage--phone {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--fb-paper);
+}
+/* The rows scroll; the way back and the Add button stay put. */
+.fb-desktop:has(.fb-sheetpage) {
+  height: 100%;
+  overflow: hidden;
+}
+.fb-sheetpage--desktop {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fb-sheetpage__header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 24px 12px;
+  background: var(--fb-surface);
+  border-bottom: 1px solid var(--fb-rule);
+}
+.fb-sheetpage--desktop .fb-sheetpage__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fb-sheetpage--desktop .fb-sheetpage__body > * {
+  flex-shrink: 0;
+}
+.fb-sheetpage--phone .fb-sheetpage__body {
+  gap: 12px;
+}
+.fb-sheetpage__bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 24px;
+  background: var(--fb-surface);
+  border-top: 1px solid var(--fb-rule);
+}
+.fb-sheetpage__bar .fb-btn {
+  width: auto;
+  min-width: 200px;
+}
+.fb-sheetpage__done {
+  flex: 1;
+  align-self: center;
+  color: var(--fb-green-deep);
+  font-weight: 600;
+}
+.fb-sheetpage__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.fb-sheetpage__pill {
+  font-weight: 600;
+}
+.fb-sheetpage--phone .fb-sheetpage__sub {
+  font-size: 14px;
+}
+.fb-sheetpage__label {
+  margin: 4px 0 -4px;
+}
+.fb-sheetpage__note {
+  margin: 0;
+  max-width: 65ch;
+}
+.fb-sheetpage__empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 65ch;
+}
+/* Something is in the way: quiet, but still easy to read, and it jumps there. */
+.fb-sheetpage__wait {
+  min-height: 48px;
+  background: var(--fb-sand);
+}
+
+.fb-sheetline {
+  max-width: 720px;
+}
+.fb-sheetline__photo {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 42px;
+  border: 1px solid var(--fb-line);
+  border-radius: var(--fb-radius-chip);
+  background: var(--fb-sand);
+  object-fit: cover;
+}
+
+.fb-send__photo {
+  width: 100%;
+  max-width: 720px;
+  max-height: 300px;
+  object-fit: contain;
+  border: 1px solid var(--fb-line);
+  border-radius: var(--fb-radius-card);
+  background: var(--fb-sand);
+}
+.fb-send {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 720px;
+}
+.fb-send__title {
+  margin: 0;
+  font-size: inherit;
+}
+.fb-send__title,
+.fb-review__ask {
+  font-weight: 600;
+}
+.fb-send__steps {
+  margin: 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fb-send__inline {
+  display: flex;
+  margin-top: 6px;
+}
+.fb-send__more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.fb-send__more .fb-btn {
+  padding: 0 8px;
+}
+.fb-sheetpage--desktop .fb-send__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.fb-sheetpage--desktop .fb-send__more .fb-btn {
+  padding: 0 14px;
+}
+.fb-send__box {
+  resize: vertical;
+}
+
+.fb-review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.fb-review__date {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fb-sheetpage--desktop .fb-review__date {
+  max-width: 720px;
+}
+.fb-review__between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fb-review__other {
+  flex: 0 0 auto;
+}
+.fb-review__other .fb-field {
+  display: block;
+  width: 148px;
+  font-size: 13px;
+}
+.fb-phone .fb-review__other .fb-field {
+  font-size: 14px;
+  padding: 8px;
+}
+.fb-review__warn {
+  background: var(--fb-amber-tint);
+  color: var(--fb-amber-ink);
+}
+.fb-review__row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+.fb-rowphoto {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--fb-line);
+  border-radius: var(--fb-radius-chip);
+  background: var(--fb-sand);
+}
+.fb-rowphoto canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fb-review__fields {
+  display: grid;
+  grid-template-columns: 136px 1fr;
+  gap: 8px;
+}
+.fb-review__field {
+  min-width: 0;
+}
+.fb-review__field--address,
+.fb-review__field--notes {
+  grid-column: 1 / -1;
+}
+/* The PC has room for his paper's own six columns, under the matching part of the photo. */
+.fb-sheetpage--desktop .fb-review__fields {
+  grid-template-columns: 12fr 17fr 19fr 14fr 15fr 23fr;
+  align-items: start;
+}
+.fb-sheetpage--desktop .fb-review__field {
+  grid-column: auto;
+}
+.fb-review__fieldhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 20px;
+  font-size: 13px;
+}
+.fb-review__check {
+  padding: 0 6px;
+  font-size: var(--fb-size-12);
+  font-weight: 600;
+}
+.fb-review__input {
+  display: block;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  line-height: 1.4;
+}
+.fb-phone .fb-review__input.fb-mono {
+  font-size: 15px;
+}
+.fb-phone .fb-review__input {
+  padding-top: 10px;
+}
+.fb-review__input--check {
+  border-color: var(--fb-amber);
+  background: var(--fb-amber-tint);
+}
+.fb-review__input--check::placeholder {
+  color: var(--fb-amber-ink);
+}
+.fb-review__why {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--fb-size-12);
+  color: var(--fb-amber-ink);
+}
+.fb-review__dup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--fb-red);
+  border-radius: var(--fb-radius-card);
+  background: var(--fb-red-tint);
+  color: var(--fb-red-deep);
+  font-weight: 600;
+}
+.fb-review__pair {
+  display: flex;
+  gap: 8px;
+}
+.fb-phone .fb-review__pair .fb-btn {
+  flex: 1 1 auto;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+.fb-review__settled {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--fb-green-line);
+  border-radius: var(--fb-radius-card);
+  background: var(--fb-green-tint);
+  color: var(--fb-green-deep);
+  font-weight: 600;
+}
+.fb-review__undo {
+  border-color: var(--fb-green-deep);
+  color: var(--fb-green-deep);
+}
+.fb-review__out {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px dashed var(--fb-edge);
+  border-radius: var(--fb-radius-panel);
+  color: var(--fb-muted);
+}
+.fb-review__skip {
+  align-self: flex-start;
+  min-height: 44px;
+  margin: -6px 0 -8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fb-muted);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.fb-sheetpage--desktop .fb-review__skip {
+  font-size: 13px;
+  min-height: 32px;
 }
