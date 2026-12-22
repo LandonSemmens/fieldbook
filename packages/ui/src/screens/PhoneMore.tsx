@@ -1,0 +1,94 @@
+import { type ReactNode, useState } from 'react';
+import { Icon, type IconName } from '../components/icons';
+import { ThemePicker } from '../components/ThemePicker';
+import type { AppData } from '../data';
+import { MessageMaker } from './MessageMaker';
+import { PhoneScreen } from './PhoneScreen';
+
+export interface MoreItem {
+  id: string;
+  label: string;
+  hint: string;
+  icon: IconName;
+  /** The page shown when the row is tapped. Left out: not built yet, and the row says so. */
+  render?: () => ReactNode;
+}
+
+const WORK = (data: AppData, now: Date): MoreItem[] => [
+  { id: 'review', label: 'Call Review', hint: 'From your PC', icon: 'review' },
+  {
+    id: 'scripts',
+    label: 'Scripts and messages',
+    hint: 'What to say, what gets copied',
+    icon: 'scripts',
+    render: () => <MessageMaker templates={data.message_templates} now={now} />,
+  },
+  { id: 'photos', label: 'Day sheet photos', hint: 'Read your paper sheet', icon: 'camera' },
+  { id: 'print', label: 'Print or share a sheet', hint: 'Make a PDF of any day', icon: 'print' },
+  { id: 'ai', label: 'AI changes', hint: 'What your AI apps changed', icon: 'sparkle' },
+];
+
+const SETTINGS: MoreItem = {
+  id: 'settings',
+  label: 'Settings',
+  hint: 'Light or dark',
+  icon: 'settings',
+  render: () => <ThemePicker device="phone" />,
+};
+
+export function PhoneMore({ data, now, phoneItems }: { data: AppData; now: Date; phoneItems: readonly MoreItem[] }) {
+  const [page, setPage] = useState<string | null>(null);
+  const work = WORK(data, now);
+  const phone = [...phoneItems, SETTINGS];
+  const open = [...work, ...phone].find((m) => m.id === page);
+
+  if (open?.render)
+    return (
+      <PhoneScreen title={open.label} sub={open.hint} pill={null} onBack={() => setPage(null)} backLabel="More">
+        {open.render()}
+      </PhoneScreen>
+    );
+
+  return (
+    <PhoneScreen title="More" sub="Everything else">
+      <Group label="Work" items={work} onOpen={setPage} />
+      <Group label="Phone" items={phone} onOpen={setPage} />
+    </PhoneScreen>
+  );
+}
+
+function Group({ label, items, onOpen }: { label: string; items: readonly MoreItem[]; onOpen: (id: string) => void }) {
+  return (
+    <div>
+      <div className="fb-label" style={{ margin: '2px 0' }}>
+        {label}
+      </div>
+      {items.map((m) => {
+        const body = (
+          <>
+            <span className="fb-line__icon">
+              <Icon name={m.icon} />
+            </span>
+            <span className="fb-line__main">
+              <span className="fb-line__name">{m.label}</span>
+              <span className="fb-muted fb-line__sub">{m.hint}</span>
+            </span>
+          </>
+        );
+        return m.render ? (
+          <button type="button" key={m.id} className="fb-line" style={{ minHeight: 60 }} onClick={() => onOpen(m.id)}>
+            {body}
+            <span className="fb-muted" style={{ display: 'flex' }}>
+              <Icon name="chevron" />
+            </span>
+          </button>
+        ) : (
+          <div key={m.id} className="fb-line" style={{ minHeight: 60 }}>
+            {body}
+            <span className="fb-muted fb-phone__small">Coming</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

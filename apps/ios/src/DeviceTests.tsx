@@ -1,5 +1,5 @@
 /**
- * Phase 2 LiveContainer test screen (More > Device tests).
+ * Phone test screen (More > Device tests). Steps: docs/PHONE-TEST.md.
  *  (a) a local notification scheduled 1 minute ahead (no push under SideStore);
  *  (b) whether Apple's on-device Foundation Models answers.
  * Results stay on screen so he can screenshot them and report back.
@@ -47,7 +47,7 @@ export default function DeviceTests() {
           {
             id: TEST_ID,
             title: 'Fieldbook test reminder',
-            body: 'If you can read this, reminders work inside LiveContainer.',
+            body: 'If you can read this, reminders work.',
             schedule: { at, allowWhileIdle: true },
           },
         ],
@@ -74,7 +74,7 @@ export default function DeviceTests() {
         return;
       }
       setAi({ ok: null, text: 'Available. Asking a question…' });
-      const r = await FoundationModels.ask({ prompt: 'In one short sentence, say hello to Landon.' });
+      const r = await FoundationModels.ask({ prompt: 'In one short sentence, say hello.' });
       setAi({ ok: true, text: `Answered in ${(r.ms / 1000).toFixed(1)} s:\n“${r.text}”` });
     } catch (e) {
       setAi({ ok: false, text: `Error: ${errText(e)}` });

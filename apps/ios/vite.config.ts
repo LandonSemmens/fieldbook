@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 /**
- * The "native key": a hash of the native plugins in this IPA. An over-the-air
+ * The "native key": a hash of the native plugins and Fieldbook's own Swift in this IPA. An over-the-air
  * web bundle is applied only when its key matches the running app's, so an
  * update can never call native code the installed IPA does not have.
  */
@@ -17,11 +17,13 @@ function nativeKey(): string {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([n, v]) => `${n}@${v}`)
     .join('\n');
-  const swift = readFileSync(
-    new URL('./plugins/foundation-models/ios/Sources/FoundationModelsPlugin/FoundationModelsPlugin.swift', import.meta.url),
-    'utf8',
-  );
-  return createHash('sha256').update(native).update(swift).digest('hex').slice(0, 12);
+  const hash = createHash('sha256').update(native);
+  for (const folder of ['plugins/foundation-models/ios/Sources/FoundationModelsPlugin', 'ios/App/App', 'ios/App/Shared', 'ios/App/FieldbookWidgets']) {
+    const dir = new URL(`./${folder}/`, import.meta.url);
+    // Line endings differ between Windows and the build Mac; the key must not.
+    for (const f of readdirSync(dir).filter((n) => n.endsWith('.swift')).sort()) hash.update(readFileSync(new URL(f, dir), 'utf8').replaceAll('\r\n', '\n'));
+  }
+  return hash.digest('hex').slice(0, 12);
 }
 
 const key = nativeKey();
@@ -41,6 +43,8 @@ export default defineConfig({
   ],
   base: './',
   envDir: '../..',
+  // theme.js, shared by both apps.
+  publicDir: '../../packages/ui/public',
   define: {
     __NATIVE_KEY__: JSON.stringify(key),
     __BUILD__: JSON.stringify(build),

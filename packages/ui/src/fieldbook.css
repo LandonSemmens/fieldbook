@@ -2,9 +2,15 @@
  * Fieldbook design tokens and base components.
  * Source of truth: design/DESIGN.md ("The Ruled Sheet"). Change a value there first.
  * Flat: one-pixel rules, no shadows except the phone bottom sheet.
+ *
+ * Light is the default. Dark is a setting (theme.ts puts data-theme on <html>).
+ * Both sets use the same names, so a component never asks which one is on.
+ * Contrast for both is measured in test/contrast.test.ts.
  */
 
-:root {
+/* The light set. .fb-print is the printed day sheet: always black on white, whatever the app is set to. */
+:root,
+.fb-print {
   /* Colors */
   --fb-paper: #f7f5f0;
   --fb-surface: #ffffff;
@@ -31,7 +37,57 @@
   --fb-map-land: #ece8dc;
   --fb-map-water: #d3e0ea;
   --fb-print-ink: #111111;
+  /* Solid fills that carry white words: the blue action button, a Closed apartment, a switch that is on. */
+  --fb-blue-fill: #2f4fb3;
+  --fb-green-fill: #2b774b;
+  --fb-on-fill: #ffffff;
+  --fb-knob: #ffffff;
+  --fb-focus-ring: 0 0 0 3px rgba(47, 79, 179, 0.2);
+  --fb-sheet-shadow: 0 -6px 24px rgba(28, 34, 48, 0.14);
+  color-scheme: light;
+}
 
+/*
+ * The dark set: paper at night. A warm near-black ground, cream ink, the same
+ * blue, red, green and amber. "Selected" is still an ink fill, so it turns
+ * into a cream fill with dark words. Screen only: anything printed stays light.
+ */
+@media screen {
+  :root[data-theme='dark'] {
+    --fb-paper: #1b1916;
+    --fb-surface: #27241f;
+    --fb-ink: #f1ece2;
+    --fb-muted: #b5ae9f;
+    --fb-blue: #9db3f7;
+    --fb-blue-deep: #c6d3fd;
+    --fb-blue-tint: #262f4c;
+    --fb-red: #f08b7c;
+    --fb-red-deep: #f7b7ac;
+    --fb-red-tint: #46251f;
+    --fb-booked-green: #7fca9a;
+    --fb-green-deep: #aee0c0;
+    --fb-green-tint: #1f3629;
+    --fb-green-line: #3a5f49;
+    --fb-amber: #d8a238;
+    --fb-amber-ink: #f0d089;
+    --fb-amber-tint: #403315;
+    --fb-amber-line: #625021;
+    --fb-sand: #35312a;
+    --fb-rule: #3b372f;
+    --fb-line: #4b463c;
+    --fb-edge: #8f8878;
+    --fb-map-land: #2b2822;
+    --fb-map-water: #22313d;
+    --fb-blue-fill: #4a6ad6;
+    --fb-green-fill: #2f8354;
+    --fb-focus-ring: 0 0 0 3px rgba(157, 179, 247, 0.32);
+    --fb-sheet-shadow: 0 -6px 24px rgba(0, 0, 0, 0.5);
+    color-scheme: dark;
+  }
+}
+
+/* Everything that is the same in both. */
+:root {
   /* Type */
   --fb-font-sans: 'IBM Plex Sans', system-ui, sans-serif;
   --fb-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -61,18 +117,13 @@
   --fb-space-lg: 16px;
   --fb-space-xl: 24px;
 
-  /* Focus and the one shadow */
-  --fb-focus-ring: 0 0 0 3px rgba(47, 79, 179, 0.2);
-  --fb-sheet-shadow: 0 -6px 24px rgba(28, 34, 48, 0.14);
-
   /* Phone (iPhone 17: 402 x 874). Real devices use env(); the design numbers are the fallback. */
   --fb-safe-top: env(safe-area-inset-top, 0px);
   --fb-safe-bottom: env(safe-area-inset-bottom, 0px);
   --fb-tabbar-height: 49px;
   --fb-target: 44px;
-
-  color-scheme: light;
 }
+/* tokens end */
 
 /* ------------------------------------------------------------------ base */
 
@@ -87,6 +138,10 @@ body,
 #root {
   height: 100%;
   margin: 0;
+}
+
+html {
+  background: var(--fb-paper);
 }
 
 body {
@@ -109,6 +164,9 @@ textarea {
 
 a {
   color: var(--fb-blue);
+}
+a.fb-btn {
+  text-decoration: none;
 }
 a:hover {
   color: var(--fb-blue-deep);
@@ -195,9 +253,9 @@ a:hover {
 }
 .fb-btn--action {
   min-height: 48px;
-  background: var(--fb-blue);
-  border-color: var(--fb-blue);
-  color: var(--fb-surface);
+  background: var(--fb-blue-fill);
+  border-color: var(--fb-blue-fill);
+  color: var(--fb-on-fill);
 }
 .fb-btn--dashed {
   border-style: dashed;
@@ -719,7 +777,15 @@ button.fb-seat {
   align-items: center;
   gap: 10px;
 }
+.fb-phone__main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 .fb-phone__title {
+  margin: 0;
   font-size: var(--fb-size-22);
   font-weight: 700;
   line-height: 1.15;
@@ -826,6 +892,9 @@ button.fb-seat {
   font-size: 14px;
 }
 .fb-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   align-self: flex-start;
   min-height: 44px;
   padding: 0;
@@ -857,4 +926,407 @@ button.fb-seat {
 .fb-pcb__when.fb-cb__when--late {
   color: var(--fb-red);
   font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ Phase 2b shared pieces */
+
+.fb-print {
+  background: white;
+  color: var(--fb-print-ink);
+}
+
+/* Segments: splits a tab in two or three. Never more. */
+.fb-seg {
+  display: flex;
+  border: 1px solid var(--fb-edge);
+  border-radius: var(--fb-radius-card);
+  overflow: hidden;
+  background: var(--fb-surface);
+}
+.fb-seg__btn {
+  flex: 1;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--fb-ink);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fb-phone .fb-seg__btn {
+  min-height: 44px;
+  font-size: 15px;
+}
+.fb-seg__btn[aria-pressed='true'] {
+  background: var(--fb-ink);
+  color: var(--fb-surface);
+}
+.fb-seg__btn:focus-visible {
+  outline-offset: -4px;
+}
+.fb-seg__btn[aria-pressed='true']:focus-visible {
+  outline-color: var(--fb-surface);
+}
+
+/* Switch: 52 x 32 in a 44 px target. The words beside it always say on or off. */
+.fb-switch {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 52px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.fb-switch__track {
+  display: flex;
+  width: 52px;
+  height: 32px;
+  padding: 3px;
+  border-radius: var(--fb-radius-pill);
+  background: var(--fb-edge);
+  transition: background-color 150ms ease-out;
+}
+.fb-switch__knob {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--fb-knob);
+  transition: transform 150ms ease-out;
+}
+.fb-switch[aria-checked='true'] .fb-switch__track {
+  background: var(--fb-green-fill);
+}
+.fb-switch[aria-checked='true'] .fb-switch__knob {
+  transform: translateX(20px);
+}
+.fb-switch:focus-visible {
+  outline: none;
+}
+.fb-switch:focus-visible .fb-switch__track {
+  outline: 2px solid var(--fb-blue);
+  outline-offset: 2px;
+}
+.fb-switchrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  border-bottom: 1px solid var(--fb-rule);
+}
+.fb-switchrow:last-child {
+  border-bottom: 0;
+}
+.fb-switchrow > :first-child {
+  flex: 1;
+}
+
+/* Counter: full name, minus, number, plus. */
+.fb-counter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--fb-rule);
+}
+.fb-counter__name {
+  flex: 1;
+  font-weight: 600;
+}
+.fb-counter__n {
+  width: 30px;
+  text-align: center;
+  font-size: var(--fb-size-18);
+  font-weight: 600;
+}
+.fb-btn--square {
+  width: 44px;
+  padding: 0;
+}
+
+/* Day list row: time, who and where, one state chip. A gap to knock is dashed on paper. */
+.fb-dayrow {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border: 1px solid var(--fb-rule);
+  border-radius: var(--fb-radius-panel);
+  background: var(--fb-surface);
+}
+.fb-dayrow--gap {
+  background: var(--fb-paper);
+  border: 1px dashed var(--fb-edge);
+}
+.fb-dayrow__time {
+  padding-top: 1px;
+  font-size: var(--fb-size-16);
+  font-weight: 600;
+}
+.fb-dayrow__name {
+  font-size: 17px;
+  font-weight: 600;
+}
+.fb-dayrow__sub {
+  font-size: 14px;
+}
+.fb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fb-dayrow .fb-chips {
+  margin-top: 6px;
+}
+.fb-chip {
+  font-size: var(--fb-size-13);
+}
+.fb-leaveby {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+}
+.fb-leaveby__time {
+  font-size: var(--fb-size-26);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+/* Apartment tile: number over a word. The word is always there. */
+.fb-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.fb-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  padding: 4px 2px;
+  border: 1px solid var(--fb-edge);
+  border-radius: var(--fb-radius-control);
+  background: var(--fb-surface);
+  color: var(--fb-muted);
+  text-align: center;
+  cursor: pointer;
+}
+.fb-tile__n {
+  font-size: var(--fb-size-16);
+  font-weight: 600;
+}
+.fb-tile__word {
+  font-size: var(--fb-size-12);
+  line-height: 1.2;
+}
+.fb-tile--open {
+  background: var(--fb-paper);
+  border-style: dashed;
+}
+.fb-tile--not_home {
+  background: var(--fb-sand);
+  color: var(--fb-ink);
+}
+.fb-tile--come_back {
+  background: var(--fb-blue-tint);
+  border-color: var(--fb-blue);
+  color: var(--fb-blue-deep);
+}
+.fb-tile--dont_knock {
+  background: var(--fb-red-tint);
+  border-color: var(--fb-red);
+  color: var(--fb-red-deep);
+}
+.fb-tile--booked {
+  background: var(--fb-green-tint);
+  border-color: var(--fb-booked-green);
+  color: var(--fb-green-deep);
+}
+.fb-tile--closed {
+  background: var(--fb-green-fill);
+  border-color: var(--fb-green-fill);
+  color: var(--fb-on-fill);
+}
+/* Drawn as an inner ring so the words don't move when a tile is picked. */
+.fb-tile[aria-pressed='true'] {
+  border-color: var(--fb-ink);
+  border-style: solid;
+  box-shadow: inset 0 0 0 2px var(--fb-ink);
+}
+
+/* Bottom sheet: the one shadow in the app. */
+.fb-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px max(var(--fb-safe-bottom), 16px);
+  border-radius: var(--fb-radius-sheet) var(--fb-radius-sheet) 0 0;
+  background: var(--fb-surface);
+  box-shadow: var(--fb-sheet-shadow);
+}
+
+.fb-pill__dot--saved {
+  background: var(--fb-booked-green);
+}
+.fb-phone .fb-chip {
+  flex: 0 0 auto;
+}
+.fb-phone .fb-card {
+  padding: 14px;
+}
+.fb-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fb-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.fb-row {
+  display: flex;
+  gap: 8px;
+}
+.fb-row > * {
+  flex: 1;
+}
+.fb-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--fb-rule);
+  background: transparent;
+  text-align: left;
+}
+button.fb-line {
+  cursor: pointer;
+}
+.fb-line__main {
+  flex: 1;
+  min-width: 0;
+}
+.fb-line__name {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+}
+.fb-line__sub {
+  display: block;
+  font-size: 14px;
+}
+.fb-line__icon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--fb-radius-card);
+  background: var(--fb-sand);
+}
+.fb-big {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.fb-ask {
+  font-size: 15px;
+}
+.fb-card--next {
+  border-color: var(--fb-blue);
+}
+.fb-message {
+  white-space: pre-line;
+  padding: 10px 12px;
+  border-radius: var(--fb-radius-control);
+  background: var(--fb-paper);
+  font-size: 17px;
+  line-height: 1.4;
+}
+.fb-said {
+  padding: 8px 10px;
+  border-radius: var(--fb-radius-control);
+  background: var(--fb-sand);
+  font-size: 14px;
+}
+
+/* Desktop: a list beside a table. */
+.fb-side {
+  flex: 0 0 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 14px;
+  border-right: 1px solid var(--fb-rule);
+}
+.fb-side__title {
+  font-size: var(--fb-size-16);
+  font-weight: 700;
+}
+.fb-place {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--fb-rule);
+  border-radius: var(--fb-radius-card);
+  background: var(--fb-surface);
+  text-align: left;
+  cursor: pointer;
+}
+.fb-place[aria-pressed='true'] {
+  border-color: var(--fb-blue);
+  background: var(--fb-blue-tint);
+}
+.fb-place__booked {
+  color: var(--fb-green-deep);
+  font-weight: 600;
+}
+.fb-filter {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--fb-edge);
+  border-radius: var(--fb-radius-control);
+  background: var(--fb-surface);
+  font-weight: 500;
+  cursor: pointer;
+}
+.fb-filter[aria-pressed='true'] {
+  background: var(--fb-ink);
+  border-color: var(--fb-ink);
+  color: var(--fb-surface);
+}
+.fb-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.fb-table th {
+  padding: 10px 14px;
+  color: var(--fb-muted);
+  font-size: var(--fb-size-12);
+  font-weight: 600;
+  text-align: left;
+}
+.fb-table td {
+  height: 46px;
+  padding: 0 14px;
+  border-top: 1px solid var(--fb-rule);
 }

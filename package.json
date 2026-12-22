@@ -14,7 +14,7 @@
     "apps/desktop"
   ],
   "scripts": {
-    "test": "npm run test -w @fieldbook/core",
+    "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "dev:phone": "npm run dev -w @fieldbook/ios",
     "dev:desktop": "npm run dev -w @fieldbook/desktop",

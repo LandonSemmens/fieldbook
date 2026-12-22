@@ -3,15 +3,25 @@ import '@fieldbook/ui/fieldbook.css';
 import { toISODate } from '@fieldbook/core/dates';
 import { buildSeed } from '@fieldbook/core/seed';
 import { DesktopApp } from '@fieldbook/ui/screens/DesktopApp';
+import { connectShell, type ThemePref } from '@fieldbook/ui/theme';
+import { clockFromAddress } from '@fieldbook/ui/useNow';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-// Phase 2: fictional demo data only. The local PowerSync database replaces it once sync is set up.
-const now = new Date();
-const data = buildSeed(toISODate(now));
+// The Windows shell (electron/preload.cjs). Missing when this runs in a plain browser.
+declare global {
+  interface Window {
+    fieldbookShell?: { setTheme(pref: ThemePref): void };
+  }
+}
+if (window.fieldbookShell) connectShell(window.fieldbookShell.setTheme);
+
+// Fictional demo data only. The local PowerSync database replaces it once sync is set up.
+const fixedNow = clockFromAddress();
+const data = buildSeed(toISODate(fixedNow ?? new Date()));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <DesktopApp data={data} now={now} />
+    <DesktopApp data={data} fixedNow={fixedNow} />
   </StrictMode>,
 );

@@ -14,5 +14,7 @@ export default defineConfig({
   base: './',
   // One .env.local at the repo root serves both shells.
   envDir: '../..',
+  // theme.js, shared by both apps.
+  publicDir: '../../packages/ui/public',
   build: { outDir: 'dist', emptyOutDir: true },
 });

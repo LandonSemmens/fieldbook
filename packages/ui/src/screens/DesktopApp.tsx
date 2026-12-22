@@ -1,127 +1,171 @@
-import { formatDay } from '@fieldbook/core/dates';
-import { useCallback, useMemo, useState } from 'react';
+import { formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
+import { knockStats, placeProgress } from '@fieldbook/core/knock';
+import type { Door, DoorStatus } from '@fieldbook/core/schema';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { BookingBoard, type SeatRef } from '../components/BookingBoard';
 import { Button } from '../components/Button';
-import { RecorderPill, type RecorderState } from '../components/RecorderPill';
+import { Chip } from '../components/Chip';
+import { DayRow } from '../components/DayRow';
+import { RecorderPill, type RecorderState, SavedPill } from '../components/RecorderPill';
+import { Segments } from '../components/Segments';
 import { SideMenu } from '../components/SideMenu';
-import { StatsBar } from '../components/StatsBar';
-import { type AppData, type CallRow, callClinicView } from '../data';
+import { type Stat, StatsBar } from '../components/StatsBar';
+import { ThemePicker } from '../components/ThemePicker';
+import { type AppData, type CallRow, callsView, type CallsView, leadsView } from '../data';
+import { fieldView } from '../field';
+import { DOOR_STATE } from '../knock';
 import { DESKTOP_SECTIONS, type DesktopSection } from '../sections';
+import { useNow } from '../useNow';
+import { MessageMaker } from './MessageMaker';
 
 const IDLE: RecorderState = { recording: false };
 
-const COMING: Record<Exclude<DesktopSection, 'calls'>, string> = {
-  field: 'Field mode, the map and routes come in Phase 6.',
-  leads: 'Each lead’s history comes with Call Clinic in Phase 5.',
-  review: 'Call Review moves in here in Phase 7.',
-  scripts: 'The script editor comes in Phase 5.',
-  settings: 'Settings, sign-in and sync status come as each part needs them.',
-};
-
-/** Windows layout: 84 px menu, stats bar on top, call list | main. */
-export function DesktopApp({ data, now, recorder = IDLE }: { data: AppData; now: Date; recorder?: RecorderState }) {
+/** Windows layout: 84 px menu, header with the day's numbers, then the section. */
+export function DesktopApp({ data, fixedNow, recorder = IDLE }: { data: AppData; fixedNow?: Date; recorder?: RecorderState }) {
+  const now = useNow(fixedNow);
   const [section, setSection] = useState<DesktopSection>('calls');
-  const view = useMemo(() => callClinicView(data, now), [data, now]);
-  const title = DESKTOP_SECTIONS.find((s) => s.id === section)?.label ?? '';
-
   return (
     <div className="fb-desktop">
       <SideMenu active={section} onSelect={setSection} />
       <div className="fb-desktop__main">
-        <header className="fb-desktop__header">
-          <div>
-            <div className="fb-title">{section === 'calls' ? 'Call Clinic' : title}</div>
-            <div className="fb-muted">{formatDay(view.today)}</div>
-          </div>
-          <StatsBar stats={view.stats} layout="desktop" />
-          <span style={{ marginLeft: 'auto' }}>
-            <RecorderPill state={recorder} layout="desktop" />
-          </span>
-        </header>
-        {section === 'calls' ? (
-          <CallClinic data={data} view={view} />
-        ) : (
-          <main className="fb-desktop__content">
-            <section className="fb-card fb-placeholder">
-              <div className="fb-title">{title}</div>
-              <p className="fb-muted">{COMING[section]}</p>
-            </section>
-          </main>
-        )}
+        {section === 'calls' ? <Calls data={data} now={now} recorder={recorder} /> : null}
+        {section === 'field' ? <Field data={data} now={now} /> : null}
+        {section === 'knock' ? <Knock data={data} now={now} /> : null}
+        {section === 'leads' ? <Leads data={data} now={now} /> : null}
+        {section === 'review' ? <Review now={now} recorder={recorder} /> : null}
+        {section === 'scripts' ? <Scripts data={data} now={now} /> : null}
+        {section === 'settings' ? <Settings now={now} /> : null}
       </div>
     </div>
   );
 }
 
-function CallClinic({ data, view }: { data: AppData; view: ReturnType<typeof callClinicView> }) {
+function Header({ section, now, stats, pill = <SavedPill device="PC" /> }: { section: DesktopSection; now: Date; stats?: readonly Stat[]; pill?: ReactNode }) {
+  return (
+    <header className="fb-desktop__header">
+      <div>
+        <h1 className="fb-title" style={{ margin: 0 }}>
+          {DESKTOP_SECTIONS.find((s) => s.id === section)!.label}
+        </h1>
+        <div className="fb-muted">{formatDay(toISODate(now))}</div>
+      </div>
+      {stats ? <StatsBar stats={stats} layout="desktop" /> : null}
+      <span style={{ marginLeft: 'auto' }}>{pill}</span>
+    </header>
+  );
+}
+
+// ---------------------------------------------------------------- Calls
+
+function Calls({ data, now, recorder }: { data: AppData; now: Date; recorder: RecorderState }) {
+  const view = useMemo(() => callsView(data, now), [data, now]);
+  const [kind, setKind] = useState<'callbacks' | 'virtual'>('callbacks');
   const [added, setAdded] = useState<SeatRef | null>(null);
   // Tapping the seat just added takes it back (the Undo bar arrives with Phase 5).
   const pick = useCallback((s: SeatRef) => setAdded((cur) => (cur && cur.day === s.day && cur.slot === s.slot && cur.seat === s.seat ? null : s)), []);
 
   return (
-    <div className="fb-desktop__body">
-      <aside aria-label="Call list" className="fb-calllist">
-        <div className="fb-calllist__head">
-          <span className="fb-calllist__title">Call list</span>
-          <span className="fb-muted">{view.due.length} due today</span>
-        </div>
-        <div className="fb-label">Callbacks due</div>
-        {view.due.map((row) => (
-          <DueRow key={row.id} row={row} />
-        ))}
-        <div className="fb-label" style={{ marginTop: 4 }}>
-          Later this week
-        </div>
-        {view.later.map((row) => (
-          <div className="fb-later" key={row.id}>
-            <span>
-              <span style={{ fontWeight: 500 }}>{row.name}</span>
-              <br />
-              <span className="fb-muted fb-small">{row.sub}</span>
-            </span>
-            <span className="fb-mono fb-muted fb-small">{row.when}</span>
-          </div>
-        ))}
-        <Button variant="dashed" style={{ marginTop: 10 }}>
-          + New call
-        </Button>
-        <p className="fb-muted fb-small" style={{ margin: 0 }}>
-          Calling someone from your company's lead app? Start a blank card. They're saved only if they book or ask for a callback.
-        </p>
-      </aside>
-      <main className="fb-desktop__content">
-        <section aria-label="On the line" className="fb-card fb-online">
-          <div className="fb-label">On the line</div>
-          <p className="fb-muted" style={{ margin: 0 }}>
-            Pick a callback from the list, or start a new call.
-          </p>
-        </section>
-        <section aria-label="Pick a time" className="fb-card fb-picktime">
-          <div className="fb-picktime__head">
-            <span className="fb-picktime__title">When they pick a time, tap a seat</span>
-            <span className="fb-muted">They go on that day's sheet only then.</span>
-            <span className="fb-board__legend">
-              <span className="fb-board__key">
-                <span className="fb-board__swatch" style={{ border: '1px dashed var(--fb-booked-green)', background: 'var(--fb-green-tint)' }} />
-                Close to a stop
-              </span>
-              <span className="fb-board__key">
-                <span className="fb-board__swatch" style={{ border: '1px solid var(--fb-blue)', background: 'var(--fb-blue-tint)' }} />
-                Matches your notes
-              </span>
-            </span>
-          </div>
-          <BookingBoard
-            days={data.boardDays}
-            appointments={data.appointments}
-            leadsById={view.leadsById}
-            added={added}
-            addedName="New person"
-            onPick={pick}
-            layout="desktop"
+    <>
+      <Header section="calls" now={now} stats={view.stats} pill={<RecorderPill state={recorder} layout="desktop" />} />
+      <div className="fb-desktop__body">
+        <aside aria-label="Call list" className="fb-calllist">
+          <Segments
+            label="Kind of call"
+            value={kind}
+            onChange={setKind}
+            options={[
+              { id: 'callbacks', label: <>Callbacks <span className="fb-mono">{view.due.length}</span></> },
+              { id: 'virtual', label: <>Virtual <span className="fb-mono">{view.virtualCount}</span></> },
+            ]}
           />
-        </section>
-      </main>
+          {kind === 'callbacks' ? <CallbackList view={view} /> : <VirtualList view={view} />}
+        </aside>
+        <main className="fb-desktop__content">
+          <section aria-label="On the line" className="fb-card fb-online">
+            <div className="fb-label">On the line</div>
+            <p className="fb-muted" style={{ margin: 0 }}>
+              Pick a callback from the list, or start a new call.
+            </p>
+          </section>
+          <section aria-label="Pick a time" className="fb-card fb-picktime">
+            <div className="fb-picktime__head">
+              <span className="fb-picktime__title">When they pick a time, tap a seat</span>
+              <span className="fb-muted">They go on that day's sheet only then.</span>
+              <span className="fb-board__legend">
+                <span className="fb-board__key">
+                  <span className="fb-board__swatch" style={{ border: '1px dashed var(--fb-booked-green)', background: 'var(--fb-green-tint)' }} />
+                  Close to a stop
+                </span>
+                <span className="fb-board__key">
+                  <span className="fb-board__swatch" style={{ border: '1px solid var(--fb-blue)', background: 'var(--fb-blue-tint)' }} />
+                  Matches your notes
+                </span>
+              </span>
+            </div>
+            <BookingBoard days={data.boardDays} appointments={data.appointments} leadsById={view.leadsById} added={added} addedName="New person" onPick={pick} layout="desktop" />
+          </section>
+        </main>
+      </div>
+    </>
+  );
+}
+
+function CallbackList({ view }: { view: CallsView }) {
+  return (
+    <>
+      <div className="fb-label">Callbacks due</div>
+      {view.due.map((row) => (
+        <DueRow key={row.id} row={row} />
+      ))}
+      <div className="fb-label" style={{ marginTop: 4 }}>
+        Later this week
+      </div>
+      {view.later.map((row) => (
+        <div className="fb-later" key={row.id}>
+          <span>
+            <span style={{ fontWeight: 500 }}>{row.name}</span>
+            <br />
+            <span className="fb-muted fb-small">{row.sub}</span>
+          </span>
+          <span className="fb-mono fb-muted fb-small">{row.when}</span>
+        </div>
+      ))}
+      <Button variant="dashed" style={{ marginTop: 10 }} disabled>
+        + New call
+      </Button>
+      <p className="fb-muted fb-small" style={{ margin: 0 }}>
+        Calling someone from your company's lead app? Start a blank card. They're saved only if they book or ask for a callback.
+      </p>
+    </>
+  );
+}
+
+function VirtualList({ view }: { view: CallsView }) {
+  const next = view.nextVirtual;
+  return (
+    <>
+      {next ? <VirtualRow name={next.name} sub={[next.phone, next.chips.at(-1)].filter(Boolean).join(', ')} when={next.time} /> : <p className="fb-muted">No virtual calls booked.</p>}
+      {view.virtuals.map((v) => (
+        <VirtualRow key={v.id} name={v.name} sub={v.sub} when={v.when} />
+      ))}
+      <Button variant="dashed" style={{ marginTop: 10 }} disabled>
+        + Start a virtual now
+      </Button>
+      <p className="fb-muted fb-small" style={{ margin: 0 }}>
+        Your phone reminds you 10 minutes before each one.
+      </p>
+    </>
+  );
+}
+
+function VirtualRow({ name, sub, when }: { name: string; sub: string; when: string }) {
+  return (
+    <div className="fb-cb" style={{ cursor: 'default' }}>
+      <span className="fb-cb__top">
+        <span className="fb-cb__name">{name}</span>
+        <span className="fb-mono fb-cb__when">{when}</span>
+      </span>
+      <span className="fb-muted fb-small">{sub}</span>
     </div>
   );
 }
@@ -129,12 +173,290 @@ function CallClinic({ data, view }: { data: AppData; view: ReturnType<typeof cal
 function DueRow({ row }: { row: CallRow }) {
   const late = row.state === 'overdue' || row.state === 'late';
   return (
-    <button type="button" className="fb-cb">
+    <div className="fb-cb" style={{ cursor: 'default' }}>
       <span className="fb-cb__top">
         <span className="fb-cb__name">{row.name}</span>
         <span className={late ? 'fb-mono fb-cb__when fb-cb__when--late' : 'fb-mono fb-cb__when'}>{row.when}</span>
       </span>
       <span className="fb-muted fb-small">{row.sub}</span>
-    </button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Field
+
+function Field({ data, now }: { data: AppData; now: Date }) {
+  const v = useMemo(() => fieldView(data, now), [data, now]);
+  return (
+    <>
+      <Header
+        section="field"
+        now={now}
+        stats={[
+          { label: 'Left', value: v.left },
+          { label: 'Driving', value: `${v.driveMin} min` },
+          { label: 'Done', value: v.done, good: true },
+        ]}
+      />
+      <main className="fb-desktop__content" style={{ maxWidth: 720 }}>
+        {v.rows.map((r) => (
+          <DayRow key={r.id} row={r} />
+        ))}
+      </main>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Knock
+
+const FILTERS: [string, DoorStatus | null][] = [
+  ['All', null],
+  ['Not home', 'not_home'],
+  ['Come back', 'come_back'],
+  ['Booked', 'booked'],
+];
+
+function Knock({ data, now }: { data: AppData; now: Date }) {
+  const [placeId, setPlaceId] = useState(data.places[0]?.id);
+  const [filter, setFilter] = useState<DoorStatus | null>(null);
+  const today = toISODate(now);
+  const stats = knockStats(data.doors, today);
+  const place = data.places.find((p) => p.id === placeId);
+  const doors = data.doors.filter((d) => d.place_id === placeId);
+  const progress = placeProgress(doors);
+  const rows = doors.filter((d) => (filter ? d.status === filter : d.status !== 'open'));
+
+  /** What happens at this door next: the visit he booked, or the day he said he'd come back. */
+  const nextFor = (d: Door): string => {
+    if (d.status === 'come_back') return d.come_back_date ? `Come back ${formatDay(d.come_back_date)}` : 'Come back any day';
+    const visit = d.lead_id ? data.appointments.find((a) => a.lead_id === d.lead_id && a.status === 'booked') : undefined;
+    return visit ? `${formatDay(visit.day)}${visit.exact_time ? ` ${formatTime(visit.exact_time)}` : ''}` : '';
+  };
+
+  const card = (p: (typeof data.places)[number]) => {
+    const n = placeProgress(data.doors.filter((d) => d.place_id === p.id));
+    return (
+      <button key={p.id} type="button" className="fb-place" aria-pressed={p.id === placeId} onClick={() => setPlaceId(p.id)}>
+        <b>{p.name}</b>
+        <span className="fb-place__booked">{n.booked ? `${n.booked} booked` : ''}</span>
+        <span className="fb-muted fb-small">{p.kind === 'street' ? `${n.total} doors` : n.knocked === n.total ? `All ${n.total} knocked` : `${n.knocked} of ${n.total} knocked`}</span>
+      </button>
+    );
+  };
+
+  return (
+    <>
+      <Header
+        section="knock"
+        now={now}
+        stats={[
+          { label: 'Doors', value: stats.doors },
+          { label: 'Talked', value: stats.talked },
+          { label: 'Booked', value: stats.booked, good: true },
+        ]}
+      />
+      <div className="fb-desktop__body">
+        <aside aria-label="Places" className="fb-side">
+          <div className="fb-side__title">Apartments</div>
+          {data.places.filter((p) => p.kind === 'complex').map(card)}
+          <div className="fb-side__title" style={{ marginTop: 8 }}>
+            Streets
+          </div>
+          {data.places.filter((p) => p.kind === 'street').map(card)}
+          <Button variant="dashed" disabled>
+            + Add a complex or street
+          </Button>
+        </aside>
+        <main className="fb-desktop__content" style={{ padding: '18px 22px', gap: 14 }}>
+          {place ? (
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 22, letterSpacing: '-0.01em' }}>{place.name}</h2>
+                <div className="fb-muted">
+                  {[place.address, `${progress.knocked} of ${progress.total} knocked`].filter(Boolean).join(' · ')}
+                </div>
+              </div>
+              <div role="group" aria-label="Show" style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+                {FILTERS.map(([label, status]) => (
+                  <button key={label} type="button" className="fb-filter" aria-pressed={filter === status} onClick={() => setFilter(status)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <div className="fb-card" style={{ padding: 0, overflowX: 'auto' }}>
+            <table className="fb-table">
+              <thead>
+                <tr>
+                  <th>{place?.kind === 'street' ? 'House' : 'Apt'}</th>
+                  <th>Name</th>
+                  <th>Phone</th>
+                  <th>Last knock</th>
+                  <th>Status</th>
+                  <th>Next</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((d) => {
+                  const [state, tone] = DOOR_STATE[d.status];
+                  const at = d.last_knock_at ? new Date(d.last_knock_at) : null;
+                  const day = at ? toISODate(at) : null;
+                  return (
+                    <tr key={d.id}>
+                      <td className="fb-mono" style={{ fontWeight: 600 }}>
+                        {d.building}
+                        {d.unit}
+                      </td>
+                      <td style={{ fontWeight: 600 }}>{d.name ?? 'No name'}</td>
+                      <td className="fb-mono">{d.phone}</td>
+                      <td className="fb-muted">
+                        {at && day ? (day === today ? `Today ${formatTime(`${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`)}` : formatDay(day)) : ''}
+                      </td>
+                      <td>
+                        <Chip tone={tone}>{state}</Chip>
+                      </td>
+                      <td>{nextFor(d)}</td>
+                    </tr>
+                  );
+                })}
+                {rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="fb-muted">
+                      None here.
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        </main>
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Leads
+
+function Leads({ data, now }: { data: AppData; now: Date }) {
+  const view = useMemo(() => leadsView(data, now), [data, now]);
+  const [show, setShow] = useState<'all' | 'clients' | 'year'>('all');
+  const rows = show === 'clients' ? view.all.filter((r) => r.client) : view.all;
+  return (
+    <>
+      <Header section="leads" now={now} />
+      <main className="fb-desktop__content">
+        <div style={{ width: 340 }}>
+          <Segments
+            label="Show"
+            value={show}
+            onChange={setShow}
+            options={[
+              { id: 'all', label: 'All' },
+              { id: 'clients', label: 'Clients' },
+              { id: 'year', label: `1 year (${view.due.length})` },
+            ]}
+          />
+        </div>
+        <div className="fb-card" style={{ padding: 0, overflowX: 'auto' }}>
+          {show === 'year' ? (
+            <table className="fb-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Has</th>
+                  <th>Phone</th>
+                  <th>Ask about</th>
+                  <th>1 year</th>
+                </tr>
+              </thead>
+              <tbody>
+                {view.due.map((d) => (
+                  <tr key={d.id}>
+                    <td style={{ fontWeight: 600 }}>{d.name}</td>
+                    <td>{d.has}</td>
+                    <td className="fb-mono">{d.phone}</td>
+                    <td>{d.ask}</td>
+                    <td>
+                      <Chip tone="check">{d.isToday ? 'Today' : `Met ${d.met}`}</Chip>
+                    </td>
+                  </tr>
+                ))}
+                {view.soon.map((s) => (
+                  <tr key={s.id}>
+                    <td style={{ fontWeight: 600 }}>{s.name}</td>
+                    <td>{s.has}</td>
+                    <td />
+                    <td />
+                    <td className="fb-mono">{s.on}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <table className="fb-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Phone</th>
+                  <th>Where</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td style={{ fontWeight: 600 }}>{r.name}</td>
+                    <td className="fb-mono">{r.phone}</td>
+                    <td className="fb-muted">{r.sub}</td>
+                    <td>
+                      <Chip tone={r.tone}>{r.state}</Chip>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </main>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Review, Scripts, Settings
+
+function Review({ now, recorder }: { now: Date; recorder: RecorderState }) {
+  return (
+    <>
+      <Header section="review" now={now} pill={<RecorderPill state={recorder} layout="desktop" />} />
+      <main className="fb-desktop__content">
+        <section className="fb-card fb-placeholder">
+          <div className="fb-title">Call Review</div>
+          <p className="fb-muted">Moves in here in Phase 7. Until then, open Call Review the way you do now.</p>
+        </section>
+      </main>
+    </>
+  );
+}
+
+function Scripts({ data, now }: { data: AppData; now: Date }) {
+  return (
+    <>
+      <Header section="scripts" now={now} />
+      <main className="fb-desktop__content" style={{ maxWidth: 520 }}>
+        <MessageMaker templates={data.message_templates} now={now} />
+      </main>
+    </>
+  );
+}
+
+function Settings({ now }: { now: Date }) {
+  return (
+    <>
+      <Header section="settings" now={now} />
+      <main className="fb-desktop__content" style={{ maxWidth: 520 }}>
+        <ThemePicker device="PC" />
+      </main>
+    </>
   );
 }

@@ -9,7 +9,21 @@ const PATHS = {
     'M10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4',
   more: 'M4 10h.01M10 10h.01M16 10h.01',
   plus: 'M10 4v12M4 10h12',
+  minus: 'M4 10h12',
   chevron: 'M8 5l5 5-5 5',
+  back: 'M12 4l-6 6 6 6',
+  knock: 'M5 17V3h10v14M3 17h14M12 10h.01',
+  car: 'M3 12v-2l2-4h10l2 4v2M3 12h14M3 12v3h3v-3M14 12v3h3v-3',
+  video: 'M3 6h9v8H3zM12 9l5-3v8l-5-3',
+  sign: 'M3 16h14M4 13c3-9 5-9 5-5s-3 5-1 5 3-4 4-4 0 3 2 3 2-1 2-1',
+  building: 'M4 17V3h8v14M12 8h4v9M3 17h14M7 6h2M7 9h2M7 12h2',
+  bell: 'M5 14V9a5 5 0 0 1 10 0v5l1 1H4zM9 17h2',
+  camera: 'M3 6h3l1.5-2h5L14 6h3v10H3zM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  print: 'M5 7V3h10v4M5 14H3V8h14v6h-2M5 12h10v6H5z',
+  sparkle: 'M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6zM16 14v3M14.5 15.5h3',
+  widgets: 'M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z',
+  sync: 'M16 8a6 6 0 0 0-11-2M4 12a6 6 0 0 0 11 2M5 3v3h3M15 17v-3h-3',
+  check: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM7 10l2 2 4-4',
 } as const;
 
 export type IconName = keyof typeof PATHS;

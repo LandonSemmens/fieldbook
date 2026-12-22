@@ -1,0 +1,85 @@
+/**
+ * Every color pair the app uses, measured from fieldbook.css in light and dark.
+ * Text needs 4.5:1, control edges and state fills need 3:1 (WCAG AA).
+ * The numbers in design/DESIGN.md come from here: CONTRAST_TABLE=1 npm run test -w @fieldbook/ui
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const src = new URL('../src/', import.meta.url);
+const css = readFileSync(new URL('fieldbook.css', src), 'utf8');
+
+function tokens(selector: string): Record<string, string> {
+  const start = css.indexOf(selector);
+  expect(start, selector).toBeGreaterThan(-1);
+  const body = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start));
+  return Object.fromEntries([...body.matchAll(/--fb-([\w-]+):\s*(#[0-9a-f]{6})\b/gi)].map((m) => [m[1]!, m[2]!]));
+}
+
+const light = tokens(':root,\n.fb-print {');
+const dark = { ...light, ...tokens(":root[data-theme='dark'] {") };
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+function ratio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+const TEXT: [fg: string, bg: string][] = [
+  ['ink', 'paper'], ['ink', 'surface'], ['ink', 'sand'],
+  ['muted', 'paper'], ['muted', 'surface'], ['muted', 'sand'],
+  ['surface', 'ink'], // selected: tabs, segments, menu, primary buttons
+  ['blue', 'paper'], ['blue', 'surface'],
+  ['blue-deep', 'blue-tint'],
+  ['red', 'paper'], ['red', 'surface'],
+  ['red-deep', 'red-tint'], ['red-deep', 'surface'],
+  ['booked-green', 'paper'], ['booked-green', 'surface'],
+  ['green-deep', 'green-tint'], ['green-deep', 'paper'],
+  ['amber-ink', 'amber-tint'], ['amber-ink', 'surface'],
+  ['on-fill', 'blue-fill'], ['on-fill', 'green-fill'],
+];
+const EDGES: [fg: string, bg: string][] = [
+  ['edge', 'paper'], ['edge', 'surface'],
+  ['ink', 'surface'], ['ink', 'paper'], // the selected fill against what is around it
+  ['blue-fill', 'surface'], ['blue-fill', 'paper'],
+  ['green-fill', 'surface'], ['green-fill', 'paper'],
+  ['blue', 'blue-tint'], ['booked-green', 'green-tint'], ['red', 'red-tint'],
+  ['amber', 'surface'],
+  ['knob', 'green-fill'], ['knob', 'edge'],
+];
+
+if (process.env.CONTRAST_TABLE) {
+  const row = ([fg, bg]: [string, string]) => `| ${fg} on ${bg} | ${ratio(light[fg]!, light[bg]!).toFixed(1)} | ${ratio(dark[fg]!, dark[bg]!).toFixed(1)} |`;
+  console.log(['| Text | Light | Dark |', '|---|---|---|', ...TEXT.map(row), '', '| Edge or fill | Light | Dark |', '|---|---|---|', ...EDGES.map(row)].join('\n'));
+}
+
+describe.each([['light', light], ['dark', dark]] as const)('%s', (_, t) => {
+  it.each(TEXT)('text: %s on %s is 4.5:1 or better', (fg, bg) => {
+    expect(ratio(t[fg]!, t[bg]!)).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each(EDGES)('edge: %s on %s is 3:1 or better', (fg, bg) => {
+    expect(ratio(t[fg]!, t[bg]!)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('theme rules', () => {
+  it('dark changes every color except the printed sheet’s ink and white', () => {
+    const own = tokens(":root[data-theme='dark'] {");
+    const kept = Object.keys(light).filter((k) => !(k in own));
+    expect(kept.sort()).toEqual(['knob', 'on-fill', 'print-ink']);
+  });
+
+  it('no component has a hard-coded color', () => {
+    const rules = css.slice(css.indexOf('/* tokens end */'));
+    expect(rules).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+    for (const dir of ['components/', 'screens/'])
+      for (const f of readdirSync(new URL(dir, src)))
+        expect({ f, hit: readFileSync(new URL(dir + f, src), 'utf8').match(/['"]#[0-9a-f]{3,8}['"]|rgba?\(/i) }).toEqual({ f, hit: null });
+  });
+});

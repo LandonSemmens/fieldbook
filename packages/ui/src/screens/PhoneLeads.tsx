@@ -1,0 +1,129 @@
+import type { ChangeSet } from '@fieldbook/core/booking';
+import { checkinLater } from '@fieldbook/core/checkin';
+import { addDays, toISODate } from '@fieldbook/core/dates';
+import { useDeferredValue, useMemo, useState } from 'react';
+import { Button } from '../components/Button';
+import { Chip } from '../components/Chip';
+import { Segments } from '../components/Segments';
+import { type AppData, type CheckinCard, type LeadsView, leadsView, makeCtx } from '../data';
+import { PhoneScreen } from './PhoneScreen';
+
+type Show = 'all' | 'clients' | 'year';
+/** How far Later pushes a check-in. */
+const LATER_DAYS = 14;
+
+export function PhoneLeads({ data, now, apply }: { data: AppData; now: Date; apply: (c: ChangeSet) => void }) {
+  const [show, setShow] = useState<Show>('all');
+  const [find, setFind] = useState('');
+  const query = useDeferredValue(find.trim().toLowerCase());
+  const view = useMemo(() => leadsView(data, now), [data, now]);
+
+  const later = (id: string) => {
+    const ctx = makeCtx(data, now);
+    apply(checkinLater({ id }, addDays(toISODate(now), LATER_DAYS), ctx));
+  };
+
+  return (
+    <PhoneScreen title="Leads" sub="Booked, met, signed">
+      <Segments
+        label="Show"
+        value={show}
+        onChange={setShow}
+        options={[
+          { id: 'all', label: 'All' },
+          { id: 'clients', label: 'Clients' },
+          { id: 'year', label: `1 year (${view.due.length})` },
+        ]}
+      />
+      {show === 'year' ? (
+        <OneYear view={view} onLater={later} />
+      ) : (
+        <>
+          <input type="search" className="fb-field" aria-label="Find someone" placeholder="Name, address or phone" value={find} onChange={(e) => setFind(e.target.value)} />
+          <People view={view} clientsOnly={show === 'clients'} query={query} />
+        </>
+      )}
+    </PhoneScreen>
+  );
+}
+
+function People({ view, clientsOnly, query }: { view: LeadsView; clientsOnly: boolean; query: string }) {
+  const rows = view.all.filter((p) => (!clientsOnly || p.client) && (!query || `${p.name} ${p.sub} ${p.phone ?? ''}`.toLowerCase().includes(query)));
+  if (rows.length === 0) return <p className="fb-muted">Nobody matches that.</p>;
+  return (
+    <div>
+      {rows.map((p) => (
+        <div className="fb-line" style={{ minHeight: 62 }} key={p.id}>
+          <span className="fb-line__main">
+            <span className="fb-line__name">{p.name}</span>
+            <span className="fb-muted fb-line__sub">{p.sub}</span>
+          </span>
+          <Chip tone={p.tone}>{p.state}</Chip>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function OneYear({ view, onLater }: { view: LeadsView; onLater: (id: string) => void }) {
+  return (
+    <>
+      <div className="fb-label" style={{ marginTop: 4 }}>
+        A year since you met
+      </div>
+      {view.due.map((d) => (
+        <YearCard key={d.id} d={d} onLater={onLater} />
+      ))}
+      {view.due.length === 0 ? <p className="fb-muted">Nobody today.</p> : null}
+      <div className="fb-label" style={{ marginTop: 4 }}>
+        Next 30 days
+      </div>
+      <div>
+        {view.soon.map((s) => (
+          <div className="fb-line" key={s.id}>
+            <span className="fb-line__main">
+              <span className="fb-menu__label">{s.name}</span>
+              <span className="fb-muted fb-line__sub">{s.has}</span>
+            </span>
+            <span className="fb-mono" style={{ fontSize: 15 }}>
+              {s.on}
+            </span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function YearCard({ d, onLater }: { d: CheckinCard; onLater: (id: string) => void }) {
+  return (
+    <section className="fb-card fb-stack" aria-label={d.name}>
+      <div className="fb-phone__between" style={{ alignItems: 'flex-start', gap: 10 }}>
+        <span>
+          <span className="fb-title">{d.name}</span>
+          <span className="fb-muted fb-line__sub">{d.has}</span>
+        </span>
+        <span style={{ textAlign: 'right' }}>
+          <Chip tone="check">{d.isToday ? 'Today' : '1 year'}</Chip>
+          <span className="fb-muted" style={{ display: 'block', fontSize: 13, marginTop: 4 }}>
+            Met {d.met}
+          </span>
+        </span>
+      </div>
+      {d.ask ? (
+        <div className="fb-ask">
+          <b>Ask about</b> {d.ask}
+        </div>
+      ) : null}
+      <div className="fb-row">
+        <a className="fb-btn fb-btn--action" style={{ minHeight: 44 }} href={`tel:${d.phone}`}>
+          Call
+        </a>
+        <Button disabled>Book</Button>
+        <Button onClick={() => onLater(d.id)} aria-label={`Later, in ${LATER_DAYS} days`}>
+          Later
+        </Button>
+      </div>
+    </section>
+  );
+}

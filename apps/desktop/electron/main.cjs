@@ -4,7 +4,7 @@
 //   npm run start -w @fieldbook/desktop            -> loads dist/index.html (run the build first)
 //   FIELDBOOK_DEV_URL=http://localhost:5174 ...    -> loads the Vite dev server
 //   ... --snapshot [path.png]                      -> saves a screenshot after load, then quits (used for checks)
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -20,22 +20,50 @@ if (!snapshotPath && !app.requestSingleInstanceLock()) {
 
 let win = null;
 
+// Light or dark, kept here too so the window opens in the right color before the page loads.
+// Same grounds as --fb-paper in packages/ui/src/fieldbook.css.
+const GROUND = { light: '#F7F5F0', dark: '#1B1916' };
+const THEMES = ['light', 'dark', 'system'];
+const themeFile = () => path.join(app.getPath('userData'), 'theme.json');
+const ground = () => (nativeTheme.shouldUseDarkColors ? GROUND.dark : GROUND.light);
+
+function loadTheme() {
+  let pref = 'light';
+  try {
+    const saved = JSON.parse(fs.readFileSync(themeFile(), 'utf8')).theme;
+    if (THEMES.includes(saved)) pref = saved;
+  } catch {
+    // First run: light.
+  }
+  nativeTheme.themeSource = pref;
+}
+
+ipcMain.on('fieldbook:theme', (_e, pref) => {
+  if (!THEMES.includes(pref) || pref === nativeTheme.themeSource) return;
+  nativeTheme.themeSource = pref;
+  win?.setBackgroundColor(ground());
+  fs.writeFileSync(themeFile(), JSON.stringify({ theme: pref }));
+});
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1440,
     height: 960,
     minWidth: 1024,
     minHeight: 700,
-    show: !snapshotPath,
-    backgroundColor: '#F7F5F0',
+    show: false,
+    backgroundColor: ground(),
     title: 'Fieldbook',
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   });
+
+  if (!snapshotPath) win.once('ready-to-show', () => win.show());
 
   // Links open in the real browser; the app window never navigates away.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -73,5 +101,8 @@ app.on('second-instance', () => {
   }
 });
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  loadTheme();
+  createWindow();
+});
 app.on('window-all-closed', () => app.quit());

@@ -3,7 +3,7 @@ import { DESKTOP_SECTIONS, type DesktopSection } from '../sections';
 import { Icon } from './icons';
 import { Logo } from './Logo';
 
-/** Desktop: 84 px left rail, logo then six 68 px tiles. Active = ink fill. */
+/** Desktop: 84 px left rail, logo then seven 68 px tiles. Active = ink fill. */
 export const SideMenu = memo(function SideMenu({
   active,
   onSelect,

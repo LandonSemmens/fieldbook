@@ -40,3 +40,13 @@ function Level({ label, value, color }: { label: string; value: number; color: s
     </span>
   );
 }
+
+/** Every other tab's pill: his work is safe on this device, signal or not. */
+export const SavedPill = memo(function SavedPill({ device }: { device: 'phone' | 'PC' }) {
+  return (
+    <span className={device === 'phone' ? 'fb-pill fb-pill--phone' : 'fb-pill'}>
+      <span className="fb-pill__dot fb-pill__dot--saved" />
+      <span className="fb-pill__state">Saved on this {device}</span>
+    </span>
+  );
+});

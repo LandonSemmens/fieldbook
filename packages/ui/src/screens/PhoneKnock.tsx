@@ -1,0 +1,349 @@
+import { type ChangeSet, emptyChanges, RuleError } from '@fieldbook/core/booking';
+import { formatDay, toISODate } from '@fieldbook/core/dates';
+import { type DoorAction, knockStats, newDoor, nextOpenDoor, placeProgress, resolveDoor } from '@fieldbook/core/knock';
+import type { Door, Place } from '@fieldbook/core/schema';
+import { type ReactNode, useCallback, useId, useMemo, useState } from 'react';
+import { AptTile } from '../components/AptTile';
+import { Button } from '../components/Button';
+import { Chip } from '../components/Chip';
+import { Icon } from '../components/icons';
+import { Segments } from '../components/Segments';
+import type { Stat } from '../components/StatsBar';
+import { type AppData, applyChanges, makeCtx } from '../data';
+import { DOOR_STATE } from '../knock';
+import { PhoneBoard } from './PhoneCalls';
+import { PhoneScreen } from './PhoneScreen';
+
+type Tab = 'houses' | 'apartments';
+type Contact = { name: string; phone: string };
+const NOBODY: Contact = { name: '', phone: '' };
+
+const RESULTS: [DoorAction['kind'] & ('not_home' | 'come_back' | 'not_interested' | 'dont_knock'), string][] = [
+  ['not_home', 'Not home'],
+  ['come_back', 'Come back'],
+  ['not_interested', 'Not interested'],
+  ['dont_knock', "Don't knock"],
+];
+
+export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; apply: (c: ChangeSet) => void }) {
+  const [tab, setTab] = useState<Tab>('houses');
+  const [placeId, setPlaceId] = useState<string | null>(null);
+  /** The door waiting for a seat on the two-day board. */
+  const [booking, setBooking] = useState<Door | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+
+  const sub = formatDay(toISODate(now));
+  const stats = useMemo((): Stat[] => {
+    const s = knockStats(data.doors, toISODate(now));
+    return [
+      { label: 'Doors', value: s.doors },
+      { label: 'Talked', value: s.talked },
+      { label: 'Booked', value: s.booked, good: true },
+    ];
+  }, [data.doors, now]);
+  const leadsById = useMemo(() => new Map(data.leads.map((l) => [l.id, l])), [data.leads]);
+
+  /** Runs the rule on a door and saves what it says. False means it was refused, and `said` tells why. */
+  const act = useCallback(
+    (door: Door, action: DoorAction): boolean => {
+      const ctx = makeCtx(data, now);
+      try {
+        // A house he has not knocked before is added first, then the result goes on it.
+        const known = data.doors.some((d) => d.id === door.id);
+        const base = known ? data : applyChanges(data, { ...emptyChanges(), insert: { ...emptyChanges().insert, doors: [door] } });
+        const { changes } = resolveDoor(door, action, base.doors, { ...data, routeDays: [], routeStops: [] }, ctx);
+        const contact = { name: door.name, phone: door.phone };
+        for (const u of changes.update.doors) if (u.id === door.id) Object.assign(u.patch, contact);
+        if (!known) {
+          const row = { ...door, ...changes.update.doors.find((u) => u.id === door.id)?.patch };
+          changes.insert.doors.push(row);
+          changes.update.doors = changes.update.doors.filter((u) => u.id !== door.id);
+        }
+        apply(changes);
+        setSaid(null);
+        return true;
+      } catch (e) {
+        if (!(e instanceof RuleError)) throw e;
+        setSaid(e.message);
+        return false;
+      }
+    },
+    [apply, data, now],
+  );
+
+  const sitDown = (door: Door) => {
+    if (act(door, { kind: 'sit_down' })) {
+      setSaid(`${door.name} is on today's list in Field.`);
+      return true;
+    }
+    return false;
+  };
+  const startBooking = (door: Door) => (door.name ? (setSaid(null), setBooking(door)) : setSaid('Add a name before booking.'));
+
+  if (booking)
+    return (
+      <PhoneScreen title={`Book ${booking.name}`} sub={booking.address} pill={null} onBack={() => setBooking(null)} backLabel="Knock">
+        {said ? <Said text={said} /> : null}
+        <PhoneBoard
+          data={data}
+          leadsById={leadsById}
+          name={booking.name!}
+          onBook={(s) => {
+            if (!act(booking, { kind: 'book', day: s.day, slot: s.slot, seat: s.seat })) return;
+            setBooking(null);
+            setSaid(`${booking.name} is booked for ${formatDay(s.day)}.`);
+          }}
+        />
+      </PhoneScreen>
+    );
+
+  const place = data.places.find((p) => p.id === placeId);
+  if (place) return <Apartments key={place.id} place={place} data={data} act={act} said={said} sitDown={sitDown} book={startBooking} onBack={() => (setSaid(null), setPlaceId(null))} />;
+
+  const segments = (
+    <Segments
+      label="What are you knocking"
+      value={tab}
+      onChange={(t) => (setSaid(null), setTab(t))}
+      options={[
+        { id: 'houses', label: 'Houses' },
+        { id: 'apartments', label: 'Apartments' },
+      ]}
+    />
+  );
+  return tab === 'houses' ? (
+    <Houses sub={sub} stats={stats} segments={segments} data={data} now={now} act={act} said={said} sitDown={sitDown} book={startBooking} />
+  ) : (
+    <PhoneScreen title="Knock" sub={sub} stats={stats}>
+      {segments}
+      {data.places
+        .filter((p) => p.kind === 'complex' && !p.archived_at)
+        .map((p) => (
+          <PlaceCard key={p.id} place={p} doors={data.doors} onOpen={() => setPlaceId(p.id)} />
+        ))}
+      <Button variant="dashed" style={{ minHeight: 48 }} disabled>
+        Add an apartment complex
+      </Button>
+    </PhoneScreen>
+  );
+}
+
+function Said({ text }: { text: string }) {
+  return (
+    <div className="fb-said" role="status">
+      {text}
+    </div>
+  );
+}
+
+interface DoorTools {
+  act: (door: Door, action: DoorAction) => boolean;
+  said: string | null;
+  sitDown: (door: Door) => boolean;
+  book: (door: Door) => void;
+}
+
+/** Name, phone, and the four results. The same block at a house and in the apartment sheet. */
+function DoorForm({ contact, onContact, onResult }: { contact: Contact; onContact: (c: Contact) => void; onResult: (kind: (typeof RESULTS)[number][0]) => void }) {
+  const id = useId();
+  return (
+    <>
+      <div className="fb-two">
+        <div>
+          <label className="fb-field-label" htmlFor={`${id}n`}>
+            Name
+          </label>
+          <input id={`${id}n`} className="fb-field" autoComplete="off" value={contact.name} onChange={(e) => onContact({ ...contact, name: e.target.value })} />
+        </div>
+        <div>
+          <label className="fb-field-label" htmlFor={`${id}p`}>
+            Phone
+          </label>
+          <input id={`${id}p`} className="fb-field fb-mono" inputMode="tel" autoComplete="off" value={contact.phone} onChange={(e) => onContact({ ...contact, phone: e.target.value })} />
+        </div>
+      </div>
+      <div className="fb-two">
+        {RESULTS.map(([kind, label]) => (
+          <Button key={kind} onClick={() => onResult(kind)}>
+            {label}
+          </Button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+const withContact = (door: Door, c: Contact): Door => ({ ...door, name: c.name.trim() || null, phone: c.phone.trim() || null });
+
+function Houses({ sub, stats, segments, data, now, act, said, sitDown, book }: DoorTools & { sub: string; stats: Stat[]; segments: ReactNode; data: AppData; now: Date }) {
+  const street = data.places.find((p) => p.kind === 'street')!;
+  const log = useMemo(
+    () => data.doors.filter((d) => d.place_id === street.id).sort((a, b) => Number(b.unit) - Number(a.unit)),
+    [data.doors, street.id],
+  );
+  // Location fills this in once Phase 6b is built. Until then: the next house up the street.
+  const [num, setNum] = useState(() => Number(log[0]?.unit ?? 400) + 2);
+  const [contact, setContact] = useState(NOBODY);
+
+  const go = (n: number) => {
+    const known = log.find((d) => d.unit === String(n));
+    setNum(n);
+    setContact(known ? { name: known.name ?? '', phone: known.phone ?? '' } : NOBODY);
+  };
+  const door = (): Door => {
+    const known = log.find((d) => d.unit === String(num));
+    const fresh = known ?? ({ come_back_date: null, last_knock_at: null, notes: null, lead_id: null, ...newDoor(street, { unit: String(num), at: street.lat !== null && street.lng !== null ? { lat: street.lat, lng: street.lng } : null }, data.doors, makeCtx(data, now)) } as Door);
+    return withContact(fresh, contact);
+  };
+
+  return (
+    <PhoneScreen
+      title="Knock"
+      sub={sub}
+      stats={stats}
+      bar={
+        <>
+          <Button variant="primary" style={{ flex: 1.2, minHeight: 48 }} onClick={() => book(door())}>
+            Book another day
+          </Button>
+          <Button variant="action" style={{ flex: 1 }} onClick={() => sitDown(door()) && go(num + 2)}>
+            Sit down now
+          </Button>
+        </>
+      }
+    >
+      {segments}
+      <section className="fb-card fb-stack" aria-label="This house">
+        <div className="fb-phone__row" style={{ gap: 8 }}>
+          <div style={{ flex: 1 }}>
+            <div className="fb-big" aria-live="polite">
+              {num} {street.name}
+            </div>
+            <div className="fb-muted fb-phone__small">Use − and + to change the house</div>
+          </div>
+          <Button className="fb-btn--square" aria-label="House before" onClick={() => go(num - 2)}>
+            <Icon name="minus" strokeWidth={2.2} />
+          </Button>
+          <Button className="fb-btn--square" aria-label="Next house" onClick={() => go(num + 2)}>
+            <Icon name="plus" strokeWidth={2.2} />
+          </Button>
+        </div>
+        <DoorForm contact={contact} onContact={setContact} onResult={(kind) => act(door(), { kind }) && go(num + 2)} />
+        {said ? <Said text={said} /> : null}
+      </section>
+      <div className="fb-phone__between" style={{ marginTop: 4 }}>
+        <span className="fb-label">This street</span>
+        <span className="fb-muted fb-phone__small">Tap one to change it</span>
+      </div>
+      <div>
+        {log.map((d) => {
+          const [state, tone] = DOOR_STATE[d.status];
+          return (
+            <button key={d.id} type="button" className="fb-line" style={{ minHeight: 52 }} onClick={() => go(Number(d.unit))}>
+              <span className="fb-mono" style={{ width: 44, fontWeight: 600 }}>
+                {d.unit}
+              </span>
+              <span className="fb-line__main" style={{ fontWeight: 600 }}>
+                {d.name ?? 'No name'}
+              </span>
+              <Chip tone={tone}>{state}</Chip>
+            </button>
+          );
+        })}
+      </div>
+    </PhoneScreen>
+  );
+}
+
+function PlaceCard({ place, doors, onOpen }: { place: Place; doors: readonly Door[]; onOpen: () => void }) {
+  const p = placeProgress(doors.filter((d) => d.place_id === place.id));
+  return (
+    <button type="button" className="fb-card fb-phone__row" style={{ gap: 12, textAlign: 'left', cursor: 'pointer' }} onClick={onOpen}>
+      <span className="fb-line__icon">
+        <Icon name="building" />
+      </span>
+      <span className="fb-line__main">
+        <span className="fb-line__name">{place.name}</span>
+        <span className="fb-muted fb-line__sub">{place.address}</span>
+        <span className="fb-line__sub">{p.knocked === p.total ? `All ${p.total} knocked` : `${p.knocked} of ${p.total} knocked`}</span>
+      </span>
+      {p.booked ? <Chip tone="spot">{p.booked} booked</Chip> : null}
+    </button>
+  );
+}
+
+function Apartments({ place, data, act, said, sitDown, book, onBack }: DoorTools & { place: Place; data: AppData; onBack: () => void }) {
+  const buildings = place.buildings?.split(',') ?? [];
+  const [building, setBuilding] = useState<string | null>(buildings[0] ?? null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [contact, setContact] = useState(NOBODY);
+
+  const all = useMemo(() => data.doors.filter((d) => d.place_id === place.id), [data.doors, place.id]);
+  const units = useMemo(() => all.filter((d) => d.building === building), [all, building]);
+  const floors = useMemo(() => {
+    const byFloor = new Map<string, Door[]>();
+    for (const d of units) {
+      const floor = d.unit.slice(0, -2);
+      const list = byFloor.get(floor);
+      if (list) list.push(d);
+      else byFloor.set(floor, [d]);
+    }
+    return [...byFloor];
+  }, [units]);
+  const progress = placeProgress(all);
+  const door = units.find((d) => d.id === selected);
+
+  const pick = useCallback(
+    (id: string | null) => {
+      const d = units.find((u) => u.id === id);
+      setSelected(id);
+      setContact(d ? { name: d.name ?? '', phone: d.phone ?? '' } : NOBODY);
+    },
+    [units],
+  );
+  // The result is saved, so go straight to the next apartment nobody has knocked.
+  const next = () => pick(nextOpenDoor(units, selected!)?.id ?? null);
+
+  return (
+    <PhoneScreen title={place.name} sub={`${progress.knocked} of ${progress.total} knocked`} pill={null} onBack={onBack} backLabel="Knock">
+      {buildings.length > 1 && buildings.length <= 3 ? (
+        <Segments label="Building" value={building!} onChange={(b) => (setBuilding(b), pick(null))} options={buildings.map((b) => ({ id: b, label: `Bldg ${b}` }))} />
+      ) : null}
+      {floors.map(([floor, list]) => (
+        <div key={floor}>
+          <div className="fb-muted fb-phone__small" style={{ fontWeight: 600, marginBottom: 5 }}>
+            Floor {floor}
+          </div>
+          <div className="fb-tiles">
+            {list.map((d) => (
+              <AptTile key={d.id} id={d.id} unit={d.unit} status={d.status} selected={d.id === selected} onPick={pick} />
+            ))}
+          </div>
+        </div>
+      ))}
+      {/* Keeps the last floor clear of the sheet. */}
+      {door ? <div style={{ height: 300 }} /> : null}
+      {door ? (
+        <div className="fb-sheet" role="dialog" aria-label={`Apartment ${door.unit}`}>
+          <div className="fb-phone__between" style={{ alignItems: 'center' }}>
+            <span className="fb-phone__title">
+              Apt {door.building}
+              {door.unit}
+            </span>
+            <Button onClick={() => pick(null)}>Close</Button>
+          </div>
+          {said ? <Said text={said} /> : null}
+          <DoorForm contact={contact} onContact={setContact} onResult={(kind) => act(withContact(door, contact), { kind }) && next()} />
+          <div className="fb-row">
+            <Button variant="primary" style={{ flex: 1.2, minHeight: 48 }} onClick={() => book(withContact(door, contact))}>
+              Book another day
+            </Button>
+            <Button variant="action" onClick={() => sitDown(withContact(door, contact)) && pick(null)}>
+              Sit down now
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </PhoneScreen>
+  );
+}

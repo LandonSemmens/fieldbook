@@ -63,7 +63,7 @@ export const BookingBoard = memo(function BookingBoard({
                         state="booked"
                         layout={layout}
                         name={lead?.name ?? 'Booked'}
-                        place={a.address ?? ''}
+                        place={a.kind === 'virtual' ? 'Virtual' : (a.address ?? '')}
                         label={`${label}: ${lead?.name ?? 'booked'}`}
                       />
                     );

@@ -4,7 +4,7 @@ import Capacitor
 import FoundationModels
 #endif
 
-/// Phase 2 test: does Apple's on-device model answer inside LiveContainer?
+/// Does Apple's on-device model answer on this phone?
 /// `availability` reports why not when it can't; `ask` sends one short prompt.
 /// Phase 3 builds the day-sheet reader on the same session API.
 @objc(FoundationModelsPlugin)
