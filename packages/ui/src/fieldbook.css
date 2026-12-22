@@ -2280,6 +2280,9 @@ button.fb-line {
   margin: 0;
   max-width: 62ch;
 }
+.fb-settings__index .fb-line:last-child {
+  border-bottom: 0;
+}
 .fb-settings__group {
   display: flex;
   flex-direction: column;
@@ -2322,7 +2325,7 @@ button.fb-line {
 }
 .fb-settings__row {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--fb-space-md);
   min-height: 52px;
 }

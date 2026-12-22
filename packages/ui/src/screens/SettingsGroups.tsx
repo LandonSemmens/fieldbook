@@ -25,7 +25,7 @@ import { Icon } from '../components/icons';
 import { Segments } from '../components/Segments';
 import { Stepper } from '../components/Stepper';
 import { SwitchRow } from '../components/Switch';
-import { ThemePicker } from '../components/ThemePicker';
+import { setTheme, useTheme } from '../theme';
 import { type AppData, makeCtx } from '../data';
 import type { LiveData } from '../live';
 import { DESKTOP_SECTIONS, PHONE_TABS } from '../sections';
@@ -166,7 +166,6 @@ function ResetGroup({ group, onReset }: { group: GroupId; onReset: () => void })
 function Group({ group, onReset, children }: { group: GroupId; onReset: () => void; children: ReactNode }) {
   return (
     <div className="fb-settings__group">
-      <p className="fb-settings__intro fb-muted">{GROUP_WORDS[group].line}</p>
       <div className="fb-card" style={{ paddingTop: 0, paddingBottom: 0 }}>
         {children}
       </div>
@@ -432,11 +431,21 @@ function RemindersGroup() {
 function LookGroup({ layout }: { layout: 'phone' | 'desktop' }) {
   const { value, put } = useGroup('look');
   const { reset } = useSettings();
+  const theme = useTheme();
   return (
     <Group group="look" onReset={() => reset('look')}>
-      <div className="fb-settings__section" style={{ paddingTop: 0 }}>
-        <ThemePicker device={layout === 'phone' ? 'phone' : 'PC'} />
-      </div>
+      <Setting title="Light or dark" hint={`Light is easier to read in the sun. Printed sheets are always black on white. This is kept on this ${layout === 'phone' ? 'phone' : 'PC'} only.`}>
+        <Segments
+          label="Light or dark"
+          value={theme}
+          onChange={setTheme}
+          options={[
+            { id: 'light', label: 'Light' },
+            { id: 'dark', label: 'Dark' },
+            { id: 'system', label: `Match my ${layout === 'phone' ? 'phone' : 'PC'}` },
+          ]}
+        />
+      </Setting>
       <Setting title="Text size" hint="Everything on screen gets bigger or smaller. The printed sheet stays the same.">
         <Choices
           label="Text size"

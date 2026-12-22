@@ -14,7 +14,7 @@ export const GROUP_LIST: readonly GroupId[] = GROUPS;
 export function SettingsIndex({ onOpen }: { onOpen: (group: GroupId) => void }) {
   const { settings } = useSettings();
   return (
-    <div>
+    <div className="fb-settings__index">
       {GROUP_LIST.map((g) => (
         <button type="button" key={g} className="fb-line" style={{ minHeight: 64 }} onClick={() => onOpen(g)}>
           <span className="fb-line__main">
