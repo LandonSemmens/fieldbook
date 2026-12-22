@@ -378,3 +378,25 @@ Boards: rows "New 1" to "New 4" at the top of the canvas. Tokens are unchanged. 
 - **Switch:** 52 x 32, booked-green when on, edge when off, knob on the matching side, with the state in words on the main one.
 - **Widgets:** paper ground, one job each, number or time in mono, and the whole widget opens that screen. At most four buttons, on the Quick buttons widget only.
 - **Live card:** paper on the Lock Screen. The island is black because iPhone makes it black; text is white, `#A9BCF5` for time and `#8FD3A8` for booked and virtual. These two colors are for the island only.
+
+## Additions 2026-12-22 (Phase 5b)
+
+These extend the same `.fb-*` system. No new fonts, no new status colors.
+
+- **Person page (edit):** name, phone, address, sponsor, look-for and notes each have an Edit button. Saving shows a small Undo line. A person is never deleted from here.
+- **Field day switch:** a date field with − and + arrows, then one chip per day that has stops ("Mon 1"). Today is the default. A day with no stops says so in words.
+- **Add a complex or street:** a short form (name, kind, address, notes) on the Knock tab. One button, ink. The new place shows at once in the list.
+- **GroupMe page:** the finished message in a mono box, one blue "Copy message" button, then the other messages each with their own Copy. The app never sends anything; Copy only fills the clipboard. "ottn" is its own line and is asked about each time unless the setting says otherwise.
+- **AI changes + Undo anyway:** each AI change is a row with Undo. If something else has changed the same thing since, the row says so in words and offers "Undo anyway" as a second, outlined button. Nothing is hidden.
+- **Ask AI:** a text box, a "Write the question" button, and three example lines. It writes a question for his own AI app; it never sends it.
+- **ChatGPT notice:** ChatGPT cannot be used with the free plan for apps that call tools; the page says that in one line and does not hide the option.
+- **Settings:** a list of nine groups (Schedule, GroupMe messages, Reminders, Look, Menus, Lists and stats, Outcomes, Driving, Printed sheet), each a title and one plain line. On the phone each group is its own page with a back link; on the PC it opens in the main area. Inside a group, each setting is a block: bold title, one muted sentence, then the control. Blocks are separated by a hairline. The page ends with "Put back the usual {group}", an outlined button that needs a second tap ("Tap again to put it back"). Resetting one group never touches another.
+- **Stepper** (`.fb-stepper`): − value +, 44 px targets, value in mono with its unit in words ("3 seats", "45 min", "None"). Disabled ends are dimmed, not hidden.
+- **Choices** (`.fb-choices`): 2 across, 52 px tall, chosen = ink fill. Used for text size and color. **Segments** stay for two or three short options.
+- **Day toggles** (`.fb-days`): seven chips, Mon to Sun, chosen = ink fill; the word is always there.
+- **Hour rows** (`.fb-hours`): start time, "to", end time, then a − button; "Add a slot" is a dashed button, "1-hour slots" fills the day.
+- **Menu rows** (`.fb-menurow`): name, up arrow, down arrow, switch. The first row's up and the last row's down are dimmed. Settings on the PC and More on the phone cannot be switched off and say "Always".
+- **Text size:** Small, Usual, Large, Larger. `--fb-text` (0.9 / 1 / 1.12 / 1.25) multiplies every font size (`calc(Npx * var(--fb-text))`). The printed sheet resets it to 1 and never scales.
+- **Color (accent):** Blue (the approved one), Teal, Purple, Graphite. Set with `data-accent` on the page. Each has a light and a dark set of link, button fill and selected tint, all measured in `contrast.test.ts` (text 4.5:1 on its ground, white on button fill 4.5:1, button fill against the surface 3:1). Red, green and yellow never change; they keep their meaning. Swatch dots use `--fb-sw-*` tokens.
+- **Spacing (density):** Roomy (today) or Compact (`data-density`). Compact tightens list rows and gaps only; touch targets stay at least 44 px on the phone.
+- **Light or dark** is kept on each device, not synced, and is picked inside Look.
