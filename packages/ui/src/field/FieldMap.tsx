@@ -9,7 +9,7 @@ import { AttributionControl, type GeoJSONSource, LngLatBounds, Map as MapLibre, 
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerCode from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 import { useEffect, useRef, useState } from 'react';
-import { colorsNow, lineData, type MapStyle, STREETS, STYLE_URL, styleWith } from './mapStyle';
+import { colorsNow, dashOf, lineData, type MapStyle, STREETS, STYLE_URL, styleWith } from './mapStyle';
 import './field.css';
 
 // Its helper runs from inside the app, so it also works in the Windows app, which opens from a file.
@@ -156,11 +156,17 @@ export default function FieldMap({ pins, start = null, way = NONE, road = false,
   useEffect(() => {
     if (!map) return;
     const put = () => {
-      (map.getSource('way') as GeoJSONSource | undefined)?.setData(lineData(latest.current.way));
-      if (map.getLayer('way')) map.setPaintProperty('way', 'line-dasharray', latest.current.road ? [1, 0] : [1, 1.4]);
+      if (!map.getSource('way')) return;
+      (map.getSource('way') as GeoJSONSource).setData(lineData(latest.current.way));
+      map.setPaintProperty('way', 'line-dasharray', dashOf(latest.current.road));
+      map.setLayoutProperty('way', 'line-cap', latest.current.road ? 'round' : 'butt');
     };
-    if (map.isStyleLoaded()) put();
-    else map.once('styledata', put);
+    put();
+    // The streets can arrive after the drive did, and bring the older line with them.
+    map.on('style.load', put);
+    return () => {
+      map.off('style.load', put);
+    };
   }, [map, wayKey]);
 
   useEffect(() => {
