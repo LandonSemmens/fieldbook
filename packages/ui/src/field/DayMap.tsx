@@ -169,12 +169,12 @@ export function PinPage({ data, now, live, stopId, layout, onBack }: { data: App
     <SheetFrame
       layout={layout}
       title="Where is it?"
-      sub={address ? `${lead.name}, ${address}` : lead.name}
+      sub={`${address ? `${lead.name}, ${address}` : lead.name}. Drag the pin, or tap where the house is.`}
       backLabel="Back"
       onBack={onBack}
       bar={
         <Button variant="action" block disabled={!moved && !guess} onClick={save}>
-          {!moved && !guess ? 'Drag the pin to the house' : 'Save this spot'}
+          Save this spot
         </Button>
       }
     >

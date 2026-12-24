@@ -400,3 +400,16 @@ These extend the same `.fb-*` system. No new fonts, no new status colors.
 - **Color (accent):** Blue (the approved one), Teal, Purple, Graphite. Set with `data-accent` on the page. Each has a light and a dark set of link, button fill and selected tint, all measured in `contrast.test.ts` (text 4.5:1 on its ground, white on button fill 4.5:1, button fill against the surface 3:1). Red, green and yellow never change; they keep their meaning. Swatch dots use `--fb-sw-*` tokens.
 - **Spacing (density):** Roomy (today) or Compact (`data-density`). Compact tightens list rows and gaps only; touch targets stay at least 44 px on the phone.
 - **Light or dark** is kept on each device, not synced, and is picked inside Look.
+
+## Additions 2026-12-24 (Phase 6, Field)
+
+- **Top card:** one card says the one thing to do now: Leave by, Leave now (red words, how late, and one button that moves the booked time after a second tap), Now, Next, or "That's the day done". Never two at once.
+- **Stop row:** the whole row opens the stop. A 24 px circle carries the number that is also on the map. Virtuals and gaps have no number. Past stops lose the white fill; the next one has a blue edge. An address that isn't on the map yet has a yellow chip that says so.
+- **Bottom bar:** Map, then the one blue button: Start route, Directions with "I'm there" beside it, or "How did it go?".
+- **Outcome buttons:** 2 across, 76 px tall, icon, name, and one short line on what it sets off. The main one is blue. A tap saves. What was saved, what it set off and Undo show in one green line on top.
+- **After an outcome:** the message or the callback comes first and has the blue button. "Next: name, time" stays in thumb reach, in ink.
+- **Map:** the streets are recolored from `--fb-map-*` and the paper tokens, light and dark. Pins are white circles with an ink ring, 30 px in a 44 px target; the next stop is 38 px, blue. The drive is a 6 px blue line on a 12 px edge: solid along real roads, dashed when it is only straight lines.
+- **No signal on the map:** plain land, the same pins in order, and a small box that says why there are no streets.
+- **Address trouble** (`.fb-f-check`): a yellow card with a bold line on what is wrong and two buttons: put the pin, or fix the address.
+- **PC:** the list is on the left (up to 520 px) and the map is always on the right. Under 1000 px the map goes below the list.
+- **Rough:** any driving time worked out from distance says "rough" wherever it shows.

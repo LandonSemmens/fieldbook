@@ -151,14 +151,16 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
   const firstAhead = plan.stops.findIndex((s) => s.state === 'ahead') + 1;
 
   let bar = null;
+  // Copying the message or setting the callback comes first, so leaving is the quieter button.
+  const more = sale !== undefined || (visit?.outcome === 'thinking' && !data.callbacks.some((c) => c.lead_id === lead.id && c.status === 'open'));
   if (over)
     bar = upNext ? (
-      <Button variant={sale ? 'primary' : 'action'} block onClick={() => onStop(upNext.id)}>
+      <Button variant={more ? 'primary' : 'action'} block onClick={() => onStop(upNext.id)}>
         Next: {upNext.lead?.name ?? 'Unknown'}
         {upNextAt ? `, ${formatTime(upNextAt)}` : ''}
       </Button>
     ) : (
-      <Button variant={sale ? 'primary' : 'action'} block onClick={onBack}>
+      <Button variant={more ? 'primary' : 'action'} block onClick={onBack}>
         Back to the day
       </Button>
     );

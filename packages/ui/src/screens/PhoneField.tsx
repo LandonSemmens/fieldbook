@@ -3,6 +3,7 @@ import { DaySwitch } from '../components/DaySwitch';
 import type { AppData } from '../data';
 import { DayMap } from '../field/DayMap';
 import { FieldBar, FieldList } from '../field/FieldList';
+import { driveStat } from '../field';
 import { useFieldPages } from '../field/useFieldPages';
 import type { LiveData } from '../live';
 import { TextsLine } from '../team/Gate';
@@ -19,7 +20,7 @@ export function PhoneField({ data, now, live, onOpen, onTexts }: { data: AppData
       sub={day === f.today ? formatDay(day) : `${formatDay(day)}, not today`}
       stats={[
         { label: 'Left', value: view.left },
-        { label: view.plan.rough && view.driveMin ? 'Rough drive' : 'Driving', value: `${view.driveMin} min` },
+        driveStat(view),
         { label: 'Done', value: view.done, good: true },
       ]}
       bar={view.rows.length ? <FieldBar view={view} data={data} now={now} live={live} onStop={f.openStop} onMap={f.openMap} /> : undefined}

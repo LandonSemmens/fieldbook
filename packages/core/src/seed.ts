@@ -89,7 +89,7 @@ const PEOPLE: PersonSeed[] = [
 ];
 const P = { gary: 20, andrea: 21, rita: 22, chloe: 23, ruth: 24, calvin: 25, bev: 26, hector: 27, tina: 28, theo: 29, pia: 30, roy: 31, lena: 32, carla: 33, nora: 34, angie: 13 };
 
-const MOBILE = { lat: 30.6954, lng: -88.0399 };
+const MOBILE = { lat: 30.6954, lng: -88.1599 };
 
 /** Spread fictional points over ~40 km, deterministically. */
 function pointFor(i: number) {

@@ -90,7 +90,15 @@ export function stateOf(s: PlannedStop, isToday: boolean): [string, ChipTone] {
   if (s.lateMin > 0) return [`Late ${s.lateMin} min`, 'late'];
   if (!s.time && !s.window) return ['Any time', 'note'];
   if (s.legMin !== null && s.waitMin < TIGHT_MINUTES && s.time && (isToday || s.place > 1)) return ['Tight', 'check'];
+  // Nothing to work the drive out from, so nothing is promised.
+  if (!s.at || (isToday && s.legMin === null)) return ['Booked', 'note'];
   return [isToday ? 'On time' : 'Fits', 'spot'];
+}
+
+/** The driving number on top. A dash when there is somewhere to go but no way to tell how long it takes. */
+export function driveStat({ plan }: FieldView): { label: string; value: string } {
+  const unknown = plan.driveMin === 0 && plan.stops.some((s) => s.state === 'ahead' && s.appointment.kind !== 'virtual');
+  return { label: plan.rough && plan.driveMin ? 'Rough drive' : 'Driving', value: unknown ? '–' : `${plan.driveMin} min` };
 }
 
 /** "Any time 4 to 5, there about 4:10", for a stop with no exact time. */

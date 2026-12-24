@@ -17,7 +17,8 @@ import { SheetFrame } from '../sheet/Frame';
 
 export type Move = { next: BookAction | CallbackAction; met: boolean } | { day: ISODate };
 
-export const newCallback = (today: ISODate): CallbackEditor => ({ mode: 'new', date: callbackDayChoices(today)[0]!.date, time: null, note: '', error: null });
+/** Starts on tomorrow: he has just been with them. */
+export const newCallback = (today: ISODate): CallbackEditor => ({ mode: 'new', date: callbackDayChoices(today)[1]!.date, time: null, note: '', error: null });
 
 export function Reschedule({ data, now, appointment, lead, layout, problem, onMove, onBack }: { data: AppData; now: Date; appointment: Appointment; lead: Lead; layout: 'phone' | 'desktop'; problem: string | null; onMove: (m: Move) => void; onBack: () => void }) {
   const today = toISODate(now);

@@ -8,7 +8,7 @@ import { DEFAULT_SETTINGS, saveGroup, scheduleFor } from '@fieldbook/core/settin
 import { buildMessage } from '@fieldbook/core/messages';
 import { describe, expect, it, vi } from 'vitest';
 import { type AppData, makeCtx } from '../src/data';
-import { fieldView, totalsView } from '../src/field';
+import { driveStat, fieldView, totalsView } from '../src/field';
 import { existingOf, nextCard } from '../src/field/keep';
 import { type MapColors, type MapStyle, styleWith } from '../src/field/mapStyle';
 import { messageFor } from '../src/field/SaleEditor';
@@ -44,6 +44,13 @@ describe('the card at the top says the one thing to do now', () => {
   });
   it('says who is next when there is no start to work from', () => {
     expect(fieldView(world(undefined, false), at('14:00')).card).toMatchObject({ kind: 'next', name: 'Ann Test', placed: true });
+  });
+  it('promises nothing it can’t work out: no "On time" and no "0 min" for an address that isn’t on the map', () => {
+    const d = world();
+    const v = fieldView({ ...d, leads: d.leads.map((l) => ({ ...l, lat: null, lng: null })) }, at('14:00'));
+    expect(v.rows[0]).toMatchObject({ state: 'Booked', lost: true });
+    expect(driveStat(v)).toEqual({ label: 'Driving', value: '–' });
+    expect(driveStat(fieldView(d, at('14:00'))).label).toBe('Rough drive');
   });
   it('all marked is a day done', () => {
     const d = world();

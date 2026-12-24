@@ -48,7 +48,7 @@ const getStreets = () =>
       throw e;
     }));
 
-const CREDIT = '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org" target="_blank" rel="noreferrer">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
+// The streets bring their own credit (OpenFreeMap, OpenMapTiles, OpenStreetMap) and the control shows it. This adds the driving times'.
 const ROAD_CREDIT = '© <a href="https://openrouteservice.org" target="_blank" rel="noreferrer">openrouteservice</a> by HeiGIT';
 
 function pinElement(pin: MapPin, selected: boolean, onPick?: (id: string) => void): HTMLElement {
@@ -145,7 +145,7 @@ export default function FieldMap({ pins, start = null, way = NONE, road = false,
 
   useEffect(() => {
     if (!map) return;
-    const credit = new AttributionControl({ compact: false, customAttribution: road ? [CREDIT, ROAD_CREDIT] : [CREDIT] });
+    const credit = new AttributionControl({ compact: false, ...(road ? { customAttribution: ROAD_CREDIT } : {}) });
     map.addControl(credit, 'bottom-right');
     return () => {
       if (map.getContainer().isConnected) map.removeControl(credit);
@@ -204,7 +204,7 @@ export default function FieldMap({ pins, start = null, way = NONE, road = false,
     <div className="fb-map">
       <div className="fb-map__canvas" ref={box} />
       {noStreets ? (
-        <div className="fb-f-map__top" style={{ top: topRoom }}>
+        <div className="fb-map__foot">
           <div className="fb-map__note" role="status">
             No signal, so there are no streets. {dragging ? 'Put the pin when they are back.' : 'Your stops are still in order.'}
           </div>

@@ -19,6 +19,7 @@ import { DayMap } from '../field/DayMap';
 import { FieldList } from '../field/FieldList';
 import { FieldKeeper } from '../field/keep';
 import { FieldContext, type FieldServices, NO_SERVICES } from '../field/services';
+import { driveStat } from '../field';
 import { useFieldPages } from '../field/useFieldPages';
 import { DOOR_STATE } from '../knock';
 import { type LiveData, useLiveData } from '../live';
@@ -259,7 +260,7 @@ function Field({ data, now, bridge, live, onOpen, onTexts }: { onTexts: () => vo
         day={day}
         stats={[
           { label: 'Left', value: view.left },
-          { label: view.plan.rough && view.driveMin ? 'Rough drive' : 'Driving', value: `${view.driveMin} min` },
+          driveStat(view),
           { label: 'Done', value: view.done, good: true },
         ]}
         pill={

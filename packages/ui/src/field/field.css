@@ -248,7 +248,8 @@
   overflow: hidden;
   background: var(--fb-map-land);
 }
-.fb-map__canvas {
+/* Two classes, so the map library's own "position: relative" doesn't fold it up. */
+.fb-map > .fb-map__canvas {
   position: absolute;
   inset: 0;
 }
@@ -323,6 +324,18 @@
   width: 44px;
   height: 52px;
 }
+/* The map keeps its own colors under a Windows contrast theme, so what sits on it does too. */
+.fb-pin,
+.fb-f-map__top {
+  forced-color-adjust: none;
+}
+.fb-map__foot {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+}
 .fb-map__note {
   max-width: 100%;
   padding: 10px 14px;
@@ -331,13 +344,13 @@
   background: var(--fb-surface);
   color: var(--fb-ink);
 }
-.fb-map .maplibregl-ctrl-attrib {
+.fb-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
   background: var(--fb-surface);
   color: var(--fb-ink);
   font-family: var(--fb-font-sans);
   font-size: calc(12px * var(--fb-text));
 }
-.fb-map .maplibregl-ctrl-attrib a {
+.fb-map .maplibregl-ctrl.maplibregl-ctrl-attrib a {
   color: var(--fb-ink);
 }
 .fb-f-map {
@@ -428,6 +441,7 @@
   }
   .fb-f-split > main {
     overflow: visible;
+    min-height: auto;
   }
   .fb-f-split > aside {
     height: 420px;
