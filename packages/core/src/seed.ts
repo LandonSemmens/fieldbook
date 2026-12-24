@@ -5,6 +5,7 @@
  */
 import { type AiEntry, touchOf, type TouchTable } from './ai-changes';
 import { demoCallFacts, demoCallRows, demoCalls } from './demo-calls';
+import { normalizePhone } from './duplicates';
 import { doorAddress, knockResultOf } from './knock';
 import { addDays, endOfWeek, formatDay, type HHMM, type ISODate, toMinutes, fromMinutes } from './dates';
 import type {
@@ -332,6 +333,9 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
   const call_attempts: CallAttempt[] = outcomes.map((outcome, i) => ({
     ...base(seedId(6, i + 1)),
     lead_id: leads[(i * 7) % 20]!.id,
+    phone: normalizePhone(leads[(i * 7) % 20]!.phone),
+    name: null,
+    door_id: null,
     at: new Date(`${today}T${fromMinutes(9 * 60 + i * 9)}:00`).toISOString(),
     outcome,
     notes: null,
@@ -344,6 +348,9 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
   call_attempts.push({
     ...base(seedId(6, 99)),
     lead_id: leads[0]!.id,
+    phone: normalizePhone(leads[0]!.phone),
+    name: null,
+    door_id: null,
     at: new Date(`${addDays(today, -3)}T18:10:00`).toISOString(),
     outcome: 'no_answer',
     notes: null,
@@ -352,6 +359,26 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     hidden_at: null,
     duration_s: 0,
   });
+  // Two calls to someone who never booked: not a lead, so they only show as "called before" (called-before.ts). 251-555-0188 is made up.
+  [
+    { n: 99 - 1, back: 12, outcome: 'no_answer' as const, notes: null },
+    { n: 99 - 2, back: 9, outcome: 'not_interested' as const, notes: 'Said call after the holidays' },
+  ].forEach((c) =>
+    call_attempts.push({
+      ...base(seedId(6, c.n)),
+      lead_id: null,
+      phone: '2515550188',
+      name: 'Hank Mercer',
+      door_id: null,
+      at: new Date(`${addDays(today, -c.back)}T17:40:00`).toISOString(),
+      outcome: c.outcome,
+      notes: c.notes,
+      script_id: null,
+      callreview_call_id: null,
+      hidden_at: null,
+      duration_s: c.outcome === 'no_answer' ? 0 : 40,
+    }),
+  );
 
   // ---- Phase 2b: today in Field, clients, virtuals, knocking.
 

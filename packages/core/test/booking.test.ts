@@ -22,11 +22,14 @@ const dana = { id: 'lead-dana', name: 'Dana Whitfield', address: '2207 Hollow Be
 
 describe('a Lead exists only after a booking or a callback request', () => {
   for (const outcome of ['no_answer', 'voicemail', 'not_interested', 'wrong_number'] as const) {
-    it(`a new card that ends in ${outcome} saves nothing`, () => {
-      const r = resolveCall({ draft }, { kind: 'outcome', outcome }, noExisting(), ctx());
+    it(`a new card that ends in ${outcome} makes no lead, but remembers the call by its number`, () => {
+      const r = resolveCall({ draft }, { kind: 'outcome', outcome, notes: 'Try evenings' }, noExisting(), ctx());
       expect(r.saved).toBe(false);
       expect(r.leadId).toBeNull();
-      expect(r.changes).toEqual(emptyChanges());
+      expect(r.changes.insert.leads).toEqual([]);
+      expect(r.changes.insert.call_attempts).toHaveLength(1);
+      expect(r.changes.insert.call_attempts[0]).toMatchObject({ lead_id: null, phone: '2515550163', name: 'Dana Whitfield', outcome, notes: 'Try evenings' });
+      expect({ ...r.changes, insert: { ...r.changes.insert, call_attempts: [] } }).toEqual(emptyChanges());
     });
   }
 

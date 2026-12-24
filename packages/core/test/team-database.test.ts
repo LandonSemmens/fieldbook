@@ -269,6 +269,16 @@ describe('handing clients to another agent', () => {
     expect(log.map((l) => l.what)).toContain('Handed 1 person from Nia Brooks to Owen Pratt');
     expect(handoffs[0]!.undone_at).not.toBeNull();
   });
+  it('calls to people who never booked stay with the agent who made them', async () => {
+    await db.as(nia, `insert into public.call_attempts (at, outcome, phone, name) values (now(), 'no_answer', '2515550188', 'Hank Mercer')`);
+    await rpc(boss, 'remove_agent($1)', [NIA]);
+    await rpc(boss, 'hand_off($1, $2)', [NIA, OWEN]);
+    expect(await owned(owen, 'call_attempts')).toBe(2);
+    expect(await db.as(owen, `select 1 from public.call_attempts where phone = '2515550188'`)).toHaveLength(0);
+    expect(await db.as(boss, `select 1 from public.call_attempts`)).toHaveLength(0);
+    await rpc(boss, 'restore_agent($1)', [NIA]);
+    expect(await db.as(nia, `select 1 from public.call_attempts where phone = '2515550188'`)).toHaveLength(1);
+  });
   it('the admin can take them over, it is in the history, and taking it back closes them again', async () => {
     await rpc(boss, 'remove_agent($1)', [NIA]);
     const { id, people } = await rpc<{ id: string; people: number }>(boss, 'hand_off($1, $2)', [NIA, BOSS]);

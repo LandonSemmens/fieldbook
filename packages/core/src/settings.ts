@@ -15,7 +15,7 @@ import type { ReminderOptions } from './reminders';
 import type { Setting, VisitOutcome } from './schema';
 import { MOST_SEATS, type Schedule, scheduleProblem, type SlotRange } from './slots';
 
-export const GROUPS = ['schedule', 'messages', 'reminders', 'look', 'menus', 'lists', 'outcomes', 'driving', 'printed', 'confirm', 'goals', 'recording'] as const;
+export const GROUPS = ['schedule', 'messages', 'reminders', 'look', 'menus', 'lists', 'outcomes', 'driving', 'printed', 'confirm', 'goals', 'recording', 'history'] as const;
 export type GroupId = (typeof GROUPS)[number];
 
 export const GROUP_WORDS: Record<GroupId, { title: string; line: string }> = {
@@ -31,6 +31,7 @@ export const GROUP_WORDS: Record<GroupId, { title: string; line: string }> = {
   confirm: { title: 'Texts for tomorrow', line: 'The text you send the evening before a visit: what it says, or no texts at all.' },
   goals: { title: 'Weekly goals', line: 'Dials, booked and signed to aim for each week. Only you see them.' },
   recording: { title: 'Call recording', line: 'Off to start. What to know about asking people first.' },
+  history: { title: 'Numbers you called', line: 'How long Fieldbook remembers people who never booked, and clearing one number.' },
 };
 
 // ---------------------------------------------------------------- the shape
@@ -127,6 +128,16 @@ export interface RecordingSettings {
   start: 'call' | 'hand';
 }
 
+/** The private call history (called-before.ts). Only you ever see it. */
+export interface HistorySettings {
+  /** Months after which a call to someone who never booked loses its number, name and note. 0 is never. Dials stay counted. */
+  forgetMonths: number;
+  /** "Someone else has this number now": the number (10 digits) and when he said so. What came before it is not brought up again. */
+  released: Record<string, string>;
+}
+
+export const FORGET_CHOICES = [3, 6, 12, 0] as const;
+
 export interface Settings {
   schedule: ScheduleSettings;
   messages: MessageSettings;
@@ -140,6 +151,7 @@ export interface Settings {
   confirm: ConfirmSettings;
   goals: GoalSettings;
   recording: RecordingSettings;
+  history: HistorySettings;
 }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -165,6 +177,7 @@ export const DEFAULT_SETTINGS: Settings = {
   confirm: { on: true, body: 'Hi {first}, this is {me}. Just confirming our visit {day} at {time}, {address}. See you then!' },
   goals: { on: false, dials: 100, booked: 12, signed: 4 },
   recording: { on: false, start: 'call' },
+  history: { forgetMonths: 12, released: {} },
 };
 // The schedule's defaults live in slots.ts too. Settings must equal them.
 export const defaultsOf = (group: GroupId): Settings[GroupId] => clone(DEFAULT_SETTINGS[group]);
@@ -302,6 +315,13 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
   recording(raw) {
     const o = isObj(raw) ? raw : {};
     return { on: bool(o.on, false), start: o.start === 'hand' ? 'hand' : 'call' };
+  },
+  history(raw) {
+    const d = DEFAULT_SETTINGS.history;
+    const o = isObj(raw) ? raw : {};
+    const released: Record<string, string> = {};
+    if (isObj(o.released)) for (const [k, v] of Object.entries(o.released)) if (/^\d{10}$/.test(k) && typeof v === 'string' && v.length <= 40) released[k] = v;
+    return { forgetMonths: typeof o.forgetMonths === 'number' && (FORGET_CHOICES as readonly number[]).includes(o.forgetMonths) ? o.forgetMonths : d.forgetMonths, released };
   },
 };
 const OUTCOME_IDS: readonly VisitOutcome[] = ['closed', 'no_show', 'thinking', 'reschedule', 'cod_signed', 'opai_signed'];

@@ -48,7 +48,9 @@ import type {
   VisitOutcome,
 } from './schema';
 import { checkSeat, type Schedule, type SeatHolder, slotForAnyTime } from './slots';
+import { normalizePhone } from './duplicates';
 import { nextTry } from './tries';
+import { type CallRow, callRow, linkCalls } from './called-before';
 
 /** Default visit length until visit types get their own (PLAN: 15-90 min per type). */
 export const DEFAULT_VISIT_MINUTES = 45;
@@ -67,6 +69,10 @@ export interface Existing {
   callbacks: readonly (Pick<Callback, 'id' | 'lead_id' | 'status'> & Partial<Pick<Callback, 'due_date' | 'due_time'>>)[];
   routeDays: readonly Pick<RouteDay, 'id' | 'day'>[];
   routeStops: readonly Pick<RouteStop, 'id' | 'route_day_id' | 'ord'>[];
+  /** His call history, so a person who books later gets their earlier calls (called-before.ts). */
+  calls?: readonly CallRow[];
+  /** When he said someone else has a number now, by number. Calls before it stay behind. */
+  released?: Readonly<Record<string, string>>;
 }
 
 export const noExisting = (): Existing => ({ appointments: [], callbacks: [], routeDays: [], routeStops: [] });
@@ -160,7 +166,7 @@ export interface Draft {
   leadType?: LeadType;
 }
 
-export type Person = { lead: Pick<Lead, 'id' | 'name' | 'address'> & Partial<Pick<Lead, 'do_not_call'>> } | { draft: Draft };
+export type Person = { lead: Pick<Lead, 'id' | 'name' | 'address'> & Partial<Pick<Lead, 'do_not_call' | 'phone'>> } | { draft: Draft };
 
 export interface BookAction {
   kind: 'book';
@@ -355,6 +361,10 @@ export interface CallExtras {
   durationS?: number | null;
   /** An AI app is booking them or setting a callback for him and nobody dialed, so it is not one of his Dials. */
   noCall?: boolean;
+  /** The number he actually dialed, when it is not the one saved on the person. */
+  phone?: string | null;
+  /** The door, when he called someone he found knocking. */
+  doorId?: string | null;
 }
 
 /** End of a call on the Call Clinic screen. */
@@ -362,7 +372,11 @@ export function resolveCall(person: Person, action: CallAction, existing: Existi
   const changes = emptyChanges();
 
   if ('draft' in person && action.kind === 'outcome') {
-    // Not booked, no callback: the blank card is thrown away.
+    // Not booked, no callback: no lead is made, but the call is remembered by its number and counts as a dial.
+    if (!extras.noCall)
+      changes.insert.call_attempts.push(
+        callRow({ leadId: null, phone: extras.phone ?? person.draft.phone, name: person.draft.name, doorId: extras.doorId, outcome: action.outcome, notes: action.notes, scriptId: extras.scriptId, durationS: extras.durationS }, ctx),
+      );
     return { saved: false, leadId: null, changes };
   }
 
@@ -384,17 +398,25 @@ export function resolveCall(person: Person, action: CallAction, existing: Existi
     closeOpenCallbacks(lead.id, 'cancelled', existing, ctx, changes);
   else tryAgain(lead.id, action.outcome, existing, ctx, changes);
 
+  const phone = extras.phone ?? ('draft' in person ? person.draft.phone : person.lead.phone);
   if (!extras.noCall)
-    changes.insert.call_attempts.push({
-      id: ctx.newId(),
-      ...stamp(ctx),
-      lead_id: lead.id,
-      at: ctx.now.toISOString(),
-      outcome: ATTEMPT_OUTCOME[action.kind] ?? (action as OutcomeAction).outcome,
-      notes: action.kind === 'outcome' ? (action.notes?.trim() || null) : null,
-      script_id: extras.scriptId ?? null,
-      duration_s: extras.durationS ?? null,
-    });
+    changes.insert.call_attempts.push(
+      callRow(
+        {
+          leadId: lead.id,
+          phone,
+          doorId: extras.doorId,
+          outcome: ATTEMPT_OUTCOME[action.kind] ?? (action as OutcomeAction).outcome,
+          notes: action.kind === 'outcome' ? action.notes : null,
+          scriptId: extras.scriptId,
+          durationS: extras.durationS,
+        },
+        ctx,
+      ),
+    );
+  // A new person who books: the calls he made to their number before now belong to them.
+  const nn = normalizePhone(phone);
+  if ('draft' in person && existing.calls && nn) changes.update.call_attempts.push(...linkCalls(existing.calls, phone, { id: lead.id, name: person.draft.name }, existing.released?.[nn] ?? null, ctx));
 
   assertLeadRule(changes);
   return { saved: true, leadId: lead.id, changes };

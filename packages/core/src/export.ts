@@ -1,6 +1,6 @@
 /** An agent's own people as a spreadsheet file (CSV: Excel, Numbers and Google Sheets all open it). */
 import { formatDay, formatTime, parseTimestamp, toISODate } from './dates';
-import type { Appointment, Lead, Sale } from './schema';
+import type { Appointment, CallAttempt, Lead, Sale } from './schema';
 
 /** Quoted when it has to be. A cell that starts like a formula gets an apostrophe, so a spreadsheet shows it instead of running it. */
 export function cell(v: string | number | null | undefined): string {
@@ -29,4 +29,20 @@ export function peopleCsv(leads: readonly Lead[], appointments: readonly Appoint
     });
   // The mark at the front tells Excel the file is UTF-8, so names with accents read right.
   return `\uFEFF${[HEAD, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`;
+}
+
+const CALL_HEAD = ['When', 'Number', 'Name', 'How it ended', 'Note', 'Saved as a person'];
+const ENDED: Record<string, string> = { booked: 'Booked', callback: 'Call back', no_answer: 'No answer', voicemail: 'Voicemail', not_interested: 'Not interested', wrong_number: 'Wrong number' };
+
+/** Every call he made through Fieldbook, with the people who never booked, as a spreadsheet file. Newest first. */
+export function callsCsv(calls: readonly Pick<CallAttempt, 'at' | 'phone' | 'name' | 'outcome' | 'notes' | 'lead_id' | 'hidden_at'>[], leads: readonly Pick<Lead, 'id' | 'name' | 'phone'>[]): string {
+  const byId = new Map(leads.map((l) => [l.id, l]));
+  const rows = calls
+    .filter((c) => !c.hidden_at)
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .map((c) => {
+      const l = c.lead_id ? byId.get(c.lead_id) : undefined;
+      return [`${toISODate(parseTimestamp(c.at))} ${formatTime(`${String(parseTimestamp(c.at).getHours()).padStart(2, '0')}:${String(parseTimestamp(c.at).getMinutes()).padStart(2, '0')}`)}`, c.phone ?? l?.phone ?? '', l?.name ?? c.name ?? '', ENDED[c.outcome] ?? c.outcome, c.notes, l ? 'Yes' : ''];
+    });
+  return `\uFEFF${[CALL_HEAD, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`;
 }

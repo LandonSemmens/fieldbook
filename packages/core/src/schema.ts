@@ -109,7 +109,14 @@ export const leads = sqliteTable('leads', {
 
 export const call_attempts = sqliteTable('call_attempts', {
   ...owned(),
-  lead_id: text('lead_id').notNull(),
+  /** Empty for a call to someone who never booked: they are not a lead and never show in Leads (called-before.ts). */
+  lead_id: text('lead_id'),
+  /** The number called, last 10 digits (normalizePhone). What brings the person up the next time. */
+  phone: text('phone'),
+  /** What he typed for someone who is not a lead. */
+  name: text('name'),
+  /** The door, when he called someone he found knocking. */
+  door_id: text('door_id'),
   at: text('at').notNull(),
   outcome: text('outcome', { enum: CALL_OUTCOMES }).notNull(),
   notes: text('notes'),
