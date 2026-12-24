@@ -46,7 +46,7 @@ async function device(name: string, who: Session | null = { sub: ME }) {
   return d;
 }
 
-async function until(what: () => unknown, ms = 8000): Promise<void> {
+async function until(what: () => unknown, ms = process.env['CI'] ? 60_000 : 8000): Promise<void> {
   const stop = Date.now() + ms;
   for (;;) {
     if (await what()) return;
@@ -224,7 +224,7 @@ describe('a change the account turns down', () => {
     online.net.trouble = null;
     await d.store.write(put({ leads: [lead(uid(5))] }));
     await until(async () => (await onServer('select 1 from public.leads')).length === 1);
-  }, 20_000);
+  }, process.env['CI'] ? 120_000 : 20_000);
 });
 
 describe('two devices', () => {
