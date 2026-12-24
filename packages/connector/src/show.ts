@@ -52,7 +52,7 @@ export const showBooking = (a: Appointment, name?: string, schedule?: Schedule) 
   notes: a.notes,
 });
 export const showCallback = (c: Callback, name?: string) => ({ person_id: c.lead_id, name, day: c.due_date, time: c.due_time, status: c.status, note: c.note });
-export const showVisit = (v: Visit) => ({ at: when(v.at), outcome: v.outcome, met: Boolean(v.met), notes: v.notes, next: v.next_step });
+export const showVisit = (v: Visit) => ({ at: when(v.at), outcome: v.label ?? v.outcome, met: Boolean(v.met), notes: v.notes, next: v.next_step });
 export const showSale = (s: Sale, name?: string) => ({
   at: when(s.at),
   person_id: s.lead_id,

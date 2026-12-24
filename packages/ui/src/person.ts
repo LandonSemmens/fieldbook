@@ -64,7 +64,7 @@ export function personPage(data: AppData, leadId: string, now: Date): PersonPage
 
   const lines = [
     ...data.call_attempts.filter((c) => c.lead_id === lead.id).map((c) => ({ id: c.id, at: c.at, kind: 'Call', text: `${OUTCOME_WORDS[c.outcome]}${c.notes ? `. ${c.notes}` : ''}` })),
-    ...data.visits.filter((v) => v.lead_id === lead.id).map((v) => ({ id: v.id, at: v.at, kind: 'Visit', text: `${settings.outcomes.names[v.outcome] ?? VISIT_WORDS[v.outcome]}${v.notes ? `. ${v.notes}` : ''}` })),
+    ...data.visits.filter((v) => v.lead_id === lead.id).map((v) => ({ id: v.id, at: v.at, kind: 'Visit', text: `${v.label ?? settings.outcomes.names[v.outcome] ?? VISIT_WORDS[v.outcome]}${v.notes ? `. ${v.notes}` : ''}` })),
     ...data.sales.filter((s) => s.lead_id === lead.id && sold(s)).map((s) => ({ id: s.id, at: s.at, kind: s.kind === 'cod' ? 'COD' : s.kind === 'opai' ? 'OPAI' : 'Sold', text: sold(s) })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 

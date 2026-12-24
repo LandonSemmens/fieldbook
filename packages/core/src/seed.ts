@@ -249,7 +249,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     const slots = slotsForDay(day);
     const plan = d === 0 ? DAY_A : DAY_B;
     const routeDayId = seedId(4, d + 1);
-    route_days.push({ ...base(routeDayId), day, start_address: null, start_lat: null, start_lng: null, planner: 'rough', planned_at: null });
+    route_days.push({ ...base(routeDayId), day, start_address: null, start_lat: null, start_lng: null, planner: 'rough', planned_at: null, plan: null, started_at: null, heading_id: null });
     for (const [idx, people] of Object.entries(plan)) {
       const slot = slots[Number(idx)];
       if (!slot) continue;
@@ -272,6 +272,8 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
           rescheduled_from: null,
           source_doc_id: null,
           notes: null,
+      lat: null,
+      lng: null,
         });
         if (virtual) return;
         route_stops.push({
@@ -310,6 +312,8 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
       rescheduled_from: null,
       source_doc_id: null,
       notes: null,
+      lat: null,
+      lng: null,
     });
   });
 
@@ -368,6 +372,8 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
       rescheduled_from: null,
       source_doc_id: null,
       notes: null,
+      lat: null,
+      lng: null,
     };
     appointments.push(row);
     return row;
@@ -379,7 +385,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     const at = new Date(`${a.day}T${a.exact_time}:00`).toISOString();
     const met = outcome !== 'no_show';
     const id = seedId(9, visits.length + 1);
-    visits.push({ ...base(id), lead_id: a.lead_id, appointment_id: a.id, at, outcome, met: met ? 1 : 0, notes: null, next_step: null, hidden_at: null });
+    visits.push({ ...base(id), lead_id: a.lead_id, appointment_id: a.id, at, outcome, met: met ? 1 : 0, notes: null, next_step: null, label: null, hidden_at: null });
     if (met) leads.find((l) => l.id === a.lead_id)!.last_met_at = at;
     if (sale)
       sales.push({
@@ -394,6 +400,8 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
         refs: 0,
         bb: null,
         virtual: a.kind === 'virtual' ? 1 : 0,
+        paper: 0,
+        message: null,
         hidden_at: null,
         ...sale,
       });
@@ -411,7 +419,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
   ];
   put(P.chloe, today, '19:00', 'virtual', 'booked', 40);
   const todayRoute = seedId(4, 3);
-  route_days.push({ ...base(todayRoute), day: today, start_address: null, start_lat: null, start_lng: null, planner: 'rough', planned_at: null });
+  route_days.push({ ...base(todayRoute), day: today, start_address: null, start_lat: null, start_lng: null, planner: 'rough', planned_at: null, plan: null, started_at: null, heading_id: null });
   todaysVisits.forEach((a, i) =>
     route_stops.push({
       ...base(seedId(5, ++stopN)),

@@ -395,7 +395,8 @@ function nextTry(outcome, now, dueTime) {
 *  - A virtual takes a seat but adds no route stop: there is nothing to drive to.
 *  - A visit marked Reschedule creates a new appointment or callback.
 *  - last_met_at moves only on a visit or virtual where they met.
-*  - A COD form stays on the list until he taps COD signed (forms.ts adds it).
+*  - A COD or OPAI form stays on the list until he taps COD signed or OPAI
+*    signed (forms.ts adds it).
 */
 /** Default visit length until visit types get their own (PLAN: 15-90 min per type). */
 const DEFAULT_VISIT_MINUTES = 45;
@@ -426,6 +427,7 @@ function emptyChanges() {
 			call_attempts: [],
 			visits: [],
 			sales: [],
+			route_days: [],
 			route_stops: [],
 			ai_changes: []
 		}
@@ -642,6 +644,33 @@ const SALE_KIND = {
 	cod_signed: "cod",
 	opai_signed: "opai"
 };
+/** The outcome that clears each kind of form. */
+const FORM_DONE = {
+	cod: "cod_signed",
+	opai: "opai_signed"
+};
+/** The counts, checked. Used when a sale is saved and each time he changes one. */
+function saleCounts(sale) {
+	const out = {};
+	for (const key of [
+		"adp",
+		"dc",
+		"wk",
+		"refs"
+	]) {
+		const n = sale[key];
+		if (n === void 0) continue;
+		if (!Number.isInteger(n) || n < 0) throw new RuleError(`${key} must be a whole number, 0 or more.`);
+		out[key] = n;
+	}
+	if (sale.bb !== void 0) {
+		if (sale.bb !== null && (!Number.isFinite(sale.bb) || sale.bb < 0)) throw new RuleError("bb must be a number, 0 or more.");
+		out.bb = sale.bb;
+	}
+	if (sale.paper !== void 0) out.paper = sale.paper ? 1 : 0;
+	if (sale.message !== void 0) out.message = sale.message?.trim() || null;
+	return out;
+}
 function saleRow(input, visitId, ctx) {
 	const kind = SALE_KIND[input.outcome];
 	const sale = input.sale;
@@ -649,17 +678,6 @@ function saleRow(input, visitId, ctx) {
 		if (sale) throw new RuleError("Counts only go with Closed, COD signed or OPAI signed.");
 		return null;
 	}
-	for (const key of [
-		"adp",
-		"dc",
-		"wk",
-		"refs"
-	]) {
-		const n = sale?.[key] ?? 0;
-		if (!Number.isInteger(n) || n < 0) throw new RuleError(`${key} must be a whole number, 0 or more.`);
-	}
-	const bb = sale?.bb ?? null;
-	if (bb !== null && (!Number.isFinite(bb) || bb < 0)) throw new RuleError("bb must be a number, 0 or more.");
 	return {
 		id: ctx.newId(),
 		...stamp(ctx),
@@ -667,14 +685,17 @@ function saleRow(input, visitId, ctx) {
 		visit_id: visitId,
 		at: ctx.now.toISOString(),
 		kind,
-		adp: sale?.adp ?? 0,
-		dc: sale?.dc ?? 0,
-		wk: sale?.wk ?? 0,
-		refs: sale?.refs ?? 0,
-		bb,
-		virtual: input.appointment?.kind === "virtual" ? 1 : 0
+		adp: 0,
+		dc: 0,
+		wk: 0,
+		refs: 0,
+		bb: null,
+		virtual: input.appointment?.kind === "virtual" ? 1 : 0,
+		...saleCounts(sale ?? {})
 	};
 }
+/** A COD or OPAI form to sign: on the day without a seat, and there until it is signed. */
+const isForm = (kind) => kind in FORM_DONE;
 /** One of the six outcomes, after a visit or a virtual. */
 function recordVisit(input, existing, ctx) {
 	const changes = emptyChanges();
@@ -693,7 +714,8 @@ function recordVisit(input, existing, ctx) {
 		outcome,
 		met: met ? 1 : 0,
 		notes: input.notes?.trim() || null,
-		next_step: input.next ? input.next.kind === "book" ? "new appointment" : "callback" : null
+		next_step: input.next ? input.next.kind === "book" ? "new appointment" : "callback" : null,
+		...input.label?.trim() ? { label: input.label.trim() } : {}
 	});
 	if (met && (!lead.last_met_at || parseTimestamp(lead.last_met_at) < ctx.now)) changes.update.leads.push({
 		id: lead.id,
@@ -712,7 +734,8 @@ function recordVisit(input, existing, ctx) {
 			updated_at: iso
 		}
 	});
-	if (appointment && !(kind === "cod" && outcome !== "cod_signed" && outcome !== "reschedule")) {
+	const stillToSign = isForm(kind) && outcome !== FORM_DONE[kind] && outcome !== "reschedule";
+	if (appointment && !stillToSign) {
 		const status = outcome === "reschedule" ? "rescheduled" : outcome === "no_show" ? "no_show" : "done";
 		changes.update.appointments.push({
 			id: appointment.id,
@@ -722,8 +745,9 @@ function recordVisit(input, existing, ctx) {
 			}
 		});
 	}
-	if (outcome === "cod_signed") {
-		for (const a of existing.appointments) if (a.kind === "cod" && a.lead_id === lead.id && a.status === "booked" && a.id !== appointment?.id) changes.update.appointments.push({
+	const signed = outcome === "cod_signed" ? "cod" : outcome === "opai_signed" ? "opai" : null;
+	if (signed) {
+		for (const a of existing.appointments) if (a.kind === signed && a.lead_id === lead.id && a.status === "booked" && a.id !== appointment?.id) changes.update.appointments.push({
 			id: a.id,
 			patch: {
 				status: "done",
@@ -737,7 +761,7 @@ function recordVisit(input, existing, ctx) {
 		as: input.next.as ?? (moved ? kind : "visit")
 	}, existing, ctx, changes, { rescheduled_from: moved ? appointment?.id ?? null : null }, moved ? appointment?.id : void 0);
 	else if (input.next?.kind === "callback") {
-		if (moved && kind === "cod") throw new RuleError("Pick a new day for the form, so it stays on the list.");
+		if (moved && isForm(kind)) throw new RuleError("Pick a new day for the form, so it stays on the list.");
 		addCallback(lead.id, input.next, existing, ctx, changes);
 	}
 	return changes;
@@ -2104,7 +2128,10 @@ const appointments = sqliteTable("appointments", {
 	rescheduled_from: text$2("rescheduled_from"),
 	/** The day-sheet photo this row was read from, if any. */
 	source_doc_id: text$2("source_doc_id"),
-	notes: text$2("notes")
+	notes: text$2("notes"),
+	/** Where the visit is, when its address isn't the person's own (places.ts). Empty otherwise. */
+	lat: real("lat"),
+	lng: real("lng")
 });
 const visits = sqliteTable("visits", {
 	...owned(),
@@ -2116,6 +2143,8 @@ const visits = sqliteTable("visits", {
 	met: flag("met"),
 	notes: text$2("notes"),
 	next_step: text$2("next_step"),
+	/** The name of a button he added himself (Settings, Outcomes). Empty for the six built-in ones. */
+	label: text$2("label"),
 	/** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
 	hidden_at: text$2("hidden_at")
 });
@@ -2141,7 +2170,12 @@ const route_days = sqliteTable("route_days", {
 	start_lat: real("start_lat"),
 	start_lng: real("start_lng"),
 	planner: text$2("planner", { enum: PLANNERS }).notNull().$defaultFn(() => "rough"),
-	planned_at: text$2("planned_at")
+	planned_at: text$2("planned_at"),
+	/** Real driving times between the day's stops, as JSON (roads.ts). Empty: straight-line guesses. */
+	plan: text$2("plan"),
+	/** When he tapped Start route, and the stop he is driving to. */
+	started_at: text$2("started_at"),
+	heading_id: text$2("heading_id")
 });
 /** A stop is an appointment or a door knock (lead_id without appointment_id). */
 const route_stops = sqliteTable("route_stops", {
@@ -2232,6 +2266,10 @@ const sales = sqliteTable("sales", {
 	refs: flag("refs"),
 	/** The actual sale, like 13.15. */
 	bb: real("bb"),
+	/** The referrals were written on paper: "5 paper referrals". */
+	paper: flag("paper"),
+	/** The group message as he left it. Copied by him, never sent by the app. */
+	message: text$2("message"),
 	virtual: flag("virtual"),
 	/** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
 	hidden_at: text$2("hidden_at")
@@ -3346,7 +3384,7 @@ const showCallback = (c, name) => ({
 });
 const showVisit = (v) => ({
 	at: when(v.at),
-	outcome: v.outcome,
+	outcome: v.label ?? v.outcome,
 	met: Boolean(v.met),
 	notes: v.notes,
 	next: v.next_step
@@ -4805,6 +4843,10 @@ const GROUPS$1 = {
 		"seat",
 		"exact_time",
 		"status"
+	], [
+		"address",
+		"lat",
+		"lng"
 	]],
 	callbacks: [[
 		"status",

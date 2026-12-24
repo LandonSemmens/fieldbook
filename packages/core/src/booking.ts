@@ -11,7 +11,8 @@
  *  - A virtual takes a seat but adds no route stop: there is nothing to drive to.
  *  - A visit marked Reschedule creates a new appointment or callback.
  *  - last_met_at moves only on a visit or virtual where they met.
- *  - A COD form stays on the list until he taps COD signed (forms.ts adds it).
+ *  - A COD or OPAI form stays on the list until he taps COD signed or OPAI
+ *    signed (forms.ts adds it).
  */
 import { type HHMM, type ISODate, isHHMM, isISODate, parseTimestamp, toMinutes } from './dates';
 import type {
@@ -100,6 +101,7 @@ export interface ChangeSet {
     call_attempts: Patch<CallAttempt>[];
     visits: Patch<Visit>[];
     sales: Patch<Sale>[];
+    route_days: Patch<RouteDay>[];
     route_stops: Patch<RouteStop>[];
     ai_changes: Patch<AiChange>[];
   };
@@ -132,6 +134,7 @@ export function emptyChanges(): ChangeSet {
       call_attempts: [],
       visits: [],
       sales: [],
+      route_days: [],
       route_stops: [],
       ai_changes: [],
     },
@@ -414,7 +417,11 @@ export interface SaleInput {
   dc?: number;
   wk?: number;
   refs?: number;
+  /** The referrals were written on paper. */
+  paper?: boolean;
   bb?: number | null;
+  /** The group message as he left it. */
+  message?: string | null;
 }
 
 export interface VisitInput {
@@ -422,6 +429,8 @@ export interface VisitInput {
   /** Empty for a visit that was never on a day. */
   appointment?: (Pick<Appointment, 'id'> & Partial<Pick<Appointment, 'kind'>>) | null;
   outcome: VisitOutcome;
+  /** The name of a button he added himself. It is saved as Thinking when they met and No show when they didn't, under his own name for it. */
+  label?: string | null;
   /**
    * Did he actually meet them? Closed, Thinking, COD signed and OPAI signed
    * always count as met and No show never does. Only Reschedule asks: they may
@@ -438,6 +447,26 @@ export interface VisitInput {
 }
 
 const SALE_KIND: Partial<Record<VisitOutcome, 'new' | 'cod' | 'opai'>> = { closed: 'new', cod_signed: 'cod', opai_signed: 'opai' };
+/** The outcome that clears each kind of form. */
+const FORM_DONE: Partial<Record<AppointmentKind, VisitOutcome>> = { cod: 'cod_signed', opai: 'opai_signed' };
+
+/** The counts, checked. Used when a sale is saved and each time he changes one. */
+export function saleCounts(sale: SaleInput): Partial<Sale> {
+  const out: Partial<Sale> = {};
+  for (const key of ['adp', 'dc', 'wk', 'refs'] as const) {
+    const n = sale[key];
+    if (n === undefined) continue;
+    if (!Number.isInteger(n) || n < 0) throw new RuleError(`${key} must be a whole number, 0 or more.`);
+    out[key] = n;
+  }
+  if (sale.bb !== undefined) {
+    if (sale.bb !== null && (!Number.isFinite(sale.bb) || sale.bb < 0)) throw new RuleError('bb must be a number, 0 or more.');
+    out.bb = sale.bb;
+  }
+  if (sale.paper !== undefined) out.paper = sale.paper ? 1 : 0;
+  if (sale.message !== undefined) out.message = sale.message?.trim() || null;
+  return out;
+}
 
 function saleRow(input: VisitInput, visitId: string, ctx: Ctx): NewSale | null {
   const kind = SALE_KIND[input.outcome];
@@ -446,12 +475,6 @@ function saleRow(input: VisitInput, visitId: string, ctx: Ctx): NewSale | null {
     if (sale) throw new RuleError('Counts only go with Closed, COD signed or OPAI signed.');
     return null;
   }
-  for (const key of ['adp', 'dc', 'wk', 'refs'] as const) {
-    const n = sale?.[key] ?? 0;
-    if (!Number.isInteger(n) || n < 0) throw new RuleError(`${key} must be a whole number, 0 or more.`);
-  }
-  const bb = sale?.bb ?? null;
-  if (bb !== null && (!Number.isFinite(bb) || bb < 0)) throw new RuleError('bb must be a number, 0 or more.');
   return {
     id: ctx.newId(),
     ...stamp(ctx),
@@ -459,14 +482,18 @@ function saleRow(input: VisitInput, visitId: string, ctx: Ctx): NewSale | null {
     visit_id: visitId,
     at: ctx.now.toISOString(),
     kind,
-    adp: sale?.adp ?? 0,
-    dc: sale?.dc ?? 0,
-    wk: sale?.wk ?? 0,
-    refs: sale?.refs ?? 0,
-    bb,
+    adp: 0,
+    dc: 0,
+    wk: 0,
+    refs: 0,
+    bb: null,
     virtual: input.appointment?.kind === 'virtual' ? 1 : 0,
+    ...saleCounts(sale ?? {}),
   };
 }
+
+/** A COD or OPAI form to sign: on the day without a seat, and there until it is signed. */
+export const isForm = (kind: AppointmentKind): boolean => kind in FORM_DONE;
 
 /** One of the six outcomes, after a visit or a virtual. */
 export function recordVisit(input: VisitInput, existing: Existing, ctx: Ctx): ChangeSet {
@@ -490,6 +517,7 @@ export function recordVisit(input: VisitInput, existing: Existing, ctx: Ctx): Ch
     met: met ? 1 : 0,
     notes: input.notes?.trim() || null,
     next_step: input.next ? (input.next.kind === 'book' ? 'new appointment' : 'callback') : null,
+    ...(input.label?.trim() ? { label: input.label.trim() } : {}),
   });
 
   // The 1-year clock starts over. It never moves backwards.
@@ -502,15 +530,16 @@ export function recordVisit(input: VisitInput, existing: Existing, ctx: Ctx): Ch
     changes.update.doors.push({ id: input.doorId, patch: { status: 'closed', updated_at: iso } });
 
   // A form that did not get signed is still waiting, so its appointment stays open.
-  const stillToSign = kind === 'cod' && outcome !== 'cod_signed' && outcome !== 'reschedule';
+  const stillToSign = isForm(kind) && outcome !== FORM_DONE[kind] && outcome !== 'reschedule';
   if (appointment && !stillToSign) {
     const status = outcome === 'reschedule' ? 'rescheduled' : outcome === 'no_show' ? 'no_show' : 'done';
     changes.update.appointments.push({ id: appointment.id, patch: { status, updated_at: iso } });
   }
-  if (outcome === 'cod_signed') {
+  const signed = outcome === 'cod_signed' ? 'cod' : outcome === 'opai_signed' ? 'opai' : null;
+  if (signed) {
     // Signed during another visit: the waiting form comes off the day too.
     for (const a of existing.appointments)
-      if (a.kind === 'cod' && a.lead_id === lead.id && a.status === 'booked' && a.id !== appointment?.id)
+      if (a.kind === signed && a.lead_id === lead.id && a.status === 'booked' && a.id !== appointment?.id)
         changes.update.appointments.push({ id: a.id, patch: { status: 'done', updated_at: iso } });
   }
 
@@ -527,7 +556,7 @@ export function recordVisit(input: VisitInput, existing: Existing, ctx: Ctx): Ch
       moved ? appointment?.id : undefined,
     );
   } else if (input.next?.kind === 'callback') {
-    if (moved && kind === 'cod') throw new RuleError('Pick a new day for the form, so it stays on the list.');
+    if (moved && isForm(kind)) throw new RuleError('Pick a new day for the form, so it stays on the list.');
     addCallback(lead.id, input.next, existing, ctx, changes);
   }
   return changes;

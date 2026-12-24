@@ -57,7 +57,7 @@ export const ASSISTANT_NAMES: Record<ChangeAssistant, string> = { claude: 'Claud
 
 /** Fields that only make sense together: put back all of them or none. */
 const GROUPS: Partial<Record<TouchTable, readonly (readonly string[])[]>> = {
-  appointments: [['day', 'slot', 'seat', 'exact_time', 'status']],
+  appointments: [['day', 'slot', 'seat', 'exact_time', 'status'], ['address', 'lat', 'lng']],
   callbacks: [['status', 'closed_at', 'appointment_id'], ['due_date', 'due_time']],
   doors: [['status', 'try_again', 'come_back_date', 'last_knock_at', 'lead_id']],
   leads: [['last_met_at', 'checkin_later_until'], ['address', 'lat', 'lng', 'geo_source']],

@@ -159,6 +159,9 @@ export const appointments = sqliteTable('appointments', {
   /** The day-sheet photo this row was read from, if any. */
   source_doc_id: text('source_doc_id'),
   notes: text('notes'),
+  /** Where the visit is, when its address isn't the person's own (places.ts). Empty otherwise. */
+  lat: real('lat'),
+  lng: real('lng'),
 });
 
 export const visits = sqliteTable('visits', {
@@ -171,6 +174,8 @@ export const visits = sqliteTable('visits', {
   met: flag('met'),
   notes: text('notes'),
   next_step: text('next_step'),
+  /** The name of a button he added himself (Settings, Outcomes). Empty for the six built-in ones. */
+  label: text('label'),
   /** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
   hidden_at: text('hidden_at'),
 });
@@ -203,6 +208,11 @@ export const route_days = sqliteTable('route_days', {
     .notNull()
     .$defaultFn(() => 'rough'),
   planned_at: text('planned_at'),
+  /** Real driving times between the day's stops, as JSON (roads.ts). Empty: straight-line guesses. */
+  plan: text('plan'),
+  /** When he tapped Start route, and the stop he is driving to. */
+  started_at: text('started_at'),
+  heading_id: text('heading_id'),
 });
 
 /** A stop is an appointment or a door knock (lead_id without appointment_id). */
@@ -306,6 +316,10 @@ export const sales = sqliteTable('sales', {
   refs: flag('refs'),
   /** The actual sale, like 13.15. */
   bb: real('bb'),
+  /** The referrals were written on paper: "5 paper referrals". */
+  paper: flag('paper'),
+  /** The group message as he left it. Copied by him, never sent by the app. */
+  message: text('message'),
   virtual: flag('virtual'),
   /** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
   hidden_at: text('hidden_at'),

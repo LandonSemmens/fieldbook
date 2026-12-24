@@ -84,7 +84,7 @@ describe('roughRoute', () => {
   });
 
   it('handles an empty day', () => {
-    expect(roughRoute({ stops: [] })).toEqual({ rough: true, stops: [], totalKm: 0, lateCount: 0 });
+    expect(roughRoute({ stops: [] })).toEqual({ rough: true, stops: [], totalKm: 0, driveMin: 0, lateCount: 0 });
   });
 });
 

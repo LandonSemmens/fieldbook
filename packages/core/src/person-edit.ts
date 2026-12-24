@@ -129,7 +129,8 @@ export function editAppointment(a: Appointment, edit: AppointmentEdit, existing:
     }
   }
   const patch: Partial<Appointment> = {};
-  if (address !== undefined && address !== (a.address ?? null) && a.kind !== 'virtual') patch.address = address;
+  // Its own map point goes with the old address, like a person's.
+  if (address !== undefined && address !== (a.address ?? null) && a.kind !== 'virtual') Object.assign(patch, { address, lat: null, lng: null });
   if (edit.lengthMin !== undefined && edit.lengthMin !== a.length_min) patch.length_min = edit.lengthMin;
   if (notes !== undefined && notes !== (a.notes ?? null)) patch.notes = notes;
   if (Object.keys(patch).length) changes.update.appointments.push({ id: a.id, patch: { ...patch, updated_at: iso } });
