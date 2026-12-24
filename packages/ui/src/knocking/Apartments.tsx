@@ -40,6 +40,7 @@ export function useApartments({
   startAt,
   onBook,
   onSit,
+  onOpenPerson,
 }: {
   place: Place;
   data: AppData;
@@ -50,6 +51,7 @@ export function useApartments({
   startAt?: string | null;
   onBook: (door: Door) => void;
   onSit: (door: Door) => boolean;
+  onOpenPerson?: (leadId: string) => void;
 }): { top: ReactNode; body: ReactNode; sheet: ReactNode } {
   const all = useMemo(() => data.doors.filter((d) => d.place_id === place.id && !d.removed_at), [data.doors, place.id]);
   const choices = useMemo(() => buildingChoices(place, data.doors), [place, data.doors]);
@@ -201,6 +203,8 @@ export function useApartments({
       </div>
       <KnockStatus work={work} />
       <DoorPanel
+        data={data}
+        onOpenPerson={onOpenPerson}
         key={door.id}
         contact={contact}
         onContact={setContact}

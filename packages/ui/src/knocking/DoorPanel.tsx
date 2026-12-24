@@ -9,6 +9,8 @@ import type { DoorAction } from '@fieldbook/core/knock';
 import { type ReactNode, useId, useState } from 'react';
 import { Button } from '../components/Button';
 import { SureButton } from '../components/Sure';
+import { CalledBeforeCard } from '../called/CalledBefore';
+import type { AppData } from '../data';
 import { TeamDncNote, TeamDoorNote } from '../team/context';
 
 export type Contact = { name: string; phone: string };
@@ -35,6 +37,8 @@ export function DoorPanel({
   onRemove,
   remove,
   inline = true,
+  data,
+  onOpenPerson,
   children,
 }: {
   contact: Contact;
@@ -55,6 +59,10 @@ export function DoorPanel({
   remove?: string;
   /** Book and Sit down here. Off where the screen has them in its own bar. */
   inline?: boolean;
+  /** His data, so a number he typed that he has called before comes up. */
+  data?: AppData;
+  /** Opens a saved person from the called-before card. */
+  onOpenPerson?: (leadId: string) => void;
   children?: ReactNode;
 }) {
   const id = useId();
@@ -105,6 +113,15 @@ export function DoorPanel({
         </div>
       </div>
       <TeamDncNote phone={contact.phone || null} />
+      {data ? (
+        <CalledBeforeCard
+          data={data}
+          number={contact.phone}
+          skipAddress={address}
+          onOpenLead={onOpenPerson}
+          onUseCaller={(name) => onContact({ ...contact, name: contact.name.trim() ? contact.name : (name ?? '') })}
+        />
+      ) : null}
       <div className="fb-two fb-knock__results">
         <Button onClick={() => onResult({ kind: 'not_home' })}>Not home</Button>
         <Button aria-expanded={asking} onClick={() => setAsking(!asking)}>

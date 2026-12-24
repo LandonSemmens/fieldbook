@@ -38,6 +38,8 @@ export interface HousesProps {
   onChooseStreet: () => void;
   /** Takes the street off his list. */
   onTakeOff?: (place: Place) => void;
+  /** Opens a saved person from the called-before card. */
+  onOpenPerson?: (leadId: string) => void;
 }
 
 const asNumber = (s: string | null | undefined) => {
@@ -219,6 +221,8 @@ export function Houses(p: HousesProps) {
           <p className="fb-muted">Type the house number, or use your location.</p>
         ) : (
           <DoorPanel
+            data={data}
+            onOpenPerson={p.onOpenPerson}
             key={`${street.id}:${num}`}
             contact={contact}
             onContact={setContact}

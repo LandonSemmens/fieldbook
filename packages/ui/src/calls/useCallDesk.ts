@@ -7,6 +7,7 @@
  * land in memory through `update`; the database layer replaces that later.
  * Undo takes the same change set back out (revertChanges).
  */
+import { settingsOf } from '@fieldbook/core/settings';
 import { callbackDateFrom, matchOnBoard, parseExact, readNotes, type ReadNotes } from '@fieldbook/core/notes';
 import { type CallAction, type ChangeSet, type Draft as RuleDraft, emptyChanges, type Existing, noExisting, resolveCall, RuleError } from '@fieldbook/core/booking';
 import {
@@ -36,7 +37,7 @@ const clockText = (hhmm: string) => formatTime(hhmm as HHMM).replace(/ (am|pm)$/
 /** The time as he would type it, with am or pm only when leaving it out would mean another time. */
 const exactText = (t: HHMM, day: ISODate) => (parseExact(clockText(t), day) === t ? clockText(t) : formatTime(t));
 
-export const existingOf = (d: AppData): Existing => ({ ...noExisting(), appointments: d.appointments, callbacks: d.callbacks, routeDays: d.route_days, routeStops: d.route_stops });
+export const existingOf = (d: AppData): Existing => ({ ...noExisting(), appointments: d.appointments, callbacks: d.callbacks, routeDays: d.route_days, routeStops: d.route_stops, calls: d.call_attempts, released: settingsOf(d.settings).history.released });
 
 export interface Banner {
   text: string;
@@ -306,7 +307,11 @@ export function useCallDesk({ data, now, update }: DeskInput) {
         if (r.saved) {
           const undo = applyUndoable(r.changes);
           setBanner({ text: `${person.name || 'They'}: ${key.label.toLowerCase()}. ${text}`, undo: () => (undo(), setBanner(null)) });
-        } else setBanner({ text: `${key.label}. ${text}` });
+        } else {
+          // No lead is made, but the call is remembered by its number and counts as a dial. Undo takes it back.
+          const undo = applyUndoable(r.changes);
+          setBanner({ text: `${key.label}. ${text}`, undo: () => (undo(), setBanner(null)) });
+        }
         void wrongNumber;
         end();
       } catch (e) {

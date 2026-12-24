@@ -171,6 +171,7 @@ export function PhoneKnock({ data, now, live, onOpen, start }: { data: AppData; 
         onManage={() => (work.clear(), setPage({ kind: 'manage', id: complex.id }))}
         onBook={startBooking}
         onSit={sitDown}
+        onOpenPerson={onOpen}
       />
     );
 
@@ -268,6 +269,7 @@ export function PhoneKnock({ data, now, live, onOpen, start }: { data: AppData; 
       onStreet={setStreetId}
       onBook={startBooking}
       onSit={sitDown}
+      onOpenPerson={onOpen}
       onAddStreet={() => (setSaid(null), setPage({ kind: 'add', place: 'street' }))}
       onChooseStreet={() => setPage({ kind: 'streets' })}
       onTakeOff={(street) => {
@@ -288,8 +290,8 @@ function HousesScreen({ sub, stats, head, said, ...rest }: Parameters<typeof Hou
   );
 }
 
-function ComplexPage({ place, startAt, data, now, work, said, onBack, onManage, onBook, onSit }: { place: Place; startAt: string | null; data: AppData; now: Date; work: ReturnType<typeof useKnockWork>; said: string | null; onBack: () => void; onManage: () => void; onBook: (d: Door) => void; onSit: (d: Door) => boolean }) {
-  const apts = useApartments({ place, data, now, work, layout: 'phone', startAt, onBook, onSit });
+function ComplexPage({ place, startAt, data, now, work, said, onBack, onManage, onBook, onSit, onOpenPerson }: { onOpenPerson: (leadId: string) => void; place: Place; startAt: string | null; data: AppData; now: Date; work: ReturnType<typeof useKnockWork>; said: string | null; onBack: () => void; onManage: () => void; onBook: (d: Door) => void; onSit: (d: Door) => boolean }) {
+  const apts = useApartments({ place, data, now, work, layout: 'phone', startAt, onBook, onSit, onOpenPerson });
   const progress = placeProgress(data.doors.filter((d) => d.place_id === place.id));
   return (
     <PhoneScreen title={place.name} sub={place.address ?? progressText(progress)} pill={null} onBack={onBack} backLabel="Knock">

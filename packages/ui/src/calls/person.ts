@@ -1,4 +1,5 @@
 /** The person on the line: what the card shows, worked out from the records. */
+import { calledBefore, leadTypeFor } from '@fieldbook/core/called-before';
 import { dayShort, formatTime, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import type { CallAttempt, Lead, LeadType } from '@fieldbook/core/schema';
 import { askLine, type AppData } from '../data';
@@ -54,7 +55,8 @@ export function personOf(data: AppData, leadId: string | null, draft: Draft): Pe
       sponsor: draft.sponsor.trim() || null,
       possible: false,
       doNotCall: false,
-      leadType: 'referral',
+      // Someone he has called before gets the Callback script instead of Referral. He can still pick another.
+      leadType: leadTypeFor(calledBefore(draft.phone, data)) ?? 'referral',
       lat: null,
       lng: null,
       callNo: null,

@@ -1,3 +1,4 @@
+import { CalledBeforeCard } from '../called/CalledBefore';
 import { callbackDayChoices, CALLBACK_TIMES } from '@fieldbook/core/calls';
 import { formatTime, type HHMM, type ISODate } from '@fieldbook/core/dates';
 import type { NoteChip } from '@fieldbook/core/notes';
@@ -111,6 +112,13 @@ export function NewPersonCard({
         </div>
       </div>
       <TeamDncNote phone={draft.phone} />
+      <CalledBeforeCard
+        data={data}
+        number={draft.phone}
+        onOpenLead={onPick}
+        onUseCaller={(name) => onChange({ ...draft, name: draft.name.trim() ? draft.name : (name ?? '') })}
+        onUseDoor={(d) => onChange({ ...draft, name: draft.name.trim() ? draft.name : (d.name ?? ''), address: draft.address.trim() ? draft.address : d.address })}
+      />
       <RecordingNote phone={draft.phone} address={draft.address} />
       {known.length ? (
         <div className="fb-c-known" role="group" aria-label="People you already have">

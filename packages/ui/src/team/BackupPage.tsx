@@ -1,6 +1,6 @@
 import { backupDay, backupName, backupText } from '@fieldbook/core/backup';
 import { formatDay, toISODate } from '@fieldbook/core/dates';
-import { peopleCsv } from '@fieldbook/core/export';
+import { callsCsv, peopleCsv } from '@fieldbook/core/export';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../components/Button';
 import { saveBackup } from '../device';
@@ -94,6 +94,15 @@ export default function BackupPage({ data, now, live, device }: PageProps) {
         <div>
           <Button disabled={busy || data.leads.length === 0} onClick={() => void run(() => device.giveFile(`fieldbook-people-${today}.csv`, peopleCsv(data.leads, data.appointments, data.sales), 'text/csv'))}>
             {data.leads.length ? `Save ${count(data.leads.length, 'person', 'people')}` : 'Nobody to save yet'}
+          </Button>
+        </div>
+      </section>
+      <section className="fb-team__part" aria-label="Calls spreadsheet">
+        <h2>Your calls as a spreadsheet</h2>
+        <p>Every call you made through Fieldbook, with the people who never booked: when, the number, the name, how it ended and your note. Only you have this.</p>
+        <div>
+          <Button disabled={busy || data.call_attempts.length === 0} onClick={() => void run(() => device.giveFile(`fieldbook-calls-${today}.csv`, callsCsv(data.call_attempts, data.leads), 'text/csv'))}>
+            {data.call_attempts.length ? `Save ${count(data.call_attempts.length, 'call', 'calls')}` : 'No calls to save yet'}
           </Button>
         </div>
       </section>

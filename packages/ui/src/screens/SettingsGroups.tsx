@@ -7,11 +7,16 @@
 import { fillConfirm } from '@fieldbook/core/confirm';
 import { formatTime, fromMinutes, toISODate, toMinutes } from '@fieldbook/core/dates';
 import { RECORDING_RULES } from '@fieldbook/core/recording';
+import { applyChanges, revertChanges } from '@fieldbook/core/apply';
+import { clearNumber, rememberedNumbers } from '@fieldbook/core/called-before';
+import { SureButton } from '../components/Sure';
 import { buildMessage, checkTemplate, DEFAULT_TEMPLATES, MESSAGE_FIELDS, templateFor } from '@fieldbook/core/messages';
-import { RuleError } from '@fieldbook/core/booking';
+import { emptyChanges, RuleError } from '@fieldbook/core/booking';
 import { VISIT_OUTCOMES, type VisitOutcome } from '@fieldbook/core/schema';
 import {
+  DEFAULT_SETTINGS,
   type ExtraOutcome,
+  FORGET_CHOICES,
   type GroupId,
   groupProblem,
   GROUP_WORDS,
@@ -850,6 +855,54 @@ function RecordingGroup() {
   );
 }
 
+// ---------------------------------------------------------------- Numbers you called
+
+const FORGET_WORDS: Record<number, string> = { 3: '3 months', 6: '6 months', 12: '1 year', 0: 'Never' };
+
+function HistoryGroup({ data, now, live }: GroupProps) {
+  const { value, put } = useGroup('history');
+  const { settings } = useSettings();
+  const kept = useMemo(() => rememberedNumbers(data.call_attempts), [data.call_attempts]);
+  const [last, setLast] = useState<{ text: string; undo: () => void } | null>(null);
+  const clear = (number: string) => {
+    const changes = emptyChanges();
+    changes.update.call_attempts.push(...clearNumber(data.call_attempts, number, makeCtx(data, now)));
+    const before = data;
+    live.update((d) => applyChanges(d, changes));
+    setLast({ text: `Cleared ${number.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3')}.`, undo: () => (live.update((d) => revertChanges(d, changes, before)), setLast(null)) });
+  };
+  return (
+    <Group group="history" onReset={() => put({ forgetMonths: DEFAULT_SETTINGS.history.forgetMonths })}>
+      <Setting title="Forget people who never booked" hint="After this long, a call to someone who never booked loses its number, name and note. The call still counts as a dial. A Do not call mark is never forgotten.">
+        <Segments label="Forget after" options={FORGET_CHOICES.map((m) => ({ id: String(m), label: FORGET_WORDS[m]! }))} value={String(settings.history.forgetMonths)} onChange={(v) => put({ forgetMonths: Number(v) })} />
+      </Setting>
+      <Setting title="Numbers Fieldbook remembers" hint="Only you see these. Clearing one removes the name and note you typed for people who never booked. Saved people and the dial count are not touched.">
+        {kept.length === 0 ? <p className="fb-muted">None yet. A number you call and don’t save shows up here.</p> : null}
+        {kept.slice(0, 50).map((k) => (
+          <div key={k.number} className="fb-line" style={{ minHeight: 56 }}>
+            <span className="fb-line__main">
+              <span className="fb-line__name fb-mono">{k.number.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3')}</span>
+              <span className="fb-muted fb-line__sub">
+                {k.name ? `${k.name}, ` : ''}
+                {k.calls} {k.calls === 1 ? 'call' : 'calls'}
+              </span>
+            </span>
+            <SureButton sure="Tap again to clear" onSure={() => clear(k.number)}>
+              Clear
+            </SureButton>
+          </div>
+        ))}
+        {kept.length > 50 ? <p className="fb-muted fb-small">Showing the newest 50 of {kept.length}.</p> : null}
+        {last ? (
+          <p role="status" className="fb-said">
+            {last.text} <button type="button" className="fb-namelink" onClick={last.undo}>Undo</button>
+          </p>
+        ) : null}
+      </Setting>
+    </Group>
+  );
+}
+
 // ---------------------------------------------------------------- the one export
 
 export function SettingsGroup({ group, ...ctx }: GroupProps & { group: GroupId }) {
@@ -878,5 +931,7 @@ export function SettingsGroup({ group, ...ctx }: GroupProps & { group: GroupId }
       return <GoalsGroup />;
     case 'recording':
       return <RecordingGroup />;
+    case 'history':
+      return <HistoryGroup {...ctx} />;
   }
 }

@@ -1,3 +1,4 @@
+import { CalledBeforeCard } from '../called/CalledBefore';
 import { revertChanges } from '@fieldbook/core/apply';
 import { type ChangeSet, RuleError } from '@fieldbook/core/booking';
 import { formatDay, type HHMM, type ISODate, toISODate } from '@fieldbook/core/dates';
@@ -132,6 +133,7 @@ export function PersonPage({
         </div>
 
         {lead.do_not_call || lead.do_not_contact ? null : <TeamDncNote phone={lead.phone} />}
+        <CalledBeforeCard data={data} number={lead.phone} skipLeadId={lead.id} onOpenLead={onOpen} />
 
         <div role="status" className="fb-person__status">
           {problem ? <div className="fb-result fb-result--bad">{problem}</div> : null}

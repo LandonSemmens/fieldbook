@@ -230,12 +230,13 @@ export function DesktopKnock({
               onSit={sitDown}
               onAddStreet={() => go({ kind: 'add', place: 'street' })}
               onChooseStreet={() => searchBox.current?.focus()}
+              onOpenPerson={onOpen}
               onTakeOff={(street) => {
                 if (work.save(`took ${street.name.split(',')[0]} off the list`, () => takeOffList(street, makeCtx(data, now)))) go({ kind: 'try' });
               }}
             />
           ) : null}
-          {view.kind === 'complex' ? <ComplexDesk key={view.id} id={view.id} door={view.door} data={data} now={now} work={work} panelBoard={panelBoard} onManage={() => go({ kind: 'manage', id: view.id })} onBook={startBooking} onSit={sitDown} /> : null}
+          {view.kind === 'complex' ? <ComplexDesk key={view.id} id={view.id} door={view.door} data={data} now={now} work={work} panelBoard={panelBoard} onManage={() => go({ kind: 'manage', id: view.id })} onBook={startBooking} onSit={sitDown} onOpenPerson={onOpen} /> : null}
           {view.kind === 'manage' ? <ManageDesk id={view.id} data={data} now={now} work={work} onBack={() => go({ kind: 'complex', id: view.id, door: null })} onGone={() => go({ kind: 'try' })} /> : null}
         </main>
       </div>
@@ -256,6 +257,7 @@ function StreetDesk({
   onAddStreet,
   onChooseStreet,
   onTakeOff,
+  onOpenPerson,
 }: {
   view: { id: string | null; at: string | null };
   data: AppData;
@@ -269,6 +271,7 @@ function StreetDesk({
   onAddStreet: () => void;
   onChooseStreet: () => void;
   onTakeOff: (p: Place) => void;
+  onOpenPerson: (leadId: string) => void;
 }) {
   const street = data.places.find((p) => p.id === view.id && !p.archived_at);
   const [filter, setFilter] = useState<DoorStatus | null>(null);
@@ -342,20 +345,20 @@ function StreetDesk({
         </div>
       </div>
       <div className="fb-knock__panel">
-        {panelBoard ?? <Houses data={data} now={now} work={work} layout="desktop" streetId={view.id} startAt={view.at} onStreet={onStreet} onBook={onBook} onSit={onSit} onAddStreet={onAddStreet} onChooseStreet={onChooseStreet} onTakeOff={onTakeOff} />}
+        {panelBoard ?? <Houses data={data} now={now} work={work} layout="desktop" streetId={view.id} startAt={view.at} onStreet={onStreet} onBook={onBook} onSit={onSit} onAddStreet={onAddStreet} onChooseStreet={onChooseStreet} onTakeOff={onTakeOff} onOpenPerson={onOpenPerson} />}
       </div>
     </div>
   );
 }
 
-function ComplexDesk({ id, door, data, now, work, panelBoard, onManage, onBook, onSit }: { id: string; door: string | null; data: AppData; now: Date; work: ReturnType<typeof useKnockWork>; panelBoard: ReactNode; onManage: () => void; onBook: (d: Door) => void; onSit: (d: Door) => boolean }) {
+function ComplexDesk({ id, door, data, now, work, panelBoard, onManage, onBook, onSit, onOpenPerson }: { onOpenPerson: (leadId: string) => void; id: string; door: string | null; data: AppData; now: Date; work: ReturnType<typeof useKnockWork>; panelBoard: ReactNode; onManage: () => void; onBook: (d: Door) => void; onSit: (d: Door) => boolean }) {
   const place = data.places.find((p) => p.id === id && !p.archived_at);
   if (!place) return <p className="fb-muted">That place is off your list.</p>;
-  return <ComplexBody place={place} door={door} data={data} now={now} work={work} panelBoard={panelBoard} onManage={onManage} onBook={onBook} onSit={onSit} />;
+  return <ComplexBody place={place} door={door} data={data} now={now} work={work} panelBoard={panelBoard} onManage={onManage} onBook={onBook} onSit={onSit} onOpenPerson={onOpenPerson} />;
 }
 
-function ComplexBody({ place, door, data, now, work, panelBoard, onManage, onBook, onSit }: { place: Place; door: string | null; data: AppData; now: Date; work: ReturnType<typeof useKnockWork>; panelBoard: ReactNode; onManage: () => void; onBook: (d: Door) => void; onSit: (d: Door) => boolean }) {
-  const apts = useApartments({ place, data, now, work, layout: 'desktop', startAt: door, onBook, onSit });
+function ComplexBody({ place, door, data, now, work, panelBoard, onManage, onBook, onSit, onOpenPerson }: { onOpenPerson: (leadId: string) => void; place: Place; door: string | null; data: AppData; now: Date; work: ReturnType<typeof useKnockWork>; panelBoard: ReactNode; onManage: () => void; onBook: (d: Door) => void; onSit: (d: Door) => boolean }) {
+  const apts = useApartments({ place, data, now, work, layout: 'desktop', startAt: door, onBook, onSit, onOpenPerson });
   const progress = placeProgress(data.doors.filter((d) => d.place_id === place.id));
   return (
     <div className="fb-knock__desk">

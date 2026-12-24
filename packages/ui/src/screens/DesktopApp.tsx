@@ -1,3 +1,4 @@
+import { HistoryKeeper } from '../called/HistoryKeeper';
 import type { ChangeSet } from '@fieldbook/core/booking';
 import { formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
 import { knockStats, placeProgress, progressText, searchPlaces } from '@fieldbook/core/knock';
@@ -142,6 +143,7 @@ function DesktopInner({
     <AskContext.Provider value={askEngine}>
     <FieldContext.Provider value={field}>
     <FieldKeeper data={data} now={now} live={live} />
+    <HistoryKeeper data={data} now={now} live={live} />
     <ReviewContext.Provider value={desk}>
     <LightContext.Provider value={recorder}>
     <div className="fb-desktop">

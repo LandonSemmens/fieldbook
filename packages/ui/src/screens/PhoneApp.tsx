@@ -1,3 +1,4 @@
+import { HistoryKeeper } from '../called/HistoryKeeper';
 import { lightFromRows } from '@fieldbook/core/review';
 import { useCallback, useMemo, useState } from 'react';
 import type { RecorderState } from '../components/RecorderPill';
@@ -122,6 +123,7 @@ function PhoneInner({
     <GroupMeContext.Provider value={groupMe}>
     <FieldContext.Provider value={field}>
     <FieldKeeper data={data} now={now} live={live} />
+    <HistoryKeeper data={data} now={now} live={live} />
     <div className="fb-phone">
       <main className="fb-phone__main" key={visit}>
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="phone" backLabel={PHONE_TABS.find((t) => t.id === tab)!.label} onBack={() => setPerson(null)} onOpen={setPerson} /> : null}
