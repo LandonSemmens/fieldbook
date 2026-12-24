@@ -35,9 +35,11 @@ export interface CallLine extends Record<LineField, string> {
   step: number;
   /** When he started, in ms. Null until something is on the line. */
   startedAt: number | null;
+  /** A number he said is someone else's: the person saved with it doesn't come up. */
+  fresh: string | null;
 }
 
-export const BLANK_LINE: CallLine = { time: '', name: '', address: '', phone: '', sponsor: '', notes: '', leadId: null, callbackId: null, as: 'visit', mode: 'book', scriptId: null, step: 0, startedAt: null };
+export const BLANK_LINE: CallLine = { time: '', name: '', address: '', phone: '', sponsor: '', notes: '', leadId: null, callbackId: null, as: 'visit', mode: 'book', scriptId: null, step: 0, startedAt: null, fresh: null };
 
 /** Nothing worth keeping is on it. */
 export const lineEmpty = (l: CallLine): boolean => !l.leadId && LINE_FIELDS.every((f) => !l[f].trim());

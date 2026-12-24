@@ -1,332 +1,205 @@
-import { formatDay, toISODate } from '@fieldbook/core/dates';
+/**
+ * Calls on the PC. The day sheet is the screen: he types on the line while he
+ * talks, Enter puts them on the sheet, and any box on the sheet can be fixed
+ * where it is. Everything works from the keyboard (see useQuickKeys).
+ */
 import type { ReminderDevice } from '@fieldbook/core/reminders';
 import { OUTCOME_KEYS } from '@fieldbook/core/tries';
-import { type Dispatch, memo, type SetStateAction, useEffect, useMemo, useState } from 'react';
-import { BookingBoard } from '../components/BookingBoard';
+import { type Dispatch, type ReactNode, type RefObject, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { CallLists, useCallGroups } from '../calls/CallLists';
+import { DayTabs } from '../calls/DayTabs';
+import { focusBox, LineBar } from '../calls/Line';
+import { LiveSheet } from '../calls/LiveSheet';
+import { NoticeLine } from '../calls/NoticeLine';
+import { daysToPrint, usePrintDays } from '../calls/printing';
+import { askForNotifications, useVirtualReminders } from '../calls/reminders';
+import '../calls/simple.css';
+import { type Desk, useLine } from '../calls/useLine';
 import { Button } from '../components/Button';
 import { Icon } from '../components/icons';
-import { RecorderPill, type RecorderState } from '../components/RecorderPill';
 import { Segments } from '../components/Segments';
-import { StatsBar } from '../components/StatsBar';
-import { BannerLine, BoardControls, BookedPanel, CallbackPicker, Legend, NewPersonCard, NotesBox, OutcomeKeys, PersonCard, ScriptBox } from '../calls/Pieces';
-import { AnyTime } from '../calls/AnyTime';
-import { BLANK_DRAFT, type Draft, findPeople } from '../calls/person';
-import { PrintPage } from '../calls/PrintPage';
-import { askForNotifications, useVirtualReminders } from '../calls/reminders';
-import { type CallDesk, useCallDesk } from '../calls/useCallDesk';
-import { type AppData, type CallRow, callsView, type CallsView } from '../data';
+import type { Stat } from '../components/StatsBar';
+import type { AppData } from '../data';
 
-type Kind = 'callbacks' | 'virtual';
+/** Wide enough for two sheets side by side with nothing squeezed. */
+const TWO_SHEETS = 1420;
 
-/** The Calls section on Windows: the list on the left, the call in the middle, the board under it. */
 export function DesktopCalls({
   data,
   now,
-  recorder,
   update,
   reminders,
+  top,
+  onPerson,
+  onScripts,
 }: {
   data: AppData;
   now: Date;
-  recorder: RecorderState;
   update: Dispatch<SetStateAction<AppData>>;
   reminders?: ReminderDevice;
+  /** The strip on top, with what he just did in the middle of it. */
+  top: (middle: ReactNode, stats: readonly Stat[]) => ReactNode;
+  onPerson: (leadId: string) => void;
+  onScripts: () => void;
 }) {
-  const desk = useCallDesk({ data, now, update });
+  const desk = useLine({ data, now, update });
   useVirtualReminders(data, now, reminders);
-  const view = useMemo(() => callsView(data, now), [data, now]);
-  const [kind, setKind] = useState<Kind>('callbacks');
-  const [printing, setPrinting] = useState(false);
-  const today = toISODate(now);
+  const { groups, view } = useCallGroups(data, now, desk);
+  const print = usePrintDays(data, now);
+  const line = useRef<HTMLDivElement>(null);
+  const boxes = useRef<HTMLDivElement>(null);
+  const said = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLElement>(null);
+  const wide = useWide(main, TWO_SHEETS);
+  const pressing = useQuickKeys(desk, boxes);
 
-  // Keys 1 to 5 log "no time picked" outcomes while he is talking (not while he is typing).
-  const { active, cb, chooseOutcome } = desk;
+  // The line was just sent off: the keyboard goes to what happened, so Undo is one Tab away and the next letter starts someone new.
+  const { notice, empty } = desk;
   useEffect(() => {
-    if (!active || cb) return;
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (e.ctrlKey || e.metaKey || e.altKey || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable))) return;
-      const k = OUTCOME_KEYS.find((o) => o.key === e.key);
-      if (k) {
-        e.preventDefault();
-        chooseOutcome(k);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [active, cb, chooseOutcome]);
+    const at = document.activeElement;
+    if (notice && empty && (!at || at === document.body || line.current?.contains(at))) said.current?.focus();
+  }, [notice, empty]);
+  // Someone was put on the line from the list: the number keys work right away.
+  const { leadId } = desk.line;
+  useEffect(() => {
+    const at = document.activeElement;
+    if (leadId && !(at instanceof HTMLInputElement)) line.current?.focus({ preventScroll: true });
+  }, [leadId]);
+
+  const askName = useCallback(() => focusBox(boxes.current, 'name'), []);
+  const nothing = useCallback(() => {}, []);
+  const { as } = desk.line;
+  const setAs = (next: 'visit' | 'virtual') => {
+    desk.put({ as: next });
+    if (next === 'virtual') askForNotifications();
+  };
+  const shown = wide ? desk.days.slice(0, 2).includes(desk.day) ? desk.days.slice(0, 2) : [desk.days[0]!, desk.day] : [desk.day];
 
   return (
     <>
-      <header className="fb-desktop__header">
-        <div>
-          <h1 className="fb-title" style={{ margin: 0 }}>
-            {printing ? 'Print a sheet' : 'Calls'}
-          </h1>
-          <div className="fb-muted">{formatDay(today)}</div>
-        </div>
-        <StatsBar stats={view.stats} layout="desktop" />
-        <span className="fb-desktop__tools" style={{ marginLeft: 'auto' }}>
-          <Button onClick={() => setPrinting((p) => !p)} aria-pressed={printing}>
-            <Icon name="print" size={16} />
-            {printing ? 'Back to calls' : 'Print sheet'}
-          </Button>
-          <RecorderPill state={recorder} layout="desktop" />
-        </span>
-      </header>
-      {printing ? (
-        <main className="fb-desktop__content fb-c-deskprint">
-          <PrintPage data={data} now={now} layout="desktop" />
-        </main>
-      ) : (
-        <div className="fb-desktop__body">
-          <aside aria-label="Call list" className="fb-calllist">
+      {top(<NoticeLine desk={desk} ref={said} />, view.stats)}
+      <div className="fb-desk">
+        <aside aria-label="Who to call" className="fb-desk__list">
+          <CallLists groups={groups} />
+        </aside>
+        <main className="fb-desk__main" ref={main}>
+          <div ref={line} tabIndex={-1} style={{ outline: 'none' }}>
+            <LineBar desk={desk} data={data} boxes={boxes} pressing={pressing} onScripts={onScripts} onPerson={onPerson} />
+          </div>
+          <div className="fb-l__bar">
+            <DayTabs desk={desk} both={wide} />
             <Segments
-              label="Kind of call"
-              value={kind}
-              onChange={setKind}
+              label="Visit or virtual"
+              value={as}
+              onChange={setAs}
               options={[
-                { id: 'callbacks', label: <>Callbacks <span className="fb-mono">{view.due.length}</span></> },
-                { id: 'virtual', label: <>Virtual <span className="fb-mono">{view.virtualCount}</span></> },
+                { id: 'visit', label: 'Visit' },
+                { id: 'virtual', label: 'Virtual' },
               ]}
             />
-            {kind === 'callbacks' ? <CallbackList view={view} desk={desk} /> : <VirtualList view={view} desk={desk} data={data} />}
-          </aside>
-          <main className="fb-desktop__content">
-            {desk.banner ? <BannerLine banner={desk.banner} onClose={() => desk.setBanner(null)} /> : null}
-            <OnTheLine desk={desk} data={data} today={today} />
-            <section aria-label="Pick a time" className="fb-card fb-picktime">
-              <div className="fb-picktime__head">
-                <span className="fb-picktime__title">When they pick a time, tap a seat</span>
-                <span className="fb-muted">They go on that day's sheet only then.</span>
-                <Legend />
-              </div>
-              <BoardControls desk={desk} />
-              {desk.peek ? (
-                <div className="fb-c-peek" role="status">
-                  {desk.peek}
-                </div>
-              ) : null}
-              <BookingBoard
-                days={desk.boardDays}
-                appointments={data.appointments}
-                leadsById={desk.leadsById}
-                added={desk.booked?.seat ?? null}
-                addedName={desk.person.name || 'New person'}
-                onPick={desk.pickSeat}
-                onPeek={desk.setPeek}
-                hints={desk.hints}
-                match={desk.match}
-                layout="desktop"
-              />
-              {/* The key closes the form once they are booked. */}
-              <AnyTime key={desk.booked ? 'booked' : 'open'} today={today} appointments={data.appointments} onBook={desk.pickSeat} />
-            </section>
-            {desk.booked ? <BookedPanel booked={desk.booked} name={desk.person.name} onEdit={desk.editBooked} onUndo={desk.undoBooked} onNext={desk.nextCall} /> : null}
-            {desk.active ? <OutcomeKeys desk={desk} /> : null}
-          </main>
-        </div>
-      )}
-    </>
-  );
-}
-
-// ------------------------------------------------------------------ the call
-
-function OnTheLine({ desk, data, today }: { desk: CallDesk; data: AppData; today: string }) {
-  if (!desk.active)
-    return (
-      <section aria-label="On the line" className="fb-card fb-online">
-        <div className="fb-label">On the line</div>
-        <p className="fb-muted" style={{ margin: 0 }}>
-          Pick a callback from the list, or start a new call.
-        </p>
-      </section>
-    );
-  const fromCallback = desk.session?.callback ?? null;
-  return (
-    <section aria-label="On the line" className="fb-c-online">
-      <div className="fb-c-onlinecols">
-        <div className="fb-stack">
-          <div className="fb-label">On the line</div>
-          {desk.session?.leadId ? <PersonCard p={desk.person} /> : <NewPersonCard draft={desk.draft} onChange={desk.setDraft} data={data} onPick={desk.startLead} />}
-          {fromCallback ? (
-            <div className="fb-row" role="group" aria-label="This callback">
-              <Button onClick={desk.openMove} disabled={!desk.canCall}>
-                Move it
-              </Button>
-              <Button onClick={desk.markDone}>Mark done</Button>
-            </div>
-          ) : null}
-        </div>
-        <ScriptBox desk={desk} layout="desktop" />
-      </div>
-      {desk.cb ? (
-        <section className="fb-card fb-stack" aria-label="Callback">
-          <div className="fb-title">{desk.cb.mode === 'move' ? 'Move the callback' : `Callback for ${desk.person.name || 'them'}`}</div>
-          <CallbackPicker today={today} cb={desk.cb} onEdit={desk.editCb} onSave={desk.saveCallback} onCancel={desk.closeCb} />
-        </section>
-      ) : null}
-      <NotesBox desk={desk} />
-    </section>
-  );
-}
-
-// ------------------------------------------------------------------ the lists
-
-const CallbackList = memo(function CallbackList({ view, desk }: { view: CallsView; desk: CallDesk }) {
-  const open = (row: CallRow) => desk.startCallback(row);
-  const current = desk.session?.callback?.id;
-  return (
-    <>
-      <div className="fb-label">Callbacks due</div>
-      {view.due.length === 0 ? <p className="fb-muted fb-small" style={{ margin: 0 }}>Nothing is due.</p> : null}
-      {view.due.map((row) => (
-        <DueRow key={row.id} row={row} current={row.id === current} onOpen={open} />
-      ))}
-      <div className="fb-label" style={{ marginTop: 4 }}>
-        Later this week
-      </div>
-      {view.later.length === 0 ? <p className="fb-muted fb-small" style={{ margin: 0 }}>No more this week.</p> : null}
-      {view.later.map((row) => (
-        <LaterRow key={row.id} row={row} onOpen={open} />
-      ))}
-      {view.beyond.length ? (
-        <>
-          <div className="fb-label" style={{ marginTop: 4 }}>
-            After this week
-          </div>
-          {view.beyond.map((row) => (
-            <LaterRow key={row.id} row={row} onOpen={open} />
-          ))}
-        </>
-      ) : null}
-      <Button variant="dashed" style={{ marginTop: 10 }} onClick={() => desk.startNew()}>
-        + New call
-      </Button>
-      <p className="fb-muted fb-small" style={{ margin: 0 }}>
-        Calling someone from your company's lead app? Start a blank card. They're saved only if they book or ask for a callback.
-      </p>
-    </>
-  );
-});
-
-function DueRow({ row, current, onOpen }: { row: CallRow; current: boolean; onOpen: (r: CallRow) => void }) {
-  const late = row.state === 'overdue' || row.state === 'late';
-  return (
-    <button type="button" className="fb-cb" aria-current={current ? 'true' : undefined} onClick={() => onOpen(row)}>
-      <span className="fb-cb__top">
-        <span className="fb-cb__name">{row.name}</span>
-        <span className={late ? 'fb-mono fb-cb__when fb-cb__when--late' : 'fb-mono fb-cb__when'}>{row.when}</span>
-      </span>
-      <span className="fb-muted fb-small">{row.sub}</span>
-    </button>
-  );
-}
-
-function LaterRow({ row, onOpen }: { row: CallRow; onOpen: (r: CallRow) => void }) {
-  return (
-    <button type="button" className="fb-later fb-c-laterbtn" onClick={() => onOpen(row)}>
-      <span>
-        <span style={{ fontWeight: 500 }}>{row.name}</span>
-        <br />
-        <span className="fb-muted fb-small">{row.sub}</span>
-      </span>
-      <span className="fb-mono fb-muted fb-small">{row.when}</span>
-    </button>
-  );
-}
-
-function VirtualList({ view, desk, data }: { view: CallsView; desk: CallDesk; data: AppData }) {
-  const [now, setNow] = useState(false);
-  const [draft, setDraft] = useState<Draft>(BLANK_DRAFT);
-  const [problem, setProblem] = useState<string | null>(null);
-  const next = view.nextVirtual;
-  const known = findPeople(data, draft.name);
-  const start = (target: { leadId: string } | { draft: Draft }) => {
-    const p = desk.startVirtualNow(target);
-    if (p) return setProblem(p);
-    setNow(false);
-    setDraft(BLANK_DRAFT);
-  };
-  const present = (leadId: string) => {
-    desk.startLead(leadId);
-    const p = desk.scripts.find((s) => /present/i.test(s.script.name));
-    if (p) desk.chooseScript(p.script.id);
-  };
-  return (
-    <>
-      {next ? (
-        <div className="fb-cb fb-c-nextvirtual" aria-label="Next virtual">
-          <span className="fb-cb__top">
-            <span className="fb-cb__name">{next.name}</span>
-            <span className="fb-mono fb-cb__when">{next.time}</span>
-          </span>
-          <span className="fb-muted fb-small">
-            {[next.doNotCall ? 'Do not call' : next.phone, next.soon].filter(Boolean).join(', ')}
-          </span>
-          <span className="fb-row">
-            <Button style={{ flex: 1 }} disabled={next.doNotCall} onClick={() => present(next.leadId)}>
-              Presentation
-            </Button>
-            {next.phone && !next.doNotCall ? (
-              <a className="fb-btn fb-btn--action" href={`tel:${next.phone}`}>
-                Call {next.name.split(' ')[0]}
-              </a>
+            {as === 'virtual' && !empty ? (
+              <button type="button" className="fb-l__link" onClick={() => (desk.put({ mode: 'book', time: 'now' }), desk.enter())}>
+                Start it now
+              </button>
             ) : null}
-          </span>
-        </div>
-      ) : (
-        <p className="fb-muted">No virtual calls booked.</p>
-      )}
-      {view.virtuals.map((v) => (
-        <div className="fb-cb fb-c-static" key={v.id}>
-          <span className="fb-cb__top">
-            <span className="fb-cb__name">{v.name}</span>
-            <span className="fb-mono fb-cb__when">{v.when}</span>
-          </span>
-          <span className="fb-muted fb-small">{v.sub}</span>
-        </div>
-      ))}
-      <Button
-        variant="dashed"
-        style={{ marginTop: 10 }}
-        onClick={() => {
-          desk.startNew();
-          desk.setAs('virtual');
-          askForNotifications();
-        }}
-      >
-        + Schedule a virtual
-      </Button>
-      {now ? (
-        <div className="fb-stack fb-c-nowbox" role="group" aria-label="Start a virtual now">
-          <label className="fb-field-label" htmlFor="fb-virt-name">
-            Who is it?
-          </label>
-          <input id="fb-virt-name" className="fb-field" value={draft.name} onChange={(e) => (setProblem(null), setDraft({ ...draft, name: e.target.value }))} autoComplete="off" />
-          {known.map((l) => (
-            <button type="button" key={l.id} className="fb-btn fb-c-knownbtn" onClick={() => start({ leadId: l.id })}>
-              {l.name}
-              <span className="fb-mono fb-muted">{l.phone}</span>
-            </button>
-          ))}
-          {problem ? <div className="fb-result fb-result--bad">{problem}</div> : null}
-          <div className="fb-row">
-            <Button onClick={() => setNow(false)}>Cancel</Button>
-            <Button variant="action" style={{ flex: 1 }} onClick={() => (draft.name.trim() ? start({ draft }) : setProblem('Type a name first.'))}>
-              Start now
+            <Button variant="action" style={{ minHeight: 36, marginLeft: 'auto' }} onClick={() => print(daysToPrint(data, desk.days, desk.day, desk.today))}>
+              <Icon name="print" size={18} />
+              Print
             </Button>
           </div>
-        </div>
-      ) : (
-        <Button variant="dashed" onClick={() => setNow(true)}>
-          + Start a virtual now
-        </Button>
-      )}
-      <p className="fb-muted fb-small" style={{ margin: 0 }}>
-        Your phone reminds you 10 minutes before each one, and at the time.
-      </p>
+          <div className="fb-desk__sheets">
+            {shown.map((d) => (
+              <LiveSheet key={d} day={d} desk={desk} data={data} now={now} onNeedsName={askName} onSaved={nothing} onPerson={onPerson} />
+            ))}
+          </div>
+        </main>
+      </div>
     </>
   );
+}
+
+function useWide(box: RefObject<HTMLElement | null>, from: number): boolean {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const o = new ResizeObserver(([e]) => setWide(e!.contentRect.width >= from));
+    o.observe(el);
+    return () => o.disconnect();
+  }, [box, from]);
+  return wide;
+}
+
+const typingIn = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+
+/** How long a lone 1 to 5 waits, in case it is the start of a time like 5:30. */
+const WAIT = 350;
+
+/**
+ * With no box open, typing just works. Nobody on the line: a letter starts
+ * their name, a digit their phone number. Somebody on it: 1 to 5 ends the call,
+ * anything else goes in the Time box. Ctrl+Z takes back what he just did.
+ */
+function useQuickKeys(desk: Desk, boxes: RefObject<HTMLDivElement | null>): string | null {
+  const latest = useRef(desk);
+  latest.current = desk;
+  const [pressing, setPressing] = useState<string | null>(null);
+  useEffect(() => {
+    let held: { key: string; timer: ReturnType<typeof setTimeout> } | null = null;
+    const drop = () => {
+      if (held) clearTimeout(held.timer);
+      held = null;
+      setPressing(null);
+    };
+    const type = (field: 'time' | 'name' | 'phone', text: string) => {
+      const { line, set } = latest.current;
+      // The letters are in the box before the next key can come.
+      flushSync(() => set(field, line[field] + text));
+      focusBox(boxes.current, field);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || typingIn(e.target)) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      const d = latest.current;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && d.notice?.undo) {
+        e.preventDefault();
+        return d.notice.undo();
+      }
+      if (e.key === 'Enter' && !(e.target instanceof Element && e.target.closest('button, a, [role="grid"]'))) {
+        e.preventDefault();
+        return void d.enter();
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ') return;
+      e.preventDefault();
+      if (d.empty) return type(/[\d(+]/.test(e.key) ? 'phone' : 'name', e.key);
+      const before = held?.key ?? '';
+      drop();
+      const k = before ? undefined : OUTCOME_KEYS.find((o) => o.key === e.key);
+      if (!k || d.person.doNotCall || d.line.mode === 'callback') return type('time', before + e.key);
+      setPressing(k.key);
+      held = {
+        key: k.key,
+        timer: setTimeout(() => {
+          drop();
+          latest.current.outcome(k);
+        }, WAIT),
+      };
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      if (typingIn(e.target)) return;
+      const text = e.clipboardData?.getData('text').trim().split('\n')[0] ?? '';
+      if (!text) return;
+      e.preventDefault();
+      type(text.replace(/\D/g, '').length >= 7 && !/[a-z]{3}/i.test(text) ? 'phone' : 'name', text);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('paste', onPaste);
+      drop();
+    };
+  }, [boxes]);
+  return pressing;
 }

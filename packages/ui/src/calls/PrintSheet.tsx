@@ -2,7 +2,8 @@ import { type PrintRow, rowHeight } from '@fieldbook/core/printsheet';
 import { memo } from 'react';
 import './calls.css';
 
-const COLS = ['12%', '16.5%', '18.5%', '14.5%', '15%', '23.5%'] as const;
+/** The widths of the paper's columns. The line and the live sheet use them too. */
+export const COLS = ['12%', '16.5%', '18.5%', '14.5%', '15%', '23.5%'] as const;
 const HEADS = ['Time', 'Name', 'Address', 'Phone', 'Sponsor', 'Notes'] as const;
 
 /**

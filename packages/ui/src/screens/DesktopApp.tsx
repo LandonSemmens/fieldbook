@@ -1,20 +1,14 @@
 import { HistoryKeeper } from '../called/HistoryKeeper';
-import type { ChangeSet } from '@fieldbook/core/booking';
-import { formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
-import { knockStats, placeProgress, progressText, searchPlaces } from '@fieldbook/core/knock';
-import type { Door, DoorStatus } from '@fieldbook/core/schema';
-import { createContext, type Dispatch, lazy, type ReactNode, type SetStateAction, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { BookingBoard, type SeatRef } from '../components/BookingBoard';
+import { formatDay, toISODate } from '@fieldbook/core/dates';
+import { createContext, type Dispatch, lazy, type ReactNode, type SetStateAction, Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Button } from '../components/Button';
-import { Chip } from '../components/Chip';
 import { Icon } from '../components/icons';
 import { RecorderPill, type RecorderState, SavedPill } from '../components/RecorderPill';
-import { Segments } from '../components/Segments';
 import { SideMenu } from '../components/SideMenu';
 import { type Stat, StatsBar } from '../components/StatsBar';
 import { GROUP_WORDS, type GroupId } from '@fieldbook/core/settings';
 import { SettingsGroupPage, SettingsIndex } from './SettingsPage';
-import { type AppData, type CallRow, callsView, type CallsView, leadsView } from '../data';
+import type { AppData } from '../data';
 import { DaySwitch } from '../components/DaySwitch';
 import { DayMap } from '../field/DayMap';
 import { FieldList } from '../field/FieldList';
@@ -22,9 +16,7 @@ import { FieldKeeper } from '../field/keep';
 import { FieldContext, type FieldServices, NO_SERVICES } from '../field/services';
 import { driveStat } from '../field';
 import { useFieldPages } from '../field/useFieldPages';
-import { DOOR_STATE } from '../knock';
 import { type LiveData, useLiveData } from '../live';
-import { LookOnline } from '../lookup';
 import { DESKTOP_SECTIONS, type DesktopSection, desktopSections } from '../sections';
 import { settingsOf } from '@fieldbook/core/settings';
 import { LookEffects, SettingsProvider } from '../settings';
@@ -36,6 +28,7 @@ import type { ReviewApi } from '../review/api';
 import { ReviewContext, useReviewDesk } from '../review/desk';
 import { RecordAsk } from '../review/prompt';
 import { ReviewPage } from '../review/ReviewPage';
+import { PrintPage } from '../calls/PrintPage';
 import { ScriptsPage } from '../calls/ScriptsPage';
 import { AI_SUB, AiChanges } from './AiChanges';
 import { DesktopCalls } from './DesktopCalls';
@@ -54,6 +47,7 @@ import { SYNC_PAGE, SyncPageContext } from '../online/context';
 import { TeamGate, TextsLine } from '../team/Gate';
 import { teamPages, TEXTS_PAGE } from '../team/pages';
 import { Group, type MoreItem } from './PhoneMore';
+import { SearchButton, SearchHost, type SearchPage, settingsPages } from './Search';
 
 const DaySheets = lazy(() => import('../sheet/DaySheets').then((m) => ({ default: m.DaySheets })));
 
@@ -61,6 +55,20 @@ const IDLE: RecorderState = { recording: false };
 const BROWSER = browserBridge('pc');
 
 const NO_ITEMS: readonly MoreItem[] = [];
+/** Any day, blank or filled in. The days he is working on print from Calls. */
+const PRINT: MoreItem = { id: 'print', label: 'Print another day', hint: 'Any day, or a blank sheet to write on', icon: 'print' };
+const SECTION_HINTS: Record<DesktopSection, string> = {
+  calls: 'The sheet, callbacks and virtual calls',
+  field: 'Today’s stops',
+  knock: 'Doors, houses and apartments',
+  leads: 'Everyone you have',
+  review: 'Your recorded calls',
+  scripts: 'What to say on a call',
+  groupme: 'The messages for your team chat',
+  ask: 'Say what to change, and see what AI changed',
+  more: '',
+  settings: 'Schedule, messages, look, menus and more',
+};
 
 export interface DesktopAppProps {
   /** The rows it opens with: this agent's own, or made-up people (online/Start.tsx). */
@@ -112,7 +120,6 @@ function DesktopInner({
 }: DesktopAppProps) {
   const now = useNow(fixedNow);
   const { data, live } = useLiveData(initial, now);
-  const { apply } = live;
   useOldPhotoSweep();
   // Claude Code can't reach anything while the PIN screen is up.
   const { locked } = useLock();
@@ -131,10 +138,22 @@ function DesktopInner({
   const [knockTry, setKnockTry] = useState(false);
   /** A page inside More, opened from another section. */
   const [inMore, setInMore] = useState<string | null>(null);
-  const pick = useCallback((s: DesktopSection) => (setPerson(null), setInMore(null), setSection(s), setVisit((n) => n + 1), setKnockTry(false)), []);
+  const pick = useCallback((s: DesktopSection) => (setPerson(null), setInMore(null), setGroup(null), setSection(s), setVisit((n) => n + 1), setKnockTry(false)), []);
   const openTry = useCallback(() => (pick('knock'), setKnockTry(true)), [pick]);
   const openTexts = useCallback(() => (pick('more'), setInMore(TEXTS_PAGE)), [pick]);
   const openSync = useCallback(() => (pick('more'), setInMore(SYNC_PAGE)), [pick]);
+  const openScripts = useCallback(() => pick('scripts'), [pick]);
+  /** A group of settings, opened from Search. */
+  const [group, setGroup] = useState<GroupId | null>(null);
+  const openMore = (id: string) => (DESKTOP_SECTIONS.some((s) => s.id === id) ? pick(id as DesktopSection) : (pick('more'), setInMore(id)));
+  const pages = (): SearchPage[] => {
+    const more = teamPages({ data, now, live, device, layout: 'desktop', settings, hasTeam: team !== null });
+    return [
+      ...DESKTOP_SECTIONS.map((s) => ({ id: s.id, label: s.label, icon: s.icon, open: () => pick(s.id) })),
+      ...[PRINT, ...more.work, ...more.team, ...more.device, ...moreItems].map((m) => ({ id: m.id, label: m.label, words: m.hint, icon: m.icon, open: () => openMore(m.id) })),
+      ...settingsPages((g) => (pick('settings'), setGroup(g))),
+    ];
+  };
   return (
     <SettingsProvider data={data} live={live}>
     <LookEffects />
@@ -146,11 +165,12 @@ function DesktopInner({
     <HistoryKeeper data={data} now={now} live={live} />
     <ReviewContext.Provider value={desk}>
     <LightContext.Provider value={recorder}>
+    <SearchHost data={data} now={now} pages={pages} onPerson={setPerson} layout="desktop">
     <div className="fb-desktop">
-      <SideMenu active={section} onSelect={pick} sections={sections} />
+      <SideMenu active={sections.some((s) => s.id === section) ? section : 'more'} onSelect={pick} sections={sections} />
       <div className="fb-desktop__main">
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="desktop" backLabel={DESKTOP_SECTIONS.find((s) => s.id === section)!.label} onBack={() => setPerson(null)} onOpen={setPerson} /> : null}
-        {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
+        {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} update={live.update} reminders={reminders} onPerson={setPerson} onScripts={openScripts} top={(middle, stats) => <Header section="calls" now={now} stats={stats} middle={middle} pill={<RecorderPill state={recorder} layout="desktop" />} />} /> : null}
         {person ? null : section === 'field' ? <Field key={visit} data={data} now={now} bridge={sheetBridge} live={live} onOpen={setPerson} onTexts={openTexts} onTry={openTry} /> : null}
         {person ? null : section === 'knock' ? <Knock key={visit} data={data} now={now} live={live} onOpen={setPerson} start={knockTry ? 'try' : undefined} /> : null}
         {person ? null : section === 'leads' ? <Leads data={data} now={now} live={live} onOpen={setPerson} /> : null}
@@ -158,10 +178,11 @@ function DesktopInner({
         {person ? null : section === 'scripts' ? <Scripts data={data} now={now} update={live.update} /> : null}
         {person ? null : section === 'groupme' ? <GroupMe data={data} now={now} /> : null}
         {person ? null : section === 'ask' ? <Ask data={data} now={now} live={live} bridge={sheetBridge} /> : null}
-        {person ? null : section === 'more' ? <More key={visit} data={data} now={now} live={live} device={device} hasTeam={team !== null} items={moreItems} start={inMore} /> : null}
-        {person ? null : section === 'settings' ? <Settings key={visit} data={data} now={now} live={live} /> : null}
+        {person ? null : section === 'more' ? <More key={visit} data={data} now={now} live={live} device={device} hasTeam={team !== null} items={moreItems} start={inMore} menu={sections} onSection={pick} /> : null}
+        {person ? null : section === 'settings' ? <Settings key={visit} data={data} now={now} live={live} start={group} /> : null}
       </div>
     </div>
+    </SearchHost>
     <RecordAsk />
     </LightContext.Provider>
     </ReviewContext.Provider>
@@ -176,7 +197,7 @@ function DesktopInner({
 /** Whether the PC is recording right now: the light shows in every header, never only on Calls and Review. */
 const LightContext = createContext<RecorderState>(IDLE);
 
-function Header({ section, now, day, stats, pill }: { section: DesktopSection; now: Date; /** The day shown, when it is not today. */ day?: string; stats?: readonly Stat[]; pill?: ReactNode }) {
+function Header({ section, now, day, stats, pill, middle }: { /** What he just did, with Undo. */ middle?: ReactNode; section: DesktopSection; now: Date; /** The day shown, when it is not today. */ day?: string; stats?: readonly Stat[]; pill?: ReactNode }) {
   const light = useContext(LightContext);
   pill ??= light.recording ? <RecorderPill state={light} layout="desktop" /> : <SavedPill device="PC" />;
   return (
@@ -188,84 +209,12 @@ function Header({ section, now, day, stats, pill }: { section: DesktopSection; n
         <div className="fb-muted">{day && day !== toISODate(now) ? `${formatDay(day)}, not today` : formatDay(toISODate(now))}</div>
       </div>
       {stats ? <StatsBar stats={stats} layout="desktop" /> : null}
-      <span style={{ marginLeft: 'auto' }}>{pill}</span>
+      {middle}
+      <span className="fb-desktop__tools" style={{ marginLeft: 'auto' }}>
+        <SearchButton />
+        {pill}
+      </span>
     </header>
-  );
-}
-
-// ---------------------------------------------------------------- Calls
-
-
-function CallbackList({ view }: { view: CallsView }) {
-  return (
-    <>
-      <div className="fb-label">Callbacks due</div>
-      {view.due.map((row) => (
-        <DueRow key={row.id} row={row} />
-      ))}
-      <div className="fb-label" style={{ marginTop: 4 }}>
-        Later this week
-      </div>
-      {view.later.map((row) => (
-        <div className="fb-later" key={row.id}>
-          <span>
-            <span style={{ fontWeight: 500 }}>{row.name}</span>
-            <br />
-            <span className="fb-muted fb-small">{row.sub}</span>
-          </span>
-          <span className="fb-mono fb-muted fb-small">{row.when}</span>
-        </div>
-      ))}
-      <Button variant="dashed" style={{ marginTop: 10 }} disabled>
-        + New call
-      </Button>
-      <p className="fb-muted fb-small" style={{ margin: 0 }}>
-        Calling someone from your company's lead app? Start a blank card. They're saved only if they book or ask for a callback.
-      </p>
-    </>
-  );
-}
-
-function VirtualList({ view }: { view: CallsView }) {
-  const next = view.nextVirtual;
-  return (
-    <>
-      {next ? <VirtualRow name={next.name} sub={[next.doNotCall ? 'Do not call' : next.phone, next.chips.at(-1)].filter(Boolean).join(', ')} when={next.time} /> : <p className="fb-muted">No virtual calls booked.</p>}
-      {view.virtuals.map((v) => (
-        <VirtualRow key={v.id} name={v.name} sub={v.sub} when={v.when} />
-      ))}
-      <Button variant="dashed" style={{ marginTop: 10 }} disabled>
-        + Start a virtual now
-      </Button>
-      <p className="fb-muted fb-small" style={{ margin: 0 }}>
-        Your phone reminds you 10 minutes before each one.
-      </p>
-    </>
-  );
-}
-
-function VirtualRow({ name, sub, when }: { name: string; sub: string; when: string }) {
-  return (
-    <div className="fb-cb" style={{ cursor: 'default' }}>
-      <span className="fb-cb__top">
-        <span className="fb-cb__name">{name}</span>
-        <span className="fb-mono fb-cb__when">{when}</span>
-      </span>
-      <span className="fb-muted fb-small">{sub}</span>
-    </div>
-  );
-}
-
-function DueRow({ row }: { row: CallRow }) {
-  const late = row.state === 'overdue' || row.state === 'late';
-  return (
-    <div className="fb-cb" style={{ cursor: 'default' }}>
-      <span className="fb-cb__top">
-        <span className="fb-cb__name">{row.name}</span>
-        <span className={late ? 'fb-mono fb-cb__when fb-cb__when--late' : 'fb-mono fb-cb__when'}>{row.when}</span>
-      </span>
-      <span className="fb-muted fb-small">{row.sub}</span>
-    </div>
   );
 }
 
@@ -318,13 +267,6 @@ function Field({ data, now, bridge, live, onOpen, onTexts, onTry }: { onTexts: (
 }
 
 // ---------------------------------------------------------------- Knock
-
-const FILTERS: [string, DoorStatus | null][] = [
-  ['All', null],
-  ['Not home', 'not_home'],
-  ['Come back', 'come_back'],
-  ['Booked', 'booked'],
-];
 
 function Knock({ data, now, live, onOpen, start }: { data: AppData; now: Date; live: LiveData; onOpen: (leadId: string) => void; start?: 'try' }) {
   return <DesktopKnock data={data} now={now} live={live} onOpen={onOpen} start={start} header={(stats) => <Header section="knock" now={now} stats={stats} />} />;
@@ -383,12 +325,16 @@ function GroupMe({ data, now }: { data: AppData; now: Date }) {
   );
 }
 
-function More({ data, now, live, device, hasTeam, items, start }: { data: AppData; now: Date; live: LiveData; device: DeviceBridge; hasTeam: boolean; items: readonly MoreItem[]; start: string | null }) {
+function More({ data, now, live, device, hasTeam, items, start, menu, onSection }: { menu: readonly { id: string }[]; onSection: (s: DesktopSection) => void; data: AppData; now: Date; live: LiveData; device: DeviceBridge; hasTeam: boolean; items: readonly MoreItem[]; start: string | null }) {
   const { settings } = useSettings();
   const [page, setPage] = useState<string | null>(start);
   const more = teamPages({ data, now, live, device, layout: 'desktop', settings, hasTeam });
   const pc = [...more.device, ...items];
-  const open = [...more.work, ...more.team, ...pc].find((m) => m.id === page);
+  // Sections he doesn't keep in the menu are rows here, so nothing is ever out of reach.
+  const kept = DESKTOP_SECTIONS.filter((s) => s.id !== 'more' && !menu.some((m) => m.id === s.id)).map((s): MoreItem => ({ id: s.id, label: s.label, hint: SECTION_HINTS[s.id], icon: s.icon, render: () => null }));
+  const print: MoreItem = { ...PRINT, render: () => <PrintPage data={data} now={now} layout="desktop" /> };
+  const open = [print, ...more.work, ...more.team, ...pc].find((m) => m.id === page);
+  const go = (id: string) => (kept.some((k) => k.id === id) ? onSection(id as DesktopSection) : setPage(id));
   if (open?.render)
     return (
       <SheetFrame layout="desktop" title={open.label} sub={open.sub ?? open.hint} backLabel="More" onBack={() => setPage(null)}>
@@ -398,18 +344,18 @@ function More({ data, now, live, device, hasTeam, items, start }: { data: AppDat
   return (
     <>
       <Header section="more" now={now} />
-      <main className="fb-desktop__content" style={{ maxWidth: 640 }}>
-        <Group label="Work" items={more.work} onOpen={setPage} />
-        {more.team.length ? <Group label="Team" items={more.team} onOpen={setPage} /> : null}
-        <Group label={device.kind === 'web' ? 'This device' : 'This PC'} items={pc} onOpen={setPage} />
+      <main className="fb-desktop__content fb-morecols">
+        <Group label="Work" items={[...kept.filter((k) => k.id !== 'settings'), print, ...more.work]} onOpen={go} />
+        {more.team.length ? <Group label="Team" items={more.team} onOpen={go} /> : null}
+        <Group label={device.kind === 'web' ? 'This device' : 'This PC'} items={[...kept.filter((k) => k.id === 'settings'), ...pc]} onOpen={go} />
       </main>
     </>
   );
 }
 
-function Settings({ data, now, live }: { data: AppData; now: Date; live: LiveData }) {
+function Settings({ data, now, live, start }: { data: AppData; now: Date; live: LiveData; start: GroupId | null }) {
   const [ai, setAi] = useState(false);
-  const [group, setGroup] = useState<GroupId | null>(null);
+  const [group, setGroup] = useState<GroupId | null>(start);
   if (group)
     return (
       <SheetFrame layout="desktop" title={GROUP_WORDS[group].title} sub={GROUP_WORDS[group].line} backLabel="Settings" onBack={() => setGroup(null)}>

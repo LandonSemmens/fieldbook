@@ -7,32 +7,9 @@ import { Button } from '../components/Button';
 import { Icon } from '../components/icons';
 import { Segments } from '../components/Segments';
 import { type AppData, scheduleOfData } from '../data';
-import { useSettings } from '../settings';
 import { PrintSheet } from './PrintSheet';
+import { usePrinted } from './printing';
 import './calls.css';
-
-/** Before there were settings, these two stayed on one device. They are read from there once, then kept in his settings. */
-const LEGACY = { name: 'fieldbook.name', why: 'fieldbook.why' } as const;
-const legacy = (field: 'name' | 'why') => {
-  try {
-    return localStorage.getItem(LEGACY[field]) ?? '';
-  } catch {
-    return '';
-  }
-};
-
-/** His name or "Your why": typed here, kept in Settings (Printed sheet). Saved when he leaves the box, not on every letter. */
-function usePrinted(field: 'name' | 'why'): [string, (v: string) => void, () => void] {
-  const { settings, save, me } = useSettings();
-  const kept = settings.printed[field] || legacy(field) || (field === 'name' ? me : '');
-  const [draft, setDraft] = useState<string | null>(null);
-  const commit = () => {
-    if (draft === null || draft === settings.printed[field]) return setDraft(null);
-    save('printed', { ...settings.printed, [field]: draft });
-    setDraft(null);
-  };
-  return [draft ?? kept, setDraft, commit];
-}
 
 /** Days worth printing: today, the days he has booked people on, and the next bookable days. */
 export function sheetDays(data: AppData, today: ISODate): ISODate[] {
