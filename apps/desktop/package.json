@@ -11,7 +11,7 @@
     "start": "electron .",
     "snapshot": "electron . --snapshot",
     "lab": "electron electron/lab.cjs",
-    "test": "node --test test/backup.test.cjs",
+    "test": "node --test test/backup.test.cjs test/callreview.test.cjs test/shellstate.test.cjs",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
