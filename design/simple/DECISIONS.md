@@ -1,5 +1,5 @@
 # Phase 6e (the simple version) running hand-over
-Worktree C:\Users\lando\fieldbook-phase6e, branch phase6e-simple (from fc37a84). npm install done. Drawings committed.
+Worktree ~\fieldbook-phase6e, branch phase6e-simple (from fc37a84). npm install done. Drawings committed.
 Impeccable + vercel skills read; craft-floor read. All of calls/*, field/*, DesktopApp, PhoneApp, PhoneMore, sections, settings, core booking/calls/notes/slots/printsheet/person-edit/settings/scripts/messages read.
 Other branches: 6b (main in OneDrive folder, d2697a2) moved PC Knock/Leads out of DesktopApp into screens/DesktopKnock.tsx + DesktopLeads.tsx (take a `header` prop), added `onGap`/`onTry` to FieldList/PhoneField, `start` to PhoneKnock. 6c changed PhoneApp, PhoneCalls (34 lines), PhoneField(4), DesktopApp(2), groupme.ts(2), added widgets/useOpens.ts (where each widget tap opens). KEEP EDITS TO DesktopApp Knock/Leads SMALL; keep section ids (calls, field, knock, leads...) so opens still work.
 Uses PhoneBoard/BookingBoard/CallbackPicker/Legend/AnyTime from my files: knocking/LeadsPieces (PhoneBoard), PhoneKnock (PhoneBoard), field/Reschedule (AnyTime, CallbackPicker, Legend, BookingBoard), StopParts (CallbackPicker). Keep these exports alive.
