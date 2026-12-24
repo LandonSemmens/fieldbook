@@ -414,7 +414,8 @@ Same `.fb-*` system. No new fonts, colors or boards. Styles are in `packages/ui/
 - **Scoreboard:** a plain list, most signed first, never a podium or a color for first and last. Only people who opted in, and it says so.
 - **What a version can't do** is written on the page where someone would look for it, never a dead button.
 - **Web version:** phone layout under 960 px wide, PC layout above. Picked once, when it opens. The browser's own bar takes the color of the app's top edge.
-- **Widget and live card with a PIN on:** the time stays, the name says "Locked", and the street is gone.
+- **Widgets and live card with a PIN on, or names hidden:** the time stays and the name becomes what it is (Visit, Virtual, COD form). The live card with only names hidden still shows the street, without its number.
+- **Tinted or clear Home Screen (6c):** iPhone picks the color, so widgets use solid and faded shapes only. Without its paper (StandBy) a widget uses the dark colors. A time with "~" is about right; "From Tue" means Fieldbook hasn't been opened since.
 ## Additions 2026-12-24 (Phase 6, Field)
 
 - **Top card:** one card says the one thing to do now: Leave by, Leave now (red words, how late, and one button that moves the booked time after a second tap), Now, Next, or "That's the day done". Never two at once.

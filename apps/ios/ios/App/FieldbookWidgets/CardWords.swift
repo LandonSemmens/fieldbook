@@ -16,6 +16,8 @@ struct CardWords {
     let buttons: [CardButtonWords]
     /// For VoiceOver on the small island.
     let spoken: String
+    /// Its mark on the island is green, the color for virtuals.
+    var isVirtual = false
 
     enum Side {
         /// Counts down to a time.
@@ -49,6 +51,12 @@ extension CardWords {
 
     private static let hidden = "Open Fieldbook for who"
 
+    /// An address nobody has typed in yet is empty, not missing.
+    private static func known(_ text: String?) -> String? {
+        guard let text, !text.isEmpty else { return nil }
+        return text
+    }
+
     private static func route(_ card: FieldCard, hideNames: Bool, now: Date) -> CardWords {
         let time = card.startsAt?.clock ?? ""
         let drive = card.driveMin.map { "\(Int($0.rounded())) min drive" }
@@ -64,10 +72,10 @@ extension CardWords {
         }
         return CardWords(
             title: "Next, \(time)",
-            lockName: (hideNames ? card.street : card.name) ?? hidden,
+            lockName: known(hideNames ? card.street : card.name) ?? hidden,
             islandName: card.name ?? "Next stop",
             lockDetail: detail,
-            islandDetail: [card.place, time].compactMap { $0 }.joined(separator: ", "),
+            islandDetail: [known(card.place), time].compactMap { $0 }.joined(separator: ", "),
             side: side,
             symbol: "car.fill",
             buttons: [
@@ -91,8 +99,8 @@ extension CardWords {
         }
         return CardWords(
             title: "Knocking",
-            lockName: card.street.flatMap { $0.isEmpty ? nil : $0 } ?? "Doors",
-            islandName: card.street.flatMap { $0.isEmpty ? nil : $0 } ?? "Knocking",
+            lockName: known(card.street) ?? "Doors",
+            islandName: known(card.street) ?? "Knocking",
             lockDetail: next,
             islandDetail: next,
             side: .number(doors, label: "\(doors == 1 ? "door" : "doors"), \(card.booked ?? 0) booked"),
@@ -108,7 +116,7 @@ extension CardWords {
         let isOn = starts <= now
         let isOver = (card.endsAt ?? .distantFuture) <= now
         let length = "\(card.minutes ?? 0) min on the phone"
-        let ask = card.ask.flatMap { $0.isEmpty ? nil : "Ask about: \($0)" }
+        let ask = known(card.ask).map { "Ask about: \($0)" }
         let side: Side = isOn ? .since(starts, label: isOver ? "Past the end" : "On the phone") : .until(starts, label: "Starts in")
         let call = CardButtonWords(title: "Call now", symbol: "phone.fill", opens: Open.call(card.stopId))
         let stop = CardButtonWords(title: isOn ? "How did it go?" : "Move it", symbol: isOn ? "checkmark" : "calendar", opens: Open.stop(card.stopId))
@@ -122,7 +130,8 @@ extension CardWords {
             symbol: "phone.fill",
             // Someone marked Do not call since it was booked has no call button.
             buttons: card.canCall == false || isOver ? [stop] : [call, stop],
-            spoken: "Virtual call"
+            spoken: "Virtual call",
+            isVirtual: true
         )
     }
 }

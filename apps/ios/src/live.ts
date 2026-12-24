@@ -85,6 +85,11 @@ export function changeLive(patch: Partial<LiveSettings>) {
   } catch {
     /* storage blocked: the choice lasts until the app closes */
   }
+  // Off takes down whatever is up, a made-up one too.
+  if (patch.on === false && native) {
+    latest = null;
+    void tryCard(null).catch(quiet);
+  }
 }
 export const useLiveSettings = () => useSyncExternalStore(settings.subscribe, settings.get);
 
@@ -97,8 +102,9 @@ const quiet = () => {};
 /** A burst of changes, one save. */
 const SETTLE = 400;
 
-/** While a made-up card is up from the settings page, the real one waits. */
-let trying = false;
+/** While a made-up card is up from the settings page, the real one waits, but never for long. */
+const TRY = 5 * 60_000;
+let tryingUntil = 0;
 let latest: LiveCard | null = null;
 let start = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -109,7 +115,7 @@ function send() {
   const snapshot = shown.get();
   if (!snapshot || !native) return;
   void FieldbookLive.save({ json: JSON.stringify(snapshot) }).catch(quiet);
-  if (!trying) sendCard();
+  if (Date.now() > tryingUntil) sendCard();
 }
 function sendCard() {
   const next = JSON.stringify([latest, settings.get().hideNames]);
@@ -145,7 +151,8 @@ if (native)
 
 /** A made-up card to look at. Null puts back whatever really belongs there. */
 export function tryCard(card: LiveCard | null): Promise<LiveStatus> {
-  trying = card !== null;
+  tryingUntil = card ? Date.now() + TRY : 0;
+  sent = '';
   if (card) return FieldbookLive.card({ json: JSON.stringify(card), hideNames: settings.get().hideNames, start: true });
   const { hideNames } = settings.get();
   sent = JSON.stringify([latest, hideNames]);

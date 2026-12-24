@@ -121,7 +121,7 @@ export default function WidgetsPage() {
           Made-up people. Each one changes by itself after 2 minutes. {native ? '' : 'Only works in the iPhone app.'}
         </p>
         {SHOW.map(([key, label]) => (
-          <Button key={key} disabled={!native} onClick={() => run(() => tryCard(madeUp(key === 'knocking' ? 'knock' : key)), 'It’s up. Go to the Home Screen for the island, then lock the phone for the card.')}>
+          <Button key={key} disabled={!native || !live.on} onClick={() => run(() => tryCard(madeUp(key === 'knocking' ? 'knock' : key)), 'It’s up. Go to the Home Screen for the island, then lock the phone for the card.')}>
             {label}
           </Button>
         ))}

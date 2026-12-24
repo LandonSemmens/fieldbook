@@ -52,7 +52,7 @@ private struct IslandMark: View {
 
     var body: some View {
         Image(systemName: words.symbol)
-            .foregroundStyle(Island.time)
+            .foregroundStyle(words.isVirtual ? Island.booked : Island.time)
             .accessibilityLabel(words.spoken)
     }
 }
