@@ -26,6 +26,7 @@ import type {
   Fact,
   Lead,
   LeadType,
+  Place,
   NewAiChange,
   NewAppointment,
   NewCallAttempt,
@@ -95,6 +96,7 @@ export interface ChangeSet {
     leads: Patch<Lead>[];
     callbacks: Patch<Callback>[];
     appointments: Patch<Appointment>[];
+    places: Patch<Place>[];
     doors: Patch<Door>[];
     facts: Patch<Fact>[];
     source_docs: Patch<SourceDoc>[];
@@ -128,6 +130,7 @@ export function emptyChanges(): ChangeSet {
       leads: [],
       callbacks: [],
       appointments: [],
+      places: [],
       doors: [],
       facts: [],
       source_docs: [],

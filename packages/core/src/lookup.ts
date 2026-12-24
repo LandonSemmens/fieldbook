@@ -177,7 +177,10 @@ export function addApartments(
   const mine = doors.filter((d) => d.place_id === place.id && d.building === building);
   let openId: string | null = null;
   for (const unit of new Set(units)) {
-    let id = mine.find((d) => d.unit.toUpperCase() === unit)?.id;
+    const had = mine.find((d) => d.unit.toUpperCase() === unit);
+    let id = had?.id;
+    // A number he took off the list earlier comes back with its history.
+    if (had?.removed_at) changes.update.doors.push({ id: had.id, patch: { removed_at: null, updated_at: ctx.now.toISOString() } });
     if (!id) {
       const row: NewDoor = newDoor(place, { unit, building }, doors, ctx);
       changes.insert.doors.push(row);

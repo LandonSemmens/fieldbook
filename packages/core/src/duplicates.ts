@@ -196,3 +196,48 @@ export function findDuplicatesInBatch<T extends PersonLike>(
     }
   return out;
 }
+
+/**
+ * Pairs of people in one list that may be the same person, strongest first.
+ * Only people who share a phone, an address or a last name are compared, so a
+ * list of thousands is fast. `min` leaves out the weak "maybe" matches.
+ */
+export function findDuplicatePairs<T extends PersonLike & { id: string }>(
+  rows: readonly T[],
+  min: DuplicateLevel = 'likely',
+  /** Pairs he said are different people: "idA|idB" with the smaller id first. */
+  notSame: ReadonlySet<string> = new Set(),
+): { a: T; b: T; level: DuplicateLevel; reasons: DuplicateReason[] }[] {
+  const buckets = new Map<string, T[]>();
+  const put = (key: string | null, row: T) => {
+    if (!key) return;
+    const list = buckets.get(key);
+    if (list) list.push(row);
+    else buckets.set(key, [row]);
+  };
+  for (const r of rows) {
+    put(normalizePhone(r.phone) && `p:${normalizePhone(r.phone)}`, r);
+    const addr = normalizeAddress(r.address);
+    put(addr && addressKey(addr) && `a:${addressKey(addr)}`, r);
+    for (const n of new Set(parseNames(r.name).map((x) => x.last))) put(n && `n:${n}`, r);
+  }
+  const seen = new Set<string>();
+  const out: { a: T; b: T; level: DuplicateLevel; reasons: DuplicateReason[] }[] = [];
+  for (const list of buckets.values()) {
+    if (list.length < 2 || list.length > 200) continue;
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++) {
+        const [a, b] = list[i]!.id < list[j]!.id ? [list[i]!, list[j]!] : [list[j]!, list[i]!];
+        const key = pairKey(a.id, b.id);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (notSame.has(key)) continue;
+        const m = compare(a, b);
+        if (m && LEVEL_RANK[m.level] >= LEVEL_RANK[min]) out.push({ a, b, ...m });
+      }
+  }
+  return out.sort((x, y) => LEVEL_RANK[y.level] - LEVEL_RANK[x.level] || x.a.name.localeCompare(y.a.name));
+}
+
+/** "idA|idB", the smaller id first: how a pair is written down. */
+export const pairKey = (a: string, b: string): string => (a < b ? `${a}|${b}` : `${b}|${a}`);

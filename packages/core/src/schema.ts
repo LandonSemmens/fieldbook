@@ -103,6 +103,8 @@ export const leads = sqliteTable('leads', {
   checkin_later_until: text('checkin_later_until'),
   /** Hidden instead of deleted. Nothing is permanently deleted through the connector. */
   archived_at: text('archived_at'),
+  /** Ids (comma-separated) of people he said are not this person, so "possible duplicate" never offers them again (people.ts). */
+  not_same_as: text('not_same_as'),
 });
 
 export const call_attempts = sqliteTable('call_attempts', {
@@ -298,6 +300,10 @@ export const doors = sqliteTable('doors', {
   lead_id: text('lead_id'),
   /** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
   hidden_at: text('hidden_at'),
+  /** Every knock, in order, as JSON: [["2027-01-14T21:00:00.000Z","not_home"], ...] (knock.ts readKnocks). The day and week totals count these. */
+  knocks: text('knocks'),
+  /** He took this house or apartment off the list. It stays here, so Don't knock still follows the address and Undo can bring it back. */
+  removed_at: text('removed_at'),
 });
 
 /** What came out of a Closed, COD signed or OPAI signed. Feeds the day and week totals. */

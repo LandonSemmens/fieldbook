@@ -5,7 +5,7 @@
  */
 import { type AiEntry, touchOf, type TouchTable } from './ai-changes';
 import { demoCallFacts, demoCallRows, demoCalls } from './demo-calls';
-import { doorAddress } from './knock';
+import { doorAddress, knockResultOf } from './knock';
 import { addDays, endOfWeek, formatDay, type HHMM, type ISODate, toMinutes, fromMinutes } from './dates';
 import type {
   AiChange,
@@ -211,6 +211,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
       do_not_call: p.noCall ? 1 : 0,
       last_met_at: null,
       checkin_later_until: null,
+      not_same_as: null,
       archived_at: null,
     };
   });
@@ -495,6 +496,8 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
       notes: null,
       lead_id: who === null ? null : leads[who]!.id,
       hidden_at: null,
+      knocks: at ? JSON.stringify([[new Date(at).toISOString(), knockResultOf(status) ?? 'not_home']]) : null,
+      removed_at: null,
     });
   };
   const units = ['101', '102', '103', '104', '201', '202', '203', '204', '301', '302', '303', '304'];

@@ -421,6 +421,7 @@ function emptyChanges() {
 			leads: [],
 			callbacks: [],
 			appointments: [],
+			places: [],
 			doors: [],
 			facts: [],
 			source_docs: [],
@@ -2086,7 +2087,9 @@ const leads = sqliteTable("leads", {
 	/** "Later" on the 1-year list: not before this day. Meeting again makes it moot. */
 	checkin_later_until: text$2("checkin_later_until"),
 	/** Hidden instead of deleted. Nothing is permanently deleted through the connector. */
-	archived_at: text$2("archived_at")
+	archived_at: text$2("archived_at"),
+	/** Ids (comma-separated) of people he said are not this person, so "possible duplicate" never offers them again (people.ts). */
+	not_same_as: text$2("not_same_as")
 });
 const call_attempts = sqliteTable("call_attempts", {
 	...owned(),
@@ -2255,7 +2258,11 @@ const doors = sqliteTable("doors", {
 	/** Set once they booked, asked for a callback, or he sat down with them. */
 	lead_id: text$2("lead_id"),
 	/** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
-	hidden_at: text$2("hidden_at")
+	hidden_at: text$2("hidden_at"),
+	/** Every knock, in order, as JSON: [["2027-01-14T21:00:00.000Z","not_home"], ...] (knock.ts readKnocks). The day and week totals count these. */
+	knocks: text$2("knocks"),
+	/** He took this house or apartment off the list. It stays here, so Don't knock still follows the address and Undo can bring it back. */
+	removed_at: text$2("removed_at")
 });
 /** What came out of a Closed, COD signed or OPAI signed. Feeds the day and week totals. */
 const sales = sqliteTable("sales", {
@@ -3058,6 +3065,41 @@ function findDuplicates(candidate, leads) {
 * "Don't knock" follows the address, not the row, so adding the street or the
 * complex again can't bring it back.
 */
+const RESULT_OF = {
+	not_home: "not_home",
+	come_back: "come_back",
+	not_interested: "not_interested",
+	dont_knock: "dont_knock",
+	booked: "booked",
+	closed: "booked"
+};
+/**
+* Every knock at a door, oldest first. A door from before the log was kept has
+* only its last knock, so that one is used.
+*/
+function readKnocks(d) {
+	if (d.knocks) try {
+		const rows = JSON.parse(d.knocks);
+		if (Array.isArray(rows)) return rows.filter((r) => Array.isArray(r) && typeof r[0] === "string" && typeof r[1] === "string").map(([at, result]) => ({
+			at,
+			result
+		}));
+	} catch {}
+	const result = RESULT_OF[d.status];
+	return d.last_knock_at && result ? [{
+		at: d.last_knock_at,
+		result
+	}] : [];
+}
+/** The log with one more knock on the end, as it is stored. */
+function withKnock(d, at, result) {
+	return JSON.stringify([...readKnocks(d), {
+		at,
+		result
+	}].map((k) => [k.at, k.result]));
+}
+/** Doors he has not taken off the list. */
+const liveDoors = (doors) => doors.filter((d) => !d.removed_at);
 /** The address without "apt", "unit" or punctuation, so two ways of writing one door match. */
 function doorKey(address) {
 	return (normalizeAddress(address.replace(/-/g, " ")) ?? "").replace(/\b(apartment|apt|unit|bldg|building|ste|suite)\b/g, "").replace(/\s+/g, " ").trim();
@@ -3108,11 +3150,16 @@ function resolveDoor(door, action, doors, existing, ctx) {
 		appointmentId: null,
 		changes
 	});
-	const knocked = {
+	const knockedAs = (result) => ({
 		last_knock_at: iso,
 		try_again: 0,
-		come_back_date: null
-	};
+		come_back_date: null,
+		knocks: withKnock({
+			knocks: door.knocks ?? null,
+			last_knock_at: door.last_knock_at ?? null,
+			status: door.status
+		}, iso, result)
+	});
 	if (action.kind === "clear") {
 		const reset = {
 			status: "open",
@@ -3126,7 +3173,7 @@ function resolveDoor(door, action, doors, existing, ctx) {
 	}
 	if (action.kind === "dont_knock") {
 		mark(door.id, {
-			...knocked,
+			...knockedAs("dont_knock"),
 			status: "dont_knock"
 		});
 		for (const d of sameAddress) mark(d.id, {
@@ -3139,7 +3186,7 @@ function resolveDoor(door, action, doors, existing, ctx) {
 	if (door.status === "dont_knock" || sameAddress.some((d) => d.status === "dont_knock")) throw new RuleError(`${door.address} is marked Don't knock.`);
 	if (action.kind === "not_home" || action.kind === "not_interested") {
 		mark(door.id, {
-			...knocked,
+			...knockedAs(action.kind),
 			status: action.kind,
 			try_again: action.kind === "not_home" ? 1 : 0
 		});
@@ -3148,7 +3195,7 @@ function resolveDoor(door, action, doors, existing, ctx) {
 	const name = door.name?.trim();
 	if (action.kind === "come_back" && (!action.date || !(door.lead_id || name))) {
 		mark(door.id, {
-			...knocked,
+			...knockedAs("come_back"),
 			status: "come_back",
 			come_back_date: action.date ?? null
 		});
@@ -3182,7 +3229,7 @@ function resolveDoor(door, action, doors, existing, ctx) {
 			note: "Asked at the door"
 		}, existing, ctx, changes);
 		mark(door.id, {
-			...knocked,
+			...knockedAs("come_back"),
 			status: "come_back",
 			come_back_date: action.date,
 			lead_id: leadId
@@ -3193,7 +3240,7 @@ function resolveDoor(door, action, doors, existing, ctx) {
 			address: door.address
 		}, action, existing, ctx, changes);
 		mark(door.id, {
-			...knocked,
+			...knockedAs("booked"),
 			status: "booked",
 			lead_id: leadId
 		});
@@ -3213,7 +3260,7 @@ function resolveDoor(door, action, doors, existing, ctx) {
 			status: "booked"
 		});
 		mark(door.id, {
-			...knocked,
+			...knockedAs("booked"),
 			status: "booked",
 			lead_id: leadId
 		});
@@ -3254,7 +3301,7 @@ function searchPlaces(text, places, doors, limit = 30) {
 	});
 	const [number, ...street] = parts;
 	if (/^\d+[a-z]?$/.test(number) && street.length) {
-		for (const p of open) if (p.kind === "street" && fits(p.name, street) && !doors.some((d) => d.place_id === p.id && d.unit.toLowerCase() === number)) out.push({
+		for (const p of open) if (p.kind === "street" && fits(p.name, street) && !doors.some((d) => d.place_id === p.id && !d.removed_at && d.unit.toLowerCase() === number)) out.push({
 			id: `${p.id}:${number}`,
 			kind: "house",
 			placeId: p.id,
@@ -3266,7 +3313,7 @@ function searchPlaces(text, places, doors, limit = 30) {
 		});
 	}
 	const byId = new Map(open.map((p) => [p.id, p]));
-	for (const d of doors) {
+	for (const d of liveDoors(doors)) {
 		if (out.length >= limit) break;
 		const p = byId.get(d.place_id);
 		if (!p || out.some((h) => h.id === p.id)) continue;
@@ -3290,12 +3337,14 @@ const point = (r) => r.lat !== null && r.lng !== null ? {
 	lng: r.lng
 } : null;
 /**
-* Not-home doors and no-shows in one list, longest waiting first. Left out:
-* Don't knock addresses, Do not contact people, and anyone who has since
-* booked again, asked for a callback, or met him.
+* Not-home doors, come-backs and no-shows in one list, longest waiting first.
+* Left out: Don't knock addresses, Do not contact people, doors he took off the
+* list or that sit in a place he took off, and anyone who has since booked
+* again, asked for a callback, or met him.
 */
 function tryAgainList(input) {
 	const blocked = dontKnockKeys(input.doors);
+	const offList = new Set((input.places ?? []).filter((p) => p.archived_at).map((p) => p.id));
 	const leads = new Map(input.leads.map((l) => [l.id, l]));
 	const settled = /* @__PURE__ */ new Set();
 	for (const a of input.appointments) if (a.status === "booked") settled.add(a.lead_id);
@@ -3319,23 +3368,27 @@ function tryAgainList(input) {
 			address: lead.address,
 			at: point(lead),
 			since: `${a.day}T${a.exact_time ?? a.slot ?? "00:00"}`,
-			leadId: lead.id
+			leadId: lead.id,
+			due: null
 		});
 	}
 	for (const d of input.doors) {
-		if (!d.try_again || d.status !== "not_home" || blocked.has(doorKey(d.address))) continue;
+		const notHome = d.status === "not_home" && d.try_again;
+		const comeBack = d.status === "come_back" && !d.lead_id;
+		if (!(notHome || comeBack) || d.removed_at || blocked.has(doorKey(d.address)) || d.place_id && offList.has(d.place_id)) continue;
 		const lead = d.lead_id ? leads.get(d.lead_id) : void 0;
 		if (lead && (listed.has(lead.id) || settled.has(lead.id) || lead.do_not_contact)) continue;
 		const since = parseTimestamp(d.last_knock_at ?? d.created_at);
 		out.push({
 			id: d.id,
-			from: "door",
+			from: comeBack ? "come_back" : "door",
 			how: "knock",
 			name: d.name,
 			address: d.address,
 			at: point(d),
 			since: `${toISODate(since)}T${clockOf(since)}`,
-			leadId: d.lead_id
+			leadId: d.lead_id,
+			due: comeBack ? d.come_back_date ?? null : null
 		});
 	}
 	return out.sort((a, b) => a.since.localeCompare(b.since));
@@ -3345,16 +3398,19 @@ function progressText(p) {
 	if (!p.total) return "No doors yet";
 	return p.knocked === p.total ? `All ${p.total} knocked` : `${p.knocked} of ${p.total} knocked`;
 }
-/** The numbers behind "14 of 36 knocked, 3 booked" */
+/** The numbers behind "14 of 36 knocked, 3 booked". Doors taken off the list are not counted. */
 function placeProgress(doors) {
+	let total = 0;
 	let knocked = 0;
 	let booked = 0;
 	for (const d of doors) {
+		if (d.removed_at) continue;
+		total++;
 		if (d.status !== "open") knocked++;
 		if (d.status === "booked" || d.status === "closed") booked++;
 	}
 	return {
-		total: doors.length,
+		total,
 		knocked,
 		booked
 	};
@@ -4378,7 +4434,7 @@ async function getPerson(call, a) {
 		})),
 		visits: newest(visits).map(showVisit),
 		sales: newest(sales).map((s) => showSale(s)),
-		doors: doors.map(showDoor)
+		doors: doors.filter((d) => !d.removed_at).map(showDoor)
 	} };
 }
 async function getDays(call, a) {
@@ -4420,7 +4476,7 @@ async function findDoors(call, a) {
 	});
 	if (a.place_id) return { data: {
 		place: showPlace(await call.one("places", a.place_id, "place")),
-		doors: doors.map(showDoor)
+		doors: doors.filter((d) => !d.removed_at).map(showDoor)
 	} };
 	const open = places.filter((p) => !p.archived_at);
 	if (!a.search?.trim()) return { data: open.map(showPlace) };
