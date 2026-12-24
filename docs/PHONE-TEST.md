@@ -37,7 +37,7 @@ You need the Fieldbook IPA from the GitHub release named **latest**. It exists a
 ## 5. The live card and the island, on
 
 13. Back in **Widgets and live card**, make sure **Live card and Dynamic Island** is on, then tap **Start the test card**. If iPhone asks to allow Live Activities, allow them.
-14. Go to the Home Screen. The island should show a small car and a countdown. Hold the island: it should open up with the name, address, and two buttons.
+14. Go to the Home Screen. The island should show a small car and a countdown. Hold the island: it should open up with the name, address, and two buttons (Directions and I'm here).
 15. Lock the phone. The Lock Screen card should show **the street, not the name**. The buttons only open Fieldbook for now.
 16. Turn off **Hide names when locked**, start the test card again, and lock the phone. Now it should show the name.
 
@@ -63,6 +63,15 @@ You need the Fieldbook IPA from the GitHub release named **latest**. It exists a
 
 26. In **Knock**, search for an apartment complex you know and tap **Look online**. Does it come up? Tap it, add an apartment number, and mark it.
 
+## 10. PIN, Face ID and backups
+
+27. In **More > Lock and devices**, set a PIN. Is **Face ID** offered? Turn it on. The first time, iPhone asks if Fieldbook may use it.
+28. Go to the Home Screen and open the app switcher. The Fieldbook picture should be blank, with no names in it.
+29. Fill the test widget and start the test card again. Both should say **Locked** or **Open Fieldbook for who**, with the time but no name and no street.
+30. Close Fieldbook, wait past the auto-lock time, and open it. Does Face ID open it? Cancel Face ID once. Does the PIN work?
+31. In **More > Backup and spreadsheet**, tap **Save a copy now**, then **Send a copy somewhere else**. Does the share list open? Then pick another folder in Files and save again. Is the file there?
+32. Take the PIN off when you're done, if you don't want it yet.
+
 ## Report back
 
-Send a screenshot of each green or red box, one of the widget, one of the Lock Screen card, and one of the open island. Add your notes for steps 6, 7, 8, 9, 17, 20 and 22 to 26. A failed test still helps: the PC can send reminders, and sheet photos can be read from the PC.
+Send a screenshot of each green or red box, one of the widget, one of the Lock Screen card, and one of the open island. Add your notes for steps 6, 7, 8, 9, 17, 20 and 22 to 31. A failed test still helps: the PC can send reminders, and sheet photos can be read from the PC.

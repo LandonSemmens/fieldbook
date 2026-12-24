@@ -22,8 +22,9 @@ function inRepo(folder) {
 
 /** The name of the cloud drive a folder is in, or null. */
 function cloud(folder, env = process.env) {
-  const full = path.resolve(folder).toLowerCase();
-  const under = (root) => root && (full === root.toLowerCase() || full.startsWith(`${root.toLowerCase()}${path.sep}`));
+  // Windows paths wherever this runs: the tests also run on the build Mac.
+  const full = path.win32.resolve(folder).toLowerCase();
+  const under = (root) => root && (full === root.toLowerCase() || full.startsWith(`${root.toLowerCase()}\\`));
   if ([env.OneDrive, env.OneDriveConsumer, env.OneDriveCommercial].some(under)) return 'OneDrive';
   const parts = full.split(/[\\/]/);
   for (const [word, name] of [['onedrive', 'OneDrive'], ['dropbox', 'Dropbox'], ['google drive', 'Google Drive'], ['my drive', 'Google Drive'], ['iclouddrive', 'iCloud Drive']])

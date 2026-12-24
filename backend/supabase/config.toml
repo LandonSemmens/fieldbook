@@ -14,22 +14,32 @@ major_version = 17
 
 [auth]
 enabled = true
-# Where the "let Claude in?" page lives: the Windows app serves it on this PC
-# (apps/desktop/electron/consent.cjs). Signing in uses a typed code, so nothing else needs this address.
+# Where the "let Claude in?" page lives. Online it is the web version's address (apps/web);
+# here it is the Windows app on this PC (apps/desktop/electron/consent.cjs). Signing in uses a typed code, so nothing else needs this address.
 site_url = "http://localhost:5186"
 additional_redirect_urls = []
 jwt_expiry = 3600
-# Accounts are added by hand in the dashboard; the app never creates one.
-enable_signup = false
+# On, because an invited person's first sign-in makes their account. The hook below and a
+# trigger in 20261227000000_team.sql both refuse every email that was not invited.
+enable_signup = true
+
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/public/hook_only_invited"
 
 [auth.email]
-enable_signup = false
-enable_confirmations = false
+enable_signup = true
+enable_confirmations = true
 otp_length = 6
 otp_expiry = 600
 
 # The email carries a 6-digit code instead of a link (no universal links under SideStore).
 [auth.email.template.magic_link]
+subject = "Your Fieldbook code"
+content_path = "./supabase/templates/sign-in-code.html"
+
+# The same email, for someone's very first sign-in.
+[auth.email.template.confirmation]
 subject = "Your Fieldbook code"
 content_path = "./supabase/templates/sign-in-code.html"
 
