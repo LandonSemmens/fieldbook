@@ -4,6 +4,8 @@ import { TabBar } from '../components/TabBar';
 import type { AppData } from '../data';
 import { useLiveData } from '../live';
 import { AskContext, type AskEngine } from '../ask';
+import { FieldKeeper } from '../field/keep';
+import { FieldContext, type FieldServices, NO_SERVICES } from '../field/services';
 import { type GroupMeBridge, GroupMeContext } from '../groupme';
 import { PHONE_TABS, type PhoneTab, phoneTabs } from '../sections';
 import { settingsOf } from '@fieldbook/core/settings';
@@ -43,6 +45,8 @@ export interface PhoneAppProps {
   reminders?: ReminderDevice;
   /** The iPhone shell's way to open GroupMe after Copy. Left out: Copy only copies. */
   groupMe?: GroupMeBridge | null;
+  /** How this phone finds addresses, gets driving times and shows the live card. */
+  field?: FieldServices;
   /** Loads Ask AI's engine (the connector's rules) when it is opened. Left out: Ask AI says it isn't in this build. */
   askEngine?: (() => Promise<AskEngine>) | null;
   /** What this phone can do by itself: backups, Face ID, sharing a file. */
@@ -68,6 +72,7 @@ function PhoneInner({
   sheetBridge = BROWSER,
   reminders,
   groupMe = null,
+  field = NO_SERVICES,
   askEngine = null,
   device = WEB_DEVICE,
   team = null,
@@ -102,17 +107,20 @@ function PhoneInner({
     <TeamGate api={team} data={data} now={now} live={live} device={device} layout="phone">
     <AskContext.Provider value={askEngine}>
     <GroupMeContext.Provider value={groupMe}>
+    <FieldContext.Provider value={field}>
+    <FieldKeeper data={data} now={now} live={live} />
     <div className="fb-phone">
       <main className="fb-phone__main" key={visit}>
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="phone" backLabel={PHONE_TABS.find((t) => t.id === tab)!.label} onBack={() => setPerson(null)} /> : null}
         {person ? null : tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
-        {person ? null : tab === 'field' ? <PhoneField data={data} now={now} onOpen={setPerson} onTexts={openTexts} /> : null}
+        {person ? null : tab === 'field' ? <PhoneField data={data} now={now} live={live} onOpen={setPerson} onTexts={openTexts} /> : null}
         {person ? null : tab === 'knock' ? <PhoneKnock data={data} now={now} apply={apply} /> : null}
         {person ? null : tab === 'leads' ? <PhoneLeads data={data} now={now} apply={apply} onOpen={setPerson} /> : null}
         {person ? null : tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} live={live} device={device} hasTeam={team !== null} start={inMore} /> : null}
       </main>
       <TabBar active={tab} onSelect={select} tabs={tabs} />
     </div>
+    </FieldContext.Provider>
     </GroupMeContext.Provider>
     </AskContext.Provider>
     </TeamGate>

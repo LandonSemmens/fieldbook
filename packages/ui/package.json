@@ -11,6 +11,7 @@
     "./screens/*": "./src/screens/*.tsx",
     "./sheet/RowPhoto": "./src/sheet/RowPhoto.tsx",
     "./sheet/SendSheet": "./src/sheet/SendSheet.tsx",
+    "./field/FieldMap": "./src/field/FieldMap.tsx",
     "./*": "./src/*.ts"
   },
   "scripts": {
@@ -20,7 +21,8 @@
   "dependencies": {
     "@fieldbook/core": "*",
     "@fontsource/ibm-plex-mono": "^5.3.2",
-    "@fontsource/ibm-plex-sans": "^5.3.1"
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "maplibre-gl": "^6.23.1"
   },
   "peerDependencies": {
     "react": "^19.0.0",

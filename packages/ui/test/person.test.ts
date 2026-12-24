@@ -44,9 +44,8 @@ describe('Field on another day', () => {
     const busy = fieldDays(data, TODAY).find((d) => d.day !== TODAY && d.count > 0)!;
     const v = fieldView(data, now, busy.day);
     expect(v.rows.filter((r) => r.kind !== 'Knock')).toHaveLength(busy.count);
-    expect(v.leaveBy).toBeNull();
-    // Even at a time that would leave a stop still ahead of him.
-    expect(fieldView(data, new Date(`${busy.day}T08:00:00`), busy.day).leaveBy).toBeNull();
+    expect(v.card).toBeNull();
+    expect(v.unmarked).toEqual([]);
   });
 
   it('an empty day is just empty', () => {

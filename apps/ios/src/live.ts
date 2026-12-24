@@ -73,4 +73,6 @@ const subscribe = (l: () => void) => {
     listeners.delete(l);
   };
 };
+/** The settings now, for code that isn't a screen. */
+export const liveSettings = () => settings;
 export const useLiveSettings = () => useSyncExternalStore(subscribe, () => settings);

@@ -44,6 +44,10 @@ allow_dynamic_registration = true
 [functions.fieldbook]
 verify_jwt = false
 
+# Real driving times for the Field section (docs/FIELD-SETUP.md). It checks the sign-in itself, with the team's own rule.
+[functions.route]
+verify_jwt = false
+
 [storage]
 enabled = true
 file_size_limit = "2MiB"

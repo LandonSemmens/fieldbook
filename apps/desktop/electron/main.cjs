@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const connector = require('./connector.cjs');
 const consent = require('./consent.cjs');
+const find = require('./find.cjs');
 const sheets = require('./sheets.cjs');
 
 const devUrl = process.env.FIELDBOOK_DEV_URL;
@@ -106,6 +107,7 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   sheets.listen();
+  find.listen();
   if (!snapshotPath) {
     connector.listen(() => win);
     consent.listen();

@@ -30,6 +30,7 @@ export interface PersonPageView {
   history: HistoryLine[];
   client: boolean;
   hasCodForm: boolean;
+  hasOpaiForm: boolean;
 }
 
 const OUTCOME_WORDS = { booked: 'Booked', callback: 'Callback', no_answer: 'No answer', voicemail: 'Voicemail', not_interested: 'Not interested', wrong_number: 'Wrong number' } as const;
@@ -77,6 +78,7 @@ export function personPage(data: AppData, leadId: string, now: Date): PersonPage
     history: lines.slice(0, 12).map((h) => ({ ...h, when: whenOf(h.at, now) })),
     client,
     hasCodForm: bookings.some((a) => a.kind === 'cod'),
+    hasOpaiForm: bookings.some((a) => a.kind === 'opai'),
   };
 }
 

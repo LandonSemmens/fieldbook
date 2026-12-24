@@ -6,7 +6,6 @@ import { type Dispatch, lazy, type ReactNode, type SetStateAction, Suspense, use
 import { BookingBoard, type SeatRef } from '../components/BookingBoard';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
-import { DayRow } from '../components/DayRow';
 import { Icon } from '../components/icons';
 import { RecorderPill, type RecorderState, SavedPill } from '../components/RecorderPill';
 import { Segments } from '../components/Segments';
@@ -16,7 +15,11 @@ import { GROUP_WORDS, type GroupId } from '@fieldbook/core/settings';
 import { SettingsGroupPage, SettingsIndex } from './SettingsPage';
 import { type AppData, type CallRow, callsView, type CallsView, leadsView } from '../data';
 import { DaySwitch } from '../components/DaySwitch';
-import { fieldDays, fieldView } from '../field';
+import { DayMap } from '../field/DayMap';
+import { FieldList } from '../field/FieldList';
+import { FieldKeeper } from '../field/keep';
+import { FieldContext, type FieldServices, NO_SERVICES } from '../field/services';
+import { useFieldPages } from '../field/useFieldPages';
 import { DOOR_STATE } from '../knock';
 import { type LiveData, useLiveData } from '../live';
 import { LookOnline } from '../lookup';
@@ -62,6 +65,8 @@ export interface DesktopAppProps {
   reminders?: ReminderDevice;
   /** The Windows shell's way in for Claude Code. Returns how to stop. */
   connect?: (live: LiveData) => () => void;
+  /** How this PC finds addresses and gets driving times. */
+  field?: FieldServices;
   /** Loads Ask AI's engine (the connector's rules) when it is opened. */
   askEngine?: (() => Promise<AskEngine>) | null;
   /** What this PC can do by itself: nightly backups, saving a file. */
@@ -88,6 +93,7 @@ function DesktopInner({
   sheetBridge = BROWSER,
   reminders,
   connect,
+  field = NO_SERVICES,
   askEngine = null,
   device = WEB_DEVICE,
   team = null,
@@ -116,12 +122,14 @@ function DesktopInner({
     <LookEffects />
     <TeamGate api={team} data={data} now={now} live={live} device={device} layout="desktop">
     <AskContext.Provider value={askEngine}>
+    <FieldContext.Provider value={field}>
+    <FieldKeeper data={data} now={now} live={live} />
     <div className="fb-desktop">
       <SideMenu active={section} onSelect={pick} sections={sections} />
       <div className="fb-desktop__main">
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="desktop" backLabel={DESKTOP_SECTIONS.find((s) => s.id === section)!.label} onBack={() => setPerson(null)} /> : null}
         {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
-        {person ? null : section === 'field' ? <Field key={visit} data={data} now={now} bridge={sheetBridge} apply={apply} onOpen={setPerson} onTexts={openTexts} /> : null}
+        {person ? null : section === 'field' ? <Field key={visit} data={data} now={now} bridge={sheetBridge} live={live} onOpen={setPerson} onTexts={openTexts} /> : null}
         {person ? null : section === 'knock' ? <Knock key={visit} data={data} now={now} apply={apply} /> : null}
         {person ? null : section === 'leads' ? <Leads data={data} now={now} onOpen={setPerson} /> : null}
         {person ? null : section === 'review' ? <Review now={now} recorder={recorder} /> : null}
@@ -132,6 +140,7 @@ function DesktopInner({
         {person ? null : section === 'settings' ? <Settings key={visit} data={data} now={now} live={live} /> : null}
       </div>
     </div>
+    </FieldContext.Provider>
     </AskContext.Provider>
     </TeamGate>
     </SettingsProvider>
@@ -231,19 +240,17 @@ function DueRow({ row }: { row: CallRow }) {
 
 // ---------------------------------------------------------------- Field
 
-function Field({ data, now, bridge, apply, onOpen, onTexts }: { onTexts: () => void; data: AppData; now: Date; bridge: SheetBridge; apply: (c: ChangeSet) => void; onOpen: (leadId: string) => void }) {
-  const today = toISODate(now);
-  const [picked, setPicked] = useState<string | null>(null);
-  const day = picked ?? today;
-  const v = useMemo(() => fieldView(data, now, day), [data, now, day]);
-  const days = useMemo(() => fieldDays(data, today), [data, today]);
+function Field({ data, now, bridge, live, onOpen, onTexts }: { onTexts: () => void; data: AppData; now: Date; bridge: SheetBridge; live: LiveData; onOpen: (leadId: string) => void }) {
+  const f = useFieldPages({ data, now, live, layout: 'desktop', onPerson: onOpen });
+  const { view, day } = f;
   const [photos, setPhotos] = useState(false);
   if (photos)
     return (
       <Suspense fallback={null}>
-        <DaySheets layout="desktop" data={data} now={now} bridge={bridge} apply={apply} backLabel="Field" onBack={() => setPhotos(false)} />
+        <DaySheets layout="desktop" data={data} now={now} bridge={bridge} apply={live.apply} backLabel="Field" onBack={() => setPhotos(false)} />
       </Suspense>
     );
+  if (f.page) return f.page;
   return (
     <>
       <Header
@@ -251,9 +258,9 @@ function Field({ data, now, bridge, apply, onOpen, onTexts }: { onTexts: () => v
         now={now}
         day={day}
         stats={[
-          { label: 'Left', value: v.left },
-          { label: 'Driving', value: `${v.driveMin} min` },
-          { label: 'Done', value: v.done, good: true },
+          { label: 'Left', value: view.left },
+          { label: view.plan.rough && view.driveMin ? 'Rough drive' : 'Driving', value: `${view.driveMin} min` },
+          { label: 'Done', value: view.done, good: true },
         ]}
         pill={
           <span className="fb-desktop__tools">
@@ -265,14 +272,16 @@ function Field({ data, now, bridge, apply, onOpen, onTexts }: { onTexts: () => v
           </span>
         }
       />
-      <main className="fb-desktop__content" style={{ maxWidth: 720 }}>
-        <DaySwitch day={day} today={today} days={days} onPick={setPicked} />
-        <TextsLine data={data} now={now} onOpen={onTexts} />
-        {v.rows.map((r) => (
-          <DayRow key={r.id} row={r} onOpen={onOpen} />
-        ))}
-        {v.rows.length === 0 ? <p className="fb-muted">{day === today ? 'Nothing on today. Book a visit from Calls or Knock.' : `Nothing booked on ${formatDay(day)}.`}</p> : null}
-      </main>
+      <div className="fb-f-split">
+        <main>
+          <DaySwitch day={day} today={f.today} days={f.days} onPick={f.pickDay} />
+          <TextsLine data={data} now={now} onOpen={onTexts} />
+          <FieldList view={view} data={data} now={now} live={live} onStop={f.openStop} bar />
+        </main>
+        <aside aria-label="Map" className="fb-f-side">
+          <DayMap view={view} data={data} live={live} onStop={f.openStop} onGo={f.go} />
+        </aside>
+      </div>
     </>
   );
 }

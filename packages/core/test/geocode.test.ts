@@ -29,6 +29,12 @@ describe('what is sent', () => {
     expect(townOf('908 Magnolia Ct')).toEqual({ street: '908 Magnolia Ct', city: null, state: null });
     expect(areaFrom({ startAddress: '205 Government St, Mobile, AL', startLat: null, startLng: null }, { lat: 1, lng: 2 })).toEqual({ city: 'Mobile', state: 'AL', near: { lat: 1, lng: 2 } });
   });
+  it('without one, it is Alabama around Mobile and unknown anywhere else', () => {
+    const none = { startAddress: '', startLat: null, startLng: null };
+    expect(areaFrom(none, { lat: 30.7, lng: -88 }).state).toBe('AL');
+    expect(areaFrom(none, { lat: 40, lng: -75 }).state).toBeNull();
+    expect(areaFrom(none, null).state).toBeNull();
+  });
 });
 
 describe('how sure it is', () => {
@@ -47,8 +53,8 @@ describe('how sure it is', () => {
 
 it('tries his town, then the state', async () => {
   const asked: string[] = [];
-  const found = await findAddress('10 Oak St', MOBILE, async (url) => {
-    asked.push(new URL(url).searchParams.get('address')!);
+  const found = await findAddress('10 Oak St', MOBILE, async (line) => {
+    asked.push(line);
     return asked.length === 1 ? answer() : answer(match('10 OAK ST, SARALAND, AL', 30.82, -88.07));
   });
   expect(asked).toEqual(['10 Oak St, Mobile, AL', '10 Oak St, AL']);

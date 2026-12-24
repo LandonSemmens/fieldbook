@@ -731,8 +731,8 @@ function DrivingGroup() {
           ]}
         />
       </Setting>
-      <Setting title="Where your day starts" hint="Directions start here instead of where you are. Waze always starts from where you are.">
-        <TextSetting label="Starting address" value={value.startAddress} placeholder="Where you leave from" onCommit={(v) => put({ startAddress: v.trim() })} max={200} />
+      <Setting title="Where your day starts" hint="With the city and state, so Fieldbook can find it and your other addresses. Directions on a person’s page start here.">
+        <TextSetting label="Starting address" value={value.startAddress} placeholder="12 Oak St, Mobile, AL" onCommit={(v) => put({ startAddress: v.trim(), ...(v.trim() === value.startAddress ? {} : { startLat: null, startLng: null }) })} max={200} />
       </Setting>
       <Setting title="Drive times from your start" hint="So the day’s drive times begin from the right place, Fieldbook needs a point on the map. This takes it from where this device is right now, only when you tap. Do it where your day starts.">
         <div className="fb-settings__actions">

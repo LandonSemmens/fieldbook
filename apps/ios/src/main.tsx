@@ -9,6 +9,7 @@ import { clockFromAddress } from '@fieldbook/ui/useNow';
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { FieldbookLive } from './live';
+import { phoneField } from './field';
 import { markBundleHealthy } from './ota';
 import { phoneGroupMe } from './groupme';
 import { phoneReminders } from './reminders';
@@ -75,6 +76,6 @@ const { data, team } = demoStart(fixedNow);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <PhoneApp initial={data} team={team} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} reminders={native ? phoneReminders : undefined} groupMe={native ? phoneGroupMe : null} askEngine={() => import('@fieldbook/connector/ask')} />
+    <PhoneApp initial={data} team={team} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} reminders={native ? phoneReminders : undefined} groupMe={native ? phoneGroupMe : null} field={phoneField} askEngine={() => import('@fieldbook/connector/ask')} />
   </StrictMode>,
 );

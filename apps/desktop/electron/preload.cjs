@@ -31,8 +31,12 @@ const connector = {
   },
 };
 
+// Where an address is on the map (find.cjs).
+const find = { address: (line) => ipcRenderer.invoke('find:address', line) };
+
 contextBridge.exposeInMainWorld('fieldbookShell', {
   setTheme: (pref) => ipcRenderer.send('fieldbook:theme', pref),
   sheets,
   connector,
+  find,
 });

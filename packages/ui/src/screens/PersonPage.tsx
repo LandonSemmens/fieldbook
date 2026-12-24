@@ -2,7 +2,7 @@ import { revertChanges } from '@fieldbook/core/apply';
 import { type ChangeSet, RuleError } from '@fieldbook/core/booking';
 import { formatDay, type HHMM, type ISODate, toISODate } from '@fieldbook/core/dates';
 import { addFact } from '@fieldbook/core/facts';
-import { addCodForm } from '@fieldbook/core/forms';
+import { addForm } from '@fieldbook/core/forms';
 import { cancelCallback, editAppointment, editCallback, editFact, editPerson, personPatch, setCallbackFor } from '@fieldbook/core/person-edit';
 import { cancelAppointment } from '@fieldbook/core/appointments';
 import { FACT_KINDS, LEAD_TYPES, type Appointment, type Callback, type Fact, type FactKind, type Lead, type LeadType } from '@fieldbook/core/schema';
@@ -228,12 +228,14 @@ export function PersonPage({
 
         <div className="fb-row fb-person__foot">
           {view.client ? (
-            <Button
-              disabled={view.hasCodForm}
-              onClick={() => save('COD form to sign', () => addCodForm({ lead, day: today }, data.sales, existing(), ctx()))}
-            >
-              {view.hasCodForm ? 'COD form is on the list' : 'COD letter came'}
-            </Button>
+            <>
+              <Button disabled={view.hasCodForm} onClick={() => save('COD form to sign, on today’s list', () => addForm('cod', { lead, day: today }, data.sales, existing(), ctx()))}>
+                {view.hasCodForm ? 'COD form is on the list' : 'COD letter came'}
+              </Button>
+              <Button disabled={view.hasOpaiForm} onClick={() => save('OPAI form to sign, on today’s list', () => addForm('opai', { lead, day: today }, data.sales, existing(), ctx()))}>
+                {view.hasOpaiForm ? 'OPAI form is on the list' : 'OPAI form to sign'}
+              </Button>
+            </>
           ) : null}
           <Button onClick={() => (clear(), setEditing({ kind: 'details' }))}>Add a note</Button>
         </div>

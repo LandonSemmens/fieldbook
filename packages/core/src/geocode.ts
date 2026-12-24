@@ -42,10 +42,15 @@ export function townOf(address: string): { street: string; city: string | null; 
   return comma < 0 ? { street: rest, city: null, state } : { street: rest.slice(0, comma).trim(), city: rest.slice(comma + 1).trim() || null, state };
 }
 
+/** The team works out of Mobile (lookup.ts starts there too), so near it an address with no state is in Alabama. */
+const MOBILE: LatLng = { lat: 30.7, lng: -88.1 };
+const TEAM_KM = 120;
+
 /** Where his addresses are when they don't say: his starting address, and the spot it is at. */
-export function areaFrom(driving: { startAddress: string; startLat: number | null; startLng: number | null }, near: LatLng | null): Area {
+export function areaFrom(driving: { startAddress: string; startLat: number | null; startLng: number | null }, middle: LatLng | null): Area {
   const { city, state } = townOf(driving.startAddress);
-  return { city, state, near: driving.startLat !== null && driving.startLng !== null ? { lat: driving.startLat, lng: driving.startLng } : near };
+  const near = driving.startLat !== null && driving.startLng !== null ? { lat: driving.startLat, lng: driving.startLng } : middle;
+  return { city, state: state ?? (near && haversineKm(near, MOBILE) <= TEAM_KM ? 'AL' : null), near };
 }
 
 /** "1200 Cedar Ave, apt B102" -> "1200 Cedar Ave". The Census has houses, not apartments. */
@@ -107,11 +112,11 @@ export function judge(address: string, matches: readonly Match[], area: Area): F
   return sameHouse && !rivals.length && away(best) <= FAR_KM ? { how: 'sure', at: best } : { how: 'unsure', at: best, others };
 }
 
-/** Asks for one address, his town first. `ask` fetches a web address and gives back the JSON. */
-export async function findAddress(address: string, area: Area, ask: (url: string) => Promise<unknown>): Promise<Found> {
+/** Asks for one address, his town first. `ask` puts one line to the Census (geocodeUrl) and gives back its JSON. */
+export async function findAddress(address: string, area: Area, ask: (line: string) => Promise<unknown>): Promise<Found> {
   let maybe: Found = { how: 'none' };
   for (const line of linesToTry(address, area)) {
-    const found = judge(address, readMatches(await ask(geocodeUrl(line))), area);
+    const found = judge(address, readMatches(await ask(line)), area);
     if (found.how === 'sure') return found;
     if (maybe.how === 'none') maybe = found;
   }

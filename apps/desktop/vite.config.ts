@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react';
+import { fieldStandIns } from '../../packages/ui/dev/stand-ins';
 import { defineConfig, type Plugin } from 'vite';
 
 /** The CSP meta tag is for the built app; the dev server needs inline scripts for hot reload. */
@@ -9,7 +10,7 @@ const dropCspInDev: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [react(), dropCspInDev],
+  plugins: [react(), dropCspInDev, fieldStandIns()],
   // Relative paths so Electron can load dist/index.html from disk.
   base: './',
   // One .env.local at the repo root serves both shells.

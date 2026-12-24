@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
+import { fieldStandIns } from '../../packages/ui/dev/stand-ins';
 import { defineConfig } from 'vite';
 
 /**
@@ -32,6 +33,7 @@ const build = process.env.GITHUB_RUN_NUMBER ?? 'local';
 export default defineConfig({
   plugins: [
     react(),
+    fieldStandIns(),
     {
       // CI reads this to write bundle.json for over-the-air updates.
       name: 'fieldbook-build-info',
