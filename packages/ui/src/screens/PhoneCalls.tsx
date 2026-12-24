@@ -1,27 +1,33 @@
-import { addDays, formatDay, toISODate } from '@fieldbook/core/dates';
-import { nextBookingDays } from '@fieldbook/core/slots';
+/**
+ * Calls on the phone. Who to call next, with Call right there; then one screen
+ * for the call itself, where a tap on a time books them. The day sheet is one
+ * tap away, the same one as on the PC.
+ */
+import { CALLBACK_TIMES, callbackDayChoices } from '@fieldbook/core/calls';
+import { formatDay, formatTime, type HHMM } from '@fieldbook/core/dates';
+import { normalizePhone } from '@fieldbook/core/duplicates';
 import type { ReminderDevice } from '@fieldbook/core/reminders';
-import type { Dispatch, SetStateAction } from 'react';
-import type { Lead } from '@fieldbook/core/schema';
-import { memo, useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { BookingBoard, type SeatRef } from '../components/BookingBoard';
+import { OUTCOME_KEYS, type OutcomeKey } from '@fieldbook/core/tries';
+import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useId, useRef, useState } from 'react';
+import { type CallGroup, CallLists, type ToCall, useCallGroups } from '../calls/CallLists';
+import { DayTabs } from '../calls/DayTabs';
+import { FIELD_NAMES, outcomeLabel, Say, Warnings, Who } from '../calls/Line';
+import { LiveSheet } from '../calls/LiveSheet';
+import { NoticeLine } from '../calls/NoticeLine';
+import { daysToPrint, usePrintDays } from '../calls/printing';
+import { askForNotifications, useVirtualReminders } from '../calls/reminders';
+import { ScriptsPage } from '../calls/ScriptsPage';
+import '../calls/simple.css';
+import { TimePicks } from '../calls/TimePicks';
+import { type Desk, useLine } from '../calls/useLine';
 import { Button } from '../components/Button';
-import { Chip } from '../components/Chip';
 import { Icon } from '../components/icons';
 import { RecorderPill, type RecorderState } from '../components/RecorderPill';
 import { Segments } from '../components/Segments';
-import { StatsBar } from '../components/StatsBar';
-import { type AppData, type CallRow, callsView, type CallsView, scheduleOfData, type VirtualCard } from '../data';
-import { BannerLine, BoardControls, BookedPanel, CallbackPicker, Legend, NewPersonCard, NotesBox, OutcomeKeys, PersonCard, ScriptBox } from '../calls/Pieces';
-import { AnyTime } from '../calls/AnyTime';
-import { BLANK_DRAFT, type Draft } from '../calls/person';
-import { askForNotifications, useVirtualReminders } from '../calls/reminders';
-import { type CallDesk, useCallDesk } from '../calls/useCallDesk';
+import type { AppData } from '../data';
 import { PhoneScreen } from './PhoneScreen';
 
-type Kind = 'callbacks' | 'virtual';
-type Screen = 'call' | 'board' | 'script';
-type Sheet = 'new' | 'schedule' | 'now' | null;
+const KEY = (o: OutcomeKey['outcome']) => OUTCOME_KEYS.find((k) => k.outcome === o)!;
 
 export function PhoneCalls({
   data,
@@ -30,6 +36,7 @@ export function PhoneCalls({
   update,
   reminders,
   start = null,
+  onPerson,
 }: {
   data: AppData;
   now: Date;
@@ -39,448 +46,314 @@ export function PhoneCalls({
   update: Dispatch<SetStateAction<AppData>>;
   /** The phone's own reminder list (iPhone shell). Left out, reminders only fire while the app is open. */
   reminders?: ReminderDevice;
+  onPerson: (leadId: string) => void;
 }) {
-  const desk = useCallDesk({ data, now, update });
+  const desk = useLine({ data, now, update });
   useVirtualReminders(data, now, reminders);
-  const [kind, setKind] = useState<Kind>(() => (start && !('show' in start && start.show === 'new') ? 'virtual' : 'callbacks'));
-  const [screen, setScreen] = useState<Screen>('call');
-  const [sheet, setSheet] = useState<Sheet>(() => (start && 'show' in start && start.show === 'new' ? 'new' : null));
-  const view = useMemo(() => callsView(data, now), [data, now]);
+  const { groups, view } = useCallGroups(data, now, desk);
+  const [page, setPage] = useState<'call' | 'sheet' | 'scripts'>('call');
   const pill = <RecorderPill state={recorder} layout="phone" />;
-  const sub = formatDay(view.today);
 
-  const go = (to: Screen) => setScreen(to);
-  const present = (leadId: string) => {
-    desk.startLead(leadId);
-    const p = desk.scripts.find((s) => /present/i.test(s.script.name));
-    if (p) desk.chooseScript(p.script.id);
-    go('script');
-  };
   // Once: the tab is made new for every tap on a widget.
   useEffect(() => {
-    if (start && 'present' in start) present(start.present);
+    if (!start) return;
+    if ('present' in start) desk.startLead(start.present, { scriptId: desk.scripts.find((s) => /present/i.test(s.script.name))?.script.id ?? null });
+    else if (start.show === 'new' && desk.empty) desk.startNew();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (desk.active)
-    return screen === 'board' ? (
-      <BoardScreen now={now} desk={desk} data={data} stats={<StatsBar stats={view.stats} layout="phone" />} pill={pill} onBack={() => setScreen('call')} />
-    ) : (
-      <CallScreen desk={desk} data={data} now={now} pill={pill} script={screen === 'script'} onBoard={() => setScreen('board')} />
+  if (page === 'sheet') return <SheetScreen desk={desk} data={data} now={now} onBack={() => setPage('call')} onPerson={onPerson} />;
+  if (page === 'scripts')
+    return (
+      <PhoneScreen title="Call scripts" sub="What to say on a call" pill={null} onBack={() => setPage('call')} backLabel="Back">
+        <ScriptsPage data={data} now={now} update={update} layout="phone" />
+      </PhoneScreen>
     );
+  if (desk.active) return <CallScreen desk={desk} data={data} pill={pill} onSheet={() => setPage('sheet')} onScripts={() => setPage('scripts')} onPerson={onPerson} />;
 
-  const bar =
-    kind === 'virtual' ? (
-      <>
-        <Button style={{ flex: 1, minHeight: 48 }} onClick={() => setSheet('schedule')}>
-          Schedule one
-        </Button>
-        <Button variant="action" style={{ flex: 1 }} onClick={() => setSheet('now')}>
-          Start one now
-        </Button>
-      </>
-    ) : (
-      <Button variant="dashed" style={{ flex: 1, minHeight: 48 }} onClick={() => setSheet('new')}>
-        <Icon name="plus" strokeWidth={2.2} />
-        New call
-      </Button>
-    );
-
+  const virtualFirst = start !== null && 'show' in start && start.show === 'virtual';
+  const lists = virtualFirst ? [...groups].sort((a, b) => Number(b.id === 'virtual') - Number(a.id === 'virtual')) : groups;
+  const next = lists.find((g) => g.rows.length);
+  const first = next?.rows[0];
+  const rest = lists.map((g): CallGroup => (g === next ? { ...g, rows: g.rows.slice(1) } : g)).filter((g) => g.rows.length);
   return (
-    <PhoneScreen title="Calls" sub={sub} stats={view.stats} pill={pill} bar={bar}>
-      {desk.banner ? <BannerLine banner={desk.banner} onClose={() => desk.setBanner(null)} /> : null}
-      <Segments
-        label="Kind of call"
-        value={kind}
-        onChange={setKind}
-        options={[
-          { id: 'callbacks', label: <>Callbacks <span className="fb-mono">{view.due.length}</span></> },
-          { id: 'virtual', label: <>Virtual <span className="fb-mono">{view.virtualCount}</span></> },
-        ]}
-      />
-      {kind === 'virtual' ? (
-        <Virtuals
-          view={view}
-          onCall={(leadId) => (desk.startLead(leadId), go('call'))}
-          onPresent={present}
-        />
-      ) : (
-        <Callbacks view={view} onOpen={(row) => (desk.startCallback(row), go('call'))} />
-      )}
-      {sheet ? (
-        <StartSheet
-          mode={sheet}
-          data={data}
-          onClose={() => setSheet(null)}
-          onStart={(d) => (setSheet(null), desk.startNew(d), go('call'))}
-          onKnown={(id) => (setSheet(null), desk.startLead(id), go('call'))}
-          onSchedule={(target) => {
-            // Schedule a virtual: start the card, switch the board to Virtual, and go to the board.
-            setSheet(null);
-            if ('leadId' in target) desk.startLead(target.leadId);
-            else desk.startNew(target.draft);
-            desk.setAs('virtual');
-            askForNotifications();
-            go('board');
-          }}
-          onNow={(target) => desk.startVirtualNow(target)}
-        />
-      ) : null}
+    <PhoneScreen
+      title="Calls"
+      sub={formatDay(view.today)}
+      stats={view.stats}
+      pill={pill}
+      bar={
+        <>
+          <Button style={{ flex: 1, minHeight: 48 }} onClick={() => desk.startNew()}>
+            <Icon name="plus" strokeWidth={2.2} />
+            New person
+          </Button>
+          <Button style={{ flex: 1, minHeight: 48 }} onClick={() => setPage('sheet')}>
+            <Icon name="day" />
+            The sheet
+          </Button>
+        </>
+      }
+    >
+      <NoticeLine desk={desk} phone />
+      {first ? <NextCall r={first} title={next!.title} /> : <p className="fb-muted">Nobody is waiting for a call.</p>}
+      <div>
+        <CallLists groups={rest} only />
+      </div>
     </PhoneScreen>
   );
 }
 
-// ------------------------------------------------------------------ the lists
-
-const Callbacks = memo(function Callbacks({ view, onOpen }: { view: CallsView; onOpen: (row: CallRow) => void }) {
+function NextCall({ r, title }: { r: ToCall; title: string }) {
   return (
-    <>
-      <div className="fb-label fb-c-listlabel">
-        Due today <span className="fb-muted fb-c-count">{view.due.length}</span>
-      </div>
-      {view.due.length === 0 ? <p className="fb-muted fb-c-empty">Nothing is due. Start a blank card when you dial from your lead app.</p> : null}
-      {view.due.map((row, i) => (
-        <Due key={row.id} row={row} next={i === 0} onOpen={onOpen} />
-      ))}
-      <div className="fb-label fb-c-listlabel">Later this week</div>
-      {view.later.length === 0 ? <p className="fb-muted fb-c-empty">No more callbacks this week.</p> : null}
-      <div>
-        {view.later.map((row) => (
-          <Later key={row.id} row={row} onOpen={onOpen} />
-        ))}
-      </div>
-      {view.beyond.length ? (
-        <>
-          <div className="fb-label fb-c-listlabel">After this week</div>
-          <div>
-            {view.beyond.map((row) => (
-              <Later key={row.id} row={row} onOpen={onOpen} />
-            ))}
-          </div>
-        </>
-      ) : null}
-      <p className="fb-muted fb-phone__small" style={{ margin: '6px 0 0' }}>
-        Calling someone from your company's lead app? Start a blank card. They're saved only if they book or ask for a callback.
-      </p>
-    </>
-  );
-});
-
-function Due({ row, next, onOpen }: { row: CallRow; next: boolean; onOpen: (row: CallRow) => void }) {
-  const late = row.state === 'overdue' || row.state === 'late';
-  return (
-    <button type="button" className={next ? 'fb-pcb fb-pcb--next' : 'fb-pcb'} onClick={() => onOpen(row)}>
-      <span className="fb-pcb__top">
-        <span className="fb-pcb__name">{row.name}</span>
-        <span className={late ? 'fb-mono fb-pcb__when fb-cb__when--late' : 'fb-mono fb-pcb__when'}>{row.when}</span>
-      </span>
-      <span className="fb-muted fb-phone__small">{row.sub}</span>
-    </button>
-  );
-}
-
-function Later({ row, onOpen }: { row: CallRow; onOpen: (row: CallRow) => void }) {
-  return (
-    <button type="button" className="fb-line" onClick={() => onOpen(row)}>
-      <span className="fb-line__main">
-        <span className="fb-line__name">{row.name}</span>
-        <span className="fb-muted fb-line__sub">{row.sub}</span>
-      </span>
-      <span className="fb-mono fb-muted">{row.when}</span>
-    </button>
-  );
-}
-
-const Virtuals = memo(function Virtuals({ view, onCall, onPresent }: { view: CallsView; onCall: (leadId: string) => void; onPresent: (leadId: string) => void }) {
-  return (
-    <>
-      {view.nextVirtual ? <NextVirtual v={view.nextVirtual} onCall={onCall} onPresent={onPresent} /> : <p className="fb-muted fb-c-empty">No virtual calls booked. Schedule one on the board, or start one now.</p>}
-      {view.virtuals.length ? <div className="fb-label fb-c-listlabel">Coming up</div> : null}
-      <div>
-        {view.virtuals.map((v) => (
-          <div className="fb-line" key={v.id}>
-            <span className="fb-line__main">
-              <span className="fb-menu__label">{v.name}</span>
-              <span className="fb-muted fb-line__sub">{v.sub}</span>
-            </span>
-            <span className="fb-mono" style={{ fontWeight: 600, fontSize: 'calc(15px * var(--fb-text))' }}>
-              {v.when}
-            </span>
-          </div>
-        ))}
-      </div>
-    </>
-  );
-});
-
-function NextVirtual({ v, onCall, onPresent }: { v: VirtualCard; onCall: (leadId: string) => void; onPresent: (leadId: string) => void }) {
-  return (
-    <section className="fb-card fb-card--next fb-stack" aria-label="Next virtual">
-      <div className="fb-phone__between" style={{ alignItems: 'flex-start' }}>
-        <div>
-          <div className="fb-big">{v.name}</div>
-          <div className="fb-mono" style={{ fontSize: 'calc(15px * var(--fb-text))' }}>
-            {v.phone}
-          </div>
-        </div>
-        <div style={{ textAlign: 'right' }}>
-          <div className="fb-mono fb-big" style={{ fontWeight: 600 }}>
-            {v.time}
-          </div>
-          <div className="fb-muted fb-phone__small">{v.soon}</div>
-        </div>
-      </div>
-      <div className="fb-chips">
-        {v.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
-        {v.possible ? <Chip tone="interest">Possible</Chip> : null}
-        {v.chips.map((c) => (
-          <Chip key={c} tone="note">
-            {c}
-          </Chip>
-        ))}
-      </div>
-      {v.ask ? (
-        <div className="fb-ask" style={{ borderTop: '1px solid var(--fb-rule)', paddingTop: 8 }}>
-          <b>Ask about</b> {v.ask}
-        </div>
-      ) : null}
-      <div className="fb-row">
-        <Button style={{ minHeight: 48 }} disabled={v.doNotCall} onClick={() => onPresent(v.leadId)}>
-          Presentation
+    <section className="fb-next" aria-label="Next call">
+      <button type="button" className="fb-next__who" onClick={r.open}>
+        <span className="fb-muted">
+          {title}
+          {r.when ? <span className={r.late ? 'fb-mono fb-next__late' : 'fb-mono'}> {r.when}</span> : null}
+        </span>
+        <b>{r.name}</b>
+        {r.sub ? <span className="fb-muted">{r.sub}</span> : null}
+      </button>
+      {r.phone ? (
+        <a className="fb-btn fb-btn--action fb-next__call" href={`tel:${r.phone}`} onClick={r.open}>
+          <Icon name="calls" />
+          Call {r.name.split(' ')[0]}
+        </a>
+      ) : (
+        <Button variant="action" className="fb-next__call" onClick={r.open}>
+          Open
         </Button>
-        {v.doNotCall ? (
-          <Button style={{ minHeight: 48 }} disabled>
-            Do not call
-          </Button>
-        ) : v.phone ? (
-          <a className="fb-btn fb-btn--action" href={`tel:${v.phone}`} onClick={() => onCall(v.leadId)}>
-            Call {v.name.split(' ')[0]}
-          </a>
-        ) : null}
-      </div>
-      {v.reminds ? (
-        <div className="fb-muted fb-phone__small fb-phone__row" style={{ gap: 6 }}>
-          <Icon name="bell" size={16} />
-          {v.reminds}
-        </div>
-      ) : null}
+      )}
     </section>
   );
 }
 
-// ------------------------------------------------------------------ the sheets
+// ------------------------------------------------------------------ the call
 
-function StartSheet({
-  mode,
-  data,
-  onClose,
-  onStart,
-  onKnown,
-  onSchedule,
-  onNow,
-}: {
-  mode: 'new' | 'schedule' | 'now';
-  data: AppData;
-  onClose: () => void;
-  onStart: (d: Draft) => void;
-  onKnown: (leadId: string) => void;
-  onSchedule: (t: { leadId: string } | { draft: Draft }) => void;
-  onNow: (t: { leadId: string } | { draft: Draft }) => string | null;
-}) {
-  const [draft, setDraft] = useState<Draft>(BLANK_DRAFT);
-  const [problem, setProblem] = useState<string | null>(null);
-  const title = mode === 'new' ? 'New call' : mode === 'schedule' ? 'Schedule a virtual' : 'Start a virtual now';
-  const go = () => {
-    if (mode === 'new') return onStart(draft);
-    if (!draft.name.trim()) return setProblem('Add a name first.');
-    if (mode === 'schedule') return onSchedule({ draft });
-    const p = onNow({ draft });
-    if (p) setProblem(p);
-    else onClose();
+/** What he fills in for someone new, in the order they say it. Someone he has: the times come first, then these. */
+const BOXES = ['phone', 'sponsor', 'address', 'notes'] as const;
+
+function CallScreen({ desk, data, pill, onSheet, onScripts, onPerson }: { desk: Desk; data: AppData; pill: ReactNode; onSheet: () => void; onScripts: () => void; onPerson: (leadId: string) => void }) {
+  const { line, person, problem, target } = desk;
+  const id = useId();
+  const nameBox = useRef<HTMLInputElement>(null);
+  const [other, setOther] = useState(false);
+  const calling = line.mode === 'callback';
+  // Someone brand new: the keyboard is up and the name is first.
+  useEffect(() => {
+    if (desk.empty) nameBox.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const named = (act: () => void) => () => {
+    act();
+    if (!line.name.trim()) nameBox.current?.focus();
   };
-  const known = (id: string) => {
-    if (mode === 'new') return onKnown(id);
-    if (mode === 'schedule') return onSchedule({ leadId: id });
-    const p = onNow({ leadId: id });
-    if (p) setProblem(p);
-    else onClose();
-  };
+  const outcome = (o: OutcomeKey['outcome']) => () => desk.outcome(KEY(o));
+  const boxes = (list: readonly (typeof BOXES)[number][]) => (
+    <div className="fb-callboxes">
+      {list.map((f) => (
+        <label key={f} className={`fb-callbox fb-callbox--${f}`} htmlFor={`${id}-${f}`}>
+          <span>{FIELD_NAMES[f]}</span>
+          <input
+            id={`${id}-${f}`}
+            className="fb-field"
+            value={line[f]}
+            onChange={(e) => desk.set(f, e.target.value)}
+            onBlur={f === 'phone' ? desk.tidyPhone : undefined}
+            type={f === 'phone' ? 'tel' : 'text'}
+            autoComplete="off"
+            autoCapitalize={f === 'notes' ? 'none' : 'words'}
+            enterKeyHint="next"
+          />
+        </label>
+      ))}
+    </div>
+  );
+  const kind = (
+    <Segments
+      label="Visit or virtual"
+      value={line.as}
+      onChange={(as) => (desk.put({ as }), as === 'virtual' && askForNotifications())}
+      options={[
+        { id: 'visit', label: 'Visit' },
+        { id: 'virtual', label: 'Virtual' },
+      ]}
+    />
+  );
+  const phone = normalizePhone(line.phone);
+  const canCall = !person.doNotCall;
   return (
-    <div className="fb-sheet fb-c-sheet" role="dialog" aria-label={title}>
-      <div className="fb-phone__between" style={{ alignItems: 'center' }}>
-        <span className="fb-phone__title" style={{ fontSize: 'calc(20px * var(--fb-text))' }}>
-          {title}
-        </span>
-        <Button onClick={onClose}>Cancel</Button>
+    <>
+      <header className="fb-phone__header">
+        <div className="fb-phone__row">
+          <button type="button" className="fb-back" onClick={desk.clear}>
+            <Icon name="back" strokeWidth={2} />
+            Calls
+          </button>
+          <span style={{ marginLeft: 'auto' }}>{pill}</span>
+        </div>
+        <div className="fb-phone__row">
+          <input ref={nameBox} className="fb-callname" aria-label="Name" placeholder="Name" value={line.name} onChange={(e) => desk.set('name', e.target.value)} autoComplete="off" autoCapitalize="words" enterKeyHint="next" />
+          {phone && canCall && !desk.before?.stop ? (
+            <a className="fb-btn fb-btn--action" href={`tel:${phone}`} aria-label={`Call ${line.name || 'them'}`}>
+              <Icon name="calls" />
+              Call
+            </a>
+          ) : null}
+        </div>
+      </header>
+      <div className="fb-phone__scroll">
+        {desk.notice?.undoLabel || desk.notice?.more ? <NoticeLine desk={desk} phone /> : null}
+        <div className="fb-callwho">
+          <Who desk={desk} data={data} />
+          {line.leadId ? (
+            <button type="button" className="fb-l__link" onClick={() => onPerson(line.leadId!)}>
+              Their page
+            </button>
+          ) : null}
+        </div>
+        <Warnings desk={desk} />
+        {line.leadId ? null : boxes(BOXES)}
+        <Say desk={desk} onScripts={onScripts} phone />
+        {line.as === 'virtual' ? (
+          <Button onClick={named(() => (desk.put({ mode: 'book', time: 'now' }), desk.enter()))}>
+            <Icon name="video" />
+            Start it now
+          </Button>
+        ) : null}
+        <TimePicks days={desk.days.map((day) => ({ day, times: desk.open.get(day)! }))} onPick={(t) => named(() => desk.bookAt(t))()} beside={kind} />
+        {line.leadId ? boxes(['notes', 'phone', 'sponsor', 'address']) : null}
+        {other ? (
+          <form
+            className="fb-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              named(desk.enter)();
+            }}
+          >
+            <input className="fb-field" style={{ flex: 1 }} aria-label="Another time" placeholder="mon 4:15" autoFocus value={calling ? '' : line.time} onChange={(e) => desk.set('time', e.target.value)} autoComplete="off" autoCapitalize="none" enterKeyHint="done" />
+            <Button variant="action" type="submit" disabled={target.kind !== 'land'}>
+              {target.kind === 'land' ? `${formatDay(target.day).split(',')[0]} ${target.exact ? formatTime(target.exact) : ''}` : 'Book'}
+            </Button>
+          </form>
+        ) : null}
+        <div className="fb-row">
+          {other ? null : (
+            <Button style={{ flex: 1 }} onClick={() => setOther(true)}>
+              Another time
+            </Button>
+          )}
+          <Button style={{ flex: 1 }} onClick={onSheet}>
+            The sheet
+          </Button>
+        </div>
+        <div className="fb-row">
+          <Button style={{ flex: 1 }} disabled={!canCall || desk.empty} onClick={outcome('not_interested')}>
+            Not interested
+          </Button>
+          <Button style={{ flex: 1 }} disabled={!canCall || desk.empty} onClick={outcome('wrong_number')}>
+            Wrong number
+          </Button>
+        </div>
       </div>
-      <NewPersonCard draft={draft} onChange={(d) => (setProblem(null), setDraft(d))} data={data} onPick={known} />
-      {problem ? <div className="fb-result fb-result--bad">{problem}</div> : null}
-      <Button variant="action" onClick={go}>
-        {mode === 'new' ? 'Start call' : mode === 'schedule' ? 'Pick a time' : 'Start now'}
-      </Button>
+      <div className="fb-phone__bar fb-callbar">
+        {problem || (other && !calling && line.time.trim() && target.kind === 'say') ? (
+          <p className="fb-l__problem" role="alert">
+            {problem ?? (target.kind === 'say' ? target.say : '')}
+          </p>
+        ) : null}
+        {(['no_answer', 'voicemail', 'callback'] as const).map((o) => (
+          <Button key={o} style={{ minHeight: 48 }} disabled={!canCall || desk.empty} onClick={outcome(o)}>
+            {outcomeLabel(KEY(o))}
+          </Button>
+        ))}
+      </div>
+      {calling ? <CallBackSheet desk={desk} /> : null}
+    </>
+  );
+}
+
+/** Call back: a day saves it. A time first, if they gave one. */
+function CallBackSheet({ desk }: { desk: Desk }) {
+  const [time, setTime] = useState<HHMM | null>(null);
+  const [move, setMove] = useState(false);
+  const { line, target } = desk;
+  const title = useId();
+  const save = move ? desk.cbMove : desk.callBack;
+  const close = () => desk.put({ mode: 'book', time: '' });
+  return (
+    <div className="fb-sheet fb-cbsheet" role="dialog" aria-labelledby={title} onKeyDown={(e) => e.key === 'Escape' && close()}>
+      <h2 id={title} className="fb-title" style={{ margin: 0 }}>
+        {move ? 'Move it to which day?' : 'Call back which day?'}
+      </h2>
+      <span className="fb-l__label">Time, if they gave one</span>
+      <div className="fb-times__grid" role="group" aria-label="Time, if they gave one">
+        {CALLBACK_TIMES.map((t) => (
+          <button key={t} type="button" className="fb-c-pick" aria-pressed={time === t} onClick={() => setTime(time === t ? null : t)}>
+            {formatTime(t)}
+          </button>
+        ))}
+      </div>
+      <span className="fb-l__label">Day</span>
+      <div className="fb-times__grid" role="group" aria-label="Day">
+        {callbackDayChoices(desk.today).map((d) => (
+          <button key={d.date} type="button" className="fb-times__time" onClick={() => save(d.date, time)}>
+            {d.label}
+          </button>
+        ))}
+      </div>
+      <form className="fb-row" onSubmit={(e) => (e.preventDefault(), target.kind === 'callback' && save(target.day, target.time ?? time))}>
+        <input className="fb-field" style={{ flex: 1 }} aria-label="Another day or time" placeholder="Or type it: mon 4" value={line.time} onChange={(e) => desk.set('time', e.target.value)} autoComplete="off" autoCapitalize="none" enterKeyHint="done" />
+        {target.kind === 'callback' ? (
+          <Button variant="action" type="submit">
+            {formatDay(target.day).split(',')[0]}
+            {target.time ? ` ${formatTime(target.time)}` : ''}
+          </Button>
+        ) : null}
+      </form>
+      {desk.problem ? (
+        <p className="fb-l__problem" role="alert" style={{ margin: 0 }}>
+          {desk.problem}
+        </p>
+      ) : null}
+      <div className="fb-row" style={{ justifyContent: 'space-between' }}>
+        <button type="button" className="fb-l__link" onClick={close}>
+          Cancel
+        </button>
+        {line.callbackId ? (
+          <button type="button" className="fb-l__link" aria-pressed={move} onClick={() => setMove(!move)}>
+            {move ? 'I made the call' : 'Just move it'}
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
 
-// ------------------------------------------------------------------ on a call
+// ------------------------------------------------------------------ the sheet
 
-function CallHeader({ onBack, label, pill, children }: { onBack: () => void; label: string; pill: React.ReactNode; children?: React.ReactNode }) {
+function SheetScreen({ desk, data, now, onBack, onPerson }: { desk: Desk; data: AppData; now: Date; onBack: () => void; onPerson: (leadId: string) => void }) {
+  const print = usePrintDays(data, now);
   return (
-    <header className="fb-phone__header fb-c-callhead">
-      <div className="fb-phone__row">
-        <button type="button" className="fb-back" onClick={onBack}>
-          <Icon name="back" strokeWidth={2} />
-          {label}
-        </button>
-        <span style={{ flex: 1 }} />
-        {pill}
-      </div>
-      {children}
-    </header>
-  );
-}
-
-function CallScreen({
-  desk,
-  data,
-  now,
-  pill,
-  script,
-  onBoard,
-}: {
-  desk: CallDesk;
-  data: AppData;
-  now: Date;
-  pill: React.ReactNode;
-  /** The presentation view: the script and the person, no outcome keys. */
-  script: boolean;
-  onBoard: () => void;
-}) {
-  const fromCallback = desk.session?.callback ?? null;
-  return (
-    <>
-      <CallHeader onBack={desk.end} label="Calls" pill={pill} />
-      <div className="fb-phone__scroll fb-c-scroll">
-        {desk.session?.leadId ? <PersonCard p={desk.person} /> : <NewPersonCard draft={desk.draft} onChange={desk.setDraft} data={data} onPick={desk.startLead} />}
-        {fromCallback && !script ? (
-          <div className="fb-row fb-c-cbstrip" role="group" aria-label="This callback">
-            <Button style={{ flex: 1 }} onClick={desk.openMove} disabled={!desk.canCall}>
-              Move it
-            </Button>
-            <Button style={{ flex: 1 }} onClick={desk.markDone}>
-              Mark done
-            </Button>
-          </div>
-        ) : null}
-        <ScriptBox desk={desk} layout="phone" />
-        {script ? null : <NotesBox desk={desk} />}
-        {script ? null : <OutcomeKeys desk={desk} layout="phone" />}
-        {desk.peek ? <div className="fb-result fb-result--bad">{desk.peek}</div> : null}
-      </div>
-      {desk.cb ? (
-        <div className="fb-sheet fb-c-sheet" role="dialog" aria-label="Callback">
-          <div className="fb-phone__title" style={{ fontSize: 'calc(20px * var(--fb-text))' }}>
-            {desk.cb.mode === 'move' ? 'Move the callback' : `Callback for ${desk.person.name || 'them'}`}
-          </div>
-          <CallbackPicker today={toISODate(now)} cb={desk.cb} onEdit={desk.editCb} onSave={desk.saveCallback} onCancel={desk.closeCb} />
-        </div>
-      ) : null}
-      <div className="fb-phone__bar">
-        <Button variant="action" block onClick={onBoard}>
-          Pick a time
+    <PhoneScreen
+      title="The sheet"
+      sub={desk.empty ? 'Tap a box to fix it' : `Tap an open row to put ${desk.line.name.trim() || 'them'} there`}
+      pill={null}
+      onBack={onBack}
+      backLabel={desk.empty ? 'Calls' : desk.line.name.trim() || 'The call'}
+      bar={
+        <Button variant="action" style={{ flex: 1, minHeight: 48 }} onClick={() => print(daysToPrint(data, desk.days, desk.day, desk.today))}>
+          <Icon name="print" />
+          Print or share
         </Button>
+      }
+    >
+      <NoticeLine desk={desk} phone />
+      <DayTabs desk={desk} />
+      <div className="fb-sheetscroll">
+        <LiveSheet day={desk.day} desk={desk} data={data} now={now} onNeedsName={onBack} onSaved={onBack} onPerson={onPerson} />
       </div>
-    </>
-  );
-}
-
-function BoardScreen({ desk, data, now, stats, pill, onBack }: { desk: CallDesk; data: AppData; now: Date; stats: React.ReactNode; pill: React.ReactNode; onBack: () => void }) {
-  const hintId = useId();
-  const b = desk.booked;
-  return (
-    <>
-      <CallHeader onBack={onBack} label={desk.person.name || 'New person'} pill={pill}>
-        <div>
-          <h1 className="fb-phone__title">Tap a seat</h1>
-          <div className="fb-muted fb-phone__date">They go on that day's sheet only when they pick a time.</div>
-        </div>
-        {stats}
-      </CallHeader>
-      <div className="fb-phone__scroll fb-c-scroll">
-        <BoardControls desk={desk} />
-        <Legend />
-        {desk.peek ? (
-          <div className="fb-c-peek" id={hintId} role="status">
-            {desk.peek}
-          </div>
-        ) : null}
-        <BookingBoard
-          days={desk.boardDays}
-          appointments={data.appointments}
-          leadsById={desk.leadsById}
-          added={b?.seat ?? null}
-          addedName={desk.person.name || 'New person'}
-          onPick={desk.pickSeat}
-          onPeek={desk.setPeek}
-          hints={desk.hints}
-          match={desk.match}
-          layout="phone"
-        />
-        {b ? null : <AnyTime today={toISODate(now)} appointments={data.appointments} onBook={desk.pickSeat} />}
-        <div style={{ height: b ? 230 : 90 }} />
-      </div>
-      {b ? (
-        <div className="fb-sheet fb-c-sheet fb-c-sheet--booked">
-          <BookedPanel booked={b} name={desk.person.name} onEdit={desk.editBooked} onUndo={desk.undoBooked} onNext={desk.nextCall} />
-        </div>
-      ) : (
-        <div className="fb-phone__bar fb-c-hintbar">
-          <div className="fb-c-hint" aria-describedby={hintId}>
-            {desk.match ? <b>Notes say {desk.typed.chips.find((c) => c.kind === 'Time')?.text}. Tap the blue seat.</b> : <b>Tap a seat for {desk.person.name || 'them'}.</b>}
-            <span className="fb-muted fb-phone__small">No time picked? Go back and use the outcome buttons.</span>
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
-
-/** The two-day board on its own, for other screens (Knock). Without `onBook` a tap only shows where they would go. */
-export function PhoneBoard({
-  data,
-  leadsById,
-  name = 'New person',
-  onBook,
-  layout = 'phone',
-}: {
-  data: AppData;
-  leadsById: ReadonlyMap<string, Lead>;
-  name?: string;
-  onBook?: (seat: SeatRef) => void;
-  layout?: 'phone' | 'desktop';
-}) {
-  const [added, setAdded] = useState<SeatRef | null>(null);
-  // The next two days he books on: the day before the first board day, so a change in his days or hours is followed.
-  const schedule = scheduleOfData(data);
-  const boardDays = useMemo(() => nextBookingDays(addDays(data.boardDays[0]!, -1), 2, schedule), [data.boardDays, schedule]);
-  // Tapping the seat just added takes it back.
-  const mark = useCallback(
-    (s: SeatRef) => setAdded((cur) => (cur && cur.day === s.day && cur.slot === s.slot && cur.seat === s.seat ? null : s)),
-    [],
-  );
-  return (
-    <>
-      <div className="fb-muted fb-phone__small">When they pick a time, tap a seat. They go on that day's sheet only then.</div>
-      <BookingBoard
-        days={boardDays}
-        appointments={data.appointments}
-        leadsById={leadsById}
-        added={added}
-        addedName={name}
-        onPick={onBook ?? mark}
-        layout={layout}
-      />
-      {onBook ? <AnyTime today={toISODate(new Date())} appointments={data.appointments} onBook={onBook} /> : null}
-    </>
+    </PhoneScreen>
   );
 }

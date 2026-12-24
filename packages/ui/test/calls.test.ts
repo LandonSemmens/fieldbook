@@ -3,7 +3,7 @@ import { buildSeed } from '@fieldbook/core/seed';
 import { describe, expect, it } from 'vitest';
 import { applyChanges, revertChanges } from '@fieldbook/core/apply';
 import { type AppData, callsView, makeCtx } from '../src/data';
-import { existingOf } from '../src/calls/useCallDesk';
+import { existingOf } from '../src/calls/useLine';
 
 const TODAY = '2027-01-11';
 const now = new Date(`${TODAY}T14:30:00`);

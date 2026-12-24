@@ -153,7 +153,7 @@ function PhoneInner({
     <div className="fb-phone">
       <main className="fb-phone__main" key={visit}>
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="phone" backLabel={PHONE_TABS.find((t) => t.id === tab)!.label} onBack={() => setPerson(null)} onOpen={setPerson} /> : null}
-        {person ? null : tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} start={begin?.calls} /> : null}
+        {person ? null : tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} start={begin?.calls} onPerson={setPerson} /> : null}
         {person ? null : tab === 'field' ? <PhoneField data={data} now={now} live={live} onOpen={setPerson} onTexts={openTexts} onTry={openTry} startStop={begin?.stop} /> : null}
         {person ? null : tab === 'knock' ? <PhoneKnock key={visit} data={data} now={now} live={live} onOpen={setPerson} start={knockTry ? 'try' : undefined} openAt={begin?.door} /> : null}
         {person ? null : tab === 'leads' ? <PhoneLeads data={data} now={now} live={live} onOpen={setPerson} startOn={begin?.year ? 'year' : 'all'} /> : null}

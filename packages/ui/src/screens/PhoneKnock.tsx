@@ -19,7 +19,7 @@ import { TryAgain } from '../knocking/TryAgain';
 import { WeekLine } from '../knocking/Week';
 import { useKnockWork } from '../knocking/work';
 import { LookOnline } from '../lookup';
-import { PhoneBoard } from './PhoneCalls';
+import { PhoneBoard } from '../calls/PhoneBoard';
 import { AddPlace } from './AddPlace';
 import { PhoneScreen } from './PhoneScreen';
 

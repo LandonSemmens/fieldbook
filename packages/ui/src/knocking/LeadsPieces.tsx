@@ -13,7 +13,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { type AppData, type CheckinCard, type LeadRow, makeCtx } from '../data';
-import { PhoneBoard } from '../screens/PhoneCalls';
+import { PhoneBoard } from '../calls/PhoneBoard';
 import { TeamDncNote } from '../team/context';
 import { KnockStatus } from './Status';
 import './knock.css';

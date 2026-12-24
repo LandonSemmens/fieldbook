@@ -1,5 +1,5 @@
 /** Who to call: callbacks, virtual calls and 1-year check-ins, one tap to put them on the line. */
-import { memo, type ReactNode, useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { Icon } from '../components/icons';
 import { type AppData, callsView, leadsView } from '../data';
 import './simple.css';
@@ -77,17 +77,16 @@ export function useCallGroups(data: AppData, now: Date, desk: Desk): { groups: C
   return { groups, view };
 }
 
-export function CallLists({ groups, foot }: { groups: readonly CallGroup[]; foot?: (id: CallGroup['id']) => ReactNode }) {
+export function CallLists({ groups, only = false }: { groups: readonly CallGroup[]; /** Say nothing about a list with nobody on it. */ only?: boolean }) {
   return (
     <>
       {groups.map((g) =>
-        g.rows.length || g.id === 'due' ? (
+        g.rows.length || (g.id === 'due' && !only) ? (
           <section key={g.id} aria-label={g.title}>
             <h2 className="fb-listhead">
               {g.title} <span className="fb-mono">{g.rows.length}</span>
             </h2>
             {g.rows.length ? g.rows.map((r) => <WhoRow key={r.key} r={r} />) : <p className="fb-listempty">Nobody is due.</p>}
-            {foot?.(g.id)}
           </section>
         ) : null,
       )}

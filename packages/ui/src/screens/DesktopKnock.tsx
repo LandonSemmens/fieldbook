@@ -23,7 +23,7 @@ import { useKnockWork } from '../knocking/work';
 import type { LiveData } from '../live';
 import { LookOnline } from '../lookup';
 import { AddPlace } from './AddPlace';
-import { PhoneBoard } from './PhoneCalls';
+import { PhoneBoard } from '../calls/PhoneBoard';
 
 type View = { kind: 'try' } | { kind: 'street'; id: string | null; at: string | null } | { kind: 'complex'; id: string; door: string | null } | { kind: 'manage'; id: string } | { kind: 'add'; place: Place['kind'] };
 

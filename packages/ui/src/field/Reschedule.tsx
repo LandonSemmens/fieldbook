@@ -5,8 +5,7 @@ import { dayShort, formatDay, formatTime, type ISODate, toISODate } from '@field
 import type { Appointment, Lead } from '@fieldbook/core/schema';
 import { useMemo, useState } from 'react';
 import { AnyTime } from '../calls/AnyTime';
-import { CallbackPicker, Legend } from '../calls/Pieces';
-import type { CallbackEditor } from '../calls/useCallDesk';
+import { type CallbackEditor, CallbackPicker, Legend } from '../calls/Pieces';
 import { BookingBoard, type SeatRef } from '../components/BookingBoard';
 import { Button } from '../components/Button';
 import { Segments } from '../components/Segments';

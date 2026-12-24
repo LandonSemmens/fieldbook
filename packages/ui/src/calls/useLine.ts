@@ -21,6 +21,7 @@ import {
   lineFor,
   liveSheet,
   offerTimes,
+  openTimes,
   penPhone,
   peopleOn,
   shownDays,
@@ -339,6 +340,8 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
     return new Map(days.map((d) => [d, nearHints(d, here, data.appointments, leadsById, schedule)]));
   }, [days, person.lat, person.lng, data.appointments, leadsById, schedule]);
   const sheetOf = useCallback((day: ISODate): SheetLine[] => liveSheet(day, data.appointments, leadsById, empty ? null : line, to, schedule), [data.appointments, leadsById, empty, line, to, schedule]);
+  /** The open times of each day, best ones first. */
+  const open = useMemo(() => new Map(days.map((d) => [d, openTimes(d, data.appointments, hints.get(d) ?? new Map(), now, schedule)])), [days, data.appointments, hints, now, schedule]);
   const counts = useMemo(() => new Map(days.map((d) => [d, peopleOn(d, data.appointments)])), [days, data.appointments]);
 
   // ---- the script
@@ -375,6 +378,7 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
     days,
     day: active,
     counts,
+    open,
     hints,
     leadsById,
     schedule,

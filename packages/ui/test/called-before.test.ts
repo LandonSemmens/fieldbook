@@ -5,7 +5,7 @@ import { resolveCall } from '@fieldbook/core/booking';
 import { buildSeed } from '@fieldbook/core/seed';
 import { dayStats } from '@fieldbook/core/stats';
 import { describe, expect, it } from 'vitest';
-import { existingOf } from '../src/calls/useCallDesk';
+import { existingOf } from '../src/calls/useLine';
 import { BLANK_DRAFT, personOf } from '../src/calls/person';
 import { leadsView, makeCtx } from '../src/data';
 
