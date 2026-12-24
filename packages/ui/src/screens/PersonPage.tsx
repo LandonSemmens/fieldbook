@@ -10,6 +10,7 @@ import { FACT_KINDS, LEAD_TYPES, type Appointment, type Callback, type Fact, typ
 import { undoFact } from '@fieldbook/core/facts';
 import { type ReactNode, useId, useMemo, useState } from 'react';
 import { Button } from '../components/Button';
+import { CallLink } from '../calls/CallLink';
 import { Chip } from '../components/Chip';
 import { SureButton } from '../components/Sure';
 import { SwitchRow } from '../components/Switch';
@@ -114,9 +115,9 @@ export function PersonPage({
         </div>
         <div className="fb-row fb-person__actions">
           {reach && !lead.do_not_call ? (
-            <a className="fb-btn fb-btn--action" href={`tel:${reach}`}>
+            <CallLink leadId={lead.id} name={lead.name} phone={reach} className="fb-btn fb-btn--action">
               Call
-            </a>
+            </CallLink>
           ) : (
             <Button disabled>{lead.do_not_contact ? 'Do not contact' : lead.do_not_call ? 'Do not call' : 'No phone yet'}</Button>
           )}

@@ -7,15 +7,15 @@ import { useSettings } from '../settings';
 // The editors are opened now and then, so they load when the first one is opened.
 const Groups = lazy(() => import('./SettingsGroups').then((m) => ({ default: m.SettingsGroup })));
 
-/** What each group is called and does, in the order they are listed. */
-export const GROUP_LIST: readonly GroupId[] = GROUPS;
+/** The few he comes back to, first. */
+const FIRST: readonly GroupId[] = ['schedule', 'messages', 'driving', 'reminders', 'look'];
+const REST = GROUPS.filter((g) => !FIRST.includes(g));
 
 /** The list of groups: one row each, with a line of what is in it and a mark when it isn't the usual any more. */
 export function SettingsIndex({ onOpen }: { onOpen: (group: GroupId) => void }) {
   const { settings } = useSettings();
-  return (
-    <div className="fb-settings__index">
-      {GROUP_LIST.map((g) => (
+  const rows = (list: readonly GroupId[]) =>
+      list.map((g) => (
         <button type="button" key={g} className="fb-line" style={{ minHeight: 64 }} onClick={() => onOpen(g)}>
           <span className="fb-line__main">
             <span className="fb-line__name">{GROUP_WORDS[g].title}</span>
@@ -26,7 +26,17 @@ export function SettingsIndex({ onOpen }: { onOpen: (group: GroupId) => void }) 
             <Icon name="chevron" />
           </span>
         </button>
-      ))}
+      ));
+  return (
+    <div className="fb-settings__index">
+      {rows(FIRST)}
+      <details className="fb-moreset">
+        <summary>
+          More settings
+          <Icon name="chevron" />
+        </summary>
+        {rows(REST)}
+      </details>
     </div>
   );
 }

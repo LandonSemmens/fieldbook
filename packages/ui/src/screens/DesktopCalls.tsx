@@ -33,7 +33,10 @@ export function DesktopCalls({
   top,
   onPerson,
   onScripts,
+  startLead = null,
 }: {
+  /** Someone he tapped Call on, on another page. */
+  startLead?: string | null;
   data: AppData;
   now: Date;
   update: Dispatch<SetStateAction<AppData>>;
@@ -44,6 +47,10 @@ export function DesktopCalls({
   onScripts: () => void;
 }) {
   const desk = useLine({ data, now, update });
+  useEffect(() => {
+    if (startLead) desk.startLead(startLead);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startLead]);
   useVirtualReminders(data, now, reminders);
   const { groups, view } = useCallGroups(data, now, desk);
   const print = usePrintDays(data, now);

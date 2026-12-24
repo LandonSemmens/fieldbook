@@ -870,3 +870,23 @@ a.fb-l__link:not(.fb-btn) {
   padding: 0 16px;
   overflow-x: auto;
 }
+
+/* A person's row with Call on its end. */
+.fb-callrow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--fb-rule);
+}
+.fb-callrow > .fb-line {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+.fb-calltel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: var(--fb-blue-deep);
+  text-underline-offset: 3px;
+}

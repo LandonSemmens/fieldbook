@@ -114,7 +114,7 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
   const spot = useStopWork(`place ${a.id}`, data, live);
   const choices = useChoices(a.kind);
   const [moving, setMoving] = useState(startMoving);
-  const { draft, put: putDraft, forget } = useDraft(a.id);
+  const { draft, put: putDraft } = useDraft(a.id);
   const [copied, setCopied] = useState<CopyResult | null>(null);
   const { copy } = useGroupMeCopy();
   const schedule = useSchedule();
@@ -146,7 +146,6 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
     setAsking(null);
     inline?.marked();
     if (!message) return;
-    forget();
     // Still inside his tap, so the phone lets the copy through. GroupMe opens after it.
     void copy(message).then(setCopied);
   };

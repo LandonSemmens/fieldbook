@@ -2,6 +2,8 @@
 import type { LeadSort } from '@fieldbook/core/people';
 import { type ReactNode, useDeferredValue, useMemo, useState } from 'react';
 import { Button } from '../components/Button';
+import { CallLink } from '../calls/CallLink';
+import { Icon } from '../components/icons';
 import { Chip } from '../components/Chip';
 import { Segments } from '../components/Segments';
 import { type AppData, leadsView } from '../data';
@@ -142,7 +144,15 @@ export function DesktopLeads({ data, now, live, onOpen, header }: { data: AppDat
                     <td style={{ fontWeight: 600 }}>{name(r.id, r.name)}</td>
                     {has('phone') ? (
                       <td className="fb-mono">
-                        {r.phone} {r.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
+                        {r.phone && !r.doNotCall && !r.lead.do_not_contact ? (
+                          <CallLink leadId={r.id} name={r.name} phone={r.phone} className="fb-calltel">
+                            <Icon name="calls" size={16} />
+                            {r.phone}
+                          </CallLink>
+                        ) : (
+                          r.phone
+                        )}{' '}
+                        {r.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
                       </td>
                     ) : null}
                     {has('where') ? <td className="fb-muted">{r.sub}</td> : null}

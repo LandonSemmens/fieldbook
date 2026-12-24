@@ -69,10 +69,11 @@ describe('menus', () => {
   it('keeps every tab exactly once, his order first', () => {
     expect(completeOrder(['leads', 'calls', 'calls', 'nope'], ['calls', 'field', 'knock', 'leads'])).toEqual(['leads', 'calls', 'field', 'knock']);
   });
-  it('never hides everything, and never hides Settings', () => {
+  it('never hides everything, and Settings only while More shows', () => {
     const m = resolveSettings(JSON.stringify({ menus: { phoneHidden: ['calls', 'field', 'knock', 'leads'], desktopHidden: ['settings', 'ask'] } })).menus;
     expect(m.phoneHidden).toHaveLength(3);
-    expect(m.desktopHidden).toEqual(['ask']);
+    expect(m.desktopHidden).toEqual(['settings', 'ask']);
+    expect(resolveSettings(JSON.stringify({ menus: { desktopHidden: ['settings', 'more'] } })).menus.desktopHidden).toEqual(['more']);
   });
   it('opens on a tab that shows', () => {
     const m = resolveSettings(JSON.stringify({ menus: { phoneHidden: ['calls'], phoneFirst: 'calls' } })).menus;

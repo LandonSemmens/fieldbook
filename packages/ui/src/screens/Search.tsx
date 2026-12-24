@@ -4,6 +4,7 @@
  */
 import { GROUP_WORDS, GROUPS, type GroupId } from '@fieldbook/core/settings';
 import { createContext, type KeyboardEvent, type ReactNode, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { CallLink } from '../calls/CallLink';
 import { findPeople } from '../calls/person';
 import '../calls/simple.css';
 import { Icon, type IconName } from '../components/icons';
@@ -109,8 +110,12 @@ function SearchBox({ data, now, pages, onPerson, onClose, layout }: { data: AppD
       const r = stateOf.get(l.id);
       return { key: l.id, icon: 'leads', name: l.name, sub: [r?.state, l.phone, l.address].filter(Boolean).join(', '), phone: l.do_not_call || l.do_not_contact ? null : l.phone, open: () => onPerson(l.id) };
     });
-    const starts = (s: string) => s.toLowerCase().split(/[\s,.]+/).some((w) => w.startsWith(q));
-    const found = q ? pages.filter((p) => p.label.toLowerCase().includes(q) || (p.words && starts(p.words))) : pages.filter((p) => !p.id.startsWith('set-'));
+    /** Every word he typed begins a word of the page's name or its other words. */
+    const has = (p: SearchPage) => {
+      const words = `${p.label} ${p.words ?? ''}`.toLowerCase().split(/[\s,.]+/);
+      return q.split(/\s+/).every((t) => words.some((w) => w.startsWith(t)));
+    };
+    const found = q ? pages.filter(has) : pages.filter((p) => !p.id.startsWith('set-'));
     found.sort((a, b) => Number(b.label.toLowerCase().startsWith(q)) - Number(a.label.toLowerCase().startsWith(q)));
     return [...people, ...found.slice(0, q ? 8 : 20).map((p): Hit => ({ key: p.id, icon: p.icon, name: p.label, sub: p.id.startsWith('set-') ? 'Settings' : '', open: p.open }))];
   }, [text, data, pages, onPerson, stateOf]);
@@ -167,9 +172,9 @@ function SearchBox({ data, now, pages, onPerson, onClose, layout }: { data: AppD
                   {h.sub ? <span className="fb-muted">{h.sub}</span> : null}
                 </span>
                 {h.phone ? (
-                  <a className="fb-who__call" href={`tel:${h.phone}`} aria-label={`Call ${h.name}`} onClick={(e) => e.stopPropagation()}>
-                    <Icon name="calls" />
-                  </a>
+                  <span className="fb-who__call" onClick={(e) => (e.stopPropagation(), onClose())}>
+                    <CallLink leadId={h.key} name={h.name} phone={h.phone} />
+                  </span>
                 ) : null}
               </li>
             ))}

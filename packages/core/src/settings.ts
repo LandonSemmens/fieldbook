@@ -10,6 +10,7 @@
  * can read through a write tool or change: the connector has no tool for them
  * and the database refuses an AI app's write (limit_ai_apps).
  */
+import type { CallingHours } from './open-on';
 import { isHHMM, toMinutes } from './dates';
 import type { ReminderOptions } from './reminders';
 import type { Setting, VisitOutcome } from './schema';
@@ -23,7 +24,7 @@ export const GROUP_WORDS: Record<GroupId, { title: string; line: string }> = {
   messages: { title: 'GroupMe messages', line: 'How the message you copy reads: wording, line order, short words, and ottn.' },
   reminders: { title: 'Reminders', line: 'How early Fieldbook reminds you, and what it reminds you about.' },
   look: { title: 'Look', line: 'Light or dark, text size, the color of buttons, and how tight the lists are.' },
-  menus: { title: 'Menus', line: 'The order of the tabs, which ones show, and which one opens first.' },
+  menus: { title: 'Menus', line: 'Which tabs show, their order, and where Fieldbook opens.' },
   lists: { title: 'Lists and stats', line: 'Which columns and which numbers you see.' },
   outcomes: { title: 'Outcomes', line: 'The buttons for how a visit went: rename them, hide them, or add your own.' },
   driving: { title: 'Driving', line: 'Which map app Directions opens, where your day starts, and time between stops.' },
@@ -68,7 +69,9 @@ export interface LookSettings {
   accent: (typeof ACCENTS)[number];
   density: (typeof DENSITIES)[number];
 }
-export const PHONE_TAB_IDS = ['calls', 'field', 'knock', 'leads'] as const;
+/** "Opens first" when the app picks: by his calling hours and the visits near now (open-on.ts). */
+export const OPENS_BY_TIME = 'auto';
+export const PHONE_TAB_IDS = ['field', 'calls', 'knock', 'leads'] as const;
 export const DESKTOP_SECTION_IDS = ['calls', 'field', 'knock', 'leads', 'review', 'scripts', 'groupme', 'ask', 'more', 'settings'] as const;
 export interface MenuSettings {
   /** The phone's tabs, in order. More is always last. */
@@ -78,6 +81,8 @@ export interface MenuSettings {
   desktopOrder: string[];
   desktopHidden: string[];
   desktopFirst: string;
+  /** When he sits down to call. */
+  calling: CallingHours;
 }
 export const LEAD_COLUMNS = ['phone', 'where', 'status', 'has', 'ask'] as const;
 export const STAT_IDS = ['dials', 'talked', 'booked'] as const;
@@ -165,10 +170,12 @@ export const DEFAULT_SETTINGS: Settings = {
   menus: {
     phoneOrder: [...PHONE_TAB_IDS],
     phoneHidden: [],
-    phoneFirst: 'calls',
+    phoneFirst: OPENS_BY_TIME,
     desktopOrder: [...DESKTOP_SECTION_IDS],
-    desktopHidden: [],
-    desktopFirst: 'calls',
+    // One tap further, in More.
+    desktopHidden: ['scripts', 'groupme', 'ask', 'settings'],
+    desktopFirst: OPENS_BY_TIME,
+    calling: { days: [1, 4], start: '12:00', end: '21:00' },
   },
   lists: { leadColumns: [...LEAD_COLUMNS], stats: [...STAT_IDS] },
   outcomes: { names: {}, hidden: [], extra: [] },
@@ -251,12 +258,22 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
     const o = isObj(raw) ? raw : {};
     const phoneOrder = completeOrder(o.phoneOrder, PHONE_TAB_IDS);
     const desktopOrder = completeOrder(o.desktopOrder, DESKTOP_SECTION_IDS);
-    // Settings is the way back to this page, so it is never hidden. At least one tab always shows.
+    // Settings is the way back to this page: it shows, or More does, and it is in there. At least one tab always shows.
     const phoneHidden = (ids(o.phoneHidden, PHONE_TAB_IDS) ?? []).slice(0, PHONE_TAB_IDS.length - 1);
-    const desktopHidden = (ids(o.desktopHidden, DESKTOP_SECTION_IDS) ?? []).filter((x) => x !== 'settings');
+    const off = ids(o.desktopHidden, DESKTOP_SECTION_IDS) ?? d.desktopHidden;
+    const desktopHidden = off.includes('more') ? off.filter((x) => x !== 'settings') : [...off];
     const shown = (order: string[], hidden: string[], first: unknown, fallback: string) => {
       const list = order.filter((x) => !hidden.includes(x));
+      if (first === undefined || first === OPENS_BY_TIME) return OPENS_BY_TIME;
       return typeof first === 'string' && list.includes(first) ? first : (list[0] ?? fallback);
+    };
+    const c = isObj(o.calling) ? o.calling : {};
+    const clock = (v: unknown, fallback: string) => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : fallback);
+    const start = clock(c.start, d.calling.start);
+    const end = clock(c.end, d.calling.end);
+    const calling = {
+      days: Array.isArray(c.days) ? [...new Set(c.days.filter((x): x is number => Number.isInteger(x) && x >= 0 && x <= 6))].sort() : [...d.calling.days],
+      ...(start < end ? { start, end } : { start: d.calling.start, end: d.calling.end }),
     };
     return {
       phoneOrder,
@@ -265,6 +282,7 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
       desktopOrder,
       desktopHidden,
       desktopFirst: shown(desktopOrder, desktopHidden, o.desktopFirst, d.desktopFirst),
+      calling,
     };
   },
   lists(raw) {

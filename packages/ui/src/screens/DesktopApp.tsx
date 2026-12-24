@@ -17,7 +17,7 @@ import { FieldContext, type FieldServices, NO_SERVICES } from '../field/services
 import { driveStat } from '../field';
 import { useFieldPages } from '../field/useFieldPages';
 import { type LiveData, useLiveData } from '../live';
-import { DESKTOP_SECTIONS, type DesktopSection, desktopSections } from '../sections';
+import { DESKTOP_SECTIONS, firstSection, type DesktopSection, desktopSections } from '../sections';
 import { settingsOf } from '@fieldbook/core/settings';
 import { LookEffects, SettingsProvider } from '../settings';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
@@ -30,13 +30,12 @@ import { RecordAsk } from '../review/prompt';
 import { ReviewPage } from '../review/ReviewPage';
 import { PrintPage } from '../calls/PrintPage';
 import { ScriptsPage } from '../calls/ScriptsPage';
-import { AI_SUB, AiChanges } from './AiChanges';
 import { DesktopCalls } from './DesktopCalls';
 import { PersonPage } from './PersonPage';
 import { AskContext, type AskEngine } from '../ask';
 import { DesktopKnock } from './DesktopKnock';
 import { DesktopLeads } from './DesktopLeads';
-import { AskAi } from './AskAi';
+import { AiPage } from './AiPage';
 import { GroupMePage } from './GroupMePage';
 import type { ReminderDevice } from '@fieldbook/core/reminders';
 import type { TeamApi } from '@fieldbook/core/team';
@@ -47,6 +46,7 @@ import { SYNC_PAGE, SyncPageContext } from '../online/context';
 import { TeamGate, TextsLine } from '../team/Gate';
 import { teamPages, TEXTS_PAGE } from '../team/pages';
 import { Group, type MoreItem } from './PhoneMore';
+import { StartCallContext } from '../calls/CallLink';
 import { SearchButton, SearchHost, type SearchPage, settingsPages } from './Search';
 
 const DaySheets = lazy(() => import('../sheet/DaySheets').then((m) => ({ default: m.DaySheets })));
@@ -129,7 +129,7 @@ function DesktopInner({
   const desk = useReviewDesk({ api: review, data, live, now, recordingOn: settings.recording.on, start: settings.recording.start });
   const recorder = recorderOverride ?? desk.light;
   const sections = useMemo(() => desktopSections(settings.menus), [settings.menus]);
-  const [section, setSection] = useState<DesktopSection>(() => settings.menus.desktopFirst as DesktopSection);
+  const [section, setSection] = useState<DesktopSection>(() => firstSection(settings.menus, data.appointments, now, 'desktop') as DesktopSection);
   /** Someone's page, open over the section it was opened from. */
   const [person, setPerson] = useState<string | null>(null);
   /** Picking a section goes to its front page, even from a page inside it. Calls keeps the call he is on. */
@@ -138,7 +138,10 @@ function DesktopInner({
   const [knockTry, setKnockTry] = useState(false);
   /** A page inside More, opened from another section. */
   const [inMore, setInMore] = useState<string | null>(null);
-  const pick = useCallback((s: DesktopSection) => (setPerson(null), setInMore(null), setGroup(null), setSection(s), setVisit((n) => n + 1), setKnockTry(false)), []);
+  const pick = useCallback((s: DesktopSection) => (setPerson(null), setInMore(null), setGroup(null), setToCall(null), setSection(s), setVisit((n) => n + 1), setKnockTry(false)), []);
+  /** Someone he tapped Call on, on another page. */
+  const [toCall, setToCall] = useState<string | null>(null);
+  const startCall = useCallback((id: string) => (pick('calls'), setToCall(id)), [pick]);
   const openTry = useCallback(() => (pick('knock'), setKnockTry(true)), [pick]);
   const openTexts = useCallback(() => (pick('more'), setInMore(TEXTS_PAGE)), [pick]);
   const openSync = useCallback(() => (pick('more'), setInMore(SYNC_PAGE)), [pick]);
@@ -165,12 +168,13 @@ function DesktopInner({
     <HistoryKeeper data={data} now={now} live={live} />
     <ReviewContext.Provider value={desk}>
     <LightContext.Provider value={recorder}>
+    <StartCallContext.Provider value={startCall}>
     <SearchHost data={data} now={now} pages={pages} onPerson={setPerson} layout="desktop">
     <div className="fb-desktop">
       <SideMenu active={sections.some((s) => s.id === section) ? section : 'more'} onSelect={pick} sections={sections} />
       <div className="fb-desktop__main">
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="desktop" backLabel={DESKTOP_SECTIONS.find((s) => s.id === section)!.label} onBack={() => setPerson(null)} onOpen={setPerson} /> : null}
-        {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} update={live.update} reminders={reminders} onPerson={setPerson} onScripts={openScripts} top={(middle, stats) => <Header section="calls" now={now} stats={stats} middle={middle} pill={<RecorderPill state={recorder} layout="desktop" />} />} /> : null}
+        {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} update={live.update} reminders={reminders} onPerson={setPerson} onScripts={openScripts} startLead={toCall} top={(middle, stats) => <Header section="calls" now={now} stats={stats} middle={middle} pill={<RecorderPill state={recorder} layout="desktop" />} />} /> : null}
         {person ? null : section === 'field' ? <Field key={visit} data={data} now={now} bridge={sheetBridge} live={live} onOpen={setPerson} onTexts={openTexts} onTry={openTry} /> : null}
         {person ? null : section === 'knock' ? <Knock key={visit} data={data} now={now} live={live} onOpen={setPerson} start={knockTry ? 'try' : undefined} /> : null}
         {person ? null : section === 'leads' ? <Leads data={data} now={now} live={live} onOpen={setPerson} /> : null}
@@ -183,6 +187,7 @@ function DesktopInner({
       </div>
     </div>
     </SearchHost>
+    </StartCallContext.Provider>
     <RecordAsk />
     </LightContext.Provider>
     </ReviewContext.Provider>
@@ -306,10 +311,7 @@ function Ask({ data, now, live, bridge }: { data: AppData; now: Date; live: Live
     <>
       <Header section="ask" now={now} />
       <main className="fb-desktop__content" style={{ maxWidth: 680 }}>
-        <p className="fb-muted" style={{ margin: 0 }}>
-          You say what you want. Claude, Gemini or ChatGPT works it out in your own account. You check it, then save. Every change can be undone in AI changes.
-        </p>
-        <AskAi data={data} now={now} live={live} bridge={bridge} layout="desktop" />
+        <AiPage data={data} now={now} live={live} bridge={bridge} layout="desktop" />
       </main>
     </>
   );
@@ -355,18 +357,11 @@ function More({ data, now, live, device, hasTeam, items, start, menu, onSection 
 }
 
 function Settings({ data, now, live, start }: { data: AppData; now: Date; live: LiveData; start: GroupId | null }) {
-  const [ai, setAi] = useState(false);
   const [group, setGroup] = useState<GroupId | null>(start);
   if (group)
     return (
       <SheetFrame layout="desktop" title={GROUP_WORDS[group].title} sub={GROUP_WORDS[group].line} backLabel="Settings" onBack={() => setGroup(null)}>
         <SettingsGroupPage group={group} data={data} now={now} live={live} layout="desktop" />
-      </SheetFrame>
-    );
-  if (ai)
-    return (
-      <SheetFrame layout="desktop" title="AI changes" sub={AI_SUB} backLabel="Settings" onBack={() => setAi(false)}>
-        <AiChanges rows={data.ai_changes} now={now} live={live} />
       </SheetFrame>
     );
   return (
@@ -376,18 +371,6 @@ function Settings({ data, now, live, start }: { data: AppData; now: Date; live: 
         <section className="fb-card" style={{ padding: '0 16px' }}>
           <SettingsIndex onOpen={setGroup} />
         </section>
-        <button type="button" className="fb-line" onClick={() => setAi(true)}>
-          <span className="fb-line__icon">
-            <Icon name="sparkle" />
-          </span>
-          <span className="fb-line__main">
-            <span className="fb-line__name">AI changes</span>
-            <span className="fb-muted fb-line__sub">What your AI apps changed</span>
-          </span>
-          <span className="fb-muted" style={{ display: 'flex' }}>
-            <Icon name="chevron" />
-          </span>
-        </button>
       </main>
     </>
   );

@@ -21,7 +21,7 @@ import { droveOff, startedKnocking } from './signs';
 export interface Begin {
   tab: PhoneTab;
   stop?: { id: string; day: string };
-  calls?: { show: 'new' | 'virtual' } | { present: string };
+  calls?: { show: 'new' | 'virtual' } | { present: string } | { lead: string };
   door?: PlaceHit | null;
   year?: boolean;
   page?: string;

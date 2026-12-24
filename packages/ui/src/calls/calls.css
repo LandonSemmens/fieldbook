@@ -644,10 +644,15 @@
   .fb-c-printroot {
     display: block;
     width: 1056px;
+  }
+  /* One day a page. The last one doesn't push out a blank page after it. */
+  .fb-c-printroot .fb-c-page {
     height: 816px;
     overflow: hidden;
-    break-after: avoid;
-    page-break-after: avoid;
+    break-inside: avoid;
+  }
+  .fb-c-printroot .fb-c-page:not(:last-child) {
+    break-after: page;
   }
   .fb-c-printroot .fb-c-page {
     -webkit-print-color-adjust: exact;

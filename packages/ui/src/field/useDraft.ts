@@ -25,12 +25,5 @@ export function useDraft(stopId: string) {
       // Private window or a full disk: it still works until the app closes.
     }
   };
-  const forget = () => {
-    try {
-      localStorage.removeItem(keyOf(stopId));
-    } catch {
-      // Nothing was kept.
-    }
-  };
-  return { draft, put, forget };
+  return { draft, put };
 }

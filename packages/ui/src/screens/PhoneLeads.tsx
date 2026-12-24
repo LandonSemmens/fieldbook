@@ -1,5 +1,6 @@
 import type { LeadSort } from '@fieldbook/core/people';
 import { useDeferredValue, useMemo, useState } from 'react';
+import { CallLink } from '../calls/CallLink';
 import { Chip } from '../components/Chip';
 import { Icon } from '../components/icons';
 import { Segments } from '../components/Segments';
@@ -87,7 +88,8 @@ function People({ view, clientsOnly, query, sort, onOpen }: { view: LeadsView; c
   return (
     <div>
       {rows.map((p) => (
-        <button type="button" className="fb-line" style={{ minHeight: 62 }} key={p.id} onClick={() => onOpen(p.id)} aria-label={`Open ${p.name}`}>
+        <div className="fb-callrow" key={p.id}>
+        <button type="button" className="fb-line" style={{ minHeight: 62 }} onClick={() => onOpen(p.id)} aria-label={`Open ${p.name}`}>
           <span className="fb-line__main">
             <span className="fb-line__name">{p.name}</span>
             <span className="fb-muted fb-line__sub">
@@ -99,6 +101,8 @@ function People({ view, clientsOnly, query, sort, onOpen }: { view: LeadsView; c
           </span>
           {leadColumns.includes('status') ? <Chip tone={p.tone}>{p.state}</Chip> : null}
         </button>
+        {p.phone && !p.doNotCall && !p.lead.do_not_contact ? <CallLink leadId={p.id} name={p.name} phone={p.phone} /> : <span className="fb-who__call" />}
+        </div>
       ))}
     </div>
   );

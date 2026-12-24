@@ -41,7 +41,7 @@ export function PhoneCalls({
   data: AppData;
   now: Date;
   /** What a widget or a Control Center button opened: a blank card, the virtual list, or one person's presentation. */
-  start?: { show: 'new' | 'virtual' } | { present: string } | null;
+  start?: { show: 'new' | 'virtual' } | { present: string } | { lead: string } | null;
   recorder: RecorderState;
   update: Dispatch<SetStateAction<AppData>>;
   /** The phone's own reminder list (iPhone shell). Left out, reminders only fire while the app is open. */
@@ -57,7 +57,8 @@ export function PhoneCalls({
   // Once: the tab is made new for every tap on a widget.
   useEffect(() => {
     if (!start) return;
-    if ('present' in start) desk.startLead(start.present, { scriptId: desk.scripts.find((s) => /present/i.test(s.script.name))?.script.id ?? null });
+    if ('lead' in start) desk.startLead(start.lead);
+    else if ('present' in start) desk.startLead(start.present, { scriptId: desk.scripts.find((s) => /present/i.test(s.script.name))?.script.id ?? null });
     else if (start.show === 'new' && desk.empty) desk.startNew();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

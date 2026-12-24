@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 import { Icon } from '../components/icons';
 import { Logo } from '../components/Logo';
 import { SavedPill } from '../components/RecorderPill';
+import { SearchButton } from './Search';
 import { type Stat, StatsBar } from '../components/StatsBar';
 
 /** One phone screen: title row, stats, scrolling content, and the action bar in thumb reach. */
@@ -24,6 +25,11 @@ export function PhoneScreen({
   bar?: ReactNode;
   children: ReactNode;
 }) {
+  // A new page starts at its top, also when it takes the place of one he had scrolled.
+  const scroll = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = 0;
+  }, [title]);
   return (
     <>
       <header className="fb-phone__header">
@@ -39,11 +45,12 @@ export function PhoneScreen({
             <h1 className="fb-phone__title">{title}</h1>
             <div className="fb-muted fb-phone__date">{sub}</div>
           </div>
+          {onBack ? null : <SearchButton phone />}
           {pill}
         </div>
         {stats ? <StatsBar stats={stats} layout="phone" /> : null}
       </header>
-      <div className="fb-phone__scroll">{children}</div>
+      <div className="fb-phone__scroll" ref={scroll}>{children}</div>
       {bar ? <div className="fb-phone__bar">{bar}</div> : null}
     </>
   );

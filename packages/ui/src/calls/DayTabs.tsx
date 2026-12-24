@@ -34,4 +34,3 @@ export function DayTabs({ desk, both = false }: { desk: Desk; /** Every day is o
   );
 }
 
-export const shortDays = (days: readonly string[]) => days.map(dayShort).join(' and ');

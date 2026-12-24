@@ -1,17 +1,20 @@
 import { HistoryKeeper } from '../called/HistoryKeeper';
 import { lightFromRows } from '@fieldbook/core/review';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RecorderState } from '../components/RecorderPill';
 import { Button } from '../components/Button';
 import { TabBar } from '../components/TabBar';
-import type { AppData } from '../data';
+import { type AppData, makeCtx } from '../data';
 import { useLiveData } from '../live';
 import { AskContext, type AskEngine } from '../ask';
 import { FieldKeeper } from '../field/keep';
 import { FieldContext, type FieldServices, NO_SERVICES } from '../field/services';
 import { type GroupMeBridge, GroupMeContext } from '../groupme';
-import { PHONE_TABS, type PhoneTab, phoneTabs } from '../sections';
-import { settingsOf } from '@fieldbook/core/settings';
+import { lineEmpty } from '@fieldbook/core/call-line';
+import { StartCallContext } from '../calls/CallLink';
+import { lineStore } from '../calls/lineStore';
+import { firstSection, PHONE_TABS, type PhoneTab, phoneTabs } from '../sections';
+import { OPENS_BY_TIME, settingsOf } from '@fieldbook/core/settings';
 import { LookEffects, SettingsProvider } from '../settings';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
 import { useOldPhotoSweep } from '../sheet/useSheets';
@@ -22,7 +25,8 @@ import { PhoneField } from './PhoneField';
 import { PhoneKnock } from './PhoneKnock';
 import { PhoneLeads } from './PhoneLeads';
 import { PersonPage } from './PersonPage';
-import { type MoreItem, PhoneMore } from './PhoneMore';
+import { type MoreItem, morePages, PhoneMore } from './PhoneMore';
+import { SearchHost, type SearchPage, settingsPages } from './Search';
 import type { TeamApi } from '@fieldbook/core/team';
 import { type DeviceBridge, WEB_DEVICE } from '../device';
 import { LockGate } from '../lock';
@@ -37,6 +41,7 @@ import type { CallerService } from '../callers/feed';
 
 const NO_ITEMS: readonly MoreItem[] = [];
 const BROWSER = browserBridge('phone');
+const AWAY_MS = 30 * 60_000;
 
 export interface PhoneAppProps {
   /** The rows it opens with: this agent's own, or made-up people (online/Start.tsx). */
@@ -99,7 +104,7 @@ function PhoneInner({
   // The PC says when it is recording, in a row that syncs. The phone only shows it.
   const recorder = recorderOverride ?? lightFromRows(data.call_reviews, now);
   const tabs = useMemo(() => phoneTabs(settings.menus), [settings.menus]);
-  const [tab, setTab] = useState<PhoneTab>(() => settings.menus.phoneFirst as PhoneTab);
+  const [tab, setTab] = useState<PhoneTab>(() => firstSection(settings.menus, data.appointments, now, 'phone') as PhoneTab);
   const [visit, setVisit] = useState(0);
   /** Knock opens on Try again when it was asked for from Field. */
   const [knockTry, setKnockTry] = useState(false);
@@ -125,6 +130,30 @@ function PhoneInner({
     },
     [select],
   );
+  // Back after a while, he is likely doing something else: open where he needs to be, unless a call is half filled in.
+  const later = useRef(() => {});
+  later.current = () => {
+    if (settings.menus.phoneFirst !== OPENS_BY_TIME || !lineEmpty(lineStore(makeCtx(data, now).ownerId).get().line)) return;
+    const to = firstSection(settings.menus, data.appointments, live.now(), 'phone') as PhoneTab;
+    if (to !== tab) select(to);
+  };
+  useEffect(() => {
+    let left = 0;
+    const onSee = () => {
+      if (document.hidden) left = Date.now();
+      else if (left && Date.now() - left > AWAY_MS) later.current();
+    };
+    document.addEventListener('visibilitychange', onSee);
+    return () => document.removeEventListener('visibilitychange', onSee);
+  }, []);
+  const openMore = (id: string) => (select('more'), setInMore(id));
+  const pages = (): SearchPage[] => [
+    ...PHONE_TABS.map((t) => ({ id: t.id, label: t.label, icon: t.icon, open: () => select(t.id) })),
+    ...morePages({ data, now, phoneItems, bridge: sheetBridge, live, device, hasTeam: team !== null }).map((m) => ({ id: m.id, label: m.label, words: m.hint, icon: m.icon, open: () => openMore(m.id) })),
+    ...settingsPages((g) => openMore(`set-${g}`)),
+  ];
+
+  const startCall = useCallback((id: string) => (select('calls'), setBegin({ tab: 'calls', calls: { lead: id } })), [select]);
   const openTry = useCallback(() => (select('knock'), setKnockTry(true)), [select]);
 
   const openTexts = useCallback(() => {
@@ -150,6 +179,8 @@ function PhoneInner({
     <CallerKeeper data={data} service={callers} />
     <HistoryKeeper data={data} now={now} live={live} />
     <Opener source={opens} data={data} now={now} live={live} bridge={sheetBridge} onBegin={onBegin} />
+    <StartCallContext.Provider value={startCall}>
+    <SearchHost data={data} now={now} pages={pages} onPerson={setPerson} layout="phone">
     <div className="fb-phone">
       <main className="fb-phone__main" key={visit}>
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="phone" backLabel={PHONE_TABS.find((t) => t.id === tab)!.label} onBack={() => setPerson(null)} onOpen={setPerson} /> : null}
@@ -157,7 +188,7 @@ function PhoneInner({
         {person ? null : tab === 'field' ? <PhoneField data={data} now={now} live={live} onOpen={setPerson} onTexts={openTexts} onTry={openTry} startStop={begin?.stop} /> : null}
         {person ? null : tab === 'knock' ? <PhoneKnock key={visit} data={data} now={now} live={live} onOpen={setPerson} start={knockTry ? 'try' : undefined} openAt={begin?.door} /> : null}
         {person ? null : tab === 'leads' ? <PhoneLeads data={data} now={now} live={live} onOpen={setPerson} startOn={begin?.year ? 'year' : 'all'} /> : null}
-        {person ? null : tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} live={live} device={device} hasTeam={team !== null} start={inMore} /> : null}
+        {person ? null : tab === 'more' ? <PhoneMore key={inMore} data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} live={live} device={device} hasTeam={team !== null} start={inMore} /> : null}
       </main>
       {begin?.said ? (
         <div className="fb-opened" role="status">
@@ -167,6 +198,8 @@ function PhoneInner({
       ) : null}
       <TabBar active={tab} onSelect={select} tabs={tabs} />
     </div>
+    </SearchHost>
+    </StartCallContext.Provider>
     </FieldContext.Provider>
     </GroupMeContext.Provider>
     </AskContext.Provider>

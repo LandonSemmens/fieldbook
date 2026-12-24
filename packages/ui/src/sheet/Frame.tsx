@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 import { Icon } from '../components/icons';
 
 /** The approved photo-review page: back, a pill, the title and one line, then the scroll and the action in thumb reach. Wider on the PC. */
@@ -21,6 +21,11 @@ export function SheetFrame({
   bar?: ReactNode;
   children: ReactNode;
 }) {
+  // A new page starts at its top, also when it takes the place of one he had scrolled.
+  const scroll = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = 0;
+  }, [title]);
   return (
     <div className={`fb-sheetpage fb-sheetpage--${layout}`}>
       <header className={layout === 'phone' ? 'fb-phone__header' : 'fb-sheetpage__header'}>
@@ -39,7 +44,7 @@ export function SheetFrame({
         <h1 className="fb-phone__title">{title}</h1>
         <div className="fb-muted fb-sheetpage__sub">{sub}</div>
       </header>
-      <div className={layout === 'phone' ? 'fb-phone__scroll fb-sheetpage__body' : 'fb-sheetpage__body'}>{children}</div>
+      <div ref={scroll} className={layout === 'phone' ? 'fb-phone__scroll fb-sheetpage__body' : 'fb-sheetpage__body'}>{children}</div>
       {bar ? <div className={layout === 'phone' ? 'fb-phone__bar' : 'fb-sheetpage__bar'}>{bar}</div> : null}
     </div>
   );

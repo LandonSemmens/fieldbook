@@ -13,7 +13,7 @@ import { SureButton } from '../components/Sure';
 import { buildMessage, checkTemplate, DEFAULT_TEMPLATES, MESSAGE_FIELDS, templateFor } from '@fieldbook/core/messages';
 import { emptyChanges, RuleError } from '@fieldbook/core/booking';
 import { VISIT_OUTCOMES, type VisitOutcome } from '@fieldbook/core/schema';
-import {
+import { OPENS_BY_TIME,
   DEFAULT_SETTINGS,
   type ExtraOutcome,
   FORGET_CHOICES,
@@ -561,6 +561,7 @@ function MenuEditor({ m }: { m: MenuList }) {
           Opens first
         </label>
         <select id={id} className="fb-field" style={{ minHeight: 'var(--fb-target)' }} value={m.first} onChange={(e) => m.onFirst(e.target.value)}>
+          <option value={OPENS_BY_TIME}>Whichever I need right then</option>
           {shown.map((tab) => (
             <option key={tab} value={tab}>
               {m.names.get(tab) ?? tab}
@@ -583,7 +584,7 @@ function MenusGroup() {
       <MenuEditor
         m={{
           title: 'On the phone',
-          hint: 'The tabs along the bottom. More is always last, and Settings is inside it. A tab you hide is only a switch away here.',
+          hint: 'The tabs along the bottom. More is always last.',
           order: value.phoneOrder,
           hidden: value.phoneHidden,
           first: value.phoneFirst,
@@ -596,17 +597,37 @@ function MenusGroup() {
       <MenuEditor
         m={{
           title: 'On the PC',
-          hint: 'The menu down the left side. Settings stays so you can always get back here.',
+          hint: 'The menu down the left side. What you turn off is in More.',
           order: value.desktopOrder,
           hidden: value.desktopHidden,
           first: value.desktopFirst,
           names: DESKTOP_NAMES,
-          always: 'settings',
+          // One of the two has to stay, to get back here.
+          always: value.desktopHidden.includes('more') ? 'settings' : value.desktopHidden.includes('settings') ? 'more' : undefined,
           onOrder: (desktopOrder) => put({ desktopOrder }),
           onHidden: (desktopHidden) => put({ desktopHidden }),
           onFirst: (desktopFirst) => put({ desktopFirst }),
         }}
       />
+      {value.phoneFirst === OPENS_BY_TIME || value.desktopFirst === OPENS_BY_TIME ? (
+        <Setting title="When you sit down to call" hint="Fieldbook opens on Calls then, and on Today when a visit is near.">
+          <div className="fb-chips" role="group" aria-label="Days you call">
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((name, d) => {
+              const on = value.calling.days.includes(d);
+              return (
+                <Button key={name} variant={on ? 'primary' : 'secondary'} aria-pressed={on} onClick={() => put({ calling: { ...value.calling, days: on ? value.calling.days.filter((x) => x !== d) : [...value.calling.days, d].sort() } })}>
+                  {name}
+                </Button>
+              );
+            })}
+          </div>
+          <div className="fb-row">
+            {(['start', 'end'] as const).map((k) => (
+              <input key={k} type="time" className="fb-field" aria-label={k === 'start' ? 'From' : 'Until'} value={value.calling[k]} onChange={(e) => e.target.value && put({ calling: { ...value.calling, [k]: e.target.value } })} />
+            ))}
+          </div>
+        </Setting>
+      ) : null}
     </Group>
   );
 }
