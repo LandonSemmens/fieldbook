@@ -31,6 +31,8 @@ import { TEXTS_PAGE } from '../team/pages';
 import type { OpenSource } from '../widgets/open';
 import { type Begin, useOpens } from '../widgets/useOpens';
 import { WidgetKeeper } from '../widgets/WidgetKeeper';
+import { CallerKeeper } from '../callers/CallerKeeper';
+import type { CallerService } from '../callers/feed';
 
 const NO_ITEMS: readonly MoreItem[] = [];
 const BROWSER = browserBridge('phone');
@@ -54,6 +56,8 @@ export interface PhoneAppProps {
   field?: FieldServices;
   /** What was tapped on a widget, the live card or in Control Center. */
   opens?: OpenSource | null;
+  /** Shows a name when someone in Fieldbook calls. Only the iPhone app can. */
+  callers?: CallerService | null;
   /** Loads Ask AI's engine (the connector's rules) when it is opened. Left out: Ask AI says it isn't in this build. */
   askEngine?: (() => Promise<AskEngine>) | null;
   /** What this phone can do by itself: backups, Face ID, sharing a file. */
@@ -81,6 +85,7 @@ function PhoneInner({
   groupMe = null,
   field = NO_SERVICES,
   opens = null,
+  callers = null,
   askEngine = null,
   device = WEB_DEVICE,
   team = null,
@@ -137,6 +142,7 @@ function PhoneInner({
     <FieldContext.Provider value={field}>
     <FieldKeeper data={data} now={now} live={live} />
     <WidgetKeeper data={data} now={now} />
+    <CallerKeeper data={data} service={callers} />
     <Opener source={opens} data={data} now={now} live={live} bridge={sheetBridge} onBegin={onBegin} />
     <div className="fb-phone">
       <main className="fb-phone__main" key={visit}>

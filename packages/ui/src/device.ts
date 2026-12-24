@@ -37,6 +37,8 @@ export interface DeviceBridge {
   giveFile(name: string, text: string, type: string): Promise<void>;
   /** Told whenever a PIN is set or taken off, and when the app locks: names come off the widget and live card. */
   onLock?(state: { pin: boolean; locked: boolean }): void;
+  /** Nobody is signed in here any more, though unsent changes may still wait: no client shows outside the app. */
+  hide?(): void;
   /** Everything Fieldbook keeps on this device goes, and it starts over. The account is not touched. */
   forget(opts?: EraseOptions): Promise<void>;
 }
