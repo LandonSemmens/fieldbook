@@ -471,3 +471,6 @@
   gap: 8px;
   margin-bottom: 8px;
 }
+.fb-nowrap {
+  white-space: nowrap;
+}

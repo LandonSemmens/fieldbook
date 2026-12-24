@@ -1,6 +1,6 @@
 # Fieldbook
 
-Landon's life insurance sales app: Calls, Field, Knock, Leads and Call Review, on iPhone (Capacitor, installed with SideStore), Windows (Electron) and the web, for a team of 1 to 20 agents who each see only their own clients, synced through Supabase + PowerSync. The plan is [PLAN.md](PLAN.md); the look is [design/DESIGN.md](design/DESIGN.md).
+Landon's life insurance sales app: Calls, Today, Knock, People and Call Review, on iPhone (Capacitor, installed with SideStore), Windows (Electron) and the web, for a team of 1 to 20 agents who each see only their own clients, synced through Supabase + PowerSync. The plan is [PLAN.md](PLAN.md); the look is [design/DESIGN.md](design/DESIGN.md).
 
 **Package manager: npm** (workspaces). Node 22 or newer. Run everything from this folder.
 

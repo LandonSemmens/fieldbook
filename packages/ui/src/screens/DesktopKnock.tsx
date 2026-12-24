@@ -85,7 +85,7 @@ export function DesktopKnock({
   };
   const sitDown = (door: Door): boolean => {
     if (!work.act(door, { kind: 'sit_down' }, `${door.address}: sat down with ${door.name ?? 'them'}`)) return false;
-    setSaid(`${door.name} is on today's list in Field.`);
+    setSaid(`${door.name} is on today’s list.`);
     return true;
   };
 

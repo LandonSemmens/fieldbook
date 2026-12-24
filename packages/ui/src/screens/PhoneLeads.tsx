@@ -28,7 +28,7 @@ export function PhoneLeads({ data, now, live, onOpen, startOn = 'all' }: { data:
   const lead = booking ? data.leads.find((l) => l.id === booking) : undefined;
   if (lead)
     return (
-      <PhoneScreen title={`Book ${lead.name}`} sub={lead.address ?? lead.phone ?? ''} pill={null} onBack={() => setBooking(null)} backLabel="Leads">
+      <PhoneScreen title={`Book ${lead.name}`} sub={lead.address ?? lead.phone ?? ''} pill={null} onBack={() => setBooking(null)} backLabel="People">
         <BookPerson
           lead={lead}
           data={data}
@@ -44,7 +44,7 @@ export function PhoneLeads({ data, now, live, onOpen, startOn = 'all' }: { data:
     );
 
   return (
-    <PhoneScreen title="Leads" sub="Booked, met, signed">
+    <PhoneScreen title="People" sub="Booked, met, signed">
       <label className="fb-leads__find">
         <span className="fb-line__icon" aria-hidden="true">
           <Icon name="leads" />

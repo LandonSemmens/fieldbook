@@ -361,10 +361,10 @@ function takeOff(w: Working, t: Touch): boolean {
     if (may(true) === 'skip') return true;
     if (may(true) === 'no') {
       w.hold(key);
-      w.keep(`${who} stays in Leads, because something else has been added for them since.`);
+      w.keep(`${who} stays in People, because something else has been added for them since.`);
       return false;
     }
-    w.overwrite({ who, label: 'the person', now: 'in Leads, with what you added since', back: 'hidden from Leads (what you added stays, out of sight)' });
+    w.overwrite({ who, label: 'the person', now: 'in People, with what you added since', back: 'hidden from People (what you added stays, out of sight)' });
   }
   w.write(t.table, t.id, TAKE_OFF[t.table](w.ctx.now.toISOString()));
   return true;

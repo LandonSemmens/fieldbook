@@ -1,7 +1,6 @@
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { PrintPage } from '../calls/PrintPage';
 import { ScriptsPage } from '../calls/ScriptsPage';
-import { AiPage } from './AiPage';
 import { GroupMePage } from './GroupMePage';
 import { Icon, type IconName } from '../components/icons';
 import { GROUP_WORDS, type GroupId, settingsOf } from '@fieldbook/core/settings';
@@ -16,6 +15,7 @@ import { SyncedCalls } from '../review/PhoneReview';
 import { PhoneScreen } from './PhoneScreen';
 
 // Opened now and then, so it stays out of the first screen.
+const AiPage = lazy(() => import('./AiPage').then((m) => ({ default: m.AiPage })));
 const DaySheets = lazy(() => import('../sheet/DaySheets').then((m) => ({ default: m.DaySheets })));
 
 export interface MoreItem {
@@ -40,7 +40,7 @@ const WORK = (data: AppData, now: Date, live: LiveData, bridge: SheetBridge): Mo
     render: () => <ScriptsPage data={data} now={now} update={live.update} layout="phone" />,
   },
   { id: 'groupme', label: 'GroupMe', hint: 'The messages for your team chat', icon: 'chat', render: () => <GroupMePage data={data} now={now} /> },
-  { id: 'ask', label: 'Ask AI', hint: 'Say what to change, an AI app does it', icon: 'sparkle', sub: 'Your own AI app works it out. You check it, then save.', render: () => <AiPage data={data} now={now} live={live} bridge={bridge} layout="phone" /> },
+  { id: 'ask', label: 'Ask AI', hint: 'Say what to change, an AI app does it', icon: 'sparkle', sub: 'Your own AI app works it out. You check it, then save.', render: () => <Suspense fallback={null}><AiPage data={data} now={now} live={live} bridge={bridge} layout="phone" /></Suspense> },
   { id: PHOTOS, label: 'Day sheet photos', hint: 'Read your paper sheet', icon: 'camera', render: () => null },
   { id: 'print', label: 'Print another day', hint: 'Any day, or a blank sheet to write on', icon: 'print', render: () => <PrintPage data={data} now={now} layout="phone" /> },
 ];

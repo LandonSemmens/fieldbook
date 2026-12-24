@@ -181,7 +181,7 @@ export function PersonPage({
               on={Boolean(lead.archived_at)}
               onLabel="Off your list"
               offLabel="On your list"
-              hint={lead.archived_at ? 'Hidden from Leads and Calls. Their history stays.' : 'Shows in Leads.'}
+              hint={lead.archived_at ? 'Hidden from People and Calls. Their history stays.' : 'Shows in People.'}
               turnOn="Take off my list"
               turnOff="Bring back"
               onSet={(off) => save(off ? 'took them off your list' : 'brought them back', () => setOffList(lead, off, existing(), ctx()))}

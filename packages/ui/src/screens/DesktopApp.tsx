@@ -35,7 +35,6 @@ import { PersonPage } from './PersonPage';
 import { AskContext, type AskEngine } from '../ask';
 import { DesktopKnock } from './DesktopKnock';
 import { DesktopLeads } from './DesktopLeads';
-import { AiPage } from './AiPage';
 import { GroupMePage } from './GroupMePage';
 import type { ReminderDevice } from '@fieldbook/core/reminders';
 import type { TeamApi } from '@fieldbook/core/team';
@@ -49,6 +48,7 @@ import { Group, type MoreItem } from './PhoneMore';
 import { StartCallContext } from '../calls/CallLink';
 import { SearchButton, SearchHost, type SearchPage, settingsPages } from './Search';
 
+const AiPage = lazy(() => import('./AiPage').then((m) => ({ default: m.AiPage })));
 const DaySheets = lazy(() => import('../sheet/DaySheets').then((m) => ({ default: m.DaySheets })));
 
 const IDLE: RecorderState = { recording: false };
@@ -233,7 +233,7 @@ function Field({ data, now, bridge, live, onOpen, onTexts, onTry }: { onTexts: (
   if (photos)
     return (
       <Suspense fallback={null}>
-        <DaySheets layout="desktop" data={data} now={now} bridge={bridge} apply={live.apply} backLabel="Field" onBack={() => setPhotos(false)} />
+        <DaySheets layout="desktop" data={data} now={now} bridge={bridge} apply={live.apply} backLabel="Today" onBack={() => setPhotos(false)} />
       </Suspense>
     );
   if (f.page) return f.page;
@@ -311,7 +311,7 @@ function Ask({ data, now, live, bridge }: { data: AppData; now: Date; live: Live
     <>
       <Header section="ask" now={now} />
       <main className="fb-desktop__content" style={{ maxWidth: 680 }}>
-        <AiPage data={data} now={now} live={live} bridge={bridge} layout="desktop" />
+        <Suspense fallback={null}><AiPage data={data} now={now} live={live} bridge={bridge} layout="desktop" /></Suspense>
       </main>
     </>
   );

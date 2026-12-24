@@ -73,7 +73,7 @@ export function ImportPage({ data, now, live, onBack }: { data: AppData; now: Da
       <Button onClick={onBack}>Back to Review</Button>
       <h2 className="fb-rv__h1">Bring over your old Call Review follow-ups and contacts</h2>
       <p style={{ margin: 0, maxWidth: '64ch' }}>
-        Your follow-ups become callbacks. Your contacts become people in Leads. Nothing changes until you press the button below, and you can take it all back afterwards. The old Call Review is not changed.
+        Your follow-ups become callbacks. Your contacts become new people here. Nothing changes until you press the button below, and you can take it all back afterwards. The old Call Review is not changed.
       </p>
       {fail ? <p className="fb-rv__note fb-rv__note--bad" role="alert">{fail}</p> : null}
       {!preview && !fail ? <p className="fb-muted" role="status">Reading your old follow-ups and contacts…</p> : null}
@@ -112,7 +112,7 @@ export function ImportPage({ data, now, live, onBack }: { data: AppData; now: Da
             ))}
           </section>
           <section className="fb-card fb-rv__import" aria-label="Contacts">
-            <h3 className="fb-title" style={{ margin: 0 }}>Contacts → Leads ({contacts.size} of {preview.contacts.length})</h3>
+            <h3 className="fb-title" style={{ margin: 0 }}>Contacts → People ({contacts.size} of {preview.contacts.length})</h3>
             {preview.contacts.length === 0 ? <p className="fb-muted">No contacts to bring over.</p> : null}
             {preview.contacts.map((c) => (
               <label key={c.key} className={c.duplicateOf ? 'fb-rv__imp fb-rv__imp--skip' : 'fb-rv__imp'}>

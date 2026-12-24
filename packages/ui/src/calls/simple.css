@@ -890,3 +890,8 @@ a.fb-l__link:not(.fb-btn) {
   color: var(--fb-blue-deep);
   text-underline-offset: 3px;
 }
+.fb-phone__date {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -149,7 +149,7 @@ function Now({ card, onMoveLate }: { card: NowCard; onMoveLate: (c: LateCard) =>
       <section className="fb-card fb-leaveby" style={{ padding: '10px 14px' }} aria-label="Leave by">
         <div>
           <div className="fb-label">Leave by</div>
-          <div className="fb-mono fb-leaveby__time">{card.time}</div>
+          <div className="fb-mono fb-leaveby__time fb-nowrap">{card.time}</div>
         </div>
         <div style={{ textAlign: 'right', minWidth: 0 }}>
           <div style={{ fontWeight: 600 }}>{card.inMin > 0 ? `in ${lasts(card.inMin)}` : 'Go now'}</div>

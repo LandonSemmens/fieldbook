@@ -19,7 +19,7 @@ Since 2026-12-22 it is for a team of 1 to 20 agents like him. Each keeps their o
 ## Product Purpose
 
 Fieldbook replaces the paper day sheet and the loose notes around it. It has five parts:
-- **Calls:** phone booking from a list of callbacks, with a two-day booking board, and virtual presentations by phone.
+- **Calls:** he fills out the day sheet while he talks, from a list of callbacks, and prints it at the end. Virtual presentations by phone start here too. The fewest taps wins over everything else on this screen.
 - **Field:** the whole day in one list, a map, time-window routes, running late, visit outcomes, and the Closed message he copies to his group.
 - **Knock:** house to house or a whole apartment complex.
 - **Leads:** clients, personal notes from calls, 1-year check-ins.

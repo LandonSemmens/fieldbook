@@ -291,7 +291,7 @@ Measure: running copy stays under 65 characters. Scale steps are 11, 12, 13, 16,
 - **Touch targets:** at least 44 x 44 pt, with 8 pt between targets. Seats, tab items, chips that act, and outcome buttons all meet this. Text-only links get 44 pt of height from padding.
 - **Bright sun:** ink on paper or white only for anything he must read at a glance. Muted is for secondary text (5.4:1 or better). No text under 12 pt. No pale-on-pale pairs. Borders on controls use Edge (3:1), not Line.
 - **One hand:** primary actions sit in the lower half, within thumb reach: the action bar above the tab bar, bottom sheets for confirm steps, and outcome buttons in a 2 x 2 grid. Nothing that commits sits in the top third.
-- **Left menu becomes a bottom tab bar:** Calls, Field, Knock, Leads, then **More** (Call Review, scripts and messages, sheets, AI changes, widgets, sync, settings). Active tab is an ink pill with white text, like the desktop menu. The ruled-square logo moves to the top-left of the screen title row.
+- **Left menu becomes a bottom tab bar:** Today, Calls, Knock, People, then **More** (Phase 6e, below). Active tab is an ink pill with white text, like the desktop menu. The ruled-square logo moves to the top-left of the screen title row.
 - **Stats bar:** three numbers in the header: Dials, Talked, Booked on Calls; Left, Driving, Done on Field; Doors, Talked, Booked on Knock. The recording light sits at the right on Calls, and "Saved on this phone" on the rest. The stats are text with numbers; no charts.
 - **Keyboard:** the notes box stays visible above the keyboard; outcome keys 1 to 5 become the outcome buttons.
 - **Offline:** every screen works from the local copy; a "Saved on this phone" line replaces a spinner.
@@ -309,7 +309,7 @@ Radii: chip 4, control 6, card 8, panel 10, phone sheet 20, pill 999. Borders ar
 ## Components
 
 ### Side menu (desktop) and tab bar (phone)
-84 px rail on desktop: logo, then six items (Calls, Field, Leads, Review, Scripts, Settings), each a 68 px wide tile with a 20 px line icon over an 11 px label. Active: ink fill, white text, 8 px radius. Phone: 5 items in a white bar (49 pt) over a 34 pt safe area, 24 px icons, 11 pt labels, 1 px rule above.
+84 px rail on desktop: logo, then six items (Calls, Today, Knock, People, Review, More), each a 68 px wide tile with a 20 px line icon over an 11 px label. Active: ink fill, white text, 8 px radius. Phone: 5 items in a white bar (49 pt) over a 34 pt safe area, 24 px icons, 11 pt labels, 1 px rule above.
 
 ### Stats bar
 Three stats with a mono number and a sans label. Dials and Talked in ink, Booked in booked-green. Beside them the recorder pill.
@@ -429,3 +429,20 @@ Same `.fb-*` system. No new fonts, colors or boards. Styles are in `packages/ui/
 - **Address trouble** (`.fb-f-check`): a yellow card with a bold line on what is wrong and two buttons: put the pin, or fix the address.
 - **PC:** the list is on the left (up to 520 px) and the map is always on the right. Under 1000 px the map goes below the list.
 - **Rough:** any driving time worked out from distance says "rough" wherever it shows.
+
+## Additions 2026-12-24 (Phase 6e, the simple version)
+
+These replace anything above that says otherwise. The colors, type and components did not change.
+
+- **Judge every screen by taps.** `packages/ui/test/taps.test.tsx` does each job on the real screens and fails when it takes more clicks than agreed. A change that adds a tap has to change that test on purpose.
+- **Calls on the PC is the day sheet.** The paper fills the page and is edited in place. Above it one line has the sheet's own columns (Time, Name, Address, Phone, Sponsor, Notes). Enter puts them on the sheet. Keys 1 to 5 are the calls with no time. The two-day booking board is gone from Calls; it is still used to book from a door, a check-in and a reschedule.
+- **Two sheets side by side from 1420 px,** tabs with counts under that.
+- **No confirm steps.** An action happens on the tap. One notice says what happened, with Undo in it.
+- **The paper is always black on white,** in dark mode too. Only the row about to be filled is tinted blue, and a row just added is tinted green.
+- **Calls on the phone:** the next person with one blue Call button, then one screen for the call. Open times are 52 px buttons, four across. A time close to another stop comes first, is green, and says the minutes.
+- **Today (id `field`):** the stop he is at or going to is on the page: who, the counts, Closed, the other outcomes. The one blue button in reach drives to the next stop.
+- **Menus:** PC has Calls, Today, Knock, People, Review, More. Phone has Today, Calls, Knock, People, More. What isn't in the menu is a row on More, so nothing is ever out of reach. His own order and hiding win.
+- **One search box** (Ctrl+K on the PC, the magnifier on the phone) finds people, numbers, pages and settings.
+- **Settings:** Schedule, GroupMe messages, Driving, Reminders and Look first; the rest fold out under More settings.
+- **Every page opens at its top.** `PhoneScreen` and `SheetFrame` do it when the title changes.
+- **Calling from anywhere** goes through `calls/CallLink.tsx`: it dials, and Calls opens with them on the line.

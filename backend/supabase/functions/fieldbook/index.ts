@@ -672,18 +672,6 @@ function addFact(input, existing, ctx) {
 }
 
 // packages/core/src/settings.ts
-/**
-* His settings: how Fieldbook is set up for him, one row per person, synced.
-*
-* Every default is what the app did before settings existed, so nothing
-* changes until he changes it. A group that can't be read (an older version,
-* a typo) falls back to its default and the rest are kept: opening the app
-* never fails on a setting.
-*
-* Settings belong to the signed-in agent. They are never something an AI app
-* can read through a write tool or change: the connector has no tool for them
-* and the database refuses an AI app's write (limit_ai_apps).
-*/
 const GROUPS$1 = [
 	"schedule",
 	"messages",
@@ -712,9 +700,11 @@ const ACCENTS = [
 	"purple",
 	"graphite"
 ];
+/** "Opens first" when the app picks: by his calling hours and the visits near now (open-on.ts). */
+const OPENS_BY_TIME = "auto";
 const PHONE_TAB_IDS = [
-	"calls",
 	"field",
+	"calls",
 	"knock",
 	"leads"
 ];
@@ -815,10 +805,20 @@ const DEFAULT_SETTINGS = {
 	menus: {
 		phoneOrder: [...PHONE_TAB_IDS],
 		phoneHidden: [],
-		phoneFirst: "calls",
+		phoneFirst: OPENS_BY_TIME,
 		desktopOrder: [...DESKTOP_SECTION_IDS],
-		desktopHidden: [],
-		desktopFirst: "calls"
+		desktopHidden: [
+			"scripts",
+			"groupme",
+			"ask",
+			"settings"
+		],
+		desktopFirst: OPENS_BY_TIME,
+		calling: {
+			days: [1, 4],
+			start: "12:00",
+			end: "21:00"
+		}
 	},
 	lists: {
 		leadColumns: [...LEAD_COLUMNS],
@@ -935,10 +935,26 @@ const readers = {
 		const phoneOrder = completeOrder(o.phoneOrder, PHONE_TAB_IDS);
 		const desktopOrder = completeOrder(o.desktopOrder, DESKTOP_SECTION_IDS);
 		const phoneHidden = (ids(o.phoneHidden, PHONE_TAB_IDS) ?? []).slice(0, PHONE_TAB_IDS.length - 1);
-		const desktopHidden = (ids(o.desktopHidden, DESKTOP_SECTION_IDS) ?? []).filter((x) => x !== "settings");
+		const off = ids(o.desktopHidden, DESKTOP_SECTION_IDS) ?? d.desktopHidden;
+		const desktopHidden = off.includes("more") ? off.filter((x) => x !== "settings") : [...off];
 		const shown = (order, hidden, first, fallback) => {
 			const list = order.filter((x) => !hidden.includes(x));
+			if (first === void 0 || first === "auto") return OPENS_BY_TIME;
 			return typeof first === "string" && list.includes(first) ? first : list[0] ?? fallback;
+		};
+		const c = isObj(o.calling) ? o.calling : {};
+		const clock = (v, fallback) => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : fallback;
+		const start = clock(c.start, d.calling.start);
+		const end = clock(c.end, d.calling.end);
+		const calling = {
+			days: Array.isArray(c.days) ? [...new Set(c.days.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort() : [...d.calling.days],
+			...start < end ? {
+				start,
+				end
+			} : {
+				start: d.calling.start,
+				end: d.calling.end
+			}
 		};
 		return {
 			phoneOrder,
@@ -946,7 +962,8 @@ const readers = {
 			phoneFirst: shown(phoneOrder, phoneHidden, o.phoneFirst, d.phoneFirst),
 			desktopOrder,
 			desktopHidden,
-			desktopFirst: shown(desktopOrder, desktopHidden, o.desktopFirst, d.desktopFirst)
+			desktopFirst: shown(desktopOrder, desktopHidden, o.desktopFirst, d.desktopFirst),
+			calling
 		};
 	},
 	lists(raw) {

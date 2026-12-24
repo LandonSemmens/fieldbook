@@ -126,7 +126,7 @@ describe('undo of something added', () => {
     // No answer moved the callback to the next try, so that is his now too.
     expect(r.kept).toEqual([
       'Nina Cobb: the callback changed again since, so that stays as it is now.',
-      'Nina Cobb stays in Leads, because something else has been added for them since.',
+      'Nina Cobb stays in People, because something else has been added for them since.',
     ]);
     expect(who(made.leadId!).archived_at).toBeNull();
     expect(db.callbacks[0]!.status).toBe('open');

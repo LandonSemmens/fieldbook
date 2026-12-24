@@ -56,7 +56,7 @@ export function PhoneKnock({ data, now, live, onOpen, start, openAt = null }: { 
 
   const sitDown = (door: Door): boolean => {
     if (!work.act(door, { kind: 'sit_down' }, `${door.address}: sat down with ${door.name ?? 'them'}`)) return false;
-    setSaid(`${door.name} is on today's list in Field.`);
+    setSaid(`${door.name} is on today’s list.`);
     return true;
   };
   const startBooking = (door: Door) => {

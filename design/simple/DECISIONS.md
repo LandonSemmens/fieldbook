@@ -30,4 +30,14 @@ PhoneScreen/SheetFrame scroll to top when title changes. Review opens on the new
 TESTS: jsdom + @testing-library/user-event in packages/ui (dev deps) render the real DesktopApp/PhoneApp and count taps; headless Chrome via CDP for pictures (see older scratchpad cdp.mjs / shoot.mjs under AppData\Local\Temp\claude\s\*). BEFORE pictures: take from main-state with git worktree/stash-free: run dev server before UI changes on 5213/5214, or from fieldbook-phase7 checkout.
 
 ## Progress
-(nothing built yet)
+Built 2026-12-24 on `main`: core line rules, PC Calls, phone Calls, Today, menus + search + opening page + Settings + Ask AI + Call links, tap test, docs.
+
+Different from the design above:
+- PC Calls has no strip of its own: stats, the notice with Undo, Search and the recording light share the normal header.
+- "Not them" frees a wrongly matched number for this call, then offers "Every time from now on".
+- Calling hours are in Settings, Menus, beside "Opens first" (Mon and Thu, 12 to 9 to begin with), not in Schedule.
+- The PC stays on Calls in calling hours even when a visit is near. The phone goes to Today.
+- Call works from any person's row and opens them on the line.
+- Closed: the counts sit above the button and are kept by stop (`fieldbook.sale.<id>`) until it is marked, and come back after Undo.
+
+Unproven: a real iPhone (dial, copy + GroupMe, print or share), a real printer, a screen reader by ear.
