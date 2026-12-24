@@ -6,7 +6,6 @@ import WidgetKit
 private enum Open {
     static let directions = URL(string: "fieldbook://route/directions")!
     static let here = URL(string: "fieldbook://route/here")!
-    static let late = URL(string: "fieldbook://route/late")!
 }
 
 struct RouteLiveActivity: Widget {
@@ -24,7 +23,7 @@ struct RouteLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(spacing: 8) {
                         CardButton(title: "Directions", url: Open.directions, fill: Island.time, words: .black)
-                        CardButton(title: "Running late", url: Open.late, fill: Island.quietFill, words: .white)
+                        CardButton(title: "I'm here", url: Open.here, fill: Island.quietFill, words: .white)
                     }
                     .padding(.top, 4)
                 }
@@ -57,10 +56,10 @@ private struct IslandPlace: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(next.name)
+            Text(next.isPrivate ? "Next stop" : next.name)
                 .font(.headline)
                 .foregroundStyle(Color.white)
-            Text(next.street)
+            Text(next.isPrivate ? "Open Fieldbook for who" : next.street)
                 .font(.footnote)
                 .foregroundStyle(Color.white.opacity(0.75))
         }
@@ -132,7 +131,7 @@ private struct LockScreenCard: View {
                     Text("Next, \(next.startsAt, format: .dateTime.hour().minute())")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(colors.muted)
-                    Text(state.hideNames ? next.street : next.name)
+                    Text(next.isPrivate ? "Open Fieldbook for who" : state.hideNames ? next.street : next.name)
                         .font(.title3.bold())
                         .foregroundStyle(colors.ink)
                     Text("\(next.driveMin) min drive, \(next.stopsAfter) stops after")

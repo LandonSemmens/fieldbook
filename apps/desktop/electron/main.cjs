@@ -4,13 +4,30 @@
 //   npm run start -w @fieldbook/desktop            -> loads dist/index.html (run the build first)
 //   FIELDBOOK_DEV_URL=http://localhost:5174 ...    -> loads the Vite dev server
 //   ... --snapshot [path.png]                      -> saves a screenshot after load, then quits (used for checks)
-const { app, BrowserWindow, ipcMain, nativeTheme, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme, net, protocol, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const backup = require('./backup.cjs');
 const connector = require('./connector.cjs');
 const consent = require('./consent.cjs');
 const find = require('./find.cjs');
 const sheets = require('./sheets.cjs');
+
+// The page is served from here, not opened as a file: a file has no address of its own, and the browser won't
+// run a database or its worker for one. What the page keeps is filed under this address, so it must not change.
+const PAGE = 'fieldbook://app/';
+const DIST = path.join(__dirname, '..', 'dist');
+protocol.registerSchemesAsPrivileged([{ scheme: 'fieldbook', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }]);
+function servePage() {
+  protocol.handle('fieldbook', (request) => {
+    const { host, pathname } = new URL(request.url);
+    const file = path.join(DIST, pathname === '/' ? 'index.html' : decodeURIComponent(pathname));
+    // Only the app's own built files.
+    if (host !== 'app' || !file.startsWith(DIST + path.sep)) return new Response('', { status: 404 });
+    return net.fetch(pathToFileURL(file).toString()).catch(() => new Response('', { status: 404 }));
+  });
+}
 
 const devUrl = process.env.FIELDBOOK_DEV_URL;
 const snapIdx = process.argv.indexOf('--snapshot');
@@ -75,12 +92,12 @@ function createWindow() {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => {
-    if (devUrl && url.startsWith(devUrl)) return;
+    if (url.startsWith(devUrl || PAGE)) return;
     e.preventDefault();
   });
 
   if (devUrl) win.loadURL(devUrl);
-  else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  else win.loadURL(PAGE);
 
   if (snapshotPath) {
     win.webContents.once('did-finish-load', () => {
@@ -106,11 +123,13 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(() => {
+  servePage();
   sheets.listen();
   find.listen();
   if (!snapshotPath) {
     connector.listen(() => win);
     consent.listen();
+    backup.listen(() => win, path.join(app.getPath('userData'), 'backups.json'));
   }
   loadTheme();
   createWindow();

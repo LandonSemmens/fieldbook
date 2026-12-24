@@ -28,16 +28,44 @@ enum AppTheme: String {
     }
 }
 
+/// Whether a PIN is on. The web app owns the PIN itself (packages/ui/src/lock.tsx); this only knows that there is one.
+enum AppPin {
+    static let key = "fieldbook.pin"
+    static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
+}
+
 /// Capacitor's screen, plus Fieldbook's own plugin and colors.
 class FieldbookViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(FieldbookLivePlugin())
         bridge?.registerPluginInstance(FieldbookSheetsPlugin())
+        bridge?.registerPluginInstance(FieldbookDevicePlugin())
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         applyTheme()
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(cover), name: UIApplication.willResignActiveNotification, object: nil)
+        center.addObserver(self, selector: #selector(uncover), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    /// Over the page before iPhone takes its picture for the app switcher, while a PIN is on.
+    private lazy var curtain: UIView = {
+        let plain = UIView()
+        plain.backgroundColor = AppTheme.ground
+        plain.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        return plain
+    }()
+
+    @objc private func cover() {
+        guard AppPin.isOn else { return }
+        curtain.frame = view.bounds
+        view.addSubview(curtain)
+    }
+
+    @objc private func uncover() {
+        curtain.removeFromSuperview()
     }
 
     override func viewDidAppear(_ animated: Bool) {

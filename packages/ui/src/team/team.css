@@ -46,6 +46,11 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+@media (max-width: 700px) {
+  .fb-lock {
+    font-size: var(--fb-size-16);
+  }
+}
 @media print {
   html[data-locked] body > * {
     display: none !important;
@@ -72,6 +77,7 @@
 }
 
 .fb-team {
+  max-width: 680px;
   display: flex;
   flex-direction: column;
   gap: var(--fb-space-lg);
@@ -84,6 +90,10 @@
   margin: 0;
   font-size: var(--fb-size-16);
   font-weight: 700;
+}
+.fb-team > p:empty,
+.fb-team__part > p:empty {
+  display: none;
 }
 .fb-team__part {
   display: flex;

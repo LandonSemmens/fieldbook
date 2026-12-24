@@ -1,10 +1,10 @@
 import { ASSISTANT_NAMES } from '@fieldbook/core/ai-changes';
 import { isEmail, sendCode, verifyCode } from '@fieldbook/core/sync/auth';
 import { allow, readRequest, refuse, type Request } from '@fieldbook/core/sync/consent';
-import { Button } from '@fieldbook/ui/components/Button';
-import { Logo } from '@fieldbook/ui/components/Logo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { type FormEvent, type ReactNode, useState } from 'react';
+import { Button } from '../components/Button';
+import { Logo } from '../components/Logo';
 
 type Ask = Extract<Request, { kind: 'ask' }>;
 
@@ -20,7 +20,7 @@ export function Consent({ supabase, authorizationId, go }: { supabase: SupabaseC
   if (!supabase)
     return (
       <Page title="Not set up yet">
-        <p>The online account for Fieldbook isn’t set up yet, so no AI app can be let in. The steps are in backend/SETUP.md.</p>
+        <p>The online account for Fieldbook isn’t set up yet, so no AI app can be let in. That is your admin’s job, and the steps are in backend/SETUP.md.</p>
       </Page>
     );
   if (!authorizationId)

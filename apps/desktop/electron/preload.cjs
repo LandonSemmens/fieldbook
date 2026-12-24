@@ -33,10 +33,23 @@ const connector = {
 
 // Where an address is on the map (find.cjs).
 const find = { address: (line) => ipcRenderer.invoke('find:address', line) };
+// Nightly copies of his own data (backup.cjs). `practice` is the made-up data's own folder.
+const backups = {
+  where: (practice) => ipcRenderer.invoke('backup:where', practice),
+  choose: (practice) => ipcRenderer.invoke('backup:choose', practice),
+  list: (practice) => ipcRenderer.invoke('backup:list', practice),
+  save: (practice, name, text) => ipcRenderer.invoke('backup:save', practice, name, text),
+  read: (practice, name) => ipcRenderer.invoke('backup:read', practice, name),
+  drop: (practice, names) => ipcRenderer.invoke('backup:drop', practice, names),
+};
+
+// A new page, after signing out for one, starts with Claude Code shut out until its rows are there.
+ipcRenderer.send('connector:ready', false);
 
 contextBridge.exposeInMainWorld('fieldbookShell', {
   setTheme: (pref) => ipcRenderer.send('fieldbook:theme', pref),
   sheets,
   connector,
   find,
+  backups,
 });

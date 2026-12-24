@@ -114,7 +114,7 @@ function Agents({ team, api, busy, act }: Part) {
       {gone.length ? (
         <section className="fb-team__part" aria-label="Removed">
           <h2>Removed ({gone.length})</h2>
-          <p>They can’t sign in. Nothing of theirs is deleted until you decide, and you only see how many clients there are, never who.</p>
+          <p>They can’t sign in. Nothing of theirs is deleted until you decide, and you only see how many clients there are. You see who they are only if you take them over yourself.</p>
           <div>
             {gone.map((a) => (
               <Gone key={a.id} agent={a} team={team} api={api} busy={busy} act={act} />
@@ -144,12 +144,13 @@ function AgentRow({ agent: a, children }: { agent: TeamAgent; children?: React.R
 function Gone({ agent: a, team, api, busy, act }: Part & { agent: TeamAgent }) {
   const [to, setTo] = useState('');
   const id = useId();
-  // Not to the admin: that would let the admin read another agent's clients.
-  const choices = team.agents.filter((x) => x.status === 'active' && x.role !== 'admin');
+  // Other agents first. The admin last: that is the one choice that shows the admin who they are.
+  const choices = team.agents.filter((x) => x.status === 'active').sort((x, y) => Number(x.role === 'admin') - Number(y.role === 'admin'));
   const target = choices.find((x) => x.id === to);
+  const mine = target?.role === 'admin';
   return (
     <AgentRow agent={a}>
-      <span>{a.people ? `${people(a.people)} waiting for a new agent` : 'No clients waiting'}</span>
+      <span>{a.people ? `${people(a.people)} waiting to be handed off` : 'No clients waiting'}</span>
       {a.people && choices.length ? (
         <div className="fb-team__part">
           <label className="fb-field-label" htmlFor={id}>
@@ -159,23 +160,23 @@ function Gone({ agent: a, team, api, busy, act }: Part & { agent: TeamAgent }) {
             <option value="">Pick an agent</option>
             {choices.map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name}
+                {x.role === 'admin' ? `Me, ${x.name}` : x.name}
               </option>
             ))}
           </select>
+          {mine ? <p>They become your clients. You will see their names, numbers and notes, and so will any AI app you let in.</p> : null}
         </div>
       ) : null}
-      {a.people && !choices.length ? <p className="fb-muted">There is no other agent to hand them to yet.</p> : null}
       <div className="fb-team__buttons">
         {target ? (
           <SureButton
             key={target.id}
             variant="primary"
-            sure={`Tap again: ${people(a.people!)} to ${first(target.name)}`}
+            sure={`Tap again: ${people(a.people!)} to ${mine ? 'you' : first(target.name)}`}
             disabled={busy}
-            onSure={() => act(() => api.admin.handOff(a.id, target.id), `${people(a.people!)} went from ${a.name} to ${target.name}. You can take it back for 30 days, in History.`)}
+            onSure={() => act(() => api.admin.handOff(a.id, target.id), `${people(a.people!)} went from ${a.name} to ${mine ? 'you' : target.name}. You can take it back for 30 days, in History.`)}
           >
-            Hand off {people(a.people!)}
+            {mine ? 'Take over' : 'Hand off'} {people(a.people!)}
           </SureButton>
         ) : null}
         <SureButton sure={`Tap again to let ${first(a.name)} in`} disabled={busy} onSure={() => act(() => api.admin.restore(a.id), `${a.name} can sign in again.`)}>

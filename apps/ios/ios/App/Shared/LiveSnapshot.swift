@@ -8,6 +8,16 @@ struct NextStop: Codable, Hashable {
     var leaveAt: Date
     var driveMin: Int
     var stopsAfter: Int
+
+    /// Times only. Used whenever the app has a PIN: who and where are not even saved for the widgets.
+    var withoutClient: NextStop {
+        var stop = self
+        stop.name = ""
+        stop.street = ""
+        return stop
+    }
+
+    var isPrivate: Bool { name.isEmpty }
 }
 
 /// Everything the widgets know: one small JSON file, written by the app, read by the widgets.

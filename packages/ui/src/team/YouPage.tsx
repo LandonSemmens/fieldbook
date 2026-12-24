@@ -29,7 +29,7 @@ export function NameField({ data, live, onSaved }: { data: AppData; live: LiveDa
       <label className="fb-field-label" htmlFor={id}>
         First and last name
       </label>
-      <input id={id} className="fb-field" style={{ minHeight: 'var(--fb-target)' }} autoComplete="name" maxLength={80} value={name} onChange={(e) => (setSaved(false), setName(e.target.value))} />
+      <input id={id} className="fb-field" style={{ minHeight: 'var(--fb-target)' }} autoComplete="name" maxLength={60} value={name} onChange={(e) => (setSaved(false), setName(e.target.value))} />
       <p className="fb-muted">Your scripts and texts say “this is {clean.split(' ')[0] || 'your first name'}”. Your printed sheet has the whole name.</p>
       {onSaved ? null : (
         <div className="fb-team__buttons">

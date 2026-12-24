@@ -28,6 +28,8 @@ export interface LiveStatus {
 export interface FieldbookLivePlugin {
   /** Colors the iPhone's own parts (status bar, the ground behind the page) and the widgets. */
   setTheme(options: { theme: ThemePref }): Promise<void>;
+  /** A PIN is on: the widgets, the card and the app switcher picture hold no client at all. */
+  setPrivate(options: { on: boolean }): Promise<void>;
   /** Saves what the widgets show and redraws them. Leaving out `next` empties them. */
   save(options: { next?: NextStop; hideNames: boolean }): Promise<LiveStatus>;
   startCard(options: { next: NextStop; hideNames: boolean }): Promise<LiveStatus>;

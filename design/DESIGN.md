@@ -401,6 +401,20 @@ These extend the same `.fb-*` system. No new fonts, no new status colors.
 - **Spacing (density):** Roomy (today) or Compact (`data-density`). Compact tightens list rows and gaps only; touch targets stay at least 44 px on the phone.
 - **Light or dark** is kept on each device, not synced, and is picked inside Look.
 
+## Additions 2026-12-24 (Phase 5c)
+
+Same `.fb-*` system. No new fonts, colors or boards. Styles are in `packages/ui/src/team/team.css`.
+
+- **Team pages** (`.fb-team`): one column, at most 680 px on the PC. Parts are split by a hairline and a bold title, not by cards.
+- **Two taps for anything big** (`SureButton`): the first tap changes the words on the button ("Tap again to remove Nia"), the second does it. It goes back by itself after a few seconds. Used for removing, handing off, signing out devices and bringing a backup back.
+- **PIN screen** (`.fb-lock`): the logo, one box, one button, on plain paper. No names, no counts, nothing of the day behind it. Face ID is asked for by itself where there is one, and the PIN always works.
+- **First-time walkthrough** (`.fb-welcome`): one question a page, "Step 2 of 8" above the title, and Back, Skip all this and Next fixed at the bottom.
+- **Warnings about a teammate** (door already worked, do not call): amber tint, one sentence, a day and never a person.
+- **Too little to say:** a number from a few visits says how many it comes from, and below the limit the page says "not enough yet" in words. Never a percentage from a handful.
+- **Scoreboard:** a plain list, most signed first, never a podium or a color for first and last. Only people who opted in, and it says so.
+- **What a version can't do** is written on the page where someone would look for it, never a dead button.
+- **Web version:** phone layout under 960 px wide, PC layout above. Picked once, when it opens. The browser's own bar takes the color of the app's top edge.
+- **Widget and live card with a PIN on:** the time stays, the name says "Locked", and the street is gone.
 ## Additions 2026-12-24 (Phase 6, Field)
 
 - **Top card:** one card says the one thing to do now: Leave by, Leave now (red words, how late, and one button that moves the booked time after a second tap), Now, Next, or "That's the day done". Never two at once.

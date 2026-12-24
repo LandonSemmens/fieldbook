@@ -11,6 +11,8 @@ import { deleteOldPhotos, deviceStore, type Sheet, type SheetStore } from './sto
 let shared: SheetStore | null = null;
 /** One store for the whole app. */
 export const sheetStore = () => (shared ??= deviceStore());
+/** Once someone is signed in, their sheets sync (online/sheets.ts). Set before any screen is made. */
+export const setSheetStore = (store: SheetStore): void => void (shared = store);
 
 const watching = new Set<() => void>();
 /** Call after changing a sheet from outside this screen: the connector, or Undo. */

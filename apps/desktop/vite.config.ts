@@ -15,6 +15,9 @@ export default defineConfig({
   base: './',
   // One .env.local at the repo root serves both shells.
   envDir: '../..',
+  // The local database runs in a worker of its own, and brings its own wasm file.
+  worker: { format: 'es' },
+  optimizeDeps: { exclude: ['@powersync/web'] },
   // theme.js, shared by both apps.
   publicDir: '../../packages/ui/public',
   build: { outDir: 'dist', emptyOutDir: true, rolldownOptions: { input: ['index.html', 'lab.html', 'consent.html'] } },

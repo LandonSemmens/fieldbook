@@ -1,8 +1,8 @@
 /**
  * Sheet photos on this device, in the browser's own database. Kept here so a
- * photo survives while he is over in Claude or Gemini. Nothing is uploaded.
- * With sync (Phase 2's accounts) the photo moves to the private bucket and the
- * rows to source_docs; the shape is already the same.
+ * photo survives while he is over in Claude or Gemini. Used with made-up
+ * people only, and nothing is uploaded. Signed in, online/sheets.ts takes over:
+ * photos in the private bucket, rows in source_docs, the same shape.
  */
 import type { ISODate } from '@fieldbook/core/dates';
 import type { SourceDoc } from '@fieldbook/core/schema';

@@ -8,11 +8,13 @@ Facts below come from `fieldbook/PLAN.md` (approved 2026-12-20) and the design L
 
 web
 
-Fieldbook ships as a Capacitor iPhone app (sideloaded straight through SideStore, with a SwiftUI widget extension) and an Electron Windows app. Both are web-wrapped shells, so the platform stays `web`. One design covers iPhone, Windows and the Call Review screens.
+Fieldbook ships as a Capacitor iPhone app (sideloaded straight through SideStore, with a SwiftUI widget extension), an Electron Windows app and, since Phase 5c, a web version for any phone or computer. The first two are web-wrapped shells, so the platform stays `web`. One design covers iPhone, Windows and the Call Review screens.
 
 ## Users
 
 Landon, a life insurance sales agent. He books appointments by phone at Call Clinic (Mondays and Thursdays), then drives to those appointments and knocks doors in between (2 to 5 counties around area code 251). He works alone, in a car and on porches, often in bright sun, usually with one hand free. He keeps a paper day sheet and wants the app to match it exactly.
+
+Since 2026-12-22 it is for a team of 1 to 20 agents like him. Each keeps their own clients, and nobody else sees them, the admin included, while that agent is on the team. He is the admin, and can take over the clients of someone he removed (his call, 2026-12-24). Agents share only what they choose to (their own numbers), two yes-or-no warnings (this door was worked, this number asked not to be called), and his starter pack.
 
 ## Product Purpose
 

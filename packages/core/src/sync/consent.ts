@@ -1,6 +1,6 @@
 /**
- * The page he sees when Claude or Gemini asks to be let in (apps/desktop,
- * src/consent). Which app it is comes from where the sign-in would be sent,
+ * The page he sees when Claude or Gemini asks to be let in (packages/ui,
+ * src/online). Which app it is comes from where the sign-in would be sent,
  * never from the name the app gives itself: anyone can call themselves Claude.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';

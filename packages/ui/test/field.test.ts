@@ -75,8 +75,11 @@ describe('after an outcome', () => {
     const changes = recordVisit({ lead: d.leads[0]!, appointment: a, outcome: 'closed', sale: {} }, existingOf(d), makeCtx(d, at('16:40')));
     expect(fieldView(revertChanges(applyChanges(d, changes), changes, d), at('16:40')).rows).toEqual(fieldView(d, at('16:40')).rows);
   });
-  it('the message starts from the slot he was in, with zeros left out', () => {
-    expect(buildMessage({ ...messageFor('closed', a, DEFAULT_SETTINGS, scheduleFor(DEFAULT_SETTINGS), true), adp: 1, dc: 0, refs: 5, paper: true, bb: 13.15 })).toBe('4-5\n1 adp\n5 paper referrals\n13.15 bb\nottn');
+  it('the Closed message has no time slot or virt, and leaves zeros out', () => {
+    expect(buildMessage({ ...messageFor('closed', a, DEFAULT_SETTINGS, scheduleFor(DEFAULT_SETTINGS), true), adp: 1, dc: 0, refs: 5, paper: true, bb: 13.15 })).toBe('1 adp\n5 paper referrals\n13.15 bb\nottn');
+  });
+  it('No show still says the slot', () => {
+    expect(buildMessage(messageFor('no_show', a, DEFAULT_SETTINGS, scheduleFor(DEFAULT_SETTINGS), false))).toBe('4-5 ns');
   });
 });
 

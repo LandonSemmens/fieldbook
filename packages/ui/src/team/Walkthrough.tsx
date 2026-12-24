@@ -11,6 +11,7 @@ import type { DeviceBridge } from '../device';
 import { useLock } from '../lock';
 import { SettingsGroupPage } from '../screens/SettingsPage';
 import { CHATGPT_WARNING } from '../sheet/chatgpt';
+import { BringBack } from './BringBack';
 import { useTeam, withProfile } from './context';
 import type { PageProps } from './pages';
 import { PinForm } from './SecurityPage';
@@ -54,6 +55,7 @@ export function Walkthrough({ inside = false, onDone, ...p }: PageProps & { /** 
   const steps: Step[] = [
     { id: 'name', title: 'What do people call you?', body: <NameField data={p.data} live={p.live} onSaved={() => go(1)} /> },
     { id: 'pack', title: 'Your scripts are ready', body: <PackStep state={pack} data={p.data} /> },
+    ...(!p.live.practice ? [{ id: 'bring', title: 'Anything to bring back?', body: <div className="fb-team"><BringBack {...p} first /></div> }] : []),
     { id: 'schedule', title: 'When do you see people?', body: group('schedule') },
     { id: 'look', title: 'Make it easy to read', body: group('look') },
     { id: 'reminders', title: 'What should it remind you about?', body: group('reminders') },
@@ -80,7 +82,7 @@ export function Walkthrough({ inside = false, onDone, ...p }: PageProps & { /** 
     });
   }
   return (
-    <div className={inside ? 'fb-welcome fb-welcome--inside' : 'fb-welcome'}>
+    <div className={inside ? 'fb-welcome fb-welcome--inside' : p.layout === 'phone' ? 'fb-phone fb-welcome' : 'fb-welcome'}>
       <main className="fb-welcome__scroll">
         <div className="fb-welcome__in">
           <p className="fb-muted">
@@ -142,7 +144,7 @@ export function InstallSteps() {
   const ua = navigator.userAgent;
   const phone = /iPhone|iPad/.test(ua) ? 'iphone' : /Android/.test(ua) ? 'android' : 'pc';
   const all: [string, string, string[]][] = [
-    ['iphone', 'iPhone, in Safari', ['Tap the Share button at the bottom of the screen.', 'Tap Add to Home Screen, then Add.', 'Open Fieldbook from the new icon, and sign in there.']],
+    ['iphone', 'iPhone, in Safari', ['Tap the Share button, a square with an arrow. If you don’t see it, tap the three dots first.', 'Tap Add to Home Screen, then Add.', 'Open Fieldbook from the new icon, and sign in there.']],
     ['android', 'Android, in Chrome', ['Tap the three dots at the top right.', 'Tap Add to Home screen, then Install.', 'Open Fieldbook from the new icon.']],
     ['pc', 'Computer, in Chrome or Edge', ['Look at the right end of the address bar.', 'Click the install icon, then Install.', 'Fieldbook opens in its own window from now on.']],
   ];

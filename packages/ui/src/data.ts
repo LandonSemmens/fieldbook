@@ -1,6 +1,6 @@
 /**
- * What the screens read. For now the shells pass the made-up seed; later
- * phases pass rows from the local PowerSync database (same shapes).
+ * What the screens read: rows from this device's own database when signed in,
+ * or the made-up seed when no account is set up (same shapes).
  */
 import type { Tables } from '@fieldbook/core/apply';
 import type { Ctx } from '@fieldbook/core/booking';

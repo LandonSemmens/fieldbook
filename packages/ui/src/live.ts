@@ -3,6 +3,9 @@
  * screens, Undo on AI changes, and Claude Code through the Windows app. One
  * copy, always current, so two writers never work from different rows.
  *
+ * Signed in, every change is also written to this device's own database
+ * (core/sync/store.ts), and what other devices changed comes back in here.
+ *
  * Sheet photos are kept in their own store on the device (sheet/store.ts);
  * tables() puts their rows in with the rest and commit() sends them back.
  */
@@ -10,13 +13,18 @@ import { type Override, previewUndo, redoAiChange, undoAiChange, type UndoResult
 import { applyChanges, filledRow, visible } from '@fieldbook/core/apply';
 import { type ChangeSet, RuleError } from '@fieldbook/core/booking';
 import { toISODate } from '@fieldbook/core/dates';
+import { nextBookingDays } from '@fieldbook/core/slots';
+import { diffRows, fromChangeSet, type TableRows } from '@fieldbook/core/sync/rows';
 import type { AiChange, SourceDoc } from '@fieldbook/core/schema';
-import { type Dispatch, type SetStateAction, useMemo, useRef, useState } from 'react';
-import { type AppData, makeCtx } from './data';
+import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
+import { type AppData, makeCtx, scheduleOfData } from './data';
+import { useOnline } from './online/context';
 import type { Sheet } from './sheet/store';
 import { sheetsChanged, sheetStore } from './sheet/useSheets';
 
 export interface LiveData {
+  /** Made-up people: nothing here is kept. */
+  practice: boolean;
   /** Everything but sheets, straight away. */
   apply(changes: ChangeSet): void;
   /** For the Calls screens, which put a booking in and take it back out while he picks. */
@@ -37,6 +45,12 @@ export interface LiveData {
 /** What he has fixed on the check screen is a change to the reading, so Undo leaves it alone. */
 const docOf = ({ doc, draft }: Sheet): SourceDoc => (draft && doc.reading ? { ...doc, reading: `${doc.reading} ` } : doc);
 
+const BEING_CHECKED = 'That sheet is already being checked in the app, so the new reading was not saved.';
+async function checkSheets(changes: ChangeSet): Promise<void> {
+  const read = new Set(changes.update.source_docs.filter((u) => u.patch.reading !== undefined).map((u) => u.id));
+  if (read.size && (await sheetStore().all()).some((s) => read.has(s.doc.id) && s.draft)) throw new RuleError(BEING_CHECKED);
+}
+
 async function commitSheets(changes: ChangeSet, now: Date): Promise<void> {
   const { source_docs: added } = changes.insert;
   const { source_docs: changed } = changes.update;
@@ -47,32 +61,57 @@ async function commitSheets(changes: ChangeSet, now: Date): Promise<void> {
   for (const { id, patch } of changed) {
     const sheet = byId.get(id);
     if (!sheet) continue;
-    if (patch.reading !== undefined && sheet.draft) throw new RuleError('That sheet is already being checked in the app, so the new reading was not saved.');
+    if (patch.reading !== undefined && sheet.draft) throw new RuleError(BEING_CHECKED);
     next.push({ ...sheet, doc: { ...sheet.doc, ...patch } });
   }
   for (const s of next) await store.put(s);
   sheetsChanged();
 }
 
+const asRows = (d: AppData) => d as unknown as TableRows;
+
 export function useLiveData(initial: AppData, clock: Date): { data: AppData; live: LiveData } {
+  const store = useOnline()?.store ?? null;
   const [all, setAll] = useState(initial);
   const rows = useRef(initial);
   const time = useRef(clock);
   time.current = clock;
+  useEffect(
+    () =>
+      store?.onRows((changed) => {
+        rows.current = { ...rows.current, ...(changed as Partial<AppData>) };
+        setAll(rows.current);
+      }),
+    [store],
+  );
   const [live] = useState<LiveData>(() => {
-    const apply = (changes: ChangeSet) => {
+    // Not kept: the pill says so, and the store puts the screens back to what is.
+    const quietly = (writing?: Promise<void>) => void writing?.catch(() => {});
+    const show = (changes: ChangeSet) => {
       rows.current = applyChanges(rows.current, changes);
       setAll(rows.current);
     };
+    const apply = (changes: ChangeSet) => {
+      show(changes);
+      quietly(store?.write(fromChangeSet(changes)));
+    };
     const update: LiveData['update'] = (next) => {
-      rows.current = typeof next === 'function' ? next(rows.current) : next;
+      const was = rows.current;
+      rows.current = typeof next === 'function' ? next(was) : next;
       setAll(rows.current);
+      if (store) quietly(store.write(diffRows(asRows(was), asRows(rows.current))));
     };
     const tables = async () => {
       const source_docs = (await sheetStore().all()).map(docOf);
       return { ...rows.current, source_docs };
     };
     const commit = async (changes: ChangeSet) => {
+      if (store) {
+        // Sheets are rows like any other here, so it all goes in together.
+        await checkSheets(changes);
+        show(changes);
+        return store.write(fromChangeSet(changes));
+      }
       await commitSheets(changes, time.current);
       apply({ insert: { ...changes.insert, source_docs: [] }, update: { ...changes.update, source_docs: [] } });
     };
@@ -88,6 +127,7 @@ export function useLiveData(initial: AppData, clock: Date): { data: AppData; liv
       return result;
     };
     return {
+      practice: store === null,
       apply,
       update,
       tables,
@@ -103,5 +143,9 @@ export function useLiveData(initial: AppData, clock: Date): { data: AppData; liv
     };
   });
   // What an undone change added is out of sight on every screen.
-  return { data: useMemo(() => visible(all), [all]), live };
+  const shown = useMemo(() => visible(all), [all]);
+  // Fieldbook stays open for days on a phone, so the board's two days follow the clock. Practice people have their own.
+  const today = toISODate(clock);
+  const data = useMemo(() => (store ? { ...shown, boardDays: nextBookingDays(today, 2, scheduleOfData(shown)) } : shown), [store, shown, today]);
+  return { data, live };
 }

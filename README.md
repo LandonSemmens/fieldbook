@@ -1,6 +1,6 @@
 # Fieldbook
 
-Landon's life insurance sales app: Calls, Field, Knock, Leads and Call Review, on iPhone (Capacitor, installed with SideStore) and Windows (Electron), synced through Supabase + PowerSync. The plan is [PLAN.md](PLAN.md); the look is [design/DESIGN.md](design/DESIGN.md).
+Landon's life insurance sales app: Calls, Field, Knock, Leads and Call Review, on iPhone (Capacitor, installed with SideStore), Windows (Electron) and the web, for a team of 1 to 20 agents who each see only their own clients, synced through Supabase + PowerSync. The plan is [PLAN.md](PLAN.md); the look is [design/DESIGN.md](design/DESIGN.md).
 
 **Package manager: npm** (workspaces). Node 22 or newer. Run everything from this folder.
 
@@ -11,6 +11,7 @@ packages/ui       design tokens (CSS variables), base components, phone + deskto
 apps/ios          Capacitor 9 iPhone shell; plugins/foundation-models is a tiny local Swift plugin;
                   ios/App/FieldbookWidgets is the widget and live card, fed by ios/App/Shared
 apps/desktop      Electron shell (Call Review joins in Phase 7)
+apps/web          the web version: plain files for a free static host, works offline
 backend/          Supabase migrations (row rules by owner), the online connector, PowerSync sync rules, setup steps
 ```
 
@@ -23,7 +24,10 @@ backend/          Supabase migrations (row rules by owner), the online connector
 | Type check everything | `npm run typecheck` |
 | iPhone layout in a browser (port 5183) | `npm run dev:phone`, then open `http://localhost:5183/?frame` at 402 x 874 (add `&at=15:12` to hold the clock) |
 | Windows layout in a browser (port 5184) | `npm run dev:desktop` |
+| Web version | `npm run build:web` makes `apps/web/dist` (`npm run dev:web` for port 5185, without offline) |
+| Look as someone else in the made-up team | add `?as=admin`, `?as=agent` or `?as=new` to the address |
 | Windows app | `npm run build:desktop`, then `npm run desktop` |
+| Try the apps signed in, on pretend accounts | `npm run stand-in`, then put the three lines it prints in `.env.local` and build. Take them out after |
 | Rebuild both connectors (after changing `packages/connector` or `packages/core`; a test fails if you forget) | `npm run build:connector` |
 | Sheet reading test (real sheets, this PC only) | `npm run build:desktop`, then `npm run lab -w @fieldbook/desktop` (add `-- --score` for numbers only) |
 | Windows screenshot check | `npm run build:desktop`, then `npm run snapshot -w @fieldbook/desktop -- out.png` |
@@ -40,5 +44,5 @@ The iPhone app itself is built only on GitHub Actions (`.github/workflows/ios.ym
 
 ## Setup still waiting on Landon
 
-- Supabase + PowerSync accounts: [backend/SETUP.md](backend/SETUP.md).
+- Accounts, sign-in emails, hosting and invites, in order: [backend/SETUP.md](backend/SETUP.md).
 - Phone test (reminder, Apple's model, widget, live card, light and dark): [docs/PHONE-TEST.md](docs/PHONE-TEST.md).

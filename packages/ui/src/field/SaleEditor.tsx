@@ -14,10 +14,14 @@ import { useSchedule, useSettings } from '../settings';
 import { type Counts, MessageBox, SaleCounts } from './SalePieces';
 import type { StopWork } from './useStopWork';
 
-/** What every message about this stop starts from: its slot, virtual, and his short words. */
+/**
+ * What every message about this stop starts from: its slot, virtual, and his short words.
+ * Closed leaves out the slot and virt: he took them off that message (2026-12-21).
+ */
 export function messageFor(outcome: VisitOutcome, a: Pick<Appointment, 'day' | 'slot' | 'exact_time' | 'kind'>, settings: Settings, schedule: Schedule, ottn: boolean): MessageInput {
-  const key = a.slot ?? (a.exact_time ? slotForAnyTime(a.day, a.exact_time, schedule).key : null);
-  return { outcome, slot: key ? { day: a.day, key } : null, schedule, virtual: a.kind === 'virtual', ottn, words: { virt: settings.messages.virtWord, ottn: settings.messages.ottnWord } };
+  const closed = outcome === 'closed';
+  const key = closed ? null : a.slot ?? (a.exact_time ? slotForAnyTime(a.day, a.exact_time, schedule).key : null);
+  return { outcome, slot: key ? { day: a.day, key } : null, schedule, virtual: !closed && a.kind === 'virtual', ottn, words: { virt: settings.messages.virtWord, ottn: settings.messages.ottnWord } };
 }
 
 const OUTCOME = { new: 'closed', cod: 'cod_signed', opai: 'opai_signed' } as const;

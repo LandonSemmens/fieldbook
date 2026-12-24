@@ -9,6 +9,9 @@
     "./fonts": "./src/fonts.ts",
     "./components/*": "./src/components/*.tsx",
     "./screens/*": "./src/screens/*.tsx",
+    "./online/*": "./src/online/*.tsx",
+    "./team/*": "./src/team/*.tsx",
+    "./lock": "./src/lock.tsx",
     "./sheet/RowPhoto": "./src/sheet/RowPhoto.tsx",
     "./sheet/SendSheet": "./src/sheet/SendSheet.tsx",
     "./field/FieldMap": "./src/field/FieldMap.tsx",
@@ -22,6 +25,8 @@
     "@fieldbook/core": "*",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@powersync/web": "^2.7.2",
+    "@supabase/supabase-js": "^2.121.0",
     "maplibre-gl": "^6.23.1"
   },
   "peerDependencies": {

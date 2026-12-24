@@ -17,3 +17,6 @@ alter table public.appointments add column lng double precision;
 alter table public.route_days add column plan text;
 alter table public.route_days add column started_at timestamptz;
 alter table public.route_days add column heading_id uuid references public.appointments (id) on delete set null;
+
+-- What sync needs on any table made since (20261228000000_sync.sql).
+select private.sync_ready();

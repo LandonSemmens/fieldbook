@@ -1,0 +1,27 @@
+{
+  "name": "@fieldbook/web",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Fieldbook in a browser, for any phone or computer. Plain files: apps/web/dist goes to a free static host (backend/SETUP.md).",
+  "scripts": {
+    "dev": "vite --port 5185 --strictPort",
+    "build": "vite build",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@fieldbook/connector": "*",
+    "@fieldbook/core": "*",
+    "@fieldbook/ui": "*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

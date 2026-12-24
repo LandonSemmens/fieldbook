@@ -12,14 +12,37 @@ export interface PublicConfig {
   powersyncUrl: string;
 }
 
-/** Reads the public config Vite baked in. Empty when the backend is not set up yet. */
+/** An older-style Supabase key says inside what it is. */
+function roleIn(key: string): string {
+  try {
+    return String((JSON.parse(atob(key.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as { role?: string }).role ?? '');
+  } catch {
+    return '';
+  }
+}
+
+/** Reads the public config Vite baked in. Null until all three values are there: the app then runs on made-up people. */
 export function readPublicConfig(env: Record<string, string | undefined>): PublicConfig | null {
   const supabaseUrl = env.VITE_SUPABASE_URL?.trim() ?? '';
   const supabaseKey = env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? '';
   const powersyncUrl = env.VITE_POWERSYNC_URL?.trim() ?? '';
-  if (!supabaseUrl || !supabaseKey) return null;
-  if (/service_role|sb_secret_/i.test(supabaseKey)) throw new Error('A secret key was put in the app config. Use the publishable key.');
+  if (!supabaseKey) return null;
+  if (/service_role|sb_secret_/i.test(supabaseKey) || roleIn(supabaseKey) === 'service_role') throw new Error('A secret key was put in the app config. Use the publishable key.');
+  if (!supabaseUrl || !powersyncUrl) return null;
   return { supabaseUrl, supabaseKey, powersyncUrl };
+}
+
+/**
+ * What supabase-js uses to reach the server. It ends the sign-in when keeping it fresh fails for good, and it counts a
+ * paused project (540) and a busy one (429) as for good. After a week's pause that would sign everyone out, so for those
+ * two this says "couldn't reach it" and it tries again later.
+ */
+export async function patientFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const res = await fetch(input, init);
+  if (res.status !== 540 && res.status !== 429) return res;
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (!url.includes('/auth/v1/token')) return res;
+  throw new TypeError(res.status === 540 ? 'Project paused' : 'Too busy, try again');
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
