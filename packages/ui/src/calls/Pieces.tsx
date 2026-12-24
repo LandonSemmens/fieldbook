@@ -19,8 +19,18 @@ type Layout = 'desktop' | 'phone';
 
 // ---------------------------------------------------------------- the person
 
+/** Only when recording is on and they look to be in Florida, where everyone has to agree. */
+function RecordingNote(who: { phone: string | null; address: string | null }) {
+  const w = recordingWarning(useSettings().settings.recording.on, who);
+  return w ? (
+    <p className="fb-teamnote">
+      {w.title}
+      <span>{w.body}</span>
+    </p>
+  ) : null;
+}
+
 export function PersonCard({ p }: { p: PersonView }) {
-  const recording = recordingWarning(useSettings().settings.recording.on, { phone: p.phone, address: p.address });
   return (
     <section className="fb-card fb-c-person" aria-label="On the line">
       <h2 className="fb-headline fb-c-name">{p.name}</h2>
@@ -47,12 +57,7 @@ export function PersonCard({ p }: { p: PersonView }) {
         <div className="fb-c-dnc">Do not call. You can still book a visit.</div>
       ) : null}
       {p.doNotCall ? null : <TeamDncNote phone={p.phone} />}
-      {recording && !p.doNotCall ? (
-        <p className="fb-teamnote">
-          {recording.title}
-          <span>{recording.body}</span>
-        </p>
-      ) : null}
+      {p.doNotCall ? null : <RecordingNote phone={p.phone} address={p.address} />}
       {p.ask ? (
         <div className="fb-ask">
           <b>Ask about</b> {p.ask}
@@ -105,6 +110,8 @@ export function NewPersonCard({
           <input id={`${id}-spon`} className="fb-field" value={draft.sponsor} onChange={set('sponsor')} autoComplete="off" />
         </div>
       </div>
+      <TeamDncNote phone={draft.phone} />
+      <RecordingNote phone={draft.phone} address={draft.address} />
       {known.length ? (
         <div className="fb-c-known" role="group" aria-label="People you already have">
           <span className="fb-muted fb-small">You already have</span>
