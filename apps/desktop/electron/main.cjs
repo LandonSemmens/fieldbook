@@ -76,6 +76,7 @@ function createWindow() {
     show: false,
     backgroundColor: ground(),
     title: 'Fieldbook',
+    icon: path.join(__dirname, '..', 'assets', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
@@ -157,7 +158,7 @@ function syncTray() {
     tray.destroy();
     tray = null;
   } else if (want && !tray) {
-    tray = new Tray(nativeImage.createFromPath(path.join(__dirname, '..', 'build', 'tray.png')));
+    tray = new Tray(nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'tray.png')));
     tray.setToolTip('Fieldbook');
     const open = () => {
       if (!win) return;
