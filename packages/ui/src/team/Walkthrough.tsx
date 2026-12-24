@@ -11,6 +11,7 @@ import type { DeviceBridge } from '../device';
 import { useLock } from '../lock';
 import { SettingsGroupPage } from '../screens/SettingsPage';
 import { CHATGPT_WARNING } from '../sheet/chatgpt';
+import { BringBack } from './BringBack';
 import { useTeam, withProfile } from './context';
 import type { PageProps } from './pages';
 import { PinForm } from './SecurityPage';
@@ -54,6 +55,7 @@ export function Walkthrough({ inside = false, onDone, ...p }: PageProps & { /** 
   const steps: Step[] = [
     { id: 'name', title: 'What do people call you?', body: <NameField data={p.data} live={p.live} onSaved={() => go(1)} /> },
     { id: 'pack', title: 'Your scripts are ready', body: <PackStep state={pack} data={p.data} /> },
+    ...(!p.live.practice ? [{ id: 'bring', title: 'Anything to bring back?', body: <BringBack {...p} first /> }] : []),
     { id: 'schedule', title: 'When do you see people?', body: group('schedule') },
     { id: 'look', title: 'Make it easy to read', body: group('look') },
     { id: 'reminders', title: 'What should it remind you about?', body: group('reminders') },

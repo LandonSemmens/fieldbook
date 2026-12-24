@@ -25,7 +25,8 @@
     "dev:web": "npm run dev -w @fieldbook/web",
     "build:web": "npm run build -w @fieldbook/web",
     "build:connector": "node packages/connector/src/build.mjs",
-    "desktop": "npm run start -w @fieldbook/desktop"
+    "desktop": "npm run start -w @fieldbook/desktop",
+    "stand-in": "node tools/stand-in.mjs"
   },
   "devDependencies": {
     "typescript": "^7.1.2"

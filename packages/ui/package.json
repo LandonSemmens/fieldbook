@@ -24,6 +24,7 @@
     "@fieldbook/core": "*",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@powersync/web": "^2.7.2",
     "@supabase/supabase-js": "^2.121.0"
   },
   "peerDependencies": {

@@ -43,6 +43,9 @@ export default defineConfig({
   ],
   base: './',
   envDir: '../..',
+  // The local database runs in a worker of its own, and brings its own wasm file.
+  worker: { format: 'es' },
+  optimizeDeps: { exclude: ['@powersync/web'] },
   // theme.js, shared by both apps.
   publicDir: '../../packages/ui/public',
   define: {

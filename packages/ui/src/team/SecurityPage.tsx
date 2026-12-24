@@ -76,7 +76,7 @@ function Devices({ now }: { now: Date }) {
   return (
     <section className="fb-team__part" aria-label="Where you are signed in">
       <h2>Lost a phone?</h2>
-      <p>Sign it out here. It can’t get or change anything from that moment. What was already on it is taken off the next time it is online, and until then the PIN and the phone’s own passcode are what protect it.</p>
+      <p>Sign it out here. It can’t get or change anything from that moment. The next time it is online, everything on it is erased, along with anything it hadn’t sent yet. Until then the PIN and the phone’s own passcode are what protect it.</p>
       {problem ? (
         <p className="fb-settings__problem" role="alert">
           {problem}

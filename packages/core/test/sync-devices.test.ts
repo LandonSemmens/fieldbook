@@ -19,7 +19,7 @@ const T0 = '2026-12-20T15:00:00.000Z';
 let db: Database;
 let online: Services;
 let dir: string;
-const devices: Device[] = [];
+const devices: { close(): Promise<void> }[] = [];
 
 type Device = Awaited<ReturnType<typeof device>>;
 async function device(name: string, who: Session | null = { sub: ME }) {
@@ -163,6 +163,19 @@ describe('one device', () => {
     await settled(d);
     await until(() => d.store.status().is === 'saved');
   });
+
+  it('a lost sign-in waits for the next one, and nothing is taken for turned down', async () => {
+    const d = await device('phone');
+    await d.go();
+    await until(() => d.store.status().is === 'saved');
+    d.state.who = null;
+    await d.store.write(put({ leads: [lead(LEAD)] }));
+    await until(() => d.store.status().why === 'signin');
+    expect(await d.store.count()).toMatchObject({ waiting: 1, notes: [] });
+    d.state.who = { sub: ME };
+    await settled(d);
+    expect(await onServer('select name from public.leads')).toEqual([{ name: 'Dana Whitfield' }]);
+  });
 });
 
 describe('a change the account turns down', () => {
@@ -175,7 +188,7 @@ describe('a change the account turns down', () => {
     await settled(d);
     await until(() => d.store.status().notes.length === 1);
     expect(d.store.status()).toMatchObject({ is: 'problem', why: 'refused' });
-    expect(d.store.status().notes[0]).toMatchObject({ kind: 'refused', lead_id: LEAD, words: 'Dana Whitfield: a call and a visit wasn’t saved to your account. The account found something wrong with it.' });
+    expect(d.store.status().notes[0]).toMatchObject({ kind: 'refused', lead_id: LEAD, words: 'Dana Whitfield: a call and a visit didn’t go into your account. The account found something wrong with it.' });
     expect(await onServer('select notes, (select count(*)::int from public.call_attempts) c from public.leads')).toEqual([{ notes: 'After', c: 0 }]);
     // Half of it never shows either: this device goes back to what the account has.
     await until(() => d.rows('appointments').length === 0 && d.rows('call_attempts').length === 0);

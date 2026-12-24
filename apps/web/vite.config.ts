@@ -30,7 +30,9 @@ const offline: Plugin = {
     handler(_options, bundle) {
       const hash = createHash('sha256');
       // Fonts come in two kinds; every browser that can do this uses woff2. The AI sign-in page needs a signal anyway.
-      const built = Object.values(bundle).filter((f) => !/\.(woff|map)$/.test(f.fileName) && !f.fileName.includes('consent'));
+      // The database package also brings kinds of storage Fieldbook never opens (online/open.ts picks two).
+      const spare = /consent|mc-wa-sqlite|AccessHandlePoolVFS|OPFSWriteAheadVFS|SimpleOpfs/;
+      const built = Object.values(bundle).filter((f) => !/\.(woff|map)$/.test(f.fileName) && !spare.test(f.fileName));
       for (const f of built) hash.update(f.fileName).update(f.type === 'chunk' ? f.code : f.source);
       const own = readdirSync(new URL('./public/', import.meta.url)).filter((f) => /\.(png|webmanifest)$/.test(f));
       for (const f of own) hash.update(read(`./public/${f}`));
@@ -47,5 +49,8 @@ export default defineConfig({
   base: '/',
   // One .env.local at the repo root serves every shell.
   envDir: '../..',
+  // The local database runs in a worker of its own, and brings its own wasm file.
+  worker: { format: 'es' },
+  optimizeDeps: { exclude: ['@powersync/web'] },
   build: { outDir: 'dist', emptyOutDir: true, rolldownOptions: { input: ['index.html', 'oauth/consent.html'] } },
 });

@@ -9,6 +9,8 @@ import { Button } from './components/Button';
 import { Logo } from './components/Logo';
 import { SureButton } from './components/Sure';
 import { type Biometrics, type DeviceBridge, WEB_DEVICE } from './device';
+import { useOnline } from './online/context';
+import { count } from './online/words';
 import './team/team.css';
 
 const KEY = 'fieldbook.lock';
@@ -131,6 +133,7 @@ export function LockGate({ device = WEB_DEVICE, children }: { device?: DeviceBri
 const waitWords = (ms: number) => (ms < 90_000 ? `${Math.ceil(ms / 1000)} seconds` : `${Math.ceil(ms / 60_000)} minutes`);
 
 function PinScreen({ api, onOpen }: { api: LockApi; onOpen: () => void }) {
+  const online = useOnline();
   const { lock, device } = api;
   const [pin, setPin] = useState('');
   const [said, setSaid] = useState<string | null>(null);
@@ -226,8 +229,9 @@ function PinScreen({ api, onOpen }: { api: LockApi; onOpen: () => void }) {
         {forgot ? (
           <div className="fb-stack">
             <p className="fb-muted">
-              Take Fieldbook’s data off this device, then sign in with your email code and pick a new PIN. What you have synced comes back. Anything that hasn’t synced, and day sheet photos on this device, are gone.
+              Take Fieldbook’s data off this device, then sign in with your email code and pick a new PIN. What you have synced comes back. Anything that hasn’t synced is gone.
             </p>
+            {online?.waiting() ? <p className="fb-teamnote fb-teamnote--stop">{count(online.waiting(), 'change')} on this device not in your account yet. Get a signal first if you can: they go up by themselves, even while it’s locked.</p> : null}
             <SureButton sure="Tap again to clear this device" onSure={() => void device.forget()}>
               Clear this device
             </SureButton>

@@ -13,7 +13,7 @@
  * Only the public address and publishable key are ever on a device.
  */
 import type { AbstractPowerSyncDatabase, CrudEntry, CrudTransaction, PowerSyncBackendConnector, PowerSyncCredentials } from '@powersync/common';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { formatDay, formatTime } from '../dates';
 import { TOGETHER } from './powersync-schema';
 import type { SyncTable } from './rows';
@@ -93,11 +93,12 @@ export class SupabaseConnector implements PowerSyncBackendConnector {
     private readonly events: ConnectorEvents = {},
   ) {}
 
-  async fetchCredentials(): Promise<PowerSyncCredentials | null> {
-    const { data, error } = await this.supabase.auth.getSession();
-    if (error) throw error;
-    const session = data.session;
-    if (!session) return null;
+  async fetchCredentials(): Promise<PowerSyncCredentials> {
+    const session = await this.session();
+    if (this.saidPaused) {
+      this.saidPaused = false;
+      this.events.onWait?.(null);
+    }
     return { endpoint: this.powersyncUrl, token: session.access_token, expiresAt: session.expires_at ? new Date(session.expires_at * 1000) : undefined };
   }
 
@@ -105,9 +106,22 @@ export class SupabaseConnector implements PowerSyncBackendConnector {
     for (let next = await database.getNextCrudTransaction(); next; next = await database.getNextCrudTransaction()) await this.send(database, next);
   }
 
+  private saidPaused = false;
+  /** The sign-in, made fresh if it is old. Without one nothing is sent: the server would only see a stranger, and say no for good. */
+  private async session(): Promise<Session> {
+    const { data, error } = await this.supabase.auth.getSession();
+    if (data?.session) return data.session;
+    const fault = error ? sortFault(error as Fault, error.status ?? 0) : 'signin';
+    const reason = fault === 'refused' ? 'signin' : fault;
+    if (reason === 'paused') this.saidPaused = true;
+    if (reason !== 'offline') this.events.onWait?.(reason);
+    throw new UploadWaits(reason);
+  }
+
   private async send(db: AbstractPowerSyncDatabase, change: CrudTransaction): Promise<void> {
     const ops = change.crud.map(toUploadOp);
     const text = JSON.stringify(ops);
+    await this.session();
     const key = `${await db.getClientId()}:${change.transactionId ?? change.crud[0]!.clientId}:${fingerprint(text)}`;
     const { data, error, status } = await this.supabase.rpc('apply_upload', { p_key: key, p_ops: ops, p_sent: new Date().toISOString() });
 
@@ -169,7 +183,7 @@ const personIn = (ops: readonly UploadOp[]): string | null => {
 };
 
 const NOUN: Record<string, string> = {
-  leads: 'their details', call_attempts: 'a call', callbacks: 'a callback', appointments: 'a visit', visits: 'how a visit went', sales: 'a sale', facts: 'something good to know',
+  leads: 'their details', call_attempts: 'a call', callbacks: 'a callback', appointments: 'a visit', visits: 'a visit’s result', sales: 'a sale', facts: 'something good to know',
   places: 'a place you knock', doors: 'a door', scripts: 'a script', script_steps: 'a script', message_templates: 'a GroupMe message', settings: 'your settings', profiles: 'your name or choices',
   source_docs: 'a day sheet', route_days: 'a route', route_stops: 'a route', day_sheets: 'a printed sheet', ai_changes: 'an AI change', ai_apps: 'an AI app',
 };
@@ -181,5 +195,5 @@ async function refusedWords(tx: Reader, ops: readonly UploadOp[], fault: Fault):
   const things = [...new Set(ops.map((o) => NOUN[o.table] ?? 'a change'))].slice(0, 3);
   const what = things.length > 1 ? `${things.slice(0, -1).join(', ')} and ${things.at(-1)}` : things[0]!;
   const why = /^PT4/.test(fault.code ?? '') ? fault.message : fault.code === '23503' ? 'What it belongs to was taken out on another device.' : fault.code === '42501' ? 'It isn’t yours to change any more.' : 'The account found something wrong with it.';
-  return `${who ? `${who}: ` : ''}${what} wasn’t saved to your account. ${why}`;
+  return `${who ? `${who}: ` : ''}${what} didn’t go into your account. ${why}`;
 }

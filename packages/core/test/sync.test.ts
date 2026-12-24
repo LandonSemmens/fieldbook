@@ -1,6 +1,6 @@
 import { ColumnType } from '@powersync/common';
 import { describe, expect, it } from 'vitest';
-import { readPublicConfig } from '../src/sync/auth';
+import { patientFetch, readPublicConfig } from '../src/sync/auth';
 import { AppSchema } from '../src/sync/powersync-schema';
 import { syncedTables } from '../src/schema';
 import { sortFault } from '../src/sync/connector';
@@ -32,13 +32,22 @@ describe('public app config', () => {
   });
   it('accepts a publishable key', () => {
     expect(
-      readPublicConfig({ VITE_SUPABASE_URL: 'https://x.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_abc' }),
+      readPublicConfig({ VITE_SUPABASE_URL: 'https://x.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_abc', VITE_POWERSYNC_URL: 'https://x.powersync.journeyapps.com' }),
     ).toMatchObject({ supabaseUrl: 'https://x.supabase.co' });
   });
   it('refuses a secret key', () => {
     expect(() =>
       readPublicConfig({ VITE_SUPABASE_URL: 'https://x.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_abc' }),
     ).toThrow('secret');
+  });
+  it('refuses an older secret key too, which says what it is inside', () => {
+    const key = (role: string) => `x.${btoa(JSON.stringify({ role }))}.x`;
+    const env = (role: string) => ({ VITE_SUPABASE_URL: 'https://x.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: key(role), VITE_POWERSYNC_URL: 'https://y' });
+    expect(() => readPublicConfig(env('service_role'))).toThrow('secret');
+    expect(readPublicConfig(env('anon'))).not.toBeNull();
+  });
+  it('stays on made-up people until all three values are there', () => {
+    expect(readPublicConfig({ VITE_SUPABASE_URL: 'https://x.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_abc' })).toBeNull();
   });
 });
 
@@ -72,4 +81,20 @@ it('sorts what went wrong: wait, or turned down', () => {
   const say = (code: string, status = 400, message = '') => sortFault({ code, message }, status);
   expect([say('', 0, 'TypeError: Failed to fetch'), say('', 540), say('PT401', 401), say('PGRST301', 401), say('PT426', 426), say('PGRST202', 404), say('XX000', 500), say('57014', 500)]).toEqual(['offline', 'paused', 'signin', 'signin', 'setup', 'setup', 'server', 'server']);
   for (const code of ['23503', '23514', '22P02', '42501', 'PT409']) expect(say(code)).toBe('refused');
+});
+
+it('a paused or busy account never ends a sign-in', async () => {
+  const was = globalThis.fetch;
+  const answer = (status: number) => (globalThis.fetch = (async () => new Response(null, { status })) as typeof fetch);
+  try {
+    for (const status of [540, 429]) {
+      answer(status);
+      await expect(patientFetch('https://x.supabase.co/auth/v1/token?grant_type=refresh_token')).rejects.toThrow(TypeError);
+      expect((await patientFetch('https://x.supabase.co/rest/v1/rpc/apply_upload')).status).toBe(status);
+    }
+    answer(400);
+    expect((await patientFetch('https://x.supabase.co/auth/v1/token')).status).toBe(400);
+  } finally {
+    globalThis.fetch = was;
+  }
 });

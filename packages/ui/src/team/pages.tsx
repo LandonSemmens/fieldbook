@@ -9,6 +9,7 @@ import { type ComponentType, lazy, type ReactNode, Suspense } from 'react';
 import { type AppData, myName } from '../data';
 import type { DeviceBridge } from '../device';
 import type { LiveData } from '../live';
+import { SYNC_PAGE } from '../online/context';
 import type { MoreItem } from '../screens/PhoneMore';
 
 export interface PageProps {
@@ -33,6 +34,7 @@ const numbers = page(() => import('./TeamPage'));
 const admin = page(() => import('./AdminPage'));
 const security = page(() => import('./SecurityPage'));
 const backup = page(() => import('./BackupPage'));
+const sync = page(() => import('../online/SyncPage'));
 const you = page(() => import('./YouPage'));
 const start = page(() => import('./Walkthrough').then((m) => ({ default: m.WalkthroughAgain })));
 
@@ -61,6 +63,7 @@ export function teamPages(p: PageProps & { settings: Settings; hasTeam: boolean 
         ]
       : [],
     device: [
+      item(SYNC_PAGE, 'sync', 'Sync and account', 'What’s saved and what’s waiting', 'Where your changes are', sync),
       ...(p.hasTeam ? [item('you', 'leads', 'You', 'The name on your sheet and in your scripts', 'Your name', you)] : []),
       item('lock', 'lock', 'Lock and devices', 'PIN, auto-lock and a lost phone', 'Keep people out of Fieldbook on this device', security),
       item('backup', 'folder', 'Backup and spreadsheet', 'Your own copies of your own clients', 'Only your data, saved where you choose', backup),

@@ -23,7 +23,7 @@ type Bucket = { ops: Op[]; rows: Map<string, string>; listeners: Set<() => void>
 
 export type Trouble = null | 'no signal' | 'paused' | 'answer lost' | 'server error';
 
-export async function services(db: Database) {
+export async function services(db: Database, port = 0) {
   const buckets = new Map<string, Bucket>();
   const open = new Set<ServerResponse>();
   let lastOp = 0;
@@ -65,6 +65,9 @@ export async function services(db: Database) {
   }
 
   const server = createServer((req, res) => {
+    // For a browser, which asks first.
+    for (const h of ['origin', 'headers', 'methods']) res.setHeader(`access-control-allow-${h}`, h === 'headers' ? 'authorization, content-type, x-user-agent, *' : '*');
+    if (req.method === 'OPTIONS') return void res.writeHead(204).end();
     if (net.trouble === 'no signal' || net.trouble === 'paused') return void req.socket.destroy();
     const owner = (JSON.parse(Buffer.from(String(req.headers.authorization).split('.')[1] ?? 'e30', 'base64').toString()) as { sub?: string }).sub;
     if (!owner) return void res.writeHead(401).end();
@@ -107,7 +110,7 @@ export async function services(db: Database) {
       });
     });
   });
-  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  await new Promise<void>((done) => server.listen(port, '127.0.0.1', done));
 
   /** One device's signed-in Supabase client: only the parts the app uses for sync. */
   function supabase(who: () => Session | null): Pick<SupabaseClient, 'auth' | 'rpc'> {

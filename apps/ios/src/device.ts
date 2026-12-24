@@ -47,9 +47,9 @@ export const phoneDevice = (practice: boolean): DeviceBridge => ({
   giveFile: (name, text) => native.giveFile({ name, text }),
   // Any PIN at all takes clients off the widget and the card: iPhone doesn't tell them the moment Fieldbook locks.
   onLock: ({ pin }) => void FieldbookLive.setPrivate({ on: pin }).catch(() => {}),
-  async forget() {
+  async forget(opts) {
     // The page goes last: it reloads.
     await Promise.allSettled([FieldbookLive.save({ hideNames: true }), FieldbookLive.endCard(), native.backupForget()]);
-    await forgetBrowser();
+    await forgetBrowser(opts);
   },
 });

@@ -1,6 +1,6 @@
 import '@fieldbook/ui/fonts';
 import '@fieldbook/ui/fieldbook.css';
-import { demoStart } from '@fieldbook/ui/demo';
+import { Start } from '@fieldbook/ui/online/Start';
 import type { MoreItem } from '@fieldbook/ui/screens/PhoneMore';
 import { connectShell } from '@fieldbook/ui/theme';
 import { clockFromAddress } from '@fieldbook/ui/useNow';
@@ -11,7 +11,6 @@ import { startOffline } from './offline';
 // One layout is loaded, not both.
 const PhoneApp = lazy(() => import('@fieldbook/ui/screens/PhoneApp').then((m) => ({ default: m.PhoneApp })));
 const DesktopApp = lazy(() => import('@fieldbook/ui/screens/DesktopApp').then((m) => ({ default: m.DesktopApp })));
-const SignIn = lazy(() => import('@fieldbook/ui/online/SignIn'));
 const WebPage = lazy(() => import('./WebPage'));
 
 const loading = <div className="fb-muted">Loading…</div>;
@@ -27,17 +26,6 @@ const ITEMS: MoreItem[] = [
       </Suspense>
     ),
   },
-  {
-    id: 'signin',
-    label: 'Sign in',
-    hint: 'Email code, for sync',
-    icon: 'leads',
-    render: () => (
-      <Suspense fallback={loading}>
-        <SignIn env={import.meta.env} />
-      </Suspense>
-    ),
-  },
 ];
 
 // Picked once, when it opens: turning a tablet or dragging a window edge must not throw away what he is typing.
@@ -49,14 +37,16 @@ const paintBar = () => void (bar.content = getComputedStyle(document.documentEle
 new MutationObserver(paintBar).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 connectShell(paintBar);
 
-// Fictional demo data only. The local PowerSync database replaces it once sync is set up.
 const fixedNow = clockFromAddress();
-const { data, team } = demoStart(fixedNow);
-const shared = { initial: data, team, fixedNow, askEngine: () => import('@fieldbook/connector/ask') };
+const shared = { fixedNow, askEngine: () => import('@fieldbook/connector/ask') };
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Suspense fallback={null}>{wide ? <DesktopApp {...shared} moreItems={ITEMS} /> : <PhoneApp {...shared} phoneItems={ITEMS} />}</Suspense>
+    <Suspense fallback={null}>
+      <Start env={import.meta.env} fixedNow={fixedNow}>
+        {(who) => (wide ? <DesktopApp {...shared} {...who} moreItems={ITEMS} /> : <PhoneApp {...shared} {...who} phoneItems={ITEMS} />)}
+      </Start>
+    </Suspense>
   </StrictMode>,
 );
 

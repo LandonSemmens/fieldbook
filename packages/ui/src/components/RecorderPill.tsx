@@ -1,4 +1,6 @@
-import { memo } from 'react';
+import { memo, useContext } from 'react';
+import { SyncPageContext, useSyncState } from '../online/context';
+import { pillWords } from '../online/words';
 
 export interface RecorderState {
   recording: boolean;
@@ -15,6 +17,9 @@ export interface RecorderState {
  */
 export const RecorderPill = memo(function RecorderPill({ state, layout }: { state: RecorderState; layout: 'desktop' | 'phone' }) {
   const phone = layout === 'phone';
+  const sync = useSyncState();
+  // Nothing to say about recording, and something of his needs him: that comes first.
+  if (!state.recording && sync?.is === 'problem') return <SavedPill device={phone ? 'phone' : 'PC'} />;
   return (
     <span className={phone ? 'fb-pill fb-pill--phone' : 'fb-pill'} role="status">
       <span className={state.recording ? 'fb-pill__dot fb-pill__dot--on' : 'fb-pill__dot'} />
@@ -41,12 +46,24 @@ function Level({ label, value, color }: { label: string; value: number; color: s
   );
 }
 
-/** Every other tab's pill: his work is safe on this device, signal or not. */
+const DOT = { saved: 'saved', syncing: 'busy', offline: 'hollow', problem: 'on' } as const;
+
+/** Every other tab's pill: where his work is and what is still waiting. It opens the page that says more. */
 export const SavedPill = memo(function SavedPill({ device }: { device: 'phone' | 'PC' }) {
-  return (
-    <span className={device === 'phone' ? 'fb-pill fb-pill--phone' : 'fb-pill'}>
-      <span className="fb-pill__dot fb-pill__dot--saved" />
-      <span className="fb-pill__state">Saved on this {device}</span>
-    </span>
+  const s = useSyncState();
+  const open = useContext(SyncPageContext);
+  const look = device === 'phone' ? 'fb-pill fb-pill--phone' : 'fb-pill';
+  const inside = (
+    <>
+      <span className={`fb-pill__dot fb-pill__dot--${s ? DOT[s.is] : 'hollow'}`} />
+      <span className="fb-pill__state">{pillWords(s)}</span>
+    </>
+  );
+  return open ? (
+    <button type="button" className={`${look} fb-pill--button`} onClick={open} title="More about sync">
+      {inside}
+    </button>
+  ) : (
+    <span className={look}>{inside}</span>
   );
 });

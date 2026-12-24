@@ -1269,6 +1269,28 @@ button.fb-seat {
 .fb-pill__dot--saved {
   background: var(--fb-booked-green);
 }
+.fb-pill__dot--busy {
+  background: var(--fb-blue);
+}
+.fb-pill__dot--hollow {
+  border: 2px solid var(--fb-edge);
+  background: transparent;
+}
+.fb-pill--button {
+  position: relative;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+.fb-pill--button:hover {
+  border-color: var(--fb-edge);
+}
+/* Easy to hit with a thumb, without a taller pill. */
+.fb-pill--button::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
 .fb-phone .fb-chip {
   flex: 0 0 auto;
 }

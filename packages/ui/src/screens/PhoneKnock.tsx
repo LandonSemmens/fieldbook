@@ -185,6 +185,18 @@ export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; app
     </>
   );
   const at = picked && (picked.kind === 'house' || picked.kind === 'street') ? picked : null;
+  // Someone's first day: no street to stand on yet.
+  if (tab === 'houses' && !at && !data.places.some((p) => p.kind === 'street'))
+    return (
+      <PhoneScreen title="Knock" sub={sub} stats={stats}>
+        {segments}
+        {said ? <Said text={said} /> : null}
+        <p className="fb-muted">Your streets show here. Add the one you’re on, or search for a house above.</p>
+        <Button variant="dashed" style={{ minHeight: 48 }} onClick={() => (setSaid(null), setAdding('street'))}>
+          Add a street
+        </Button>
+      </PhoneScreen>
+    );
   return tab === 'houses' ? (
     <Houses key={at?.id} startAt={at} sub={sub} stats={stats} segments={segments} data={data} now={now} act={act} said={said} sitDown={sitDown} book={startBooking} />
   ) : (

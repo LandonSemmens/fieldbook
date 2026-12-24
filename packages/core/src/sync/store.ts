@@ -208,6 +208,12 @@ export class RowStore {
     return () => void this.watchers.delete(watcher);
   };
   status = (): SyncState => this.state;
+  /** The same, counted again now. Ask this before anything is erased. */
+  async count(): Promise<SyncState> {
+    await this.last;
+    await this.look();
+    return this.state;
+  }
 
   /** One look at a time. Asked again halfway, it looks once more, so an older answer never lands last. */
   private look(): Promise<void> {

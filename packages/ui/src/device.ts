@@ -5,6 +5,7 @@
  */
 import { backupDue, backupName, backupsToDrop, backupText, type HasRows } from '@fieldbook/core/backup';
 import { toISODate } from '@fieldbook/core/dates';
+import { eraseBrowser, type EraseOptions } from './online/erase';
 
 /** Somewhere this device can keep backup files by itself. */
 export interface BackupPlace {
@@ -36,8 +37,8 @@ export interface DeviceBridge {
   giveFile(name: string, text: string, type: string): Promise<void>;
   /** Told whenever a PIN is set or taken off, and when the app locks: names come off the widget and live card. */
   onLock?(state: { pin: boolean; locked: boolean }): void;
-  /** Everything Fieldbook keeps on this device goes, for a forgotten PIN. The account is not touched. */
-  forget(): Promise<void>;
+  /** Everything Fieldbook keeps on this device goes, and it starts over. The account is not touched. */
+  forget(opts?: EraseOptions): Promise<void>;
 }
 
 export function download(name: string, text: string, type: string): Promise<void> {
@@ -52,23 +53,7 @@ export function download(name: string, text: string, type: string): Promise<void
 }
 
 /** Clears this app's own storage in the browser it runs in: rows, sheet photos, choices and the PIN. */
-export async function forgetBrowser(): Promise<void> {
-  localStorage.clear();
-  sessionStorage.clear();
-  const dbs = (await indexedDB.databases?.()) ?? [{ name: 'fieldbook-sheets' }];
-  await Promise.all(
-    dbs.map(
-      ({ name }) =>
-        new Promise<void>((done) => {
-          if (!name) return done();
-          const r = indexedDB.deleteDatabase(name);
-          // Blocked by an open page: it goes as soon as the page reloads, which is next.
-          r.onsuccess = r.onerror = r.onblocked = () => done();
-        }),
-    ),
-  );
-  location.reload();
-}
+export const forgetBrowser = eraseBrowser;
 
 export const WEB_DEVICE: DeviceBridge = { kind: 'web', backups: null, biometrics: async () => null, giveFile: download, forget: forgetBrowser };
 

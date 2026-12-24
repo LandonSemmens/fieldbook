@@ -21,6 +21,7 @@ import { type MoreItem, PhoneMore } from './PhoneMore';
 import type { TeamApi } from '@fieldbook/core/team';
 import { type DeviceBridge, WEB_DEVICE } from '../device';
 import { LockGate } from '../lock';
+import { SYNC_PAGE, SyncPageContext } from '../online/context';
 import { TeamGate } from '../team/Gate';
 import { TEXTS_PAGE } from '../team/pages';
 
@@ -29,7 +30,7 @@ const NO_ITEMS: readonly MoreItem[] = [];
 const BROWSER = browserBridge('phone');
 
 export interface PhoneAppProps {
-  /** Made-up data for now. Changes live in memory until the database replaces it. */
+  /** The rows it opens with: this agent's own, or made-up people (online/Start.tsx). */
   initial: AppData;
   /** Holds the clock still, for screenshots. Left out, the app keeps real time. */
   fixedNow?: Date;
@@ -96,10 +97,16 @@ function PhoneInner({
     setInMore(TEXTS_PAGE);
   }, [select]);
 
+  const openSync = useCallback(() => {
+    select('more');
+    setInMore(SYNC_PAGE);
+  }, [select]);
+
   return (
     <SettingsProvider data={data} live={live}>
     <LookEffects />
     <TeamGate api={team} data={data} now={now} live={live} device={device} layout="phone">
+    <SyncPageContext.Provider value={openSync}>
     <AskContext.Provider value={askEngine}>
     <GroupMeContext.Provider value={groupMe}>
     <div className="fb-phone">
@@ -115,6 +122,7 @@ function PhoneInner({
     </div>
     </GroupMeContext.Provider>
     </AskContext.Provider>
+    </SyncPageContext.Provider>
     </TeamGate>
     </SettingsProvider>
   );

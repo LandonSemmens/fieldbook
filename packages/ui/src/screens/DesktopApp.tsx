@@ -40,6 +40,7 @@ import type { TeamApi } from '@fieldbook/core/team';
 import { type DeviceBridge, WEB_DEVICE } from '../device';
 import { LockGate, useLock } from '../lock';
 import { useSettings } from '../settings';
+import { SYNC_PAGE, SyncPageContext } from '../online/context';
 import { TeamGate, TextsLine } from '../team/Gate';
 import { teamPages, TEXTS_PAGE } from '../team/pages';
 import { Group, type MoreItem } from './PhoneMore';
@@ -52,7 +53,7 @@ const BROWSER = browserBridge('pc');
 const NO_ITEMS: readonly MoreItem[] = [];
 
 export interface DesktopAppProps {
-  /** Made-up data for now. Changes live in memory until the database replaces it. */
+  /** The rows it opens with: this agent's own, or made-up people (online/Start.tsx). */
   initial: AppData;
   fixedNow?: Date;
   recorder?: RecorderState;
@@ -111,10 +112,12 @@ function DesktopInner({
   const [inMore, setInMore] = useState<string | null>(null);
   const pick = useCallback((s: DesktopSection) => (setPerson(null), setInMore(null), setSection(s), setVisit((n) => n + 1)), []);
   const openTexts = useCallback(() => (pick('more'), setInMore(TEXTS_PAGE)), [pick]);
+  const openSync = useCallback(() => (pick('more'), setInMore(SYNC_PAGE)), [pick]);
   return (
     <SettingsProvider data={data} live={live}>
     <LookEffects />
     <TeamGate api={team} data={data} now={now} live={live} device={device} layout="desktop">
+    <SyncPageContext.Provider value={openSync}>
     <AskContext.Provider value={askEngine}>
     <div className="fb-desktop">
       <SideMenu active={section} onSelect={pick} sections={sections} />
@@ -133,6 +136,7 @@ function DesktopInner({
       </div>
     </div>
     </AskContext.Provider>
+    </SyncPageContext.Provider>
     </TeamGate>
     </SettingsProvider>
   );

@@ -1,6 +1,6 @@
 import '@fieldbook/ui/fonts';
 import '@fieldbook/ui/fieldbook.css';
-import { demoStart } from '@fieldbook/ui/demo';
+import { Start } from '@fieldbook/ui/online/Start';
 import { DesktopApp } from '@fieldbook/ui/screens/DesktopApp';
 import { connectShell, type ThemePref } from '@fieldbook/ui/theme';
 import { clockFromAddress } from '@fieldbook/ui/useNow';
@@ -18,14 +18,15 @@ declare global {
 }
 if (window.fieldbookShell) connectShell(window.fieldbookShell.setTheme);
 
-// Fictional demo data only. The local PowerSync database replaces it once sync is set up.
 const fixedNow = clockFromAddress();
-const connect = window.fieldbookShell ? connectClaudeCode(window.fieldbookShell.connector) : undefined;
-const { data, team } = demoStart(fixedNow);
-const device = window.fieldbookShell ? windowsDevice(window.fieldbookShell.backups, team.demo) : undefined;
+const shell = window.fieldbookShell;
+const connect = shell ? connectClaudeCode(shell.connector) : undefined;
+const sheetBridge = shell ? shellSheets(shell.sheets) : undefined;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <DesktopApp initial={data} team={team} device={device} fixedNow={fixedNow} connect={connect} askEngine={() => import('@fieldbook/connector/ask')} sheetBridge={window.fieldbookShell ? shellSheets(window.fieldbookShell.sheets) : undefined} />
+    <Start env={import.meta.env} device={shell && ((practice) => windowsDevice(shell.backups, practice))} fixedNow={fixedNow}>
+      {(who) => <DesktopApp {...who} fixedNow={fixedNow} connect={connect} askEngine={() => import('@fieldbook/connector/ask')} sheetBridge={sheetBridge} />}
+    </Start>
   </StrictMode>,
 );
