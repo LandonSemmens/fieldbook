@@ -120,9 +120,11 @@ export interface GoalSettings {
   booked: number;
   signed: number;
 }
-/** Recording itself comes with Call Review. It is never on until the agent turns it on. */
+/** It is never on until the agent turns it on. `start`: when it begins once it is on. */
 export interface RecordingSettings {
   on: boolean;
+  /** call: when he taps Call in Fieldbook. hand: only when he presses Record. */
+  start: 'call' | 'hand';
 }
 
 export interface Settings {
@@ -162,7 +164,7 @@ export const DEFAULT_SETTINGS: Settings = {
   printed: { name: '', why: '', blankRows: 2 },
   confirm: { on: true, body: 'Hi {first}, this is {me}. Just confirming our visit {day} at {time}, {address}. See you then!' },
   goals: { on: false, dials: 100, booked: 12, signed: 4 },
-  recording: { on: false },
+  recording: { on: false, start: 'call' },
 };
 // The schedule's defaults live in slots.ts too. Settings must equal them.
 export const defaultsOf = (group: GroupId): Settings[GroupId] => clone(DEFAULT_SETTINGS[group]);
@@ -298,7 +300,8 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
     return { on: bool(o.on, d.on), dials: int(o.dials, 0, 2000, d.dials), booked: int(o.booked, 0, 300, d.booked), signed: int(o.signed, 0, 200, d.signed) };
   },
   recording(raw) {
-    return { on: bool(isObj(raw) ? raw.on : undefined, false) };
+    const o = isObj(raw) ? raw : {};
+    return { on: bool(o.on, false), start: o.start === 'hand' ? 'hand' : 'call' };
   },
 };
 const OUTCOME_IDS: readonly VisitOutcome[] = ['closed', 'no_show', 'thinking', 'reschedule', 'cod_signed', 'opai_signed'];

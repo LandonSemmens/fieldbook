@@ -25,7 +25,7 @@ import { checkSeat, holdsSeat } from './slots';
 export type Cell = string | number | null;
 export type Cells = Record<string, Cell>;
 /** Tables a connector tool can write to. */
-export type TouchTable = Exclude<TableName, 'ai_changes'>;
+export type TouchTable = Exclude<TableName, 'ai_changes' | 'call_reviews'>;
 
 /** One row to write, with what the tool saw there when it decided (`expect`). */
 export interface Op {

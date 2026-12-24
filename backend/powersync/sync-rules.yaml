@@ -31,3 +31,4 @@ bucket_definitions:
       - SELECT * FROM ai_changes WHERE owner_id = bucket.owner_id
       - SELECT * FROM ai_apps WHERE owner_id = bucket.owner_id
       - SELECT * FROM profiles WHERE owner_id = bucket.owner_id
+      - SELECT * FROM call_reviews WHERE owner_id = bucket.owner_id
