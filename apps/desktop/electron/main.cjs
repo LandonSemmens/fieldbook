@@ -7,6 +7,7 @@
 const { app, BrowserWindow, ipcMain, nativeTheme, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const backup = require('./backup.cjs');
 const connector = require('./connector.cjs');
 const consent = require('./consent.cjs');
 const sheets = require('./sheets.cjs');
@@ -109,6 +110,7 @@ app.whenReady().then(() => {
   if (!snapshotPath) {
     connector.listen(() => win);
     consent.listen();
+    backup.listen(() => win, path.join(app.getPath('userData'), 'backups.json'));
   }
   loadTheme();
   createWindow();

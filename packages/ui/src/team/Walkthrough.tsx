@@ -80,7 +80,7 @@ export function Walkthrough({ inside = false, onDone, ...p }: PageProps & { /** 
     });
   }
   return (
-    <div className={inside ? 'fb-welcome fb-welcome--inside' : 'fb-welcome'}>
+    <div className={inside ? 'fb-welcome fb-welcome--inside' : p.layout === 'phone' ? 'fb-phone fb-welcome' : 'fb-welcome'}>
       <main className="fb-welcome__scroll">
         <div className="fb-welcome__in">
           <p className="fb-muted">

@@ -31,8 +31,19 @@ const connector = {
   },
 };
 
+// Nightly copies of his own data (backup.cjs). `practice` is the made-up data's own folder.
+const backups = {
+  where: (practice) => ipcRenderer.invoke('backup:where', practice),
+  choose: (practice) => ipcRenderer.invoke('backup:choose', practice),
+  list: (practice) => ipcRenderer.invoke('backup:list', practice),
+  save: (practice, name, text) => ipcRenderer.invoke('backup:save', practice, name, text),
+  read: (practice, name) => ipcRenderer.invoke('backup:read', practice, name),
+  drop: (practice, names) => ipcRenderer.invoke('backup:drop', practice, names),
+};
+
 contextBridge.exposeInMainWorld('fieldbookShell', {
   setTheme: (pref) => ipcRenderer.send('fieldbook:theme', pref),
   sheets,
   connector,
+  backups,
 });

@@ -72,7 +72,7 @@ export function StarterEditor({ data, now, live, layout, api, onDone }: PageProp
             <Button onClick={() => onDone(null)}>Back to Admin</Button>
           )}
         </div>
-        <p className="fb-muted">{changed ? 'Not saved yet.' : 'Use my own copies your scripts, wording and schedule here, with your name taken out.'}</p>
+        <p className="fb-muted">{changed ? 'Not saved yet.' : '“Use my own” copies your scripts, wording and schedule here, with your name taken out.'}</p>
         {problem ? (
           <p className="fb-settings__problem" role="alert">
             {problem}

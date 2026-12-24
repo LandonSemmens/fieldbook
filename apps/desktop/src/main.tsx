@@ -7,12 +7,13 @@ import { clockFromAddress } from '@fieldbook/ui/useNow';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { connectClaudeCode, type ShellConnector } from './connector';
+import { type ShellBackups, windowsDevice } from './device';
 import { type ShellSheets, shellSheets } from './sheets';
 
 // The Windows shell (electron/preload.cjs). Missing when this runs in a plain browser.
 declare global {
   interface Window {
-    fieldbookShell?: { setTheme(pref: ThemePref): void; sheets: ShellSheets; connector: ShellConnector };
+    fieldbookShell?: { setTheme(pref: ThemePref): void; sheets: ShellSheets; connector: ShellConnector; backups: ShellBackups };
   }
 }
 if (window.fieldbookShell) connectShell(window.fieldbookShell.setTheme);
@@ -21,9 +22,10 @@ if (window.fieldbookShell) connectShell(window.fieldbookShell.setTheme);
 const fixedNow = clockFromAddress();
 const connect = window.fieldbookShell ? connectClaudeCode(window.fieldbookShell.connector) : undefined;
 const { data, team } = demoStart(fixedNow);
+const device = window.fieldbookShell ? windowsDevice(window.fieldbookShell.backups, team.demo) : undefined;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <DesktopApp initial={data} team={team} fixedNow={fixedNow} connect={connect} askEngine={() => import('@fieldbook/connector/ask')} sheetBridge={window.fieldbookShell ? shellSheets(window.fieldbookShell.sheets) : undefined} />
+    <DesktopApp initial={data} team={team} device={device} fixedNow={fixedNow} connect={connect} askEngine={() => import('@fieldbook/connector/ask')} sheetBridge={window.fieldbookShell ? shellSheets(window.fieldbookShell.sheets) : undefined} />
   </StrictMode>,
 );
