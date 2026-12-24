@@ -1,16 +1,17 @@
 /**
- * Email sign-in with a 6-digit code (More > Sign in). Loaded only when opened,
+ * Email sign-in with a 6-digit code (More > Sign in), for the iPhone app and the web version. Loaded only when opened,
  * so supabase-js stays out of the first screen's bundle.
  */
 import { isEmail, readPublicConfig, sendCode, verifyCode } from '@fieldbook/core/sync/auth';
-import { Button } from '@fieldbook/ui/components/Button';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { useState } from 'react';
+import { Button } from '../components/Button';
 
 let client: SupabaseClient | null = null;
-function supabase(): SupabaseClient | null {
+type Env = Record<string, string | undefined>;
+function supabase(env: Env): SupabaseClient | null {
   if (client) return client;
-  const cfg = readPublicConfig(import.meta.env);
+  const cfg = readPublicConfig(env);
   if (!cfg) return null;
   client = createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: false } });
   return client;
@@ -18,8 +19,9 @@ function supabase(): SupabaseClient | null {
 
 type Step = 'email' | 'code' | 'done';
 
-export default function SignIn() {
-  const sb = supabase();
+/** `env`: the shell's import.meta.env, with the two public addresses. */
+export default function SignIn({ env }: { env: Env }) {
+  const sb = supabase(env);
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -31,7 +33,7 @@ export default function SignIn() {
       <section className="fb-card">
         <div className="fb-label">Sign in</div>
         <p className="fb-muted fb-phone__small" style={{ margin: '6px 0 0' }}>
-          The sync account is not set up yet. Everything you see is made-up demo data, saved on this phone only.
+          The sync account is not set up yet. Everything you see is made-up demo data, and it stays on this device.
         </p>
       </section>
     );

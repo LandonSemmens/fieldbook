@@ -17,7 +17,7 @@ import { phoneSheets } from './sheets';
 
 // Loaded only when opened: keeps supabase-js and the test code out of the first screen.
 const DeviceTests = lazy(() => import('./DeviceTests'));
-const SignIn = lazy(() => import('./SignIn'));
+const SignIn = lazy(() => import('@fieldbook/ui/online/SignIn'));
 const WidgetsPage = lazy(() => import('./WidgetsPage'));
 
 const loading = <div className="fb-muted">Loading…</div>;
@@ -53,7 +53,7 @@ const PHONE_ITEMS: MoreItem[] = [
     icon: 'leads',
     render: () => (
       <Suspense fallback={loading}>
-        <SignIn />
+        <SignIn env={import.meta.env} />
       </Suspense>
     ),
   },

@@ -1885,7 +1885,7 @@ button.fb-line {
   font-weight: 600;
 }
 
-/* ---------------------------------------------------------------- letting an AI app in (apps/desktop/src/consent) */
+/* ---------------------------------------------------------------- letting an AI app in (online/Consent.tsx) */
 
 .fb-consent {
   min-height: 100dvh;
@@ -1901,6 +1901,11 @@ button.fb-line {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+@media (max-width: 700px) {
+  .fb-consent {
+    font-size: var(--fb-size-16);
+  }
 }
 .fb-consent__card p {
   margin: 0;

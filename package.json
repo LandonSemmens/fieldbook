@@ -12,7 +12,8 @@
     "packages/connector",
     "apps/ios",
     "apps/ios/plugins/foundation-models",
-    "apps/desktop"
+    "apps/desktop",
+    "apps/web"
   ],
   "scripts": {
     "test": "npm run test --workspaces --if-present",
@@ -21,6 +22,8 @@
     "dev:desktop": "npm run dev -w @fieldbook/desktop",
     "build:phone": "npm run build -w @fieldbook/ios",
     "build:desktop": "npm run build -w @fieldbook/desktop",
+    "dev:web": "npm run dev -w @fieldbook/web",
+    "build:web": "npm run build -w @fieldbook/web",
     "build:connector": "node packages/connector/src/build.mjs",
     "desktop": "npm run start -w @fieldbook/desktop"
   },

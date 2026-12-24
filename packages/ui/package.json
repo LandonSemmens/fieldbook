@@ -9,6 +9,8 @@
     "./fonts": "./src/fonts.ts",
     "./components/*": "./src/components/*.tsx",
     "./screens/*": "./src/screens/*.tsx",
+    "./online/*": "./src/online/*.tsx",
+    "./team/*": "./src/team/*.tsx",
     "./lock": "./src/lock.tsx",
     "./sheet/RowPhoto": "./src/sheet/RowPhoto.tsx",
     "./sheet/SendSheet": "./src/sheet/SendSheet.tsx",
@@ -21,7 +23,8 @@
   "dependencies": {
     "@fieldbook/core": "*",
     "@fontsource/ibm-plex-mono": "^5.3.2",
-    "@fontsource/ibm-plex-sans": "^5.3.1"
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0"
   },
   "peerDependencies": {
     "react": "^19.0.0",

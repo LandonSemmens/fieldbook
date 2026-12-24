@@ -142,7 +142,7 @@ export function InstallSteps() {
   const ua = navigator.userAgent;
   const phone = /iPhone|iPad/.test(ua) ? 'iphone' : /Android/.test(ua) ? 'android' : 'pc';
   const all: [string, string, string[]][] = [
-    ['iphone', 'iPhone, in Safari', ['Tap the Share button at the bottom of the screen.', 'Tap Add to Home Screen, then Add.', 'Open Fieldbook from the new icon, and sign in there.']],
+    ['iphone', 'iPhone, in Safari', ['Tap the Share button, a square with an arrow. If you don’t see it, tap the three dots first.', 'Tap Add to Home Screen, then Add.', 'Open Fieldbook from the new icon, and sign in there.']],
     ['android', 'Android, in Chrome', ['Tap the three dots at the top right.', 'Tap Add to Home screen, then Install.', 'Open Fieldbook from the new icon.']],
     ['pc', 'Computer, in Chrome or Edge', ['Look at the right end of the address bar.', 'Click the install icon, then Install.', 'Fieldbook opens in its own window from now on.']],
   ];
