@@ -225,12 +225,28 @@
 }
 .fb-marks__row {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--fb-line, rgba(0, 0, 0, 0.1));
+}
+.fb-marks__row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 .fb-marks__row > span {
   min-width: 0;
+}
+.fb-marks__row > button {
+  min-height: 44px;
+}
+@media (min-width: 1000px) {
+  .fb-marks__row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
 }
 
 /* Desktop Knock: the table beside a working panel. */

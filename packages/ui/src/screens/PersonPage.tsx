@@ -375,7 +375,7 @@ function MarkRow({ title, on, onLabel = 'On', offLabel = 'Off', hint, turnOn, tu
     <div className="fb-marks__row">
       <span>
         <span className="fb-menu__label">
-          {title}: {on ? onLabel : offLabel}
+          {onLabel === 'On' ? `${title}: ${on ? onLabel : offLabel}` : on ? onLabel : offLabel}
         </span>
         <span className="fb-muted fb-small" style={{ display: 'block' }}>
           {hint}

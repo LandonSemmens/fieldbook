@@ -84,7 +84,8 @@ export function personPage(data: AppData, leadId: string, now: Date): PersonPage
     client,
     hasCodForm: bookings.some((a) => a.kind === 'cod'),
     hasOpaiForm: bookings.some((a) => a.kind === 'opai'),
-    sentBy: sentBy(lead, new Map(data.leads.map((l) => [l.id, l]))),
+    // A sender who is only words is already in the Sponsor line, so only a linked person is shown here.
+    sentBy: ((from) => (from?.leadId ? from : null))(sentBy(lead, new Map(data.leads.map((l) => [l.id, l])))),
     sent: sentPeople(lead.id, data.leads).map((l) => ({ id: l.id, name: l.name })),
   };
 }
