@@ -37,6 +37,14 @@ enum LiveCard {
         }
     }
 
+    static func hideClient() async {
+        for activity in Activity<RouteActivityAttributes>.activities {
+            var state = activity.content.state
+            state.next = state.next.withoutClient
+            await activity.update(ActivityContent(state: state, staleDate: activity.content.staleDate))
+        }
+    }
+
     static func end() async {
         for activity in Activity<RouteActivityAttributes>.activities {
             await activity.end(nil, dismissalPolicy: .immediate)

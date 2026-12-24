@@ -10,6 +10,7 @@ public class FieldbookLivePlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "FieldbookLive"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "setTheme", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setPrivate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startCard", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "endCard", returnType: CAPPluginReturnPromise),
@@ -37,6 +38,33 @@ public class FieldbookLivePlugin: CAPPlugin, CAPBridgedPlugin {
         }
         Task {
             await LiveCard.recolor(theme: theme)
+            call.resolve()
+        }
+    }
+
+    /// A PIN is on or off. On, the client comes out of what the widgets and the card already have.
+    /// Off, they stay without one until the app next saves a stop.
+    @objc func setPrivate(_ call: CAPPluginCall) {
+        let on = call.getBool("on") ?? true
+        guard on != AppPin.isOn else {
+            call.resolve()
+            return
+        }
+        UserDefaults.standard.set(on, forKey: AppPin.key)
+        guard on else {
+            call.resolve()
+            return
+        }
+        var snapshot = LiveSnapshot.read()
+        snapshot.next = snapshot.next?.withoutClient
+        try? snapshot.write()
+        WidgetCenter.shared.reloadAllTimelines()
+        guard #available(iOS 16.2, *) else {
+            call.resolve()
+            return
+        }
+        Task {
+            await LiveCard.hideClient()
             call.resolve()
         }
     }
@@ -108,7 +136,7 @@ public class FieldbookLivePlugin: CAPPlugin, CAPBridgedPlugin {
               let street = o["street"] as? String,
               let startsAt = (o["startsAt"] as? NSNumber)?.doubleValue,
               let leaveAt = (o["leaveAt"] as? NSNumber)?.doubleValue else { return nil }
-        return NextStop(
+        let stop = NextStop(
             name: name,
             street: street,
             startsAt: Date(timeIntervalSince1970: startsAt / 1000),
@@ -116,5 +144,6 @@ public class FieldbookLivePlugin: CAPPlugin, CAPBridgedPlugin {
             driveMin: (o["driveMin"] as? NSNumber)?.intValue ?? 0,
             stopsAfter: (o["stopsAfter"] as? NSNumber)?.intValue ?? 0
         )
+        return AppPin.isOn ? stop.withoutClient : stop
     }
 }

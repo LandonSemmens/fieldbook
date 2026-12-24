@@ -39,6 +39,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo of your paper day sheet.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Open Fieldbook with Face ID instead of your PIN.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save the day sheet photo so you can add it in Claude or Gemini.</string>
 	<key>NSSupportsLiveActivities</key>

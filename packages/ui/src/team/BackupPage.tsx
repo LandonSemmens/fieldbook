@@ -68,6 +68,11 @@ export default function BackupPage({ data, now, live, device }: PageProps) {
               >
                 Save a copy now
               </Button>
+              {device.kind === 'iphone' ? (
+                <Button disabled={busy} onClick={() => void run(async () => device.giveFile(backupName(today), backupText(await live.tables(), live.now()), 'application/json'))}>
+                  Send a copy somewhere else
+                </Button>
+              ) : null}
               {place.choose ? (
                 <Button disabled={busy} onClick={() => void run(async () => void ((await place.choose!()) && (await load())))}>
                   Pick another folder

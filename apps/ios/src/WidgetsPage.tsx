@@ -5,6 +5,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Button } from '@fieldbook/ui/components/Button';
 import { SwitchRow } from '@fieldbook/ui/components/Switch';
+import { useLock } from '@fieldbook/ui/lock';
 import { useState } from 'react';
 import { changeLive, FieldbookLive, type LiveStatus, type NextStop, useLiveSettings } from './live';
 
@@ -26,6 +27,7 @@ type Said = { ok: boolean; text: string } | null;
 
 export default function WidgetsPage() {
   const live = useLiveSettings();
+  const pin = useLock().lock !== null;
   const native = Capacitor.isNativePlatform();
   const [said, setSaid] = useState<Said>(null);
 
@@ -61,7 +63,7 @@ export default function WidgetsPage() {
       </section>
       <div className="fb-label">Privacy</div>
       <section className="fb-card" style={{ padding: '4px 14px' }}>
-        <SwitchRow label="Hide names when locked" hint="Shows the time and street only" on={live.hideNames} onChange={(hideNames) => changeLive({ hideNames })} />
+        <SwitchRow label="Hide names when locked" hint={pin ? 'Your PIN is on, so the widget and the card show times only: no names, no streets.' : 'Shows the time and street only'} on={pin || live.hideNames} disabled={pin} onChange={(hideNames) => changeLive({ hideNames })} />
       </section>
       <div className="fb-label">Test them</div>
       <section className="fb-card fb-stack">
