@@ -6,7 +6,7 @@
  */
 import { type HHMM, type ISODate, parseISODate, toMinutes } from './dates';
 import type { Appointment, Lead } from './schema';
-import { printedRows, type Schedule, type SeatHolder } from './slots';
+import { printedRows, type Schedule, type SeatHolder, type Slot } from './slots';
 
 export interface PrintRow {
   /** '5pm-6pm'. Repeated on each row of the slot, like the paper. */
@@ -36,8 +36,8 @@ export function penTime(t: HHMM): string {
   return `${h}:${String(mins % 60).padStart(2, '0')}`;
 }
 
-type Appt = SeatHolder & Pick<Appointment, 'lead_id' | 'kind' | 'exact_time' | 'address' | 'notes' | 'rescheduled_from'>;
-type PrintLead = Pick<Lead, 'name' | 'phone' | 'address' | 'sponsor_text' | 'possible' | 'spot_it' | 'notes' | 'do_not_call'>;
+export type SheetAppt = SeatHolder & Pick<Appointment, 'lead_id' | 'kind' | 'exact_time' | 'address' | 'notes' | 'rescheduled_from'>;
+export type PrintLead = Pick<Lead, 'name' | 'phone' | 'address' | 'sponsor_text' | 'possible' | 'spot_it' | 'notes' | 'do_not_call'>;
 
 const EMPTY: Omit<PrintRow, 'time'> = { exact: '', name: '', addr: '', phone: '', sponsor: '', notes: '' };
 
@@ -47,7 +47,7 @@ export function sponsorCell(lead: Pick<Lead, 'sponsor_text' | 'possible'>): stri
 }
 
 /** What he wrote in Notes: the car or house, then anything typed, DNC if it applies. */
-export function notesCell(lead: Pick<PrintLead, 'spot_it' | 'notes' | 'do_not_call'>, appt: Pick<Appt, 'notes'>, movedFrom: string | null): string {
+export function notesCell(lead: Pick<PrintLead, 'spot_it' | 'notes' | 'do_not_call'>, appt: Pick<SheetAppt, 'notes'>, movedFrom: string | null): string {
   const parts = [lead.spot_it, appt.notes, lead.notes, movedFrom ? `Moved from ${movedFrom}` : null, lead.do_not_call ? 'DNC' : null]
     .map((p) => p?.trim())
     .filter((p): p is string => Boolean(p));
@@ -61,23 +61,34 @@ export interface SheetOptions {
   schedule?: Schedule;
 }
 
-export function sheetRows<T extends Appt>(
+/** One row on the sheet, and who is in it, so a row on the screen can be tapped and fixed. */
+export interface SheetLine {
+  row: PrintRow;
+  /** The appointment in this row, or null for a blank one. */
+  id: string | null;
+  slot: Slot;
+  /** Which row of its slot this is, from 0. */
+  nth: number;
+}
+
+/** The rows of the sheet with who is in each. sheetRows() is the same rows with only the words. */
+export function sheetLines<T extends SheetAppt>(
   day: ISODate,
   appointments: readonly T[],
   leadsById: ReadonlyMap<string, PrintLead>,
   options: SheetOptions = {},
-): PrintRow[] {
+): SheetLine[] {
   const byId = new Map(appointments.map((a) => [a.id, a]));
-  const rows: PrintRow[] = [];
+  const lines: SheetLine[] = [];
   for (const { slot, rows: slotRows } of printedRows(day, options.blank ? [] : appointments, options.schedule)) {
-    for (const a of slotRows) {
+    slotRows.forEach((a, nth) => {
       if (!a) {
-        rows.push({ time: slot.printLabel, ...EMPTY });
-        continue;
+        lines.push({ row: { time: slot.printLabel, ...EMPTY }, id: null, slot, nth });
+        return;
       }
       const lead = leadsById.get(a.lead_id);
       const from = a.rescheduled_from ? byId.get(a.rescheduled_from) : null;
-      rows.push({
+      const row: PrintRow = {
         time: slot.printLabel,
         exact: a.exact_time ? penTime(a.exact_time) : '',
         name: lead?.name ?? '',
@@ -86,10 +97,20 @@ export function sheetRows<T extends Appt>(
         phone: lead?.phone ?? '',
         sponsor: lead ? sponsorCell(lead) : '',
         notes: lead ? notesCell(lead, a, from ? WEEKDAYS[parseISODate(from.day).getDay()]!.slice(0, 3) : null) : '',
-      });
-    }
+      };
+      lines.push({ row, id: a.id, slot, nth });
+    });
   }
-  return rows;
+  return lines;
+}
+
+export function sheetRows<T extends SheetAppt>(
+  day: ISODate,
+  appointments: readonly T[],
+  leadsById: ReadonlyMap<string, PrintLead>,
+  options: SheetOptions = {},
+): PrintRow[] {
+  return sheetLines(day, appointments, leadsById, options).map((l) => l.row);
 }
 
 export interface SheetMeta {
