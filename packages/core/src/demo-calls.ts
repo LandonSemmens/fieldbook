@@ -135,7 +135,7 @@ function plain(today: ISODate, back: number, time: string, seconds: number, over
 /** A very long call: hundreds of lines, so the list, the transcript and the waveform have to cope. */
 function longLines(): TranscriptLine[] {
   const talk = ['Tell me a little about the family.', 'We have two kids and a dog.', 'And what would you want to happen if something came up?', 'We’d want the house taken care of.', 'That makes sense. Let me show you how that works.'];
-  return Array.from({ length: 320 }, (_, i) => line(i, 12 + i * 13, i % 2 ? 'them' : 'you', `${talk[i % talk.length]} (part ${Math.floor(i / 5) + 1})`));
+  return Array.from({ length: 520 }, (_, i) => line(i, 12 + i * 8, i % 2 ? 'them' : 'you', `${talk[i % talk.length]} (part ${Math.floor(i / 5) + 1})`));
 }
 
 /** The calls, newest first. `leads` is who exists, so a call can name a real row. */
@@ -197,7 +197,8 @@ export function demoCalls(today: ISODate, leads: readonly Pick<Lead, 'id' | 'nam
 
 /** The synced rows these calls make, as the PC would send them. */
 export function demoCallRows(calls: readonly DemoCall[], ownerId: string, now: Date): CallReview[] {
-  return calls.map((c) => toCallReviewRow(c.summary, c.summary.transcribed ? c.detail : null, { ownerId, now }));
+  // Fixed ids, so the made-up data is the same every time it is built.
+  return calls.map((c, i) => toCallReviewRow(c.summary, c.summary.transcribed ? c.detail : null, { ownerId, now }, { id: `5eed00cb-0000-4000-8000-${String(i + 1).padStart(12, '0')}`, created_at: now.toISOString() }));
 }
 
 /** What his AI found in the Dana call, already saved: so Good to know on her page shows time stamps and Undo. */

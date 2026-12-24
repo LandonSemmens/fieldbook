@@ -7,6 +7,7 @@
  */
 import { type ChangeSet, type Ctx, emptyChanges } from './booking';
 import { type ISODate, dayShort, formatTime, parseISODate, toISODate, weekday } from './dates';
+import { type RecordingWarning, recordingWarning } from './recording';
 import type { Appointment, CallAttempt, CallReview, CallReviewStatus, Lead } from './schema';
 
 // ------------------------------------------------------------------ what the server sends
@@ -615,4 +616,57 @@ export function linkAttempt(attemptId: string, callId: string, seconds: number, 
 /** The words a person's page says about a recording: "Recorded, 6:48" or nothing. */
 export function recordedLine(seconds: number | null | undefined): string | null {
   return seconds ? `Recorded, ${clockText(seconds)}` : null;
+}
+
+// ------------------------------------------------------------------ keeping the synced rows up to date
+
+/** True when a call on this PC is not in Fieldbook yet, or Fieldbook's copy is out of date (so it is worth fetching). */
+export function needsMirror(c: CallSummary, row: Pick<CallReview, 'status' | 'lead_id' | 'lead_name' | 'outcome' | 'script_name' | 'seconds' | 'talk_share' | 'transcript' | 'summary'> | undefined): boolean {
+  if (c.demo || c.status === 'queued' || c.status === 'finishing' || c.status === 'needs_finishing') return false;
+  if (!row) return true;
+  const want = toCallReviewRow(c, null, { ownerId: '', now: new Date(0) });
+  if (c.status === 'ready' && c.transcribed && !row.transcript) return true;
+  if (c.has_review && !row.summary) return true;
+  return want.status !== row.status || want.lead_id !== row.lead_id || want.lead_name !== row.lead_name || want.outcome !== row.outcome || want.script_name !== row.script_name || want.seconds !== row.seconds || want.talk_share !== row.talk_share;
+}
+
+/**
+ * The row to store for a call: a new one, or the existing one brought up to date. `detail` is null until the words are
+ * written out (the words already stored are kept). This is a copy of what is on the PC, not something he did, so it is
+ * not an undoable change: the screens put the row straight into the list.
+ */
+export function mirrorRow(
+  c: CallSummary,
+  detail: Pick<CallDetail, 'turns' | 'numbers' | 'review' | 'edited'> | null,
+  existing: CallReview | undefined,
+  ctx: Pick<Ctx, 'ownerId' | 'now'>,
+): CallReview {
+  const kept = existing
+    ? { turns: linesOf(existing).map((l, i) => ({ i, t: l.t, end: l.t, who: l.who, text: l.text })), numbers: numbersOf(existing), review: existing.summary ?? '', edited: existing.edited === 1 }
+    : null;
+  const row = toCallReviewRow(c, detail ?? (existing?.transcript ? kept : null), ctx, existing);
+  return row;
+}
+
+/** Puts a row into the list: replaces the one with the same id, or adds it. */
+export function withRow(rows: readonly CallReview[], row: CallReview): CallReview[] {
+  return rows.some((r) => r.id === row.id) ? rows.map((r) => (r.id === row.id ? row : r)) : [...rows, row];
+}
+
+// ------------------------------------------------------------------ when a recording may start
+
+export type RecordPlan = { do: 'nothing' } | { do: 'start' } | { do: 'ask'; warning: RecordingWarning | null };
+
+/**
+ * What to do about recording once he has tapped a number. Never records while his setting is off. In a Florida-looking
+ * case it asks first (everyone on the call has to agree). When he has chosen to start by hand it asks, never assumes.
+ */
+export function planRecording(
+  setting: { on: boolean; start: 'call' | 'hand' },
+  who: { phone?: string | null; address?: string | null; do_not_call?: number | boolean | null } | null | undefined,
+): RecordPlan {
+  if (!setting.on || !who || who.do_not_call) return { do: 'nothing' };
+  const warning = recordingWarning(true, who);
+  if (warning || setting.start === 'hand') return { do: 'ask', warning };
+  return { do: 'start' };
 }

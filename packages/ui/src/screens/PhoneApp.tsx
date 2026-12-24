@@ -1,3 +1,4 @@
+import { lightFromRows } from '@fieldbook/core/review';
 import { useCallback, useMemo, useState } from 'react';
 import type { RecorderState } from '../components/RecorderPill';
 import { TabBar } from '../components/TabBar';
@@ -24,7 +25,6 @@ import { LockGate } from '../lock';
 import { TeamGate } from '../team/Gate';
 import { TEXTS_PAGE } from '../team/pages';
 
-const IDLE: RecorderState = { recording: false };
 const NO_ITEMS: readonly MoreItem[] = [];
 const BROWSER = browserBridge('phone');
 
@@ -63,7 +63,7 @@ export function PhoneApp(props: PhoneAppProps) {
 function PhoneInner({
   initial,
   fixedNow,
-  recorder = IDLE,
+  recorder: recorderOverride,
   phoneItems = NO_ITEMS,
   sheetBridge = BROWSER,
   reminders,
@@ -77,6 +77,8 @@ function PhoneInner({
   const { data, live } = useLiveData(initial, now);
   const { apply } = live;
   const settings = settingsOf(data.settings);
+  // The PC says when it is recording, in a row that syncs. The phone only shows it.
+  const recorder = recorderOverride ?? lightFromRows(data.call_reviews, now);
   const tabs = useMemo(() => phoneTabs(settings.menus), [settings.menus]);
   const [tab, setTab] = useState<PhoneTab>(() => settings.menus.phoneFirst as PhoneTab);
   const [visit, setVisit] = useState(0);

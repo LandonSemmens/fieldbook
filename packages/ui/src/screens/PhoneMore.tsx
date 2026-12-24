@@ -14,6 +14,7 @@ import { teamPages } from '../team/pages';
 import type { LiveData } from '../live';
 import type { SheetBridge } from '../sheet/bridge';
 import { AI_SUB, AiChanges } from './AiChanges';
+import { SyncedCalls } from '../review/PhoneReview';
 import { PhoneScreen } from './PhoneScreen';
 
 // Opened now and then, so it stays out of the first screen.
@@ -32,7 +33,7 @@ export interface MoreItem {
 
 const PHOTOS = 'photos';
 const WORK = (data: AppData, now: Date, live: LiveData, bridge: SheetBridge): MoreItem[] => [
-  { id: 'review', label: 'Call Review', hint: 'From your PC', icon: 'review' },
+  { id: 'review', label: 'Call Review', hint: 'From your PC', icon: 'review', sub: 'The calls your PC recorded, written out. The audio stays on the PC.', render: () => <SyncedCalls data={data} now={now} live={live} /> },
   {
     id: 'scripts',
     label: 'Call scripts',

@@ -4,7 +4,7 @@ import { applyChanges, emptyTables } from '../src/apply';
 import { demoCallFacts, demoCallRows, demoCalls } from '../src/demo-calls';
 import { goodToKnowQuestion, foundSummary, parseFoundFacts, saveFoundFacts } from '../src/found-facts';
 import {
-  attemptFor, callName, clockText, coachParts, CALL_FILTERS, filterCalls, lightFromRows, lightFromState, linesOf, linkAttempt, listSummary, numberCards, outcomeOf, problemOf,
+  attemptFor, planRecording, mirrorRow, needsMirror, withRow, callName, clockText, coachParts, CALL_FILTERS, filterCalls, lightFromRows, lightFromState, linesOf, linkAttempt, listSummary, numberCards, outcomeOf, problemOf,
   routeCard, scriptCheck, statusText, summaryOfRow, toCallReviewRow, whenText, type BridgeState,
 } from '../src/review';
 import { importedIds, previewImport, runImport, undoImport } from '../src/review-import';
@@ -246,5 +246,54 @@ describe('bringing over his old follow-ups and contacts', () => {
   it('nothing ticked, nothing brought', () => {
     const run = runImport(previewImport(old, have, TODAY), { contacts: new Set(), followups: new Set() }, have, ctx());
     expect(run.leads + run.callbacks).toBe(0);
+  });
+});
+
+describe('when recording may start', () => {
+  const fl = { phone: '850-555-0142', address: null };
+  const al = { phone: '251-555-0142', address: '2207 Hollow Bend Rd' };
+  it('never while his setting is off, whoever it is', () => {
+    expect(planRecording({ on: false, start: 'call' }, al)).toEqual({ do: 'nothing' });
+    expect(planRecording({ on: false, start: 'hand' }, fl)).toEqual({ do: 'nothing' });
+  });
+  it('starts by itself when he taps Call, and he has said so, and there is no reason to ask', () => {
+    expect(planRecording({ on: true, start: 'call' }, al)).toEqual({ do: 'start' });
+  });
+  it('in Florida it asks first, with the warning, even when set to start on Call', () => {
+    const p = planRecording({ on: true, start: 'call' }, fl);
+    expect(p.do).toBe('ask');
+    expect(p.do === 'ask' && p.warning?.title).toMatch(/Florida/);
+    expect(planRecording({ on: true, start: 'call' }, { phone: null, address: '12 Pier Rd, Destin, FL 32541' }).do).toBe('ask');
+  });
+  it('when he starts by hand it asks, and a do-not-call person is never recorded', () => {
+    expect(planRecording({ on: true, start: 'hand' }, al)).toEqual({ do: 'ask', warning: null });
+    expect(planRecording({ on: true, start: 'call' }, { ...al, do_not_call: 1 })).toEqual({ do: 'nothing' });
+    expect(planRecording({ on: true, start: 'call' }, null)).toEqual({ do: 'nothing' });
+  });
+});
+
+describe('keeping the synced rows up to date', () => {
+  const sum = dana.summary;
+  const row = (over = {}) => ({ ...demoCallRows([dana], 'me', NOW)[0]!, ...over });
+  it('fetches a call that is not in Fieldbook yet, or has changed, and leaves an up-to-date one alone', () => {
+    expect(needsMirror(sum, undefined)).toBe(true);
+    expect(needsMirror(sum, row())).toBe(false);
+    expect(needsMirror({ ...sum, link: { ...sum.link, outcome: 'callback' } }, row())).toBe(true);
+    expect(needsMirror({ ...sum, seconds: 500 }, row())).toBe(true);
+    expect(needsMirror(sum, row({ transcript: null }))).toBe(true);
+  });
+  it('does not fetch a made-up call or one whose audio is still being saved', () => {
+    expect(needsMirror({ ...sum, demo: true }, undefined)).toBe(false);
+    expect(needsMirror({ ...sum, status: 'finishing' }, undefined)).toBe(false);
+  });
+  it('an update keeps the row and the words it already had', () => {
+    const had = row();
+    const next = mirrorRow({ ...sum, link: { ...sum.link, outcome: 'callback' } }, null, had, { ownerId: 'me', now: new Date(NOW.getTime() + 1000) });
+    expect(next.id).toBe(had.id);
+    expect(next.created_at).toBe(had.created_at);
+    expect(linesOf(next)).toHaveLength(10);
+    expect(next.outcome).toBe('Callback');
+    expect(withRow([had], next)).toEqual([next]);
+    expect(withRow([had], { ...next, id: 'other' })).toHaveLength(2);
   });
 });
