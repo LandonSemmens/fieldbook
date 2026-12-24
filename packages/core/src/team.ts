@@ -97,7 +97,8 @@ export function inviteMessage(name: string, email: string, address: string | nul
     `Hi ${first}, you're invited to Fieldbook, the app our team uses for calls, visits and knocking.`,
     address ? `Open ${address} on your phone or computer.` : 'I will send you the address to open.',
     `Sign in with this email: ${email}. It sends you a 6-digit code. There is no password.`,
-    'Your clients are only ever yours to see. The invite lasts 14 days.',
+    'While you are on the team, nobody else on it sees your clients in Fieldbook, me included. If you leave, I can pass them to another agent or take them over.',
+    'The invite lasts 14 days.',
   ].join('\n\n');
 }
 

@@ -131,11 +131,11 @@ An AI app only ever sees the clients of the person who let it in. It can't touch
 4. They open the address, sign in with that email, and get a short walkthrough. The invite lasts 14 days.
 5. For the iPhone app, they install the `.ipa` with SideStore on their own Apple ID. Most people will be happier with the web version, because SideStore has to be renewed every 7 days.
 
-**When someone leaves:** remove them on the Admin page. Their access stops right away. Their clients are kept, and you can hand them to another agent by number, without seeing who they are, and take that back within 30 days. **Never delete a person under Authentication > Users in Supabase.** It refuses while they still have clients, but without any, everything else of theirs would go for good.
+**When someone leaves:** remove them on the Admin page. Their access stops right away. Their clients are kept, and you can hand them to another agent by number, without seeing who they are, or take them over yourself. Then they are your clients and you see everything on them. Either one can be taken back within 30 days, and it goes in your Admin history. **Never delete a person under Authentication > Users in Supabase.** It refuses while they still have clients, but without any, everything else of theirs would go for good.
 
 ## Good to know
 
-- **Who can see what.** In Fieldbook nobody sees another agent's clients, you included. But you own the Supabase project, and whoever owns it can open the database on Supabase's own website and read everything in it. Fieldbook can't prevent that, and your team should hear it from you. Protect that login with 2-factor.
+- **Who can see what.** In Fieldbook nobody sees another agent's clients, you included, while that agent is on the team. Once you remove someone you can take over their clients, and the invite message tells people so. You also own the Supabase project, and whoever owns it can open the database on Supabase's own website and read everything in it. Fieldbook can't prevent that, and your team should hear it from you. Protect that login with 2-factor.
 - **The free database holds 500 MB** and has no backups, so each agent's own device makes them. The Windows app does it every night it is on, into **Fieldbook Backups** in your user folder, not in OneDrive. The iPhone app does it on the days it is opened. The web version only does it when you press the button.
 - **A backup file is not locked.** Anyone who can open that PC can read it. Keep a Windows password on it.
 - **Someone you removed** can't reach the account any more. Their phone drops its copy the next time it has a signal, and any backup or spreadsheet they saved earlier is still theirs.

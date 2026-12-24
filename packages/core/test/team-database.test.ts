@@ -34,7 +34,7 @@ beforeEach(async () => {
   await db.as(nia, `insert into public.call_attempts (lead_id, at, outcome) values ($1, now(), 'booked'), ($1, now(), 'no_answer')`, [NIAS_LEAD]);
 });
 
-describe('the admin can’t see another agent’s clients', () => {
+describe('the admin can’t see another agent’s clients while they are on the team', () => {
   it('not in any table', async () => {
     for (const t of CLIENT_TABLES) expect({ t, n: (await db.as(boss, `select 1 from public.${t}`)).length }).toEqual({ t, n: 0 });
     expect(await db.as(boss, 'select name from public.profiles')).toEqual([{ name: 'Avery Cole' }]);
@@ -48,9 +48,9 @@ describe('the admin can’t see another agent’s clients', () => {
     for (const word of ['Dana', 'Whitfield', '555', 'Hollow', NIAS_LEAD]) expect(JSON.stringify(said)).not.toContain(word);
     expect(await db.as(boss, 'select 1 from public.leads')).toEqual([]);
   });
-  it('not by handing the clients to themself', async () => {
-    await rpc(boss, 'remove_agent($1)', [NIA]);
-    await expect(rpc(boss, 'hand_off($1, $2)', [NIA, BOSS])).rejects.toThrow(/can't go to the admin/);
+  it('not by taking them over, which only works once the agent is removed', async () => {
+    await expect(rpc(boss, 'hand_off($1, $2)', [NIA, BOSS])).rejects.toThrow(/Remove them/);
+    expect(await db.as(boss, 'select 1 from public.leads')).toEqual([]);
   });
   it('and nobody reaches the server’s own tables', async () => {
     for (const who of [boss, nia, null])
@@ -268,6 +268,22 @@ describe('handing clients to another agent', () => {
     const { log, handoffs } = await rpc<{ log: { what: string }[]; handoffs: { undone_at: string | null }[] }>(boss, 'admin_team()');
     expect(log.map((l) => l.what)).toContain('Handed 1 person from Nia Brooks to Owen Pratt');
     expect(handoffs[0]!.undone_at).not.toBeNull();
+  });
+  it('the admin can take them over, it is in the history, and taking it back closes them again', async () => {
+    await rpc(boss, 'remove_agent($1)', [NIA]);
+    const { id, people } = await rpc<{ id: string; people: number }>(boss, 'hand_off($1, $2)', [NIA, BOSS]);
+    expect(people).toBe(1);
+    expect(await db.as(boss, 'select name from public.leads')).toEqual([{ name: 'Dana Whitfield' }]);
+    expect(await owned(owen, 'leads')).toBe(0);
+    const { log } = await rpc<{ log: { what: string }[] }>(boss, 'admin_team()');
+    expect(log.map((l) => l.what)).toContain('Handed 1 person from Nia Brooks to Avery Cole');
+    await rpc(boss, 'undo_hand_off($1)', [id]);
+    expect([await owned(boss, 'leads'), await owned(boss, 'appointments'), await owned(boss, 'call_attempts')]).toEqual([0, 0, 0]);
+  });
+  it('an agent can’t take anyone’s clients', async () => {
+    await rpc(boss, 'remove_agent($1)', [NIA]);
+    await expect(rpc(owen, 'hand_off($1, $2)', [NIA, OWEN])).rejects.toThrow();
+    expect(await owned(owen, 'leads')).toBe(0);
   });
   it('not after 30 days', async () => {
     await rpc(boss, 'remove_agent($1)', [NIA]);

@@ -178,7 +178,7 @@ He tried the app on the PC and asked for these. **All approved 2026-12-22.** Pha
 - **Printed sheet:** name, "Your why", number of blank rows.
 
 **Team** (1 to 20 agents)
-- **Each agent sees only their own clients.** Nobody else can, the admin included.
+- **Each agent sees only their own clients.** Nobody else can, the admin included. Once an agent is removed, the admin can take over their clients (his call, 2026-12-24).
 - **Landon is the admin.** An Admin page only he sees: invite an agent by email, remove one, turn the shared do-not-call list on or off, edit the starter pack.
 - **Web version and .ipa for everyone.** The web version goes on the home screen of any phone, with no widgets, live card or full reminders. Same account and clients on both.
 - **Sign-in emails:** Supabase's built-in email only reaches the project's own team, 2 an hour, so a free mail sender is connected.

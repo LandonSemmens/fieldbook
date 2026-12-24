@@ -580,12 +580,12 @@ end $$;
 create function private.people(n int) returns text
 language sql immutable set search_path = '' as $$ select n || case when n = 1 then ' person' else ' people' end $$;
 
--- Moves everything a removed agent had on their clients. The admin gets a count back and nothing else, and can't
--- pick themselves: that would be a way to read another agent's clients.
+-- Moves everything a removed agent had on their clients, to another agent or to the admin (the owner's call,
+-- 2026-12-24). Going to an agent, the admin gets a count back and nothing else. Taking them over is the one way the
+-- admin comes to see them, only once the agent is removed, and it is written in the history.
 create function public.hand_off(p_from uuid, p_to uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  me uuid := private.need(true);
   hand uuid;
   t text;
   n int;
@@ -594,13 +594,11 @@ declare
   a text;
   b text;
 begin
+  perform private.need(true);
   perform pg_catalog.pg_advisory_xact_lock(6);
   select name into a from public.profiles where owner_id = p_from and status = 'removed';
   if a is null then
     raise exception 'Remove them from the team first.' using errcode = 'PT400';
-  end if;
-  if p_to = me then
-    raise exception 'Clients can''t go to the admin. Pick another agent.' using errcode = 'PT400';
   end if;
   select name into b from public.profiles where owner_id = p_to and status = 'active';
   if b is null then
