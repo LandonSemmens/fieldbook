@@ -470,3 +470,19 @@ export function placeProgress(doors: readonly (Pick<Door, 'status'> & { removed_
   }
   return { total, knocked, booked };
 }
+
+/** Is this address marked Don't knock on any door he has (taken off the list or not)? */
+export const isDontKnock = (address: string, doors: readonly Pick<Door, 'address' | 'status'>[]): boolean => dontKnockKeys(doors).has(doorKey(address));
+
+/** Stop trying a door: it leaves the try-again list but keeps what happened there. */
+export function stopTrying(door: Pick<Door, 'id' | 'status'>, ctx: Ctx): ChangeSet {
+  const changes = emptyChanges();
+  const iso = ctx.now.toISOString();
+  changes.update.doors.push({ id: door.id, patch: door.status === 'come_back' ? { status: 'not_home', try_again: 0, come_back_date: null, updated_at: iso } : { try_again: 0, updated_at: iso } });
+  return changes;
+}
+
+/** A door in the order he walks it: building, then number (101 before 1010, A4 before A12). */
+export function byDoorOrder<T extends Pick<Door, 'building' | 'unit'>>(a: T, b: T): number {
+  return (a.building ?? '').localeCompare(b.building ?? '', undefined, { numeric: true }) || a.unit.localeCompare(b.unit, undefined, { numeric: true });
+}

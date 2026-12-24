@@ -1,57 +1,89 @@
-import type { ChangeSet } from '@fieldbook/core/booking';
-import { checkinLater } from '@fieldbook/core/checkin';
-import { addDays, toISODate } from '@fieldbook/core/dates';
+import type { LeadSort } from '@fieldbook/core/people';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
+import { Icon } from '../components/icons';
 import { Segments } from '../components/Segments';
-import { type AppData, type CheckinCard, type LeadsView, leadsView, makeCtx } from '../data';
+import { type AppData, type CheckinCard, type LeadsView, leadsView } from '../data';
+import { BookPerson, cardMatches, Duplicates, filterLeads, HiddenPeople, SortChips, YearButtons } from '../knocking/LeadsPieces';
+import { KnockStatus } from '../knocking/Status';
+import { useKnockWork } from '../knocking/work';
+import type { LiveData } from '../live';
 import { useSettings } from '../settings';
 import { PhoneScreen } from './PhoneScreen';
 
 type Show = 'all' | 'clients' | 'year';
-/** How far Later pushes a check-in. */
-const LATER_DAYS = 14;
 
-export function PhoneLeads({ data, now, apply, onOpen }: { data: AppData; now: Date; apply: (c: ChangeSet) => void; onOpen: (leadId: string) => void }) {
+export function PhoneLeads({ data, now, live, onOpen }: { data: AppData; now: Date; live: Pick<LiveData, 'apply' | 'update'>; onOpen: (leadId: string) => void }) {
   const [show, setShow] = useState<Show>('all');
   const [find, setFind] = useState('');
-  const query = useDeferredValue(find.trim().toLowerCase());
+  const [sort, setSort] = useState<LeadSort>('name');
+  /** Someone being booked from the 1-year list. */
+  const [booking, setBooking] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const query = useDeferredValue(find);
   const view = useMemo(() => leadsView(data, now), [data, now]);
+  const work = useKnockWork(data, now, live);
 
-  const later = (id: string) => {
-    const ctx = makeCtx(data, now);
-    apply(checkinLater({ id }, addDays(toISODate(now), LATER_DAYS), ctx));
-  };
+  const lead = booking ? data.leads.find((l) => l.id === booking) : undefined;
+  if (lead)
+    return (
+      <PhoneScreen title={`Book ${lead.name}`} sub={lead.address ?? lead.phone ?? ''} pill={null} onBack={() => setBooking(null)} backLabel="Leads">
+        <BookPerson
+          lead={lead}
+          data={data}
+          now={now}
+          work={work}
+          layout="phone"
+          onDone={(text) => {
+            setBooking(null);
+            setSaid(text);
+          }}
+        />
+      </PhoneScreen>
+    );
 
   return (
     <PhoneScreen title="Leads" sub="Booked, met, signed">
+      <label className="fb-leads__find">
+        <span className="fb-line__icon" aria-hidden="true">
+          <Icon name="leads" />
+        </span>
+        <input type="search" className="fb-field" aria-label="Find someone" placeholder="Name, street, apartment or phone" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} />
+      </label>
       <Segments
         label="Show"
         value={show}
-        onChange={setShow}
+        onChange={(s) => (setShow(s), setSaid(null), work.clear())}
         options={[
           { id: 'all', label: 'All' },
           { id: 'clients', label: 'Clients' },
           { id: 'year', label: `1 year (${view.due.length})` },
         ]}
       />
+      {said ? (
+        <div className="fb-said" role="status">
+          {said}
+        </div>
+      ) : null}
       {show === 'year' ? (
-        <OneYear view={view} onLater={later} onOpen={onOpen} />
+        <OneYear view={view} query={query} data={data} now={now} work={work} onBook={setBooking} onOpen={onOpen} />
       ) : (
         <>
-          <input type="search" className="fb-field" aria-label="Find someone" placeholder="Name, address or phone" value={find} onChange={(e) => setFind(e.target.value)} />
-          <People view={view} clientsOnly={show === 'clients'} query={query} onOpen={onOpen} />
+          <SortChips value={sort} onChange={setSort} />
+          {show === 'all' && !query.trim() ? <Duplicates data={data} now={now} work={work} /> : null}
+          <People view={view} clientsOnly={show === 'clients'} query={query} sort={sort} onOpen={onOpen} />
+          {show === 'all' && !query.trim() ? <HiddenPeople rows={view.hidden} data={data} now={now} work={work} onOpen={onOpen} /> : null}
+          <KnockStatus work={work} />
         </>
       )}
     </PhoneScreen>
   );
 }
 
-function People({ view, clientsOnly, query, onOpen }: { view: LeadsView; clientsOnly: boolean; query: string; onOpen: (leadId: string) => void }) {
+function People({ view, clientsOnly, query, sort, onOpen }: { view: LeadsView; clientsOnly: boolean; query: string; sort: LeadSort; onOpen: (leadId: string) => void }) {
   const { leadColumns } = useSettings().settings.lists;
-  const rows = view.all.filter((p) => (!clientsOnly || p.client) && (!query || `${p.name} ${p.sub} ${p.phone ?? ''}`.toLowerCase().includes(query)));
-  if (rows.length === 0) return <p className="fb-muted">Nobody matches that.</p>;
+  const rows = useMemo(() => filterLeads(view.all, query, clientsOnly, sort), [view.all, query, clientsOnly, sort]);
+  if (rows.length === 0) return <p className="fb-muted">{query.trim() ? 'Nobody matches that.' : clientsOnly ? 'No clients yet.' : 'Nobody yet. People you book, meet or sign show up here.'}</p>;
   return (
     <div>
       {rows.map((p) => (
@@ -62,6 +94,7 @@ function People({ view, clientsOnly, query, onOpen }: { view: LeadsView; clients
               {p.doNotCall ? <b className="fb-late">Do not call</b> : null}
               {p.doNotCall && p.sub && leadColumns.includes('where') ? ' · ' : null}
               {leadColumns.includes('where') ? p.sub : null}
+              {p.sentBy ? `${p.sub && leadColumns.includes('where') ? ' · ' : ''}from ${p.sentBy}` : null}
             </span>
           </span>
           {leadColumns.includes('status') ? <Chip tone={p.tone}>{p.state}</Chip> : null}
@@ -71,22 +104,25 @@ function People({ view, clientsOnly, query, onOpen }: { view: LeadsView; clients
   );
 }
 
-function OneYear({ view, onLater, onOpen }: { view: LeadsView; onLater: (id: string) => void; onOpen: (leadId: string) => void }) {
+function OneYear({ view, query, data, now, work, onBook, onOpen }: { view: LeadsView; query: string; data: AppData; now: Date; work: ReturnType<typeof useKnockWork>; onBook: (leadId: string) => void; onOpen: (leadId: string) => void }) {
+  const due = view.due.filter((c) => cardMatches(c, query));
+  const soon = view.soon.filter((c) => cardMatches(c, query));
   return (
     <>
       <div className="fb-label" style={{ marginTop: 4 }}>
         A year since you met
       </div>
-      {view.due.map((d) => (
-        <YearCard key={d.id} d={d} onLater={onLater} onOpen={onOpen} />
+      {due.map((d) => (
+        <YearCard key={d.id} d={d} data={data} now={now} work={work} onBook={onBook} onOpen={onOpen} />
       ))}
-      {view.due.length === 0 ? <p className="fb-muted">Nobody today.</p> : null}
+      {due.length === 0 ? <p className="fb-muted">{query.trim() ? 'Nobody matches that.' : 'Nobody today.'}</p> : null}
+      <KnockStatus work={work} />
       <div className="fb-label" style={{ marginTop: 4 }}>
         Next 30 days
       </div>
       <div>
-        {view.soon.map((s) => (
-          <div className="fb-line" key={s.id}>
+        {soon.map((s) => (
+          <button type="button" className="fb-line" key={s.id} onClick={() => onOpen(s.id)} aria-label={`Open ${s.name}`}>
             <span className="fb-line__main">
               <span className="fb-menu__label">{s.name}</span>
               <span className="fb-muted fb-line__sub">{s.has}</span>
@@ -94,14 +130,15 @@ function OneYear({ view, onLater, onOpen }: { view: LeadsView; onLater: (id: str
             <span className="fb-mono" style={{ fontSize: 'calc(15px * var(--fb-text))' }}>
               {s.on}
             </span>
-          </div>
+          </button>
         ))}
+        {soon.length === 0 ? <p className="fb-muted">Nobody in the next 30 days.</p> : null}
       </div>
     </>
   );
 }
 
-function YearCard({ d, onLater, onOpen }: { d: CheckinCard; onLater: (id: string) => void; onOpen: (leadId: string) => void }) {
+function YearCard({ d, data, now, work, onBook, onOpen }: { d: CheckinCard; data: AppData; now: Date; work: ReturnType<typeof useKnockWork>; onBook: (leadId: string) => void; onOpen: (leadId: string) => void }) {
   return (
     <section className="fb-card fb-stack" aria-label={d.name}>
       <div className="fb-phone__between" style={{ alignItems: 'flex-start', gap: 10 }}>
@@ -123,19 +160,7 @@ function YearCard({ d, onLater, onOpen }: { d: CheckinCard; onLater: (id: string
           <b>Ask about</b> {d.ask}
         </div>
       ) : null}
-      <div className="fb-row">
-        {d.doNotCall ? (
-          <Button disabled>Do not call</Button>
-        ) : (
-          <a className="fb-btn fb-btn--action" style={{ minHeight: 44 }} href={`tel:${d.phone}`}>
-            Call
-          </a>
-        )}
-        <Button disabled>Book</Button>
-        <Button onClick={() => onLater(d.id)} aria-label={`Later, in ${LATER_DAYS} days`}>
-          Later
-        </Button>
-      </div>
+      <YearButtons card={d} data={data} now={now} work={work} onBook={onBook} />
     </section>
   );
 }

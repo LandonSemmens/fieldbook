@@ -441,11 +441,13 @@ export function PhoneBoard({
   leadsById,
   name = 'New person',
   onBook,
+  layout = 'phone',
 }: {
   data: AppData;
   leadsById: ReadonlyMap<string, Lead>;
   name?: string;
   onBook?: (seat: SeatRef) => void;
+  layout?: 'phone' | 'desktop';
 }) {
   const [added, setAdded] = useState<SeatRef | null>(null);
   // The next two days he books on: the day before the first board day, so a change in his days or hours is followed.
@@ -466,7 +468,7 @@ export function PhoneBoard({
         added={added}
         addedName={name}
         onPick={onBook ?? mark}
-        layout="phone"
+        layout={layout}
       />
       {onBook ? <AnyTime today={toISODate(new Date())} appointments={data.appointments} onBook={onBook} /> : null}
     </>

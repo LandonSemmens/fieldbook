@@ -2,6 +2,7 @@
 import { dayShort, formatDay, formatTime, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import { askAbout } from '@fieldbook/core/facts';
 import { isClient } from '@fieldbook/core/forms';
+import { sentBy, sentPeople } from '@fieldbook/core/people';
 import type { Appointment, Callback, Fact, Lead } from '@fieldbook/core/schema';
 import { settingsOf } from '@fieldbook/core/settings';
 import type { ChipTone } from './components/Chip';
@@ -31,6 +32,10 @@ export interface PersonPageView {
   client: boolean;
   hasCodForm: boolean;
   hasOpaiForm: boolean;
+  /** Who sent them: shown, never scored. */
+  sentBy: { name: string; leadId: string | null } | null;
+  /** The people they sent, A to Z. */
+  sent: { id: string; name: string }[];
 }
 
 const OUTCOME_WORDS = { booked: 'Booked', callback: 'Callback', no_answer: 'No answer', voicemail: 'Voicemail', not_interested: 'Not interested', wrong_number: 'Wrong number' } as const;
@@ -58,7 +63,7 @@ export function personPage(data: AppData, leadId: string, now: Date): PersonPage
   if (client) chips.push({ text: 'Client', tone: 'spot' });
   if (lead.possible) chips.push({ text: 'Possible', tone: 'time' });
   if (lead.sponsor_text) chips.push({ text: `Sponsor: ${lead.sponsor_text}`, tone: 'note' });
-  if (lead.archived_at) chips.push({ text: 'Hidden', tone: 'note' });
+  if (lead.archived_at) chips.push({ text: 'Off your list', tone: 'note' });
 
   const bookings = data.appointments.filter((a) => a.lead_id === lead.id && a.status === 'booked').sort((a, b) => a.day.localeCompare(b.day) || (a.exact_time ?? a.slot ?? '').localeCompare(b.exact_time ?? b.slot ?? ''));
   const callbacks = data.callbacks.filter((c) => c.lead_id === lead.id && c.status === 'open').sort((a, b) => a.due_date.localeCompare(b.due_date));
@@ -79,6 +84,8 @@ export function personPage(data: AppData, leadId: string, now: Date): PersonPage
     client,
     hasCodForm: bookings.some((a) => a.kind === 'cod'),
     hasOpaiForm: bookings.some((a) => a.kind === 'opai'),
+    sentBy: sentBy(lead, new Map(data.leads.map((l) => [l.id, l]))),
+    sent: sentPeople(lead.id, data.leads).map((l) => ({ id: l.id, name: l.name })),
   };
 }
 

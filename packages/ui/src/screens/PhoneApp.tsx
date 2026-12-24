@@ -120,11 +120,11 @@ function PhoneInner({
     <FieldKeeper data={data} now={now} live={live} />
     <div className="fb-phone">
       <main className="fb-phone__main" key={visit}>
-        {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="phone" backLabel={PHONE_TABS.find((t) => t.id === tab)!.label} onBack={() => setPerson(null)} /> : null}
+        {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="phone" backLabel={PHONE_TABS.find((t) => t.id === tab)!.label} onBack={() => setPerson(null)} onOpen={setPerson} /> : null}
         {person ? null : tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
         {person ? null : tab === 'field' ? <PhoneField data={data} now={now} live={live} onOpen={setPerson} onTexts={openTexts} /> : null}
-        {person ? null : tab === 'knock' ? <PhoneKnock data={data} now={now} apply={apply} /> : null}
-        {person ? null : tab === 'leads' ? <PhoneLeads data={data} now={now} apply={apply} onOpen={setPerson} /> : null}
+        {person ? null : tab === 'knock' ? <PhoneKnock data={data} now={now} live={live} onOpen={setPerson} /> : null}
+        {person ? null : tab === 'leads' ? <PhoneLeads data={data} now={now} live={live} onOpen={setPerson} /> : null}
         {person ? null : tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} live={live} device={device} hasTeam={team !== null} start={inMore} /> : null}
       </main>
       <TabBar active={tab} onSelect={select} tabs={tabs} />

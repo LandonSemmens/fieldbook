@@ -3,14 +3,16 @@ import { type ChangeSet, RuleError } from '@fieldbook/core/booking';
 import { formatDay, type HHMM, type ISODate, toISODate } from '@fieldbook/core/dates';
 import { addFact } from '@fieldbook/core/facts';
 import { addForm } from '@fieldbook/core/forms';
-import { cancelCallback, editAppointment, editCallback, editFact, editPerson, personPatch, setCallbackFor } from '@fieldbook/core/person-edit';
+import { cancelCallback, editAppointment, editCallback, editFact, editPerson, personPatch, setCallbackFor, setOffList } from '@fieldbook/core/person-edit';
 import { cancelAppointment } from '@fieldbook/core/appointments';
 import { FACT_KINDS, LEAD_TYPES, type Appointment, type Callback, type Fact, type FactKind, type Lead, type LeadType } from '@fieldbook/core/schema';
 import { undoFact } from '@fieldbook/core/facts';
 import { type ReactNode, useId, useMemo, useState } from 'react';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
+import { SureButton } from '../components/Sure';
 import { SwitchRow } from '../components/Switch';
+import { TeamDncNote } from '../team/context';
 import { type AppData, makeCtx } from '../data';
 import type { LiveData } from '../live';
 import { bookingLine, callbackLine, FACT_KIND_WORDS, personPage, type PersonPageView } from '../person';
@@ -26,7 +28,7 @@ const LEAD_TYPE_WORDS: Record<LeadType, string> = { referral: 'Referral', pos: '
 const isEmpty = (c: ChangeSet) => Object.values(c.insert).every((r) => r.length === 0) && Object.values(c.update).every((r) => r.length === 0);
 
 /** Saves a change set, and keeps the last one so it can be taken back. */
-function useSaver(data: AppData, live: Pick<LiveData, 'apply' | 'update'>) {
+export function useSaver(data: AppData, live: Pick<LiveData, 'apply' | 'update'>) {
   const [last, setLast] = useState<{ label: string; changes: ChangeSet; before: AppData } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const save = (label: string, make: () => ChangeSet): boolean => {
@@ -66,6 +68,7 @@ export function PersonPage({
   layout,
   backLabel,
   onBack,
+  onOpen,
 }: {
   data: AppData;
   now: Date;
@@ -74,6 +77,8 @@ export function PersonPage({
   layout: 'phone' | 'desktop';
   backLabel: string;
   onBack: () => void;
+  /** Opens someone else's page (who sent them, who they sent). Left out: names are not links. */
+  onOpen?: OpenPerson;
 }) {
   const { settings } = useSettings();
   const view = useMemo(() => personPage(data, leadId, now), [data, leadId, now]);
@@ -126,6 +131,8 @@ export function PersonPage({
           </Button>
         </div>
 
+        {lead.do_not_call || lead.do_not_contact ? null : <TeamDncNote phone={lead.phone} />}
+
         <div role="status" className="fb-person__status">
           {problem ? <div className="fb-result fb-result--bad">{problem}</div> : null}
           {last && !problem ? (
@@ -141,13 +148,44 @@ export function PersonPage({
         {editing?.kind === 'details' ? (
           <DetailsForm
             lead={lead}
-            hasBookings={view.bookings.length > 0}
             onCancel={() => (clear(), setEditing(null))}
             onSave={(edit) => done('details', () => editPerson(lead, edit, existing(), ctx()))}
           />
         ) : (
-          <Details lead={lead} />
+          <Details lead={lead} sentBy={view.sentBy} sent={view.sent} onOpen={onOpen} />
         )}
+
+        <Section title="Calls and visits">
+          <div className="fb-marks">
+            <MarkRow
+              title="Do not call"
+              on={Boolean(lead.do_not_call)}
+              hint={lead.do_not_call ? 'No phone calls or callbacks. Visits are fine.' : 'You can call them.'}
+              turnOn="Turn on Do not call"
+              turnOff="Turn off Do not call"
+              onSet={(on) => save(on ? 'Do not call on' : 'Do not call off', () => editPerson(lead, { doNotCall: on }, existing(), ctx()))}
+            />
+            <MarkRow
+              title="Do not contact"
+              on={Boolean(lead.do_not_contact)}
+              hint={lead.do_not_contact ? 'Leave them alone completely. No calls, no visits.' : 'You can reach them.'}
+              turnOn="Turn on Do not contact"
+              turnOff="Turn off Do not contact"
+              onSet={(on) => save(on ? 'Do not contact on' : 'Do not contact off', () => editPerson(lead, { doNotContact: on }, existing(), ctx()))}
+            />
+            <MarkRow
+              title="On your list"
+              on={Boolean(lead.archived_at)}
+              onLabel="Off your list"
+              offLabel="On your list"
+              hint={lead.archived_at ? 'Hidden from Leads and Calls. Their history stays.' : 'Shows in Leads.'}
+              turnOn="Take off my list"
+              turnOff="Bring back"
+              onSet={(off) => save(off ? 'took them off your list' : 'brought them back', () => setOffList(lead, off, existing(), ctx()))}
+            />
+          </div>
+          {(lead.do_not_call || lead.do_not_contact) && view.bookings.length ? <p className="fb-said">They still have a booking. It stays until you cancel it below.</p> : null}
+        </Section>
 
         <Section title="Booked and callbacks" action={<Button onClick={() => (clear(), setEditing({ kind: 'callback', id: 'new' }))}>Add a callback</Button>}>
           {view.bookings.map((a) =>
@@ -271,7 +309,7 @@ function Row({ title, sub, kind, onEdit, label }: { title: string; sub?: string;
   );
 }
 
-function Details({ lead }: { lead: Lead }) {
+function Details({ lead, sentBy, sent, onOpen }: { lead: Lead; sentBy: PersonPageView['sentBy']; sent: PersonPageView['sent']; onOpen?: OpenPerson }) {
   const rows: [string, string | null][] = [
     ['Phone', lead.phone],
     ['Address', lead.address],
@@ -290,7 +328,63 @@ function Details({ lead }: { lead: Lead }) {
           </div>
         ))}
       </dl>
+      {sentBy || sent.length ? (
+        <dl className="fb-person__dl fb-sent">
+          {sentBy ? (
+            <div>
+              <dt className="fb-label">Sent by</dt>
+              <dd>
+                {sentBy.leadId && onOpen ? (
+                  <button type="button" className="fb-namelink" onClick={() => onOpen(sentBy.leadId!)}>
+                    {sentBy.name}
+                  </button>
+                ) : (
+                  sentBy.name
+                )}
+              </dd>
+            </div>
+          ) : null}
+          {sent.length ? (
+            <div>
+              <dt className="fb-label">They sent</dt>
+              <dd>
+                {sent.map((p, i) => (
+                  <span key={p.id}>
+                    {i ? ', ' : ''}
+                    {onOpen ? (
+                      <button type="button" className="fb-namelink" onClick={() => onOpen(p.id)}>
+                        {p.name}
+                      </button>
+                    ) : (
+                      p.name
+                    )}
+                  </span>
+                ))}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
     </section>
+  );
+}
+
+/** A mark he turns on or off by hand. The first tap asks, the second does it. */
+function MarkRow({ title, on, onLabel = 'On', offLabel = 'Off', hint, turnOn, turnOff, onSet }: { title: string; on: boolean; onLabel?: string; offLabel?: string; hint: string; turnOn: string; turnOff: string; onSet: (on: boolean) => void }) {
+  return (
+    <div className="fb-marks__row">
+      <span>
+        <span className="fb-menu__label">
+          {title}: {on ? onLabel : offLabel}
+        </span>
+        <span className="fb-muted fb-small" style={{ display: 'block' }}>
+          {hint}
+        </span>
+      </span>
+      <SureButton sure={`Tap again: ${(on ? turnOff : turnOn).toLowerCase()}`} onSure={() => onSet(!on)}>
+        {on ? turnOff : turnOn}
+      </SureButton>
+    </div>
   );
 }
 
@@ -303,7 +397,7 @@ function Box({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function DetailsForm({ lead, hasBookings, onSave, onCancel }: { lead: Lead; hasBookings: boolean; onSave: (e: Parameters<typeof personPatch>[1]) => void; onCancel: () => void }) {
+function DetailsForm({ lead, onSave, onCancel }: { lead: Lead; onSave: (e: Parameters<typeof personPatch>[1]) => void; onCancel: () => void }) {
   const [v, set] = useState({
     name: lead.name,
     phone: lead.phone ?? '',
@@ -313,8 +407,6 @@ function DetailsForm({ lead, hasBookings, onSave, onCancel }: { lead: Lead; hasB
     notes: lead.notes ?? '',
     leadType: lead.lead_type,
     possible: Boolean(lead.possible),
-    doNotCall: Boolean(lead.do_not_call),
-    doNotContact: Boolean(lead.do_not_contact),
   });
   const up = <K extends keyof typeof v>(k: K, to: (typeof v)[K]) => set((s) => ({ ...s, [k]: to }));
   return (
@@ -323,7 +415,7 @@ function DetailsForm({ lead, hasBookings, onSave, onCancel }: { lead: Lead; hasB
       aria-label="Edit details"
       onSubmit={(e) => {
         e.preventDefault();
-        onSave({ name: v.name, phone: v.phone, address: v.address, sponsor: v.sponsor, spotIt: v.spotIt, notes: v.notes, leadType: v.leadType, possible: v.possible, doNotCall: v.doNotCall, doNotContact: v.doNotContact });
+        onSave({ name: v.name, phone: v.phone, address: v.address, sponsor: v.sponsor, spotIt: v.spotIt, notes: v.notes, leadType: v.leadType, possible: v.possible });
       }}
     >
       <Box label="Name">
@@ -356,10 +448,7 @@ function DetailsForm({ lead, hasBookings, onSave, onCancel }: { lead: Lead; hasB
         </select>
       </Box>
       <SwitchRow label="Possible" hint={v.possible ? 'Marked Possible' : 'Not marked'} on={v.possible} onChange={(on) => up('possible', on)} />
-      <SwitchRow label="Do not call" hint={v.doNotCall ? 'No phone calls or callbacks. Visits are fine.' : 'You can call them'} on={v.doNotCall} onChange={(on) => up('doNotCall', on)} />
-      <SwitchRow label="Do not contact" hint={v.doNotContact ? 'Leave them alone completely.' : 'You can reach them'} on={v.doNotContact} onChange={(on) => up('doNotContact', on)} />
-      {(v.doNotCall || v.doNotContact) && hasBookings ? <p className="fb-said">They still have a booking. It stays until you cancel it below.</p> : null}
-      <p className="fb-muted fb-small">Health details are never saved. Turning on Do not call or Do not contact closes their callbacks.</p>
+      <p className="fb-muted fb-small">Health details are never saved. Do not call, Do not contact and taking someone off your list are under “Calls and visits”.</p>
       <div className="fb-row">
         <Button onClick={onCancel}>Cancel</Button>
         <Button type="submit" variant="action">

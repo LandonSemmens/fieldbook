@@ -143,7 +143,7 @@ function DesktopInner({
     <div className="fb-desktop">
       <SideMenu active={section} onSelect={pick} sections={sections} />
       <div className="fb-desktop__main">
-        {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="desktop" backLabel={DESKTOP_SECTIONS.find((s) => s.id === section)!.label} onBack={() => setPerson(null)} /> : null}
+        {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="desktop" backLabel={DESKTOP_SECTIONS.find((s) => s.id === section)!.label} onBack={() => setPerson(null)} onOpen={setPerson} /> : null}
         {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
         {person ? null : section === 'field' ? <Field key={visit} data={data} now={now} bridge={sheetBridge} live={live} onOpen={setPerson} onTexts={openTexts} /> : null}
         {person ? null : section === 'knock' ? <Knock key={visit} data={data} now={now} apply={apply} /> : null}

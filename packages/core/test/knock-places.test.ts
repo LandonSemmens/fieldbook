@@ -180,3 +180,15 @@ describe('the try-again order', () => {
     expect(tryAgainOrder(list, '2027-01-14').map((r) => [r.id, r.dueState])).toEqual([['late', 'overdue'], ['today', 'today']]);
   });
 });
+
+describe('small helpers', () => {
+  it("knows an address is Don't knock whatever way it is written, even on a removed door", async () => {
+    const { isDontKnock, stopTrying, byDoorOrder } = await import('../src/knock');
+    const doors = [door({ status: 'dont_knock', removed_at: 'x', address: '1200 Cedar Avenue, Apt. 102' })];
+    expect(isDontKnock('1200 cedar ave #102', doors)).toBe(true);
+    expect(isDontKnock('1200 cedar ave #103', doors)).toBe(false);
+    expect(stopTrying({ id: 'd', status: 'not_home' }, ctx()).update.doors[0]!.patch).toMatchObject({ try_again: 0 });
+    expect(stopTrying({ id: 'd', status: 'come_back' }, ctx()).update.doors[0]!.patch).toMatchObject({ status: 'not_home', try_again: 0, come_back_date: null });
+    expect([{ building: 'B', unit: '12' }, { building: 'A', unit: '101' }, { building: 'B', unit: '4' }, { building: 'A', unit: '99' }].sort(byDoorOrder).map((d) => d.building + d.unit)).toEqual(['A99', 'A101', 'B4', 'B12']);
+  });
+});
