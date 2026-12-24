@@ -22,7 +22,7 @@ import { messageFor, OttnButton, useOttn } from './SaleEditor';
 import { FieldContext, type Look, lookOf, useFieldNews } from './services';
 import type { StopWork } from './useStopWork';
 
-export function Who({ data, now, stop, lead, address, drives, isToday, onPerson }: { data: AppData; now: Date; stop: PlannedStop | null; lead: Lead; address: string | null; drives: boolean; isToday: boolean; onPerson: (id: string) => void }) {
+export function Who({ data, now, stop, lead, address, drives, isToday, onPerson }: { data: AppData; now: Date; stop: PlannedStop | null; lead: Lead; address: string | null; drives: boolean; isToday: boolean; /** Left out where the name itself opens them. */ onPerson?: (id: string) => void }) {
   const { outcomes } = useSettings().settings;
   const ask = askLine(data.facts, lead.id);
   const today = toISODate(now);
@@ -72,10 +72,12 @@ export function Who({ data, now, stop, lead, address, drives, isToday, onPerson 
           </a>
         ) : null}
         {drives && stop && stop.state !== 'ahead' ? <GoButton address={address} at={stop.at} /> : null}
-        <Button onClick={() => onPerson(lead.id)}>
-          <Icon name="leads" />
-          Their page
-        </Button>
+        {onPerson ? (
+          <Button onClick={() => onPerson(lead.id)}>
+            <Icon name="leads" />
+            Their page
+          </Button>
+        ) : null}
       </div>
     </section>
   );

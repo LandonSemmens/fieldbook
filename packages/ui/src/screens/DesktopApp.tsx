@@ -11,7 +11,7 @@ import { SettingsGroupPage, SettingsIndex } from './SettingsPage';
 import type { AppData } from '../data';
 import { DaySwitch } from '../components/DaySwitch';
 import { DayMap } from '../field/DayMap';
-import { FieldList } from '../field/FieldList';
+import { FieldList, useMarked } from '../field/FieldList';
 import { FieldKeeper } from '../field/keep';
 import { FieldContext, type FieldServices, NO_SERVICES } from '../field/services';
 import { driveStat } from '../field';
@@ -222,6 +222,7 @@ function Header({ section, now, day, stats, pill, middle }: { /** What he just d
 
 function Field({ data, now, bridge, live, onOpen, onTexts, onTry }: { onTexts: () => void; onTry: () => void; data: AppData; now: Date; bridge: SheetBridge; live: LiveData; onOpen: (leadId: string) => void }) {
   const f = useFieldPages({ data, now, live, layout: 'desktop', onPerson: onOpen });
+  const [marked, setMarked] = useMarked(f.day);
   const { view, day } = f;
   const [photos, setPhotos] = useState(false);
   if (photos)
@@ -256,7 +257,7 @@ function Field({ data, now, bridge, live, onOpen, onTexts, onTry }: { onTexts: (
         <main>
           <DaySwitch day={day} today={f.today} days={f.days} onPick={f.pickDay} />
           <TextsLine data={data} now={now} onOpen={onTexts} />
-          <FieldList view={view} data={data} now={now} live={live} onStop={f.openStop} onGap={onTry} bar />
+          <FieldList view={view} data={data} now={now} live={live} onStop={f.openStop} onGap={onTry} bar here={{ layout: 'desktop', marked, onMarked: setMarked, onPerson: onOpen, onPin: f.openPin }} />
         </main>
         <aside aria-label="Map" className="fb-f-side">
           <DayMap view={view} data={data} live={live} onStop={f.openStop} onGo={f.go} />

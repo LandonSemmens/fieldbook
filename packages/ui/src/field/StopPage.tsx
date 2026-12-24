@@ -10,6 +10,7 @@ import { formatDay, formatTime, type ISODate, parseTimestamp, toISODate } from '
 import { headTo, holdStop } from '@fieldbook/core/day-plan';
 import { editAppointment } from '@fieldbook/core/person-edit';
 import type { Appointment, Lead, VisitOutcome } from '@fieldbook/core/schema';
+import { buildMessage, templateFor } from '@fieldbook/core/messages';
 import { type ExtraOutcome, outcomeName } from '@fieldbook/core/settings';
 import { useState } from 'react';
 import { Button } from '../components/Button';
@@ -17,12 +18,15 @@ import { Icon, type IconName } from '../components/icons';
 import { type AppData, makeCtx } from '../data';
 import { KIND } from '../field';
 import type { LiveData } from '../live';
-import { useSettings } from '../settings';
+import { type CopyResult, copyWords, useGroupMeCopy } from '../groupme';
+import { useSchedule, useSettings } from '../settings';
 import { SheetFrame } from '../sheet/Frame';
 import { GoButton } from './GoButton';
 import { existingOf, useDayPlan, useKeepDay } from './keep';
 import { type Move, Reschedule } from './Reschedule';
-import { SaleEditor } from './SaleEditor';
+import { messageFor, OttnButton, SaleEditor } from './SaleEditor';
+import { SaleCounts } from './SalePieces';
+import { useDraft } from './useDraft';
 import { droveOff } from '../widgets/signs';
 import { After, Hold, Where, Who } from './StopParts';
 import { useStopWork } from './useStopWork';
@@ -40,7 +44,7 @@ interface Choice {
 }
 
 const HINTS: Record<VisitOutcome, [hint: string, icon: IconName]> = {
-  closed: ['Makes your message', 'check'],
+  closed: ['Copies your message', 'check'],
   no_show: ['Goes to your try-again list', 'noshow'],
   thinking: ['Set a callback', 'think'],
   reschedule: ['Pick a new time', 'day'],
@@ -79,6 +83,15 @@ export interface StopPageProps {
   onStop: (stopId: string) => void;
   /** Put or move its pin on a map. */
   onPin: (stopId: string) => void;
+  /** It opens on picking a new time. */
+  moving?: boolean;
+  /** Part of the day's own page, not a page by itself. */
+  inline?: {
+    /** Open its own page, on picking a new time when `move` is on. */
+    open: (move?: boolean) => void;
+    /** An outcome was saved: keep showing this one until he drives on. */
+    marked: () => void;
+  };
 }
 
 export function StopPage(props: StopPageProps) {
@@ -93,14 +106,18 @@ export function StopPage(props: StopPageProps) {
   return <Stop key={a.id} {...props} appointment={a} lead={lead} />;
 }
 
-function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onStop, onPin, appointment: a, lead }: StopPageProps & { appointment: Appointment; lead: Lead }) {
+function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onStop, onPin, moving: startMoving = false, inline, appointment: a, lead }: StopPageProps & { appointment: Appointment; lead: Lead }) {
   const { settings } = useSettings();
   const plan = useDayPlan(data, now, day);
   useKeepDay(plan, data, live);
   const work = useStopWork(a.id, data, live);
   const spot = useStopWork(`place ${a.id}`, data, live);
   const choices = useChoices(a.kind);
-  const [moving, setMoving] = useState(false);
+  const [moving, setMoving] = useState(startMoving);
+  const { draft, put: putDraft, forget } = useDraft(a.id);
+  const [copied, setCopied] = useState<CopyResult | null>(null);
+  const { copy } = useGroupMeCopy();
+  const schedule = useSchedule();
   /** One of his own buttons, waiting for "did you meet them?". */
   const [asking, setAsking] = useState<ExtraOutcome | null>(null);
 
@@ -119,7 +136,19 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
   const record = (outcome: VisitOutcome, label?: string) => {
     const signed = outcome === 'closed' || outcome === 'cod_signed' || outcome === 'opai_signed';
     const name = label ?? choices.find((c) => c.outcome === outcome)?.label ?? outcomeName(settings.outcomes, outcome);
-    if (work.save(name, () => recordVisit({ lead, appointment: a, outcome, label, doorId: door?.id ?? null, ...(signed ? { sale: {} } : {}) }, existingOf(data), ctx()))) setAsking(null);
+    const bb = Number.parseFloat(draft.bb);
+    const counts = { adp: draft.adp, dc: draft.dc, wk: draft.wk, refs: draft.refs, paper: draft.paper, bb: Number.isFinite(bb) ? bb : null };
+    const { ottn: when } = settings.messages;
+    const ottn = when === 'ask' ? draft.ottn : when === 'always';
+    const message = outcome === 'closed' ? buildMessage({ ...messageFor(outcome, a, settings, schedule, ottn), ...counts }, templateFor(outcome, data.message_templates)) : null;
+    const sale = message === null ? {} : { ...counts, message };
+    if (!work.save(name, () => recordVisit({ lead, appointment: a, outcome, label, doorId: door?.id ?? null, ...(signed ? { sale } : {}) }, existingOf(data), ctx()))) return;
+    setAsking(null);
+    inline?.marked();
+    if (!message) return;
+    forget();
+    // Still inside his tap, so the phone lets the copy through. GroupMe opens after it.
+    void copy(message).then(setCopied);
   };
   const move = (m: Move) => {
     if ('day' in m) {
@@ -129,13 +158,13 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
   const pick = (c: Choice) => {
     work.clear();
     if (c.extra) setAsking(asking?.id === c.extra.id ? null : c.extra);
-    else if (c.outcome === 'reschedule') setMoving(true);
+    else if (c.outcome === 'reschedule') inline ? inline.open(true) : setMoving(true);
     else if (c.outcome) record(c.outcome);
   };
   /** Once the route has started, driving somewhere makes that the next stop. */
-  const go = () => {
-    if (!plan.isToday || !plan.started || stop?.state !== 'ahead') return;
-    live.apply(headTo(day, a.id, existingOf(data), ctx()));
+  const goTo = (to: typeof stop) => () => {
+    if (!plan.isToday || !plan.started || to?.state !== 'ahead') return;
+    live.apply(headTo(day, to.id, existingOf(data), ctx()));
     droveOff();
   };
 
@@ -151,30 +180,33 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
   let bar = null;
   // Copying the message or setting the callback comes first, so leaving is the quieter button.
   const more = sale !== undefined || (visit?.outcome === 'thinking' && !data.callbacks.some((c) => c.lead_id === lead.id && c.status === 'open'));
+  const nextLabel = upNext ? `Next: ${upNext.lead?.name ?? 'Unknown'}${upNextAt ? `, ${formatTime(upNextAt)}` : ''}` : '';
   if (over)
-    bar = upNext ? (
+    bar = upNext && plan.isToday && upNext.state === 'ahead' && upNext.appointment.kind !== 'virtual' && (upNext.at || upNext.appointment.address || upNext.lead?.address) ? (
+      <GoButton main={!more || copied?.copied === true} label={nextLabel} address={upNext.appointment.address ?? upNext.lead?.address ?? null} at={upNext.at} onGo={() => (goTo(upNext)(), onStop(upNext.id))} />
+    ) : upNext ? (
       <Button variant={more ? 'primary' : 'action'} block onClick={() => onStop(upNext.id)}>
-        Next: {upNext.lead?.name ?? 'Unknown'}
-        {upNextAt ? `, ${formatTime(upNextAt)}` : ''}
+        {nextLabel}
       </Button>
     ) : (
       <Button variant={more ? 'primary' : 'action'} block onClick={onBack}>
         Back to the day
       </Button>
     );
-  else if (drives && stop?.state === 'ahead') bar = <GoButton main address={address} at={stop.at} onGo={go} />;
+  else if (drives && stop?.state === 'ahead') bar = <GoButton main address={address} at={stop.at} onGo={goTo(stop)} />;
 
-  return (
-    <SheetFrame layout={layout} title={lead.name} sub={when} backLabel={backLabel} onBack={onBack} bar={bar}>
+  const closed = choices.find((c) => c.outcome === 'closed');
+  const copyWord = copyWords(copied) ?? (copied?.copied ? 'Message copied.' : null);
+  const body = (
       <div className="fb-f-page">
         <div role="status" className="fb-f-status">
           {work.problem ? <div className="fb-result fb-result--bad">{work.problem}</div> : null}
           {work.label && !work.problem ? (
             <div className="fb-result fb-result--ok fb-f-saved">
               <span>
-                Saved: {work.label}. {after}
+                Saved: {work.label}. {after} {sale ? copyWord : null}
               </span>
-              <Button onClick={work.undo} aria-label={`Undo: ${work.label}`}>
+              <Button onClick={() => (work.undo(), setCopied(null))} aria-label={`Undo: ${work.label}`}>
                 Undo
               </Button>
             </div>
@@ -199,14 +231,26 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
             )}
           </div>
         ) : null}
-        {over ? null : <Who data={data} now={now} stop={stop} lead={lead} address={address} drives={drives} isToday={plan.isToday} onPerson={onPerson} />}
-        {over || !drives || !stop ? null : <Where stop={stop} lead={lead} address={address} onPin={onPin} onPerson={onPerson} />}
+        {over ? null : <Who data={data} now={now} stop={stop} lead={lead} address={address} drives={drives} isToday={plan.isToday} onPerson={inline ? undefined : onPerson} />}
+        {over || !drives || !stop || (inline && stop.at) ? null : <Where stop={stop} lead={lead} address={address} onPin={onPin} onPerson={onPerson} />}
 
         {over ? null : a.day <= today ? (
           <section aria-label="How did it go?">
-            <h2 className="fb-f-h2">How did it go?</h2>
+            {inline ? null : <h2 className="fb-f-h2">How did it go?</h2>}
+            {closed ? (
+              <div className="fb-f-close">
+                <SaleCounts counts={draft} paper={draft.paper} bb={draft.bb} onCounts={putDraft} onPaper={(paper) => putDraft({ paper })} onBb={(bb) => putDraft({ bb })} />
+                <div className="fb-row">
+                  {settings.messages.ottn === 'ask' ? <OttnButton on={draft.ottn} word={settings.messages.ottnWord} onChange={(ottn) => putDraft({ ottn })} /> : null}
+                  <Button variant={stop?.state === 'ahead' ? 'secondary' : 'action'} style={{ flex: 1, minHeight: 52 }} onClick={() => pick(closed)}>
+                    <Icon name="check" />
+                    {closed.label}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
             <div className="fb-f-outs">
-              {choices.map((c) => (
+              {choices.filter((c) => c !== closed).map((c) => (
                 <button key={c.key} type="button" className={c.main ? 'fb-f-out fb-f-out--main' : 'fb-f-out'} aria-expanded={c.extra ? asking?.id === c.extra.id : undefined} onClick={() => pick(c)}>
                   <Icon name={c.icon} size={24} />
                   <span>
@@ -235,7 +279,7 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
           </Button>
         )}
 
-        {!over && stop?.state === 'ahead' && !stop.time && drives && plan.stops.length > 1 ? (
+        {!inline && !over && stop?.state === 'ahead' && !stop.time && drives && plan.stops.length > 1 ? (
           <Hold stop={stop} count={plan.stops.length} first={firstAhead} onHold={(place) => spot.save(place === null ? 'it can move again' : `held as stop ${place}`, () => holdStop(a, day, place, existingOf(data), ctx()))} />
         ) : null}
 
@@ -248,6 +292,20 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
           </Button>
         ) : null}
       </div>
+  );
+  if (inline)
+    return (
+      <section className="fb-f-here" aria-label={lead.name}>
+        <button type="button" className="fb-namelink fb-f-now__big" onClick={() => inline.open()}>
+          {lead.name}
+        </button>
+        <div className="fb-muted">{when}</div>
+        {body}
+      </section>
+    );
+  return (
+    <SheetFrame layout={layout} title={lead.name} sub={when} backLabel={backLabel} onBack={onBack} bar={bar}>
+      {body}
     </SheetFrame>
   );
 }
