@@ -13,6 +13,7 @@ import { FieldbookLive } from './live';
 import { phoneField } from './field';
 import { markBundleHealthy } from './ota';
 import { phoneGroupMe } from './groupme';
+import { phoneOpens } from './opens';
 import { phoneReminders } from './reminders';
 import { phoneSheets } from './sheets';
 
@@ -63,7 +64,7 @@ const fixedNow = native ? undefined : clockFromAddress();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Start env={import.meta.env} device={native ? phoneDevice : undefined} fixedNow={fixedNow}>
-      {(who) => <PhoneApp {...who} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} reminders={native ? phoneReminders : undefined} groupMe={native ? phoneGroupMe : null} field={phoneField} askEngine={() => import('@fieldbook/connector/ask')} />}
+      {(who) => <PhoneApp {...who} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} reminders={native ? phoneReminders : undefined} groupMe={native ? phoneGroupMe : null} field={phoneField} opens={phoneOpens} askEngine={() => import('@fieldbook/connector/ask')} />}
     </Start>
   </StrictMode>,
 );

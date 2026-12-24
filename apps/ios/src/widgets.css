@@ -1,0 +1,243 @@
+/* Pictures of the widgets, in the app's own colors: the real ones follow the same light or dark choice. */
+.wp-how {
+  margin: -4px 0 0;
+}
+.wp-group {
+  display: grid;
+  gap: 16px 12px;
+}
+.wp-group--small,
+.wp-group--round {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wp-item {
+  margin: 0;
+  min-width: 0;
+}
+.wp-item figcaption {
+  margin-top: 6px;
+  text-align: center;
+  font-size: calc(14px * var(--fb-text));
+}
+.wp {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+  padding: 14px;
+  border: 1px solid var(--fb-line);
+  border-radius: 20px;
+  background: var(--fb-paper);
+  font-size: calc(14px * var(--fb-text));
+  line-height: 1.3;
+}
+.wp--small {
+  min-height: calc(158px * var(--fb-text));
+}
+.wp--medium {
+  min-height: calc(158px * var(--fb-text));
+}
+.wp--large {
+  min-height: calc(330px * var(--fb-text));
+}
+.wp-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--fb-muted);
+  font-size: calc(13px * var(--fb-text));
+  font-weight: 600;
+}
+.wp-big {
+  margin-top: 4px;
+  font-family: var(--fb-font-mono);
+  font-size: calc(26px * var(--fb-text));
+  font-weight: 600;
+  line-height: 1.2;
+}
+.wp-sub {
+  color: var(--fb-muted);
+  font-size: calc(13px * var(--fb-text));
+}
+.wp-cut {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wp-foot,
+.wp-end {
+  margin-top: auto;
+}
+.wp-foot {
+  padding-top: 4px;
+  color: var(--fb-blue-deep);
+  font-size: calc(13px * var(--fb-text));
+  font-weight: 600;
+}
+.wp-foot--late,
+.wp-late {
+  color: var(--fb-red-deep);
+}
+.wp-foot--plain {
+  color: var(--fb-muted);
+}
+.wp-end {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.wp-pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--fb-muted);
+}
+.wp-pair b {
+  color: var(--fb-ink);
+  font-family: var(--fb-font-mono);
+}
+.wp-spread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  min-width: 0;
+  padding-top: 6px;
+}
+.wp-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.wp-row__end {
+  flex: 1;
+  text-align: right;
+}
+.wp-time {
+  flex: 0 0 auto;
+  min-width: 3.4em;
+  color: var(--fb-blue-deep);
+  font-family: var(--fb-font-mono);
+}
+.wp-lines .wp-row {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--fb-rule);
+}
+.wp-quick {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.wp-quick > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--fb-edge);
+  border-radius: 8px;
+  background: var(--fb-surface);
+  font-weight: 600;
+}
+.wp-five {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 1.6fr;
+  gap: 6px;
+  margin: auto 0;
+}
+.wp-five > span {
+  display: flex;
+  flex-direction: column;
+}
+.wp-five b {
+  font-family: var(--fb-font-mono);
+  font-size: calc(20px * var(--fb-text));
+}
+.wp-week {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+}
+.wp-week th,
+.wp-week td {
+  padding: 5px 0;
+  text-align: right;
+  font-weight: 400;
+}
+.wp-week td {
+  font-family: var(--fb-font-mono);
+}
+.wp-week th:first-child {
+  text-align: left;
+}
+.wp-week thead th {
+  color: var(--fb-muted);
+  font-weight: 600;
+}
+.wp-week tfoot th,
+.wp-week tfoot td {
+  border-top: 1px solid var(--fb-rule);
+  font-weight: 600;
+}
+
+/* A Lock Screen is his own photo with white on it. A plain slate stands in for it, the same in light and dark. */
+.wp-lock {
+  display: grid;
+  gap: 16px;
+  padding: 18px 14px;
+  border-radius: 20px;
+  background: #3b414d;
+  color: #ffffff;
+}
+.wp-lock figcaption {
+  color: #d9dce2;
+}
+.wp-lock .wp {
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.wp-lock .wp--round {
+  align-items: center;
+  justify-content: center;
+  width: calc(66px * var(--fb-text));
+  height: calc(66px * var(--fb-text));
+  margin: 0 auto;
+  padding: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: calc(12px * var(--fb-text));
+}
+.wp-lock .wp--round b {
+  font-family: var(--fb-font-mono);
+  font-size: calc(22px * var(--fb-text));
+  line-height: 1.1;
+}
+.wp-lock .wp-group--line {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.wp-lock .wp--line {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.wp-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  text-align: center;
+  font-size: calc(14px * var(--fb-text));
+}
+.wp-controls span {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 6px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--fb-sand);
+}

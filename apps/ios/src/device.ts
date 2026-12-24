@@ -5,7 +5,7 @@
  */
 import { registerPlugin } from '@capacitor/core';
 import { type DeviceBridge, forgetBrowser } from '@fieldbook/ui/device';
-import { FieldbookLive } from './live';
+import { clearLive, FieldbookLive } from './live';
 import { phoneReminders } from './reminders';
 
 interface FieldbookDevicePlugin {
@@ -51,7 +51,7 @@ export const phoneDevice = (practice: boolean): DeviceBridge => ({
   async forget(opts) {
     // Reminders have names in them. The page goes last: it reloads.
     const reminders = phoneReminders.pending().then((ids) => (ids.length ? phoneReminders.cancel(ids) : undefined));
-    await Promise.allSettled([reminders, FieldbookLive.save({ hideNames: true }), FieldbookLive.endCard(), native.backupForget()]);
+    await Promise.allSettled([reminders, clearLive(), native.backupForget()]);
     await forgetBrowser(opts);
   },
 });

@@ -7,8 +7,8 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { geocodeUrl } from '@fieldbook/core/geocode';
 import { postRoads, roadsService } from '@fieldbook/core/sync/roads';
-import type { FieldServices, NextStopCard } from '@fieldbook/ui/field/services';
-import { FieldbookLive, liveSettings } from './live';
+import type { FieldServices } from '@fieldbook/ui/field/services';
+import { phoneLive } from './live';
 
 const native = Capacitor.isNativePlatform();
 
@@ -23,21 +23,9 @@ async function findDev(line: string): Promise<unknown> {
   return res.json();
 }
 
-const quiet = () => {};
-const live: FieldServices['live'] = {
-  next(stop: NextStopCard | null) {
-    const { hideNames } = liveSettings();
-    void FieldbookLive.save({ ...(stop ? { next: stop } : {}), hideNames }).then((s) => (s.running && !stop ? FieldbookLive.endCard() : s)).catch(quiet);
-  },
-  start(stop: NextStopCard) {
-    const s = liveSettings();
-    if (s.on && s.route) void FieldbookLive.startCard({ next: stop, hideNames: s.hideNames }).catch(quiet);
-  },
-};
-
 const online = roadsService(import.meta.env as Record<string, string | undefined>);
 export const phoneField: FieldServices = {
   find: native ? findNative : import.meta.env.DEV ? findDev : null,
   roads: online ?? (import.meta.env.DEV ? (ask) => postRoads('/dev/route', ask, {}) : null),
-  live: native ? live : null,
+  live: phoneLive,
 };
