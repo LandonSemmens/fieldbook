@@ -100,15 +100,28 @@ begin
   delete from private.uploads where owner_id = auth.uid() and at < now() - interval '120 days';
 end $$;
 
--- What is left of a change after taking out the fields that somebody edited later than it.
-create function public.newer_fields(p_table text, p_id uuid, p_data jsonb, p_at timestamptz) returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
+-- What is left of a change after taking out the fields that somebody edited later than it. The rest are marked as
+-- edited then, even one that ends up the same: "Wednesday, still Wednesday" also beats an older "Thursday".
+create function public.claim_fields(p_table text, p_id uuid, p_data jsonb, p_at timestamptz) returns jsonb
+language plpgsql security definer set search_path = '' as $$
 declare
   t jsonb;
+  mine boolean;
+  kept jsonb;
+  at timestamptz := least(p_at, now());
 begin
   perform private.need(false);
+  execute format('select exists (select 1 from public.%I where id = $1 and owner_id = $2)', p_table) into mine using p_id, auth.uid();
+  if not mine then
+    raise exception 'It was handed to someone else.' using errcode = 'PT409';
+  end if;
   select e.times into t from private.edit_times e where e.tbl = p_table and e.row_id = p_id;
-  return coalesce((select jsonb_object_agg(d.key, d.value) from jsonb_each(p_data) d where coalesce((t ->> d.key)::timestamptz, '-infinity') <= p_at), '{}'::jsonb);
+  select coalesce(jsonb_object_agg(d.key, d.value), '{}'::jsonb), jsonb_object_agg(d.key, at) into kept, t
+    from jsonb_each(p_data) d where coalesce((t ->> d.key)::timestamptz, '-infinity') <= at;
+  if t is not null then
+    insert into private.edit_times (tbl, row_id, times) values (p_table, p_id, t) on conflict (tbl, row_id) do update set times = edit_times.times || excluded.times;
+  end if;
+  return kept;
 end $$;
 
 -- ---------------------------------------------------------------- the one way up
@@ -180,7 +193,7 @@ begin
     elsif n = 0 then
       raise exception 'It was taken out on another device, or handed to someone else.' using errcode = 'PT409';
     else
-      vals := public.newer_fields(tbl, row_id, vals - array['created_at', 'updated_at'], edited);
+      vals := public.claim_fields(tbl, row_id, vals - array['created_at', 'updated_at'], edited);
       select string_agg(format('%I', k), ', ') into cols from jsonb_object_keys(vals) as k;
       if cols is not null then
         perform pg_catalog.set_config('fieldbook.edited_at', edited::text, true);
@@ -219,7 +232,7 @@ do $$
 declare
   f text;
 begin
-  foreach f in array array['upload_answer(text)', 'upload_done(text, jsonb)', 'newer_fields(text, uuid, jsonb, timestamptz)', 'apply_upload(text, jsonb, timestamptz)'] loop
+  foreach f in array array['upload_answer(text)', 'upload_done(text, jsonb)', 'claim_fields(text, uuid, jsonb, timestamptz)', 'apply_upload(text, jsonb, timestamptz)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;

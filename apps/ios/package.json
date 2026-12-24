@@ -21,6 +21,7 @@
     "@fieldbook/core": "*",
     "@fieldbook/foundation-models": "*",
     "@fieldbook/ui": "*",
+    "@powersync/web": "^2.7.2",
     "@supabase/supabase-js": "^2.121.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

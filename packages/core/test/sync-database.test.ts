@@ -139,6 +139,7 @@ describe('who may send', () => {
     const other: Session = { sub: SOMEBODY };
     await expect(send([edit('leads', LEAD, { notes: 'mine now' }, at(1))], { who: other })).rejects.toMatchObject({ code: 'PT409' });
     await expect(send([lead(LEAD, { name: 'Stolen' })], { who: other })).rejects.toMatchObject({ code: '23505' });
+    await expect(db.as(other, `select public.claim_fields('leads', $1, '{"notes": "x"}', now())`, [LEAD])).rejects.toMatchObject({ code: 'PT409' });
     await send([{ op: 'DELETE', table: 'leads', id: LEAD }], { who: other });
     // Whatever owner a device claims, the row belongs to who is signed in.
     await send([lead(uid(8), { owner_id: SOMEBODY })]);
