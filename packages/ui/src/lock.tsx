@@ -231,7 +231,7 @@ function PinScreen({ api, onOpen }: { api: LockApi; onOpen: () => void }) {
             <p className="fb-muted">
               Take Fieldbook’s data off this device, then sign in with your email code and pick a new PIN. What you have synced comes back. Anything that hasn’t synced is gone.
             </p>
-            {online?.waiting() ? <p className="fb-teamnote fb-teamnote--stop">{count(online.waiting(), 'change')} on this device not in your account yet. Get a signal first if you can: they go up by themselves, even while it’s locked.</p> : null}
+            {online?.waiting() ? <p className="fb-teamnote fb-teamnote--stop">{count(online.waiting(), 'change')} waiting on this device, not in your account yet. Get a signal first if you can. Fieldbook sends what is waiting even while it’s locked.</p> : null}
             <SureButton sure="Tap again to clear this device" onSure={() => void device.forget()}>
               Clear this device
             </SureButton>

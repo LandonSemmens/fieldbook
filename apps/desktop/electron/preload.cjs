@@ -41,6 +41,9 @@ const backups = {
   drop: (practice, names) => ipcRenderer.invoke('backup:drop', practice, names),
 };
 
+// A new page, after signing out for one, starts with Claude Code shut out until its rows are there.
+ipcRenderer.send('connector:ready', false);
+
 contextBridge.exposeInMainWorld('fieldbookShell', {
   setTheme: (pref) => ipcRenderer.send('fieldbook:theme', pref),
   sheets,

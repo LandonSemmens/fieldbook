@@ -167,8 +167,16 @@ export class AccountController {
   private connector: SupabaseConnector | null = null;
   private connect = async () => void this.db!.connect(this.connector!).catch(() => {});
 
+  private asking: ReturnType<typeof setInterval> | null = null;
   private enter(account: Account) {
     this.set({ at: 'in', account, store: this.store!, team: this.watchedTeam() });
+    if (this.asking) return;
+    // Asked from here and not from a screen: a lost phone sits at its PIN, with no screens made.
+    const ask = () => void (this.leaving || this.watchedTeam().me().catch(() => {}));
+    ask();
+    this.asking = setInterval(ask, 5 * 60_000);
+    globalThis.addEventListener('online', ask);
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && ask());
   }
 
   /** The team, with an ear on the answer: it is how a device hears it was signed out or its owner taken off the team. */

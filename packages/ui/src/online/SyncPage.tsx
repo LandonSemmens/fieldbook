@@ -85,7 +85,7 @@ function Note({ note, store }: { note: SyncNote; store: Online['store'] }) {
   );
 }
 
-export default function SyncPage({ data }: PageProps) {
+export default function SyncPage({ data, device }: PageProps) {
   const online = useOnline();
   const s = useSyncState();
   // Photos count too, and they aren't rows.
@@ -139,17 +139,17 @@ export default function SyncPage({ data }: PageProps) {
       <section className="fb-team__part" aria-label="Signed in">
         <h2>Signed in</h2>
         <p>{online.email}</p>
-        <SignOut online={online} waiting={waiting + refused.length} />
+        <SignOut online={online} waiting={waiting + refused.length} files={device.kind === 'windows'} />
       </section>
     </div>
   );
 }
 
-function SignOut({ online, waiting }: { online: Online; waiting: number }) {
+function SignOut({ online, waiting, files }: { online: Online; waiting: number; /** Its backups are files of his own, which stay. */ files: boolean }) {
   const { busy, run } = useRun();
   return (
     <>
-      <p>Signing out takes your people, photos and PIN off this device. They stay in your account, and come back when you sign in.</p>
+      <p>Signing out takes your people, photos and PIN off this device. They stay in your account, and come back when you sign in.{files ? ' Backup files stay in their folder on this PC until you delete them.' : ''}</p>
       {waiting ? (
         <p className="fb-teamnote fb-teamnote--stop">
           {count(waiting, 'change')} on this device {waiting === 1 ? 'isn’t' : 'aren’t'} in your account yet. If you sign out now, {waiting === 1 ? 'it is' : 'they are'} lost.

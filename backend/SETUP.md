@@ -10,7 +10,7 @@ Do the steps from top to bottom. The order matters: skipping ahead can let a str
 | 2 | A free mail sender, so the 6-digit codes reach people | Before anyone signs in |
 | 3 | Make yourself the admin | Before anyone signs in |
 | 4 | PowerSync: a copy on every device | After 3 |
-| 5 | Send Claude three addresses, then Claude finishes sync | After 4 |
+| 5 | Send Claude three addresses, then the first real run | After 4 |
 | 6 | Put the web version online | After 5 |
 | 7 | Let Claude and Gemini in | After 6 |
 | 8 | Invite your team | Last |
@@ -28,6 +28,10 @@ Do the steps from top to bottom. The order matters: skipping ahead can let a str
    6. `20261226000000_chatgpt.sql`
    7. `20261226000100_settings.sql`
    8. `20261227000000_team.sql`
+
+   **Added later.** Run these too, after the eight above, in this order. If you did the eight on an earlier day, you only need the ones you haven't run yet. Never run one twice.
+
+   9. `20261228000000_sync.sql` (changes from your devices go in all or nothing, and the later edit wins)
 4. New query: paste `backend/setup/powersync_role.sql`, replace `CHANGE_ME` with a second long password (keep it in your password manager too), and **Run**. Don't save that change in the project folder.
 5. **Authentication > Auth Hooks**. Add the **Before User Created** hook, type **Postgres**, schema `public`, function `hook_only_invited`. Turn it on.
 6. **Authentication > Sign In / Providers**: turn **on** "Allow new users to sign up". This is safe because of steps 3 and 5: an email that wasn't invited is refused, and the database refuses it a second time even if the hook is ever off.
@@ -74,7 +78,25 @@ Brevo (300 a day, free) also works without a web address, but it changes the "fr
 
 These three are made to be public. The `secret` or `service_role` key is not. Fieldbook never needs it, so never copy it anywhere.
 
-Claude then puts them in the apps and **finishes sync**. Until that is done, every version of Fieldbook shows made-up people and forgets changes when it closes, so don't put real clients in or invite anyone before Claude says sync works.
+Claude puts them in the apps and builds them again. From then on Fieldbook opens on a sign-in page, with no made-up people in it. Without all three it stays on made-up people, says **Practice people** at the top, and forgets changes when it closes.
+
+### The first real run (about 20 minutes)
+
+Sync is built and tested against pretend accounts on this PC. Only yours can prove the real thing, so do this before you put a real client in or invite anyone. Use a made-up person, like "Test Person", with the number 251-555-0100.
+
+1. Open Fieldbook on the PC and sign in with your email. The code should come within a minute or two. Look in spam.
+2. Go through the first steps. The pill at the top should end on **Saved**.
+3. **Calls > New call**: type Test Person and the number, and set a callback for next week. In Supabase, open **Table Editor > leads**: they should be there.
+4. Sign in on your phone with the same email. Test Person should show up within a minute.
+5. Put the phone in airplane mode and change their address. The pill says **Offline, 1 waiting**. Close the app all the way and open it again: the change should still be there.
+6. Turn the signal back on. It should say **Saved**, and the PC should show the new address.
+7. Add a day sheet photo on the phone. It should show on the PC.
+8. In **More > Sync and account**, sign out on the phone. It should go back to the sign-in page with nobody on it. Sign in again: everything comes back.
+9. Finish Test Person's callback. If you want them off your lists, ask Claude Code to hide Test Person. Now it is ready for real clients.
+
+If a step does something else, stop there and tell Claude which one and what the screen said.
+
+**What only the real accounts can show:** that the emails arrive, that PowerSync takes the rules and connects to Supabase, how fast changes travel, how the iPhone app keeps its copy (it has never been on a real iPhone), and what a paused account really answers.
 
 ## 6. The web version
 
@@ -139,7 +161,10 @@ An AI app only ever sees the clients of the person who let it in. It can't touch
 - **The free database holds 500 MB** and has no backups, so each agent's own device makes them. The Windows app does it every night it is on, into **Fieldbook Backups** in your user folder, not in OneDrive. The iPhone app does it on the days it is opened. The web version only does it when you press the button.
 - **A backup file is not locked.** Anyone who can open that PC can read it. Keep a Windows password on it.
 - **Someone you removed** can't reach the account any more. Their phone drops its copy the next time it has a signal, and any backup or spreadsheet they saved earlier is still theirs.
-- **Free projects pause after about a week with no use.** Nothing is lost. Open the Supabase dashboard and press **Restore**.
+- **Free projects pause after about a week with no use.** Nothing is lost. Fieldbook keeps working on each device, says **The account is paused**, and holds your changes. Open supabase.com, open the project and press **Restore**. If PowerSync says its instance is asleep, wake it at dashboard.powersync.com. The devices carry on by themselves.
+- **Day sheet photos** go to your account's private photo storage. 90 days after you add the people on a sheet, its photo is deleted there and on every device. That happens when one of that agent's devices is opened, so a removed agent's photos stay until you delete them in Supabase under **Storage > sheet-photos**.
+- **The same person changed on two devices with no signal:** both changes are kept. If it was the same detail, the later one wins. If two people end up in one seat, both stay on that day at their time, and one of them shows without a seat and a note about it.
+- **A change the account turns down** isn't lost. It waits in **More > Sync and account** with the reason, and you pick **Try again** or **Let it go**. The rest carries on without it.
 
 ## Claude Code on this PC (works now, no accounts)
 

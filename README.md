@@ -27,6 +27,7 @@ backend/          Supabase migrations (row rules by owner), the online connector
 | Web version | `npm run build:web` makes `apps/web/dist` (`npm run dev:web` for port 5185, without offline) |
 | Look as someone else in the made-up team | add `?as=admin`, `?as=agent` or `?as=new` to the address |
 | Windows app | `npm run build:desktop`, then `npm run desktop` |
+| Try the apps signed in, on pretend accounts | `npm run stand-in`, then put the three lines it prints in `.env.local` and build. Take them out after |
 | Rebuild both connectors (after changing `packages/connector` or `packages/core`; a test fails if you forget) | `npm run build:connector` |
 | Sheet reading test (real sheets, this PC only) | `npm run build:desktop`, then `npm run lab -w @fieldbook/desktop` (add `-- --score` for numbers only) |
 | Windows screenshot check | `npm run build:desktop`, then `npm run snapshot -w @fieldbook/desktop -- out.png` |
