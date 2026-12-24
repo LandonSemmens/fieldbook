@@ -24,14 +24,31 @@
 		FB2B00000000000000000011 /* LiveCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000003 /* LiveCard.swift */; };
 		FB2B00000000000000000012 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000004 /* AppGroup.swift */; };
 		FB2B00000000000000000013 /* LiveSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000005 /* LiveSnapshot.swift */; };
-		FB2B00000000000000000014 /* RouteActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000006 /* RouteActivity.swift */; };
 		FB2B00000000000000000015 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000004 /* AppGroup.swift */; };
 		FB2B00000000000000000016 /* LiveSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000005 /* LiveSnapshot.swift */; };
-		FB2B00000000000000000017 /* RouteActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000006 /* RouteActivity.swift */; };
 		FB2B00000000000000000018 /* FieldbookWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000007 /* FieldbookWidgets.swift */; };
-		FB2B00000000000000000019 /* NextStopWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000008 /* NextStopWidget.swift */; };
 		FB2B0000000000000000001A /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B00000000000000000009 /* Palette.swift */; };
-		FB2B0000000000000000001B /* RouteLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B0000000000000000000A /* RouteLiveActivity.swift */; };
+		FB6C00000000000000000025 /* SideStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000024 /* SideStore.swift */; };
+		FB6C00000000000000000023 /* CardWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000022 /* CardWords.swift */; };
+		FB6C00000000000000000021 /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000020 /* Controls.swift */; };
+		FB6C0000000000000000001F /* FieldbookProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C0000000000000000001E /* FieldbookProvider.swift */; };
+		FB6C0000000000000000001D /* HomeLargerWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C0000000000000000001C /* HomeLargerWidgets.swift */; };
+		FB6C0000000000000000001B /* HomeSmallWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C0000000000000000001A /* HomeSmallWidgets.swift */; };
+		FB6C00000000000000000019 /* LiveCardWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000018 /* LiveCardWidget.swift */; };
+		FB6C00000000000000000017 /* LockWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000016 /* LockWidgets.swift */; };
+		FB6C00000000000000000015 /* Sample.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000014 /* Sample.swift */; };
+		FB6C00000000000000000013 /* WidgetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000012 /* WidgetParts.swift */; };
+		FB6C00000000000000000011 /* WidgetWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000010 /* WidgetWords.swift */; };
+		FB6C0000000000000000000F /* FieldActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C0000000000000000000D /* FieldActivity.swift */; };
+		FB6C0000000000000000000E /* FieldActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C0000000000000000000D /* FieldActivity.swift */; };
+		FB6C0000000000000000000C /* OpenIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C0000000000000000000A /* OpenIntents.swift */; };
+		FB6C0000000000000000000B /* OpenIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C0000000000000000000A /* OpenIntents.swift */; };
+		FB6C00000000000000000009 /* PendingOpen.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000007 /* PendingOpen.swift */; };
+		FB6C00000000000000000008 /* PendingOpen.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000007 /* PendingOpen.swift */; };
+		FB6C00000000000000000006 /* SnapshotTimes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000004 /* SnapshotTimes.swift */; };
+		FB6C00000000000000000005 /* SnapshotTimes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000004 /* SnapshotTimes.swift */; };
+		FB6C00000000000000000003 /* WidgetFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000001 /* WidgetFile.swift */; };
+		FB6C00000000000000000002 /* WidgetFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C00000000000000000001 /* WidgetFile.swift */; };
 		FB2B0000000000000000001C /* FieldbookWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FB2B0000000000000000000E /* FieldbookWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -78,11 +95,24 @@
 		FB2B00000000000000000003 /* LiveCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCard.swift; sourceTree = "<group>"; };
 		FB2B00000000000000000004 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
 		FB2B00000000000000000005 /* LiveSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSnapshot.swift; sourceTree = "<group>"; };
-		FB2B00000000000000000006 /* RouteActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteActivity.swift; sourceTree = "<group>"; };
 		FB2B00000000000000000007 /* FieldbookWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldbookWidgets.swift; sourceTree = "<group>"; };
-		FB2B00000000000000000008 /* NextStopWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextStopWidget.swift; sourceTree = "<group>"; };
 		FB2B00000000000000000009 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
-		FB2B0000000000000000000A /* RouteLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteLiveActivity.swift; sourceTree = "<group>"; };
+		FB6C00000000000000000024 /* SideStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SideStore.swift; sourceTree = "<group>"; };
+		FB6C00000000000000000022 /* CardWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardWords.swift; sourceTree = "<group>"; };
+		FB6C00000000000000000020 /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
+		FB6C0000000000000000001E /* FieldbookProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldbookProvider.swift; sourceTree = "<group>"; };
+		FB6C0000000000000000001C /* HomeLargerWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeLargerWidgets.swift; sourceTree = "<group>"; };
+		FB6C0000000000000000001A /* HomeSmallWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSmallWidgets.swift; sourceTree = "<group>"; };
+		FB6C00000000000000000018 /* LiveCardWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCardWidget.swift; sourceTree = "<group>"; };
+		FB6C00000000000000000016 /* LockWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockWidgets.swift; sourceTree = "<group>"; };
+		FB6C00000000000000000014 /* Sample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sample.swift; sourceTree = "<group>"; };
+		FB6C00000000000000000012 /* WidgetParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetParts.swift; sourceTree = "<group>"; };
+		FB6C00000000000000000010 /* WidgetWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetWords.swift; sourceTree = "<group>"; };
+		FB6C0000000000000000000D /* FieldActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldActivity.swift; sourceTree = "<group>"; };
+		FB6C0000000000000000000A /* OpenIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenIntents.swift; sourceTree = "<group>"; };
+		FB6C00000000000000000007 /* PendingOpen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingOpen.swift; sourceTree = "<group>"; };
+		FB6C00000000000000000004 /* SnapshotTimes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTimes.swift; sourceTree = "<group>"; };
+		FB6C00000000000000000001 /* WidgetFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetFile.swift; sourceTree = "<group>"; };
 		FB2B0000000000000000000B /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		FB2B0000000000000000000C /* FieldbookWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FieldbookWidgets.entitlements; sourceTree = "<group>"; };
 		FB2B0000000000000000000D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -140,6 +170,7 @@
 				FB5C00000000000000000001 /* FieldbookDevicePlugin.swift */,
 				FB2B00000000000000000002 /* FieldbookViewController.swift */,
 				FB2B00000000000000000003 /* LiveCard.swift */,
+				FB6C00000000000000000024 /* SideStore.swift */,
 				FB2B0000000000000000000B /* App.entitlements */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -155,7 +186,11 @@
 			children = (
 				FB2B00000000000000000004 /* AppGroup.swift */,
 				FB2B00000000000000000005 /* LiveSnapshot.swift */,
-				FB2B00000000000000000006 /* RouteActivity.swift */,
+				FB6C0000000000000000000D /* FieldActivity.swift */,
+				FB6C0000000000000000000A /* OpenIntents.swift */,
+				FB6C00000000000000000007 /* PendingOpen.swift */,
+				FB6C00000000000000000004 /* SnapshotTimes.swift */,
+				FB6C00000000000000000001 /* WidgetFile.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -164,9 +199,17 @@
 			isa = PBXGroup;
 			children = (
 				FB2B00000000000000000007 /* FieldbookWidgets.swift */,
-				FB2B00000000000000000008 /* NextStopWidget.swift */,
 				FB2B00000000000000000009 /* Palette.swift */,
-				FB2B0000000000000000000A /* RouteLiveActivity.swift */,
+				FB6C00000000000000000022 /* CardWords.swift */,
+				FB6C00000000000000000020 /* Controls.swift */,
+				FB6C0000000000000000001E /* FieldbookProvider.swift */,
+				FB6C0000000000000000001C /* HomeLargerWidgets.swift */,
+				FB6C0000000000000000001A /* HomeSmallWidgets.swift */,
+				FB6C00000000000000000018 /* LiveCardWidget.swift */,
+				FB6C00000000000000000016 /* LockWidgets.swift */,
+				FB6C00000000000000000014 /* Sample.swift */,
+				FB6C00000000000000000012 /* WidgetParts.swift */,
+				FB6C00000000000000000010 /* WidgetWords.swift */,
 				FB2B0000000000000000000C /* FieldbookWidgets.entitlements */,
 				FB2B0000000000000000000D /* Info.plist */,
 			);
@@ -293,9 +336,14 @@
 				FB5C00000000000000000002 /* FieldbookDevicePlugin.swift in Sources */,
 				FB2B00000000000000000010 /* FieldbookViewController.swift in Sources */,
 				FB2B00000000000000000011 /* LiveCard.swift in Sources */,
+				FB6C00000000000000000025 /* SideStore.swift in Sources */,
 				FB2B00000000000000000012 /* AppGroup.swift in Sources */,
 				FB2B00000000000000000013 /* LiveSnapshot.swift in Sources */,
-				FB2B00000000000000000014 /* RouteActivity.swift in Sources */,
+				FB6C0000000000000000000E /* FieldActivity.swift in Sources */,
+				FB6C0000000000000000000B /* OpenIntents.swift in Sources */,
+				FB6C00000000000000000008 /* PendingOpen.swift in Sources */,
+				FB6C00000000000000000005 /* SnapshotTimes.swift in Sources */,
+				FB6C00000000000000000002 /* WidgetFile.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -305,11 +353,23 @@
 			files = (
 				FB2B00000000000000000015 /* AppGroup.swift in Sources */,
 				FB2B00000000000000000016 /* LiveSnapshot.swift in Sources */,
-				FB2B00000000000000000017 /* RouteActivity.swift in Sources */,
+				FB6C0000000000000000000F /* FieldActivity.swift in Sources */,
+				FB6C0000000000000000000C /* OpenIntents.swift in Sources */,
+				FB6C00000000000000000009 /* PendingOpen.swift in Sources */,
+				FB6C00000000000000000006 /* SnapshotTimes.swift in Sources */,
+				FB6C00000000000000000003 /* WidgetFile.swift in Sources */,
 				FB2B00000000000000000018 /* FieldbookWidgets.swift in Sources */,
-				FB2B00000000000000000019 /* NextStopWidget.swift in Sources */,
 				FB2B0000000000000000001A /* Palette.swift in Sources */,
-				FB2B0000000000000000001B /* RouteLiveActivity.swift in Sources */,
+				FB6C00000000000000000023 /* CardWords.swift in Sources */,
+				FB6C00000000000000000021 /* Controls.swift in Sources */,
+				FB6C0000000000000000001F /* FieldbookProvider.swift in Sources */,
+				FB6C0000000000000000001D /* HomeLargerWidgets.swift in Sources */,
+				FB6C0000000000000000001B /* HomeSmallWidgets.swift in Sources */,
+				FB6C00000000000000000019 /* LiveCardWidget.swift in Sources */,
+				FB6C00000000000000000017 /* LockWidgets.swift in Sources */,
+				FB6C00000000000000000015 /* Sample.swift in Sources */,
+				FB6C00000000000000000013 /* WidgetParts.swift in Sources */,
+				FB6C00000000000000000011 /* WidgetWords.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
