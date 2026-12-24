@@ -26,7 +26,8 @@ interface Props {
 }
 type LateCard = Extract<NowCard, { kind: 'late' }>;
 
-export function FieldList({ view, data, now, live, onStop, bar = false }: Props & { /** The PC has no bar in thumb reach, so the main button sits under the card. */ bar?: boolean }) {
+export function FieldList({ view, data, now, live, onStop: openStop, onGap, bar = false }: Props & { /** The PC has no bar in thumb reach, so the main button sits under the card. */ bar?: boolean; /** "N doors to try" opens Knock's Try again list. */ onGap?: () => void }) {
+  const onStop = (id: string, day?: ISODate) => (onGap && id.startsWith('gap-') ? onGap() : openStop(id, day));
   useFieldNews();
   const services = useContext(FieldContext);
   const { plan, card, rows, unmarked } = view;

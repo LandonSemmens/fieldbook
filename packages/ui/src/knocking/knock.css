@@ -235,6 +235,7 @@
 
 /* Desktop Knock: the table beside a working panel. */
 .fb-knock__desk {
+  width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: 16px;

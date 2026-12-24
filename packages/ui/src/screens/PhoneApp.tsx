@@ -88,6 +88,8 @@ function PhoneInner({
   const tabs = useMemo(() => phoneTabs(settings.menus), [settings.menus]);
   const [tab, setTab] = useState<PhoneTab>(() => settings.menus.phoneFirst as PhoneTab);
   const [visit, setVisit] = useState(0);
+  /** Knock opens on Try again when it was asked for from Field. */
+  const [knockTry, setKnockTry] = useState(false);
   /** Someone's page, open over the tab it was opened from. */
   const [person, setPerson] = useState<string | null>(null);
   /** A page inside More, opened from another tab. */
@@ -97,7 +99,9 @@ function PhoneInner({
     setPerson(null);
     setInMore(null);
     setVisit((n) => n + 1);
+    setKnockTry(false);
   }, []);
+  const openTry = useCallback(() => (select('knock'), setKnockTry(true)), [select]);
 
   const openTexts = useCallback(() => {
     select('more');
@@ -122,8 +126,8 @@ function PhoneInner({
       <main className="fb-phone__main" key={visit}>
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="phone" backLabel={PHONE_TABS.find((t) => t.id === tab)!.label} onBack={() => setPerson(null)} onOpen={setPerson} /> : null}
         {person ? null : tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
-        {person ? null : tab === 'field' ? <PhoneField data={data} now={now} live={live} onOpen={setPerson} onTexts={openTexts} /> : null}
-        {person ? null : tab === 'knock' ? <PhoneKnock data={data} now={now} live={live} onOpen={setPerson} /> : null}
+        {person ? null : tab === 'field' ? <PhoneField data={data} now={now} live={live} onOpen={setPerson} onTexts={openTexts} onTry={openTry} /> : null}
+        {person ? null : tab === 'knock' ? <PhoneKnock key={visit} data={data} now={now} live={live} onOpen={setPerson} start={knockTry ? 'try' : undefined} /> : null}
         {person ? null : tab === 'leads' ? <PhoneLeads data={data} now={now} live={live} onOpen={setPerson} /> : null}
         {person ? null : tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} live={live} device={device} hasTeam={team !== null} start={inMore} /> : null}
       </main>

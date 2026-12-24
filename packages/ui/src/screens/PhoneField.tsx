@@ -9,7 +9,7 @@ import type { LiveData } from '../live';
 import { TextsLine } from '../team/Gate';
 import { PhoneScreen } from './PhoneScreen';
 
-export function PhoneField({ data, now, live, onOpen, onTexts }: { data: AppData; now: Date; live: Pick<LiveData, 'apply' | 'update' | 'now'>; onOpen: (leadId: string) => void; onTexts?: () => void }) {
+export function PhoneField({ data, now, live, onOpen, onTexts, onTry }: { data: AppData; now: Date; live: Pick<LiveData, 'apply' | 'update' | 'now'>; onOpen: (leadId: string) => void; onTexts?: () => void; onTry?: () => void }) {
   const f = useFieldPages({ data, now, live, layout: 'phone', onPerson: onOpen });
   const { view, day } = f;
   if (f.page) return f.page;
@@ -27,7 +27,7 @@ export function PhoneField({ data, now, live, onOpen, onTexts }: { data: AppData
     >
       <DaySwitch day={day} today={f.today} days={f.days} onPick={f.pickDay} />
       {onTexts ? <TextsLine data={data} now={now} onOpen={onTexts} /> : null}
-      <FieldList view={view} data={data} now={now} live={live} onStop={f.openStop} />
+      <FieldList view={view} data={data} now={now} live={live} onStop={f.openStop} onGap={onTry} />
     </PhoneScreen>
   );
 }

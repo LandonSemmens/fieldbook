@@ -27,8 +27,8 @@ type Tab = 'houses' | 'apartments' | 'try';
 /** A page inside Knock, over the tab it was opened from. */
 type Page = { kind: 'streets' } | { kind: 'complex'; id: string; door: string | null } | { kind: 'manage'; id: string } | { kind: 'add'; place: Place['kind'] } | null;
 
-export function PhoneKnock({ data, now, live, onOpen }: { data: AppData; now: Date; live: Pick<LiveData, 'apply' | 'update'>; onOpen: (leadId: string) => void }) {
-  const [tab, setTab] = useState<Tab>('houses');
+export function PhoneKnock({ data, now, live, onOpen, start }: { data: AppData; now: Date; live: Pick<LiveData, 'apply' | 'update'>; onOpen: (leadId: string) => void; /** Open on the Try again list (from the doors-to-try row in Field). */ start?: 'try' }) {
+  const [tab, setTab] = useState<Tab>(start ?? 'houses');
   const [page, setPage] = useState<Page>(null);
   const [streetId, setStreetId] = useState<string | null>(null);
   /** The house number a search or a try-again tap opened on. */
