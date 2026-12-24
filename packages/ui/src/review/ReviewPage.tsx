@@ -153,7 +153,6 @@ function LiveCard({ data, live }: Props) {
       setBusy(false);
     }
   };
-  void live;
   return (
     <section className="fb-rv__live" aria-label="Recording now">
       <div className="fb-rv__live-top">
@@ -481,5 +480,3 @@ function Coach({ id, api, text, bridge, onSaved, who }: { id: string; api: Revie
   );
 }
 
-export type { ReactNode };
-export { summaryOfRow };

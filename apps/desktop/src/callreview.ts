@@ -61,4 +61,3 @@ export function shellReviewApi(shell: ShellCallReview): ReviewApi {
   };
 }
 
-export type { Link };

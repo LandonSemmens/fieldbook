@@ -394,7 +394,6 @@ export function ProblemPage({ link, onAction, busy, extra }: { link: Link; onAct
           <Button variant="action" disabled={busy} onClick={() => onAction(p.action!)}>
             {p.actionLabel}
           </Button>
-          {p.action !== 'open-old' ? null : null}
         </div>
       ) : null}
       {extra}
