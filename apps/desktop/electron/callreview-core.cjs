@@ -86,7 +86,7 @@ function createCallReview(d) {
 
   async function pythonFor(dir) {
     const w = (p) => p.replace(/python\.exe$/i, 'pythonw.exe');
-    const options = [path.join(dir, '.venv', 'Scripts', 'pythonw.exe'), pairing?.python ? w(pairing.python) : null].filter(Boolean);
+    const options = [d.env?.FIELDBOOK_CALLREVIEW_PYTHON, path.join(dir, '.venv', 'Scripts', 'pythonw.exe'), pairing?.python ? w(pairing.python) : null].filter(Boolean);
     for (const p of options) if (await d.exists(p)) return p;
     return 'pythonw'; // whatever Windows finds on its path
   }
