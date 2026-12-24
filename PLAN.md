@@ -197,6 +197,32 @@ He tried the app on the PC and asked for these. **All approved 2026-12-22.** Pha
 - **Call recording starts off** for a new agent, with a warning for Florida numbers (everyone on the call has to agree there).
 - Not wanted: policy tracker, missed payments, birthdays, referral tracking.
 
+## Added 2026-12-24: called before, and who's calling
+
+**Called before** (approved 2026-12-24, phase 6d)
+- **Calling a number again brings up the person.** As he types, pastes or taps a number, a card says "You've called this number before" with who it was, how many calls, how the last one ended, and his note. It shows before he goes on with the call.
+- **Every number called through Fieldbook is remembered,** also people who didn't answer or said no. Before this they were thrown away and weren't counted. They now count as Dials.
+- **They do not become leads.** Leads stays for people who booked or asked for a callback. The history is a small list of its own, private to the agent.
+- **Who can come up:**
+  - a lead or client, with their page, past calls, notes and what to ask about;
+  - someone called but never saved, with each call and how it ended;
+  - someone at a door he knocked;
+  - everyone sharing the number, to pick from;
+  - a number he marked wrong;
+  - Do not call or Do not contact, in red, before he calls.
+- **"Someone else has this number now"** keeps the old history with the old person and starts fresh.
+- **Script:** someone called before gets the Callback script suggested instead of Referral.
+- Any way of typing a number matches. Works with no signal, and on every device through sync.
+- **Settings:** clear one number, and forget never-booked numbers after a time (one year to start). Do not call marks are never forgotten.
+- Teammates never see it. They get only the do-not-call warning they already have.
+- **Limits:** calls dialed outside Fieldbook don't come up, because an iPhone doesn't let apps see them. On the PC the recorder knows a call started, not the number; reading it from Phone Link is not built. It starts from the day it's installed, plus everyone already saved.
+
+**Who's calling** (approved 2026-12-24, with 6c)
+- When someone in Fieldbook calls his iPhone, it shows their name and a short word such as Client, Lead or Do not call (Apple's Call Directory feature). It never shows notes or addresses and never blocks a call.
+- Its own switch in Fieldbook, off to start, plus the iPhone's own switch he turns on in Settings. With a PIN on it says "Fieldbook contact" unless he chooses names. Cleared on sign out.
+- His own Contacts name comes first when he has one.
+- It takes one more App ID, so Fieldbook uses 3 of the 10 a week. **Not proven until his phone:** that SideStore with a free Apple ID can carry it. If it can't, it comes out and the rest stays.
+
 ## His day sheet: the paper intake
 
 - He fills a paper day sheet during calls at Call Clinic (Mondays and Thursdays), then photographs it. He only writes someone on it when they pick a time, so **every row is an appointment**. He double- and triple-books on purpose.
@@ -321,6 +347,7 @@ MessageTemplate         outcome → lines, in his order
 | 6 | Field: the day list, map, time-window routing, outcomes, Closed + message, COD and OPAI | Opus | **Built 2026-12-24 on branch `phase6-field`, local commits only.** Both apps, made-up data, light and dark: the day list for any day with statuses worked out from records, the map (MapLibre + OpenFreeMap), addresses found by the US Census with a pin to drag when unsure, route order around booked times, Start route, leave-by, Directions, every outcome with Undo, Closed counts and message saved with the sale, COD and OPAI forms that stay until signed, day and week totals, live card fed from the real next stop. Checked in the real Windows shell: the map and a real address lookup. **Not proven:** real openrouteservice (no account yet; tested against a stand-in, times say "rough" until `docs/FIELD-SETUP.md` is done), the iPhone itself, real sign-in and sync. |
 | 6b | Knock: houses, apartments, try-again list. Leads: clients, 1-year check-ins | Sonnet | Started early, 2026-12-21: search, **Look online** for new places, saving one, adding apartment numbers. Still to do: taking a saved place off the list, buildings in a new complex, and turning "Do not call" on or off by hand |
 | 6c | All 24 widgets, the live card and island, on/off settings (SwiftUI; use swiftui-expert-skill and swiftui-pro, copy Glovebox's pattern) | Opus | |
+| 6d | Called before: the private call history, the card, Dials for everyone called (see "Added 2026-12-24"). Who's calling is built with 6c | Sonnet | |
 | 7 | Windows app + the Call Review rebuild in the new design, with Good to know saved from calls | Sonnet | **Built 2026-12-24, local commits only (branch `phase7-review`; Call Review side on `fieldbook-api`).** Review screens (list, two-lane waveform, ledger transcript, Coach notes, numbers, script check, objections, highlights, route card, Good to know), the bridge to the Call Review server, Calls joined to Review, one-time import with Undo, phone More > Call Review (words only), connector `get_calls`, window memory, optional tray and Start with Windows (both off), installer config and an unpacked build run on this PC. Tested on made-up calls only. **Not proven:** a real Phone Link call, the real Windows installer run, real sync. **Switch-over:** see `phase7-handover.md` |
 | 8 | Extras, polish, then make the repo private | Sonnet / Haiku | |
 
