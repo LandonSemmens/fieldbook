@@ -9,6 +9,7 @@
     "./fonts": "./src/fonts.ts",
     "./components/*": "./src/components/*.tsx",
     "./screens/*": "./src/screens/*.tsx",
+    "./lock": "./src/lock.tsx",
     "./sheet/RowPhoto": "./src/sheet/RowPhoto.tsx",
     "./sheet/SendSheet": "./src/sheet/SendSheet.tsx",
     "./*": "./src/*.ts"
