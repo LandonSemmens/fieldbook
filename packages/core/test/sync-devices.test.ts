@@ -340,5 +340,5 @@ it('many thousands of rows: a restore goes up in parts, and another device opens
   const start = performance.now();
   const again = await device('phone');
   expect(again.rows('call_attempts')).toHaveLength(9000);
-  expect(performance.now() - start).toBeLessThan(4000);
+  expect(performance.now() - start).toBeLessThan(process.env['CI'] ? 20_000 : 4000);
 }, 180_000);

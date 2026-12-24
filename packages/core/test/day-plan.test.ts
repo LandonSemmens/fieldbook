@@ -106,7 +106,7 @@ describe('the order of the day', () => {
     }));
     const began = performance.now();
     const r = planRoute({ start: START, startTime: '08:30', stops });
-    expect(performance.now() - began).toBeLessThan(1500);
+    expect(performance.now() - began).toBeLessThan(process.env['CI'] ? 8000 : 1500);
     expect(new Set(r.stops.map((s) => s.id)).size).toBe(25);
     expect(r.lateCount).toBe(0);
     expect(r.stops.filter((s) => Number(s.id.slice(1)) % 5 === 0).map((s) => s.id)).toEqual(['s0', 's5', 's10', 's15', 's20']);
