@@ -2,7 +2,7 @@ import type { ChangeSet } from '@fieldbook/core/booking';
 import { formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
 import { knockStats, placeProgress, progressText, searchPlaces } from '@fieldbook/core/knock';
 import type { Door, DoorStatus } from '@fieldbook/core/schema';
-import { type Dispatch, lazy, type ReactNode, type SetStateAction, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, type Dispatch, lazy, type ReactNode, type SetStateAction, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { BookingBoard, type SeatRef } from '../components/BookingBoard';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
@@ -31,6 +31,10 @@ import { browserBridge, type SheetBridge } from '../sheet/bridge';
 import { SheetFrame } from '../sheet/Frame';
 import { useOldPhotoSweep } from '../sheet/useSheets';
 import { useNow } from '../useNow';
+import type { ReviewApi } from '../review/api';
+import { ReviewContext, useReviewDesk } from '../review/desk';
+import { RecordAsk } from '../review/prompt';
+import { ReviewPage } from '../review/ReviewPage';
 import { ScriptsPage } from '../calls/ScriptsPage';
 import { AI_SUB, AiChanges } from './AiChanges';
 import { DesktopCalls } from './DesktopCalls';
@@ -77,6 +81,8 @@ export interface DesktopAppProps {
   team?: TeamApi | null;
   /** The shell's own rows on More. */
   moreItems?: readonly MoreItem[];
+  /** Call Review on this PC. Left out: the Review page says what it needs, and nothing is recorded. */
+  review?: ReviewApi | null;
 }
 
 /** Windows layout: 84 px menu, header with the day's numbers, then the section. */
@@ -91,7 +97,8 @@ export function DesktopApp(props: DesktopAppProps) {
 function DesktopInner({
   initial,
   fixedNow,
-  recorder = IDLE,
+  recorder: recorderOverride,
+  review = null,
   sheetBridge = BROWSER,
   reminders,
   connect,
@@ -109,6 +116,9 @@ function DesktopInner({
   const { locked } = useLock();
   useEffect(() => (locked ? undefined : connect?.(live)), [connect, live, locked]);
   const settings = settingsOf(data.settings);
+  // Call Review: the real Recording light, and the joining of calls and recordings.
+  const desk = useReviewDesk({ api: review, data, live, now, recordingOn: settings.recording.on, start: settings.recording.start });
+  const recorder = recorderOverride ?? desk.light;
   const sections = useMemo(() => desktopSections(settings.menus), [settings.menus]);
   const [section, setSection] = useState<DesktopSection>(() => settings.menus.desktopFirst as DesktopSection);
   /** Someone's page, open over the section it was opened from. */
@@ -128,6 +138,8 @@ function DesktopInner({
     <AskContext.Provider value={askEngine}>
     <FieldContext.Provider value={field}>
     <FieldKeeper data={data} now={now} live={live} />
+    <ReviewContext.Provider value={desk}>
+    <LightContext.Provider value={recorder}>
     <div className="fb-desktop">
       <SideMenu active={section} onSelect={pick} sections={sections} />
       <div className="fb-desktop__main">
@@ -136,7 +148,7 @@ function DesktopInner({
         {person ? null : section === 'field' ? <Field key={visit} data={data} now={now} bridge={sheetBridge} live={live} onOpen={setPerson} onTexts={openTexts} /> : null}
         {person ? null : section === 'knock' ? <Knock key={visit} data={data} now={now} apply={apply} /> : null}
         {person ? null : section === 'leads' ? <Leads data={data} now={now} onOpen={setPerson} /> : null}
-        {person ? null : section === 'review' ? <Review now={now} recorder={recorder} /> : null}
+        {person ? null : section === 'review' ? <Review data={data} now={now} live={live} bridge={sheetBridge} recorder={recorder} onOpen={setPerson} /> : null}
         {person ? null : section === 'scripts' ? <Scripts data={data} now={now} update={live.update} /> : null}
         {person ? null : section === 'groupme' ? <GroupMe data={data} now={now} /> : null}
         {person ? null : section === 'ask' ? <Ask data={data} now={now} live={live} bridge={sheetBridge} /> : null}
@@ -144,6 +156,9 @@ function DesktopInner({
         {person ? null : section === 'settings' ? <Settings key={visit} data={data} now={now} live={live} /> : null}
       </div>
     </div>
+    <RecordAsk />
+    </LightContext.Provider>
+    </ReviewContext.Provider>
     </FieldContext.Provider>
     </AskContext.Provider>
     </SyncPageContext.Provider>
@@ -152,7 +167,12 @@ function DesktopInner({
   );
 }
 
-function Header({ section, now, day, stats, pill = <SavedPill device="PC" /> }: { section: DesktopSection; now: Date; /** The day shown, when it is not today. */ day?: string; stats?: readonly Stat[]; pill?: ReactNode }) {
+/** Whether the PC is recording right now: the light shows in every header, never only on Calls and Review. */
+const LightContext = createContext<RecorderState>(IDLE);
+
+function Header({ section, now, day, stats, pill }: { section: DesktopSection; now: Date; /** The day shown, when it is not today. */ day?: string; stats?: readonly Stat[]; pill?: ReactNode }) {
+  const light = useContext(LightContext);
+  pill ??= light.recording ? <RecorderPill state={light} layout="desktop" /> : <SavedPill device="PC" />;
   return (
     <header className="fb-desktop__header">
       <div>
@@ -579,16 +599,11 @@ function Leads({ data, now, onOpen }: { data: AppData; now: Date; onOpen: (leadI
 
 // ---------------------------------------------------------------- Review, Scripts, Settings
 
-function Review({ now, recorder }: { now: Date; recorder: RecorderState }) {
+function Review({ data, now, live, bridge, recorder, onOpen }: { data: AppData; now: Date; live: LiveData; bridge: SheetBridge; recorder: RecorderState; onOpen: (leadId: string) => void }) {
   return (
     <>
       <Header section="review" now={now} pill={<RecorderPill state={recorder} layout="desktop" />} />
-      <main className="fb-desktop__content">
-        <section className="fb-card fb-placeholder">
-          <div className="fb-title">Call Review</div>
-          <p className="fb-muted">Moves in here in Phase 7. Until then, open Call Review the way you do now.</p>
-        </section>
-      </main>
+      <ReviewPage data={data} now={now} live={live} bridge={bridge} onOpenPerson={onOpen} />
     </>
   );
 }

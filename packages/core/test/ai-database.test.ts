@@ -16,7 +16,7 @@ beforeAll(async () => {
   db = await database();
 }, 60_000);
 beforeEach(async () => {
-  await db.pg.exec('truncate public.leads, public.settings, public.source_docs, public.ai_changes, public.ai_apps, storage.objects cascade');
+  await db.pg.exec('truncate public.leads, public.call_reviews, public.settings, public.source_docs, public.ai_changes, public.ai_apps, storage.objects cascade');
   await db.as(me, `insert into public.leads (id, name, notes, do_not_call) values ($1, 'Dana Whitfield', 'After 5', 0), ($2, 'Sean Bryant', null, 1)`, [DANA, SEAN]);
   await db.as({ sub: SOMEBODY }, `insert into public.leads (id, name) values ($1, 'Not his')`, [THEIRS]);
   await db.as(me, `insert into public.ai_apps (client_id, name, assistant) values ($1, 'Claude', 'claude')`, [CLAUDE]);
@@ -155,6 +155,29 @@ describe('the second lock on the app’s own rules', () => {
     await expect(apply(ai, [{ ...sheet, op: 'update', values: { reading: '{"x":1}' } }])).rejects.toThrow(/already confirmed/);
     await expect(apply(ai, [{ table: 'doors', op: 'update', id: id(1), values: { hidden_at: null } }])).rejects.toThrow(/can't set that/);
     await expect(apply(ai, [{ table: 'facts', op: 'update', id: id(1), values: { text: 'x' } }])).rejects.toThrow(/can't do that/);
+  });
+});
+
+describe('calls from Call Review (words only)', () => {
+  const row = `insert into public.call_reviews (callreview_call_id, lead_id, started_at, seconds, status, transcript) values ('2026-12-24_160800', $1, '2026-12-24T16:08:00', 408, 'ready', '[]')`;
+  it('he and his PC can write and read them; nobody else can see them', async () => {
+    await db.as(me, row, [DANA]);
+    expect(await db.as(me, 'select status from public.call_reviews')).toEqual([{ status: 'ready' }]);
+    expect(await db.as({ sub: SOMEBODY }, 'select 1 from public.call_reviews')).toHaveLength(0);
+  });
+  it('an AI app can read the words, but cannot write, change or delete a call', async () => {
+    await db.as(me, row, [DANA]);
+    expect(await db.as(ai, 'select callreview_call_id from public.call_reviews')).toHaveLength(1);
+    await expect(db.as(ai, row, [DANA])).rejects.toThrow();
+    expect(await db.as(ai, `update public.call_reviews set transcript = '[1]' returning 1`)).toHaveLength(0);
+    expect(await db.as(ai, 'delete from public.call_reviews returning 1')).toHaveLength(0);
+    expect(await db.as(me, 'select transcript from public.call_reviews')).toEqual([{ transcript: '[]' }]);
+  });
+  it('the same call is one row, and there is no place for audio in it', async () => {
+    await db.as(me, row, [DANA]);
+    await expect(db.as(me, row, [DANA])).rejects.toThrow();
+    const { rows } = await db.pg.query<{ column_name: string }>(`select column_name from information_schema.columns where table_name = 'call_reviews'`);
+    expect(rows.map((r) => r.column_name).filter((c) => /audio|path|device|file/.test(c))).toEqual([]);
   });
 });
 

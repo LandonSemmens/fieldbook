@@ -11,8 +11,10 @@
     "start": "electron .",
     "snapshot": "electron . --snapshot",
     "lab": "electron electron/lab.cjs",
-    "test": "node --test test/backup.test.cjs",
-    "typecheck": "tsc -p ."
+    "test": "node --test test/backup.test.cjs test/callreview.test.cjs test/shellstate.test.cjs",
+    "typecheck": "tsc -p .",
+    "pack": "vite build && electron-builder --dir --publish never",
+    "dist": "vite build && electron-builder --win nsis --publish never"
   },
   "dependencies": {
     "@fieldbook/connector": "*",
@@ -27,7 +29,50 @@
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"
+  },
+  "author": "Fieldbook",
+  "build": {
+    "appId": "app.fieldbook.desktop",
+    "productName": "Fieldbook",
+    "copyright": "Fieldbook",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "electron/**/*",
+      "dist/**/*",
+      "connector/**/*",
+      "assets/**/*",
+      "package.json",
+      "!node_modules",
+      "!**/*.map"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "runAfterFinish": true
+    },
+    "publish": null,
+    "electronVersion": "45.8.2",
+    "electronDist": "../../node_modules/electron/dist"
   }
 }

@@ -32,6 +32,8 @@ Do the steps from top to bottom. The order matters: skipping ahead can let a str
    **Added later.** Run these too, after the eight above, in this order. If you did the eight on an earlier day, you only need the ones you haven't run yet. Never run one twice.
 
    9. `20261228000000_sync.sql` (changes from your devices go in all or nothing, and the later edit wins)
+   10. `20261230000000_field.sql` (routes, forms and what each visit led to)
+   11. `20261232000000_call_reviews.sql` (your calls and transcripts, without the audio)
 4. New query: paste `backend/setup/powersync_role.sql`, replace `CHANGE_ME` with a second long password (keep it in your password manager too), and **Run**. Don't save that change in the project folder.
 5. **Authentication > Auth Hooks**. Add the **Before User Created** hook, type **Postgres**, schema `public`, function `hook_only_invited`. Turn it on.
 6. **Authentication > Sign In / Providers**: turn **on** "Allow new users to sign up". This is safe because of steps 3 and 5: an email that wasn't invited is refused, and the database refuses it a second time even if the hook is ever off.

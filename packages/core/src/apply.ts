@@ -9,6 +9,7 @@ import {
   type AiChange,
   type Appointment,
   type CallAttempt,
+  type CallReview,
   type Callback,
   type Door,
   type Fact,
@@ -37,6 +38,8 @@ export interface Tables {
   facts: readonly Fact[];
   source_docs: readonly SourceDoc[];
   ai_changes: readonly AiChange[];
+  /** Calls Call Review recorded on the PC (details and words only). Written by the PC, not by rules. */
+  call_reviews: readonly CallReview[];
 }
 export type TableName = keyof Tables;
 
@@ -54,6 +57,7 @@ export const emptyTables = (): Tables => ({
   facts: [],
   source_docs: [],
   ai_changes: [],
+  call_reviews: [],
 });
 
 /** Fields a rule left out get their default, or empty, the way the database stores them. */

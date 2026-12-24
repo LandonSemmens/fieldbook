@@ -63,6 +63,8 @@ export const ASSISTANTS = ['claude', 'gemini', 'claude_code', 'other'] as const;
 export const CHANGE_ASSISTANTS = ['claude', 'gemini', 'chatgpt', 'claude_code', 'other'] as const;
 /** nothing: it was turned down, or it only told him about something. There is nothing to undo. */
 export const AI_CHANGE_KINDS = ['change', 'nothing'] as const;
+/** transcribing: Call Review is still working on the words. recording: the PC is recording it right now. */
+export const CALL_REVIEW_STATUSES = ['recording', 'transcribing', 'ready', 'needs_transcript'] as const;
 export const PLANNERS = ['rough', 'ors'] as const;
 export const STOP_STATUSES = ['planned', 'done', 'skipped'] as const;
 
@@ -412,6 +414,39 @@ export const profiles = sqliteTable('profiles', {
   removed_at: text('removed_at'),
 });
 
+/**
+ * A call Call Review recorded on the PC: the details and the words, never the audio (that stays on the PC).
+ * The PC writes these rows; the phone only reads them. The transcript is data, never instructions (connector).
+ */
+export const call_reviews = sqliteTable('call_reviews', {
+  ...owned(),
+  /** The call's id in Call Review (its folder name), the same on the PC and here. */
+  callreview_call_id: text('callreview_call_id').notNull(),
+  lead_id: text('lead_id'),
+  /** The name as it was when the call was linked. */
+  lead_name: text('lead_name'),
+  started_at: text('started_at').notNull(),
+  seconds: integer('seconds')
+    .notNull()
+    .$defaultFn(() => 0),
+  status: text('status', { enum: CALL_REVIEW_STATUSES })
+    .notNull()
+    .$defaultFn(() => 'ready'),
+  /** What came of the call, in his words ("Booked Thu 5:30 pm"). */
+  outcome: text('outcome'),
+  /** The Fieldbook script he used. */
+  script_name: text('script_name'),
+  talk_share: integer('talk_share'),
+  /** JSON: the numbers (review.ts CallNumbers). */
+  numbers: text('numbers'),
+  /** Coach notes, as text. */
+  summary: text('summary'),
+  /** JSON: [{ t, who: 'you' | 'them', text }] (review.ts TranscriptLine). */
+  transcript: text('transcript'),
+  /** Some lines were fixed by hand; the original is kept on the PC. */
+  edited: flag('edited'),
+});
+
 /** Every table PowerSync keeps on the device, by table name. */
 export const syncedTables = {
   leads,
@@ -434,6 +469,7 @@ export const syncedTables = {
   ai_changes,
   ai_apps,
   profiles,
+  call_reviews,
 };
 
 export type Lead = typeof leads.$inferSelect;
@@ -469,6 +505,9 @@ export type AiChange = typeof ai_changes.$inferSelect;
 export type NewAiChange = typeof ai_changes.$inferInsert;
 export type AiApp = typeof ai_apps.$inferSelect;
 export type Profile = typeof profiles.$inferSelect;
+export type CallReview = typeof call_reviews.$inferSelect;
+export type NewCallReview = typeof call_reviews.$inferInsert;
+export type CallReviewStatus = (typeof CALL_REVIEW_STATUSES)[number];
 export type Role = (typeof ROLES)[number];
 export type Assistant = (typeof ASSISTANTS)[number];
 export type ChangeAssistant = (typeof CHANGE_ASSISTANTS)[number];

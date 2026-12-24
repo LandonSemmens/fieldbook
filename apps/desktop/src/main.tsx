@@ -1,3 +1,4 @@
+import { toISODate } from '@fieldbook/core/dates';
 import '@fieldbook/ui/fonts';
 import '@fieldbook/ui/fieldbook.css';
 import { Start } from '@fieldbook/ui/online/Start';
@@ -8,13 +9,17 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { connectClaudeCode, type ShellConnector } from './connector';
 import { desktopField, type ShellFind } from './field';
+import { type ShellCallReview, shellReviewApi } from './callreview';
+import type { Lead } from '@fieldbook/core/schema';
+import { demoReviewApi, type ReviewApi } from '@fieldbook/ui/review/api';
+import { type ShellPrefs, WindowsOptions } from './options';
 import { type ShellBackups, windowsDevice } from './device';
 import { type ShellSheets, shellSheets } from './sheets';
 
 // The Windows shell (electron/preload.cjs). Missing when this runs in a plain browser.
 declare global {
   interface Window {
-    fieldbookShell?: { setTheme(pref: ThemePref): void; sheets: ShellSheets; connector: ShellConnector; find: ShellFind; backups: ShellBackups };
+    fieldbookShell?: { setTheme(pref: ThemePref): void; sheets: ShellSheets; connector: ShellConnector; find: ShellFind; backups: ShellBackups; callReview: ShellCallReview; prefs: ShellPrefs };
   }
 }
 if (window.fieldbookShell) connectShell(window.fieldbookShell.setTheme);
@@ -25,10 +30,23 @@ const connect = shell ? connectClaudeCode(shell.connector) : undefined;
 const field = desktopField(shell?.find);
 const sheetBridge = shell ? shellSheets(shell.sheets) : undefined;
 
+// The real Call Review in the Windows app; made-up calls in a plain browser (?review=empty|stopped|not-installed|starting|older-copy|recording to look at a state).
+const reviewState = new URLSearchParams(location.search).get('review');
+let review: ReviewApi | undefined = shell && shellReviewApi(shell.callReview);
+const reviewFor = (leads: readonly Lead[]) =>
+  (review ??= demoReviewApi(toISODate(fixedNow ?? new Date()), leads, {
+    empty: reviewState === 'empty',
+    recording: reviewState === 'recording',
+    link: reviewState && ['stopped', 'not-installed', 'starting', 'older-copy', 'failed', 'checking'].includes(reviewState) ? (reviewState as 'stopped') : 'ready',
+  }));
+
+// The Windows app's own row on More: tray and start-with-Windows, both off until he turns them on.
+const moreItems = shell ? [{ id: 'windows', label: 'This Windows app', hint: 'Tray icon, start with Windows', icon: 'settings' as const, render: () => <WindowsOptions prefs={shell.prefs} /> }] : undefined;
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Start env={import.meta.env} device={shell && ((practice) => windowsDevice(shell.backups, practice))} fixedNow={fixedNow}>
-      {(who) => <DesktopApp {...who} field={field} fixedNow={fixedNow} connect={connect} askEngine={() => import('@fieldbook/connector/ask')} sheetBridge={sheetBridge} />}
+      {(who) => <DesktopApp {...who} review={reviewFor(who.initial.leads)} moreItems={moreItems} field={field} fixedNow={fixedNow} connect={connect} askEngine={() => import('@fieldbook/connector/ask')} sheetBridge={sheetBridge} />}
     </Start>
   </StrictMode>,
 );

@@ -40,11 +40,11 @@ export function demoData(view: DemoView, today: ISODate): SeedData {
   if (view === 'new')
     return {
       ...mine, leads: [], callbacks: [], appointments: [], call_attempts: [], route_days: [], route_stops: [], scripts: [], script_steps: [], visits: [], sales: [], facts: [], places: [], doors: [],
-      message_templates: [], settings: [], source_docs: [], ai_changes: [],
+      message_templates: [], settings: [], source_docs: [], ai_changes: [], call_reviews: [],
     };
   const leads: Lead[] = seed.leads.map((l, i) => ({ ...l, name: otherName(i), sponsor_text: l.sponsor_text ? `${otherName(i + 7)}, a friend` : null, notes: null, spot_it: null }));
   const names = new Map(leads.map((l) => [l.id, l.name]));
-  return { ...mine, leads, doors: seed.doors.map((d) => ({ ...d, name: d.lead_id ? (names.get(d.lead_id) ?? null) : null })), facts: [], ai_changes: [] };
+  return { ...mine, leads, doors: seed.doors.map((d) => ({ ...d, name: d.lead_id ? (names.get(d.lead_id) ?? null) : null })), facts: [], ai_changes: [], call_reviews: [] };
 }
 
 const pause = () => new Promise<void>((r) => setTimeout(r, 150));

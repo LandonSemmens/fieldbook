@@ -1,0 +1,482 @@
+/**
+ * Review on the Windows app: the calls Call Review recorded, one call open at a time (board: DeskReview2).
+ * Left, the list. Middle, the sound and the words. Right, what to remember, the numbers, the script check and where
+ * this person is on your route. When Call Review can't be used, a plain page says why and what to do.
+ */
+import { routeCard, summaryOfRow, type CallDetail, type CallSummary, type SyncLine, type Waveform, callName, clockText, outcomeOf, whenText } from '@fieldbook/core/review';
+import { pickScript } from '@fieldbook/core/scripts';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button, } from '../components/Button';
+import { SureButton } from '../components/Sure';
+import type { AppData } from '../data';
+import type { LiveData } from '../live';
+import type { SheetBridge } from '../sheet/bridge';
+import { ASSISTANT_NAME } from '../sheet/bridge';
+import { type ReviewApi, ReviewError } from './api';
+import { useReview } from './desk';
+import { GoodToKnow } from './facts';
+import { ImportPage } from './ImportPage';
+import { PersonPicker } from './link';
+import { CallList, CoachNotes, Ledger, type LedgerEdit, NumberGrid, Objections, ProblemPage, RouteBlock, ScriptCheck, TalkShare, WaveLanes } from './parts';
+import { SyncedCalls } from './PhoneReview';
+
+interface Props {
+  data: AppData;
+  now: Date;
+  live: LiveData;
+  bridge: SheetBridge;
+  onOpenPerson: (leadId: string) => void;
+}
+
+export function ReviewPage(props: Props) {
+  const desk = useReview();
+  const [importing, setImporting] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  if (importing) return <ImportPage data={props.data} now={props.now} live={props.live} onBack={() => setImporting(false)} />;
+
+  const down = desk.link.kind !== 'ready';
+  const calls = desk.calls;
+  const selected = picked && calls?.some((c) => c.id === picked) ? picked : (calls?.[0]?.id ?? null);
+
+  return (
+    <main className="fb-rv">
+      {desk.problem ? (
+        <div className="fb-rv__note fb-rv__note--bad" role="alert">
+          <span>{desk.problem}</span>
+          <button type="button" className="fb-rv__more" onClick={desk.clearProblem}>
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+      {desk.light.recording ? <LiveCard {...props} /> : null}
+      {down ? (
+        <div className="fb-rv__center">
+          <ProblemPage
+            link={desk.link}
+            busy={desk.link.kind === 'starting'}
+            onAction={(a) => (a === 'find' ? void desk.chooseFolder() : void desk.retry())}
+            extra={desk.api ? <OldWindow api={desk.api} /> : null}
+          />
+          {props.data.call_reviews.length ? (
+            <section className="fb-rv__saved" aria-label="Calls saved in Fieldbook">
+              <SyncedCalls data={props.data} now={props.now} live={props.live} onOpenPerson={props.onOpenPerson} heading="Calls saved in Fieldbook" note="You can read these without Call Review. The audio is only on the PC that recorded it." />
+            </section>
+          ) : null}
+        </div>
+      ) : calls === null ? (
+        <div className="fb-rv__center">
+          <p className="fb-muted" role="status">
+            Loading your calls…
+          </p>
+        </div>
+      ) : calls.length === 0 ? (
+        <Empty recordingOn={desk.recordingOn} api={desk.api!} onImport={() => setImporting(true)} />
+      ) : (
+        <div className="fb-rv__grid">
+          <CallList
+            calls={calls}
+            selected={selected}
+            onSelect={setPicked}
+            now={props.now}
+            footer={
+              <div className="fb-rv__foot">
+                <Button onClick={() => setImporting(true)}>Bring over old follow-ups</Button>
+                <OldWindow api={desk.api!} />
+              </div>
+            }
+          />
+          {selected ? <CallView key={selected} id={selected} summary={calls.find((c) => c.id === selected)!} {...props} api={desk.api!} /> : null}
+        </div>
+      )}
+    </main>
+  );
+}
+
+// ------------------------------------------------------------------ nothing yet
+
+function Empty({ recordingOn, api, onImport }: { recordingOn: boolean; api: ReviewApi; onImport: () => void }) {
+  return (
+    <div className="fb-rv__center">
+      <section className="fb-card fb-rv__problem">
+        <h2 className="fb-title" style={{ margin: 0 }}>
+          No calls recorded yet
+        </h2>
+        <p style={{ margin: 0, maxWidth: '62ch' }}>
+          {recordingOn
+            ? 'Call someone from Fieldbook and the call is recorded, then written out here. Fieldbook warns you first when someone looks to be in Florida. The Recording light stays on the whole time.'
+            : 'Recording is off, and nothing is recorded while it is off. To record your calls, turn on “Record my calls” in Settings, under Call recording.'}
+        </p>
+        <div className="fb-row">
+          <Button onClick={onImport}>Bring over old follow-ups</Button>
+        </div>
+        <OldWindow api={api} />
+      </section>
+    </div>
+  );
+}
+
+/** What stays in the old window, and why. Opens it on request. */
+function OldWindow({ api }: { api: ReviewApi }) {
+  return (
+    <details className="fb-rv__old">
+      <summary>Still in the old Call Review window</summary>
+      <ul>
+        <li>Microphone and call-sound setup, and the test recording: it depends on this PC’s sound devices.</li>
+        <li>The speech model (download and choice) and automatic recording: set once, rarely touched.</li>
+        <li>Storage clean-up, backups and the old PIN lock.</li>
+        <li>Dashboard and Patterns: trends over many calls, which the approved screens leave out.</li>
+        <li>Highlights across all calls, and the Script Book editor.</li>
+      </ul>
+      <Button onClick={() => void api.openOldWindow().catch(() => {})}>Open the old window</Button>
+    </details>
+  );
+}
+
+// ------------------------------------------------------------------ a recording in progress
+
+function LiveCard({ data, live }: Props) {
+  const desk = useReview();
+  const rec = desk.state?.recording;
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  if (!rec || !desk.api) return null;
+  const api = desk.api;
+  const go = async (work: () => Promise<void>) => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await work();
+      await desk.refresh();
+    } catch (e) {
+      setErr(e instanceof ReviewError ? e.message : 'That did not work.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="fb-rv__live" aria-label="Recording now">
+      <div className="fb-rv__live-top">
+        <span className="fb-pill__dot fb-pill__dot--on" aria-hidden="true" />
+        <b>Recording{rec.lead_name ? ` ${rec.lead_name}` : ''}</b>
+        <span className="fb-mono">{clockText(rec.elapsed)}</span>
+        {rec.paused ? <span className="fb-rv__tag">Paused</span> : null}
+        <span className="fb-rv__live-btns">
+          <Button disabled={busy} onClick={() => go(() => api.pauseRecording(!rec.paused))}>
+            {rec.paused ? 'Resume' : 'Pause'}
+          </Button>
+          <SureButton sure="Tap again to stop" onSure={() => void go(() => api.stopRecording())}>
+            Stop recording
+          </SureButton>
+        </span>
+      </div>
+      {!rec.lead_id && !rec.lead_name ? (
+        <PersonPicker
+          leads={data.leads}
+          label="This recording has no name yet. Who is it?"
+          onPick={(l) => void go(() => api.setRecordingPerson({ lead_id: l.id, lead_name: l.name, phone: l.phone ?? '' }))}
+        />
+      ) : null}
+      {err ? <p className="fb-small" role="alert" style={{ margin: 0, color: 'var(--fb-red-deep)' }}>{err}</p> : null}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ one call
+
+type Tab = 'words' | 'coach' | 'objections';
+
+function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson }: Props & { id: string; summary: CallSummary; api: ReviewApi }) {
+  const desk = useReview();
+  const [detail, setDetail] = useState<CallDetail | null>(null);
+  const [wave, setWave] = useState<Waveform | null>(null);
+  const [src, setSrc] = useState<string | null>(null);
+  const [fail, setFail] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('words');
+  const [t, setT] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [rate, setRate] = useState(1);
+  const audio = useRef<HTMLAudioElement>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      setDetail(await api.detail(id));
+      setFail(null);
+    } catch (e) {
+      setFail(e instanceof ReviewError ? e.message : 'This call could not be opened.');
+    }
+  }, [api, id]);
+  useEffect(() => {
+    void reload();
+    api.waveform(id).then(setWave, () => setWave(null));
+    api.audioUrl(id).then(setSrc, () => setSrc(null));
+  }, [api, id, reload, summary.status, summary.transcribed]);
+
+  // Follow the sound.
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => audio.current && setT(audio.current.currentTime), 150);
+    return () => clearInterval(timer);
+  }, [playing]);
+
+  const seek = useCallback((to: number) => {
+    setT(to);
+    if (audio.current && audio.current.readyState > 0) audio.current.currentTime = to;
+  }, []);
+  const turns = detail?.turns ?? [];
+  const active = useMemo(() => {
+    let found: number | null = null;
+    for (const l of turns) if (l.t <= t + 0.2) found = l.i;
+    return found;
+  }, [turns, t]);
+
+  const link = detail?.link ?? summary.link;
+  const lead = link?.lead_id ? data.leads.find((l) => l.id === link.lead_id) : undefined;
+  const who = callName({ ...summary, link });
+  const o = outcomeOf({ ...summary, link });
+  const seconds = Math.max(summary.seconds, wave?.seconds ?? 0);
+  const script = useMemo(() => {
+    const book = { scripts: data.scripts, steps: data.script_steps };
+    const named = link?.script_name ? data.scripts.find((s) => s.name === link.script_name) : undefined;
+    const picked = named ? { script: named } : pickScript(book, lead?.lead_type);
+    return picked ? { name: link?.script_name || picked.script.name, steps: data.script_steps.filter((s) => s.script_id === picked.script.id).sort((a, b) => a.ord - b.ord) } : { name: null, steps: [] };
+  }, [data.scripts, data.script_steps, link?.script_name, lead?.lead_type]);
+  const syncLines: SyncLine[] = turns.map((l) => ({ t: l.t, who: l.who, text: l.text }));
+
+  const act = async (work: () => Promise<void>, again = true) => {
+    try {
+      await work();
+      if (again) await Promise.all([reload(), desk.refresh()]);
+      void desk.mirror(id);
+    } catch (e) {
+      setFail(e instanceof ReviewError ? e.message : 'That did not work.');
+    }
+  };
+  const edit = (e: LedgerEdit) => act(() => api.edit(id, e.i, e.remove ? { delete: true } : { text: e.text, who: e.who }));
+
+  const working = summary.status === 'transcribing' || summary.status === 'queued' || summary.status === 'finishing';
+  const rest = detail && !working;
+
+  return (
+    <>
+      <div className="fb-rv__main">
+        <div className="fb-rv__titlebar">
+          <div>
+            <h2 className="fb-rv__h1">Call with {who}</h2>
+            <div className="fb-muted">
+              {whenText(summary.started, now)} · {clockText(summary.seconds)} ·{' '}
+              <span className={o.tone === 'good' ? 'fb-rv__outcome fb-rv__outcome--good' : 'fb-rv__outcome'}>{o.text || 'No outcome yet'}</span>
+            </div>
+          </div>
+          <div className="fb-rv__titlebtns">
+            {lead ? <Button onClick={() => onOpenPerson(lead.id)}>Open {lead.name.split(' ')[0]}</Button> : null}
+            <Button aria-pressed={summary.keep} onClick={() => void act(() => api.keep(id, !summary.keep))}>
+              {summary.keep ? 'Kept forever' : 'Keep forever'}
+            </Button>
+          </div>
+        </div>
+
+        {fail ? (
+          <p className="fb-rv__note fb-rv__note--bad" role="alert">
+            {fail}
+          </p>
+        ) : null}
+        {detail?.notices.map((n, i) => (
+          <p key={i} className={n.level === 'bad' ? 'fb-rv__note fb-rv__note--bad' : 'fb-rv__note'} role="status">
+            {n.text}
+          </p>
+        ))}
+        {!link?.lead_id ? (
+          <section className="fb-card fb-rv__nobody">
+            <PersonPicker
+              leads={data.leads}
+              label={link?.lead_name ? `Linked by name only (${link.lead_name}). Pick the person:` : 'No person yet. Link this call to one:'}
+              onPick={(l) => void act(() => api.link(id, { lead_id: l.id, lead_name: l.name, phone: l.phone ?? '' }))}
+            />
+          </section>
+        ) : null}
+
+        <section className="fb-rv__player" aria-label="Recording">
+          <div className="fb-rv__controls">
+            <button
+              type="button"
+              className="fb-rv__play"
+              disabled={!src}
+              aria-label={playing ? 'Pause' : 'Play'}
+              title={src ? undefined : 'The audio is not on this PC any more'}
+              onClick={() => (playing ? audio.current?.pause() : void audio.current?.play())}
+            >
+              {playing ? (
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2v10M11 2v10" stroke="currentColor" strokeWidth="2.4" /></svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5l9 5.5-9 5.5z" fill="currentColor" /></svg>
+              )}
+            </button>
+            <span className="fb-mono">
+              {clockText(t)} / {clockText(seconds)}
+            </span>
+            <button type="button" className="fb-rv__more" onClick={() => { const next = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1; setRate(next); if (audio.current) audio.current.playbackRate = next; }} aria-label={`Speed ${rate} times`}>
+              {rate}×
+            </button>
+            <span className="fb-rv__legend">
+              <span><i style={{ background: 'var(--fb-blue)' }} />You</span>
+              <span><i style={{ background: 'var(--fb-amber)' }} />Them</span>
+            </span>
+          </div>
+          {src ? (
+            <audio
+              ref={audio}
+              src={src}
+              preload="metadata"
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+              onEnded={() => setPlaying(false)}
+              onTimeUpdate={(e) => !playing && setT(e.currentTarget.currentTime)}
+              onError={() => setSrc(null)}
+            />
+          ) : null}
+          <WaveLanes wave={wave} t={t} seconds={seconds} marks={detail?.highlights ?? []} onSeek={seek} />
+          {!src ? <p className="fb-muted fb-small" style={{ margin: 0 }}>{summary.audio_deleted ? 'The audio was cleared from this PC. The words are still here.' : 'The audio can’t be played right now.'}</p> : wave?.source === 'transcript' ? <p className="fb-muted fb-small" style={{ margin: 0 }}>The picture is drawn from the words, not the sound.</p> : null}
+          <div className="fb-rv__chips">
+            {(detail?.highlights ?? []).map((h) => (
+              <span key={h.id} className={h.kind === 'good' ? 'fb-rv__chip fb-rv__chip--good' : 'fb-rv__chip'}>
+                <button type="button" className="fb-rv__chip-go" onClick={() => seek(h.t)}>
+                  <span className="fb-mono">{clockText(h.t)}</span> · {h.text || (h.kind === 'good' ? 'Went well' : 'To learn from')}
+                </button>
+                <button type="button" className="fb-rv__chip-x" aria-label={`Remove the marker at ${clockText(h.t)}`} onClick={() => void act(() => api.removeHighlight(id, h.id))}>
+                  ×
+                </button>
+              </span>
+            ))}
+            {rest ? (
+              <>
+                <button type="button" className="fb-rv__more" onClick={() => void act(() => api.addHighlight(id, { t, text: turns.find((l) => l.i === active)?.text.slice(0, 80) ?? '', kind: 'good' }))}>
+                  + Mark this moment: went well
+                </button>
+                <button type="button" className="fb-rv__more" onClick={() => void act(() => api.addHighlight(id, { t, text: turns.find((l) => l.i === active)?.text.slice(0, 80) ?? '', kind: 'learn' }))}>
+                  + Mark this moment: to learn from
+                </button>
+              </>
+            ) : null}
+          </div>
+        </section>
+
+        <div role="tablist" aria-label="View" className="fb-rv__tabs">
+          {(
+            [
+              ['words', 'Transcript'],
+              ['coach', 'Coach notes'],
+              ['objections', `Objections${detail?.analysis?.objections.length ? ` (${detail.analysis.objections.length})` : ''}`],
+            ] as const
+          ).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'fb-rv__tab fb-rv__tab--on' : 'fb-rv__tab'} onClick={() => setTab(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'words' ? (
+          working ? (
+            <Working summary={summary} />
+          ) : !summary.transcribed && !turns.length ? (
+            <div className="fb-rv__ledger fb-rv__ledger--empty">
+              <p style={{ margin: 0 }}>This call has not been written out yet.</p>
+              <div className="fb-row">
+                <Button variant="primary" onClick={() => void act(() => api.transcribe(id))}>Write out the words</Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {detail?.edited ? (
+                <div className="fb-rv__edited">
+                  <span className="fb-muted fb-small">You fixed some lines. The original words are kept.</span>
+                  <SureButton sure="Tap again to bring back the original" onSure={() => void act(() => api.restoreOriginal(id))}>
+                    Bring back the original
+                  </SureButton>
+                </div>
+              ) : null}
+              <Ledger lines={turns} active={playing ? active : active} follow={playing} onSeek={seek} onEdit={edit} empty={<p style={{ margin: 0 }} className="fb-muted">No words were heard on this call.</p>} />
+            </>
+          )
+        ) : null}
+        {tab === 'coach' ? <Coach id={id} api={api} text={detail?.review ?? ''} bridge={bridge} onSaved={() => act(async () => {})} who={who} /> : null}
+        {tab === 'objections' ? <Objections items={detail?.analysis?.objections ?? []} onSeek={seek} /> : null}
+        {detail?.job_error ? <p className="fb-rv__note fb-rv__note--bad" role="alert">{detail.job_error}</p> : null}
+      </div>
+
+      <aside className="fb-rv__side" aria-label="About this call">
+        <GoodToKnow lead={lead ? { id: lead.id, name: lead.name } : null} callId={id} lines={syncLines} data={data} live={live} bridge={bridge} onSeek={seek} />
+        <TalkShare pct={detail?.numbers?.you_talk_share_pct ?? summary.talk_share} />
+        <NumberGrid numbers={detail?.numbers ?? null} />
+        <ScriptCheck name={script.name} steps={script.steps} lines={turns} onSeek={seek} />
+        <RouteBlock card={routeCard(lead ?? null, data.appointments, now)} />
+        {link?.lead_id ? (
+          <SureButton sure="Tap again to unlink" onSure={() => void act(() => api.unlink(id))}>
+            This is not {link.lead_name ?? 'them'}
+          </SureButton>
+        ) : null}
+      </aside>
+    </>
+  );
+}
+
+function Working({ summary }: { summary: CallSummary }) {
+  const desk = useReview();
+  const job = desk.state?.job;
+  const mine = job?.call === summary.id;
+  return (
+    <div className="fb-rv__ledger fb-rv__ledger--empty" role="status">
+      <p style={{ margin: 0 }}>
+        <b>{summary.status === 'queued' ? 'Waiting to be written out' : 'Writing out the words…'}</b>
+        {mine && job ? ` ${Math.round(job.progress * 100)}% done.` : ''}
+      </p>
+      <p className="fb-muted" style={{ margin: 0 }}>
+        {summary.seconds > 1800 ? 'This is a long call, so it takes a while. You can leave this page. ' : 'This takes a few minutes. '}
+        The sound is saved and you can play it now.
+      </p>
+      {mine && job ? <progress className="fb-rv__progress" max={1} value={job.progress} aria-label="Progress writing out the words" /> : null}
+    </div>
+  );
+}
+
+/** Coach notes: shown if there are some; otherwise written by his own AI app from the call's words. */
+function Coach({ id, api, text, bridge, onSaved, who }: { id: string; api: ReviewApi; text: string; bridge: SheetBridge; onSaved: () => void; who: string }) {
+  const [mode, setMode] = useState<'view' | 'paste'>('view');
+  const [draft, setDraft] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const ask = async () => {
+    try {
+      await bridge.copyText(await api.coachQuestion(id));
+      await bridge.open('claude');
+      setMode('paste');
+    } catch (e) {
+      setErr(e instanceof ReviewError ? e.message : 'The question could not be copied.');
+    }
+  };
+  if (mode === 'paste')
+    return (
+      <div className="fb-rv__coach-edit">
+        <label className="fb-field-label" htmlFor="rv-coach">
+          Paste the coach notes for the call with {who}
+        </label>
+        <textarea id="rv-coach" className="fb-field" rows={9} value={draft} onChange={(e) => setDraft(e.target.value)} />
+        <div className="fb-row">
+          <Button onClick={async () => setDraft(await bridge.paste().catch(() => draft))}>Paste</Button>
+          <Button variant="primary" disabled={!draft.trim()} onClick={async () => (await api.saveCoach(id, draft), setMode('view'), onSaved())}>
+            Save notes
+          </Button>
+          <Button onClick={() => setMode('view')}>Cancel</Button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="fb-rv__coach-wrap">
+      {text.trim() ? <CoachNotes text={text} /> : <p className="fb-muted fb-rv__none">No coach notes yet. Fieldbook doesn’t run an AI model on this PC. Copy the question, paste it into your own {ASSISTANT_NAME.claude}, Gemini or ChatGPT, then paste the notes back.</p>}
+      <div className="fb-row">
+        <Button onClick={ask}>{text.trim() ? 'Write them again with my AI' : 'Write them with my AI'}</Button>
+        {text.trim() ? <Button onClick={() => (setDraft(text), setMode('paste'))}>Edit</Button> : null}
+      </div>
+      {err ? <p className="fb-small" role="alert" style={{ margin: 0, color: 'var(--fb-red-deep)' }}>{err}</p> : null}
+    </div>
+  );
+}
+

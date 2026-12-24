@@ -4,6 +4,7 @@
  * generic. Real prospect data never goes in this file or anywhere in git.
  */
 import { type AiEntry, touchOf, type TouchTable } from './ai-changes';
+import { demoCallFacts, demoCallRows, demoCalls } from './demo-calls';
 import { doorAddress } from './knock';
 import { addDays, endOfWeek, formatDay, type HHMM, type ISODate, toMinutes, fromMinutes } from './dates';
 import type {
@@ -11,6 +12,7 @@ import type {
   Appointment,
   CallAttempt,
   Callback,
+  CallReview,
   CallOutcome,
   Door,
   DoorStatus,
@@ -114,6 +116,8 @@ export interface SeedData {
   visits: Visit[];
   sales: Sale[];
   facts: Fact[];
+  /** Made-up recorded calls (words only: audio never syncs). The real ones come from the PC (review.ts). */
+  call_reviews: CallReview[];
   places: Place[];
   doors: Door[];
   message_templates: MessageTemplate[];
@@ -508,6 +512,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
   door(3, null, '408', 'not_home', `${today}T15:15:00`);
   door(3, null, '410', 'booked', `${today}T15:19:00`, null, P.theo);
 
+  const demoRun = demoCalls(today, leads);
   const facts: Fact[] = [];
   const fact = (who: number, kind: FactKind, text: string, source: Fact['source'] = 'typed', undone = false) =>
     facts.push({
@@ -593,7 +598,8 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     script_steps,
     visits,
     sales,
-    facts,
+    facts: [...facts, ...demoCallFacts(demoRun, leads, ownerId, new Date(`${today}T12:00:00`))],
+    call_reviews: demoCallRows(demoRun, ownerId, new Date(`${today}T12:00:00`)),
     places,
     doors,
     message_templates: [],

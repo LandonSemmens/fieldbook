@@ -826,9 +826,22 @@ function RecordingGroup() {
   const { reset } = useSettings();
   return (
     <Group group="recording" onReset={() => reset('recording')}>
-      <Setting title="Call recording" hint="Fieldbook can’t record calls yet. That comes with Call Review. This is your choice for when it does.">
-        <SwitchRow label="Record my calls" hint={value.on ? 'On. Fieldbook warns you first when someone looks to be in Florida.' : 'Off. Nothing is ever recorded.'} on={value.on} onChange={(on) => put({ on })} />
+      <Setting title="Call recording" hint="Your PC records with Call Review. Recording only ever happens on the Windows PC, and only while this is on. A new account starts with it off.">
+        <SwitchRow label="Record my calls" hint={value.on ? 'On. Fieldbook warns you first when someone looks to be in Florida.' : 'Off. Nothing is ever recorded, and Call Review’s automatic recording waits too.'} on={value.on} onChange={(on) => put({ on })} />
       </Setting>
+      {value.on ? (
+        <Setting title="When to start" hint="Either way you see the Recording light, and you can stop at any time.">
+          <Segments
+            label="When recording starts"
+            options={[
+              { id: 'call', label: 'When I tap Call' },
+              { id: 'hand', label: 'Only when I say' },
+            ]}
+            value={value.start}
+            onChange={(start) => put({ start })}
+          />
+        </Setting>
+      ) : null}
       <Setting title="Ask first">
         <p className="fb-settings__hint">{RECORDING_RULES}</p>
         <p className="fb-settings__hint">A recording is never hidden. The Recording light stays on the whole time.</p>

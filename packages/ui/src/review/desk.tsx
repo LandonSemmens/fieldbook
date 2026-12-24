@@ -1,0 +1,279 @@
+/**
+ * Call Review as the rest of the app sees it: is it there, is it recording, what calls does it hold, and the
+ * joining of Calls and Review (a tap on a phone number dials, recording starts when his setting says it may, and a
+ * finished recording is put on the call he logged). One of these per Windows app. It does nothing when the app has no
+ * way to reach Call Review.
+ */
+import { normalizePhone } from '@fieldbook/core/duplicates';
+import {
+  attemptFor,
+  type BridgeState,
+  type CallSummary,
+  type Light,
+  lightFromState,
+  linkAttempt,
+  type Link,
+  mirrorRow,
+  needsMirror,
+  planRecording,
+  withRow,
+} from '@fieldbook/core/review';
+import type { Lead } from '@fieldbook/core/schema';
+import { pickScript } from '@fieldbook/core/scripts';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import type { AppData } from '../data';
+import type { LiveData } from '../live';
+import { type ReviewApi, ReviewError } from './api';
+
+/** A question before a recording starts: Florida's "everyone has to agree", or "record this one?" when he starts by hand. */
+export interface RecordPrompt {
+  lead: Pick<Lead, 'id' | 'name' | 'phone' | 'address' | 'lead_type'>;
+  warning: { title: string; body: string } | null;
+}
+
+export interface ReviewDesk {
+  api: ReviewApi | null;
+  link: Link;
+  state: BridgeState | null;
+  /** The calls on this PC, newest first. Null until the first answer. */
+  calls: CallSummary[] | null;
+  light: Light;
+  /** Fieldbook's own switch for recording. */
+  recordingOn: boolean;
+  prompt: RecordPrompt | null;
+  /** The last thing that went wrong, in words. */
+  problem: string | null;
+  refresh(): Promise<void>;
+  retry(): Promise<void>;
+  chooseFolder(): Promise<void>;
+  startFor(lead: RecordPrompt['lead']): Promise<void>;
+  answerPrompt(record: boolean): Promise<void>;
+  /** Fetches a call's words into the synced list (after he fixed a line, say). */
+  mirror(id: string): Promise<void>;
+  clearProblem(): void;
+}
+
+const NONE: ReviewDesk = {
+  api: null,
+  link: { kind: 'not-windows' },
+  state: null,
+  calls: null,
+  light: { recording: false },
+  recordingOn: false,
+  prompt: null,
+  problem: null,
+  refresh: async () => {},
+  retry: async () => {},
+  chooseFolder: async () => {},
+  startFor: async () => {},
+  answerPrompt: async () => {},
+  mirror: async () => {},
+  clearProblem: () => {},
+};
+
+export const ReviewContext = createContext<ReviewDesk>(NONE);
+export const useReview = () => useContext(ReviewContext);
+
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const say = (e: unknown, fallback: string) => (e instanceof ReviewError ? e.message : fallback);
+/** How often the PC says it is still recording, so the phone's light stays on. */
+const HEARTBEAT_MS = 20_000;
+/** A recording older than this is no longer waiting for the call he logs. */
+const JOIN_WINDOW_MS = 6 * 3_600_000;
+
+interface Inputs {
+  api: ReviewApi | null;
+  data: AppData;
+  live: LiveData;
+  now: Date;
+  recordingOn: boolean;
+  start: 'call' | 'hand';
+}
+
+export function useReviewDesk({ api, data, live, now, recordingOn, start }: Inputs): ReviewDesk {
+  const [link, setLink] = useState<Link>(api ? { kind: 'checking' } : { kind: 'not-windows' });
+  const [state, setState] = useState<BridgeState | null>(null);
+  const [calls, setCalls] = useState<CallSummary[] | null>(null);
+  const [prompt, setPrompt] = useState<RecordPrompt | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  // What the loop below needs without restarting every time data changes.
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const nowRef = useRef(now);
+  nowRef.current = now;
+  const liveRef = useRef(live);
+  liveRef.current = live;
+  const wantRef = useRef({ recordingOn, start });
+  wantRef.current = { recordingOn, start };
+
+  const mirrorOne = useCallback(
+    async (c: CallSummary) => {
+      if (!api) return;
+      const row = dataRef.current.call_reviews.find((r) => r.callreview_call_id === c.id);
+      const detail = c.transcribed && c.status === 'ready' ? await api.detail(c.id).catch(() => null) : null;
+      const next = mirrorRow(c, detail, row, { ownerId: dataRef.current.ownerId, now: nowRef.current });
+      liveRef.current.update((prev) => ({ ...prev, call_reviews: withRow(prev.call_reviews, next) }));
+    },
+    [api],
+  );
+
+  const load = useCallback(async (): Promise<CallSummary[] | null> => {
+    if (!api) return null;
+    try {
+      const list = await api.calls();
+      setCalls(list);
+      let n = 0;
+      for (const c of list) {
+        const row = dataRef.current.call_reviews.find((r) => r.callreview_call_id === c.id);
+        if (needsMirror(c, row) && n++ < 6) await mirrorOne(c);
+      }
+      return list;
+    } catch {
+      // The loop below notices the server has gone and says so.
+      return null;
+    }
+  }, [api, mirrorOne]);
+
+  // Watch the server: its state every couple of seconds (every second while recording), its list when something changed.
+  useEffect(() => {
+    if (!api) return;
+    let stop = false;
+    let last = { saved: -1, job: '', ready: false, tick: 0, beat: 0 };
+    (async () => {
+      while (!stop) {
+        let s;
+        try {
+          s = await api.snapshot();
+        } catch {
+          s = { link: { kind: 'stopped' } as Link, state: null };
+        }
+        if (stop) return;
+        setLink((old) => (old.kind === s.link.kind && old.kind !== 'failed' ? old : s.link));
+        setState(s.state);
+        const ready = s.link.kind === 'ready';
+        const saved = s.state?.last_saved.at ?? 0;
+        const job = s.state?.job.call ?? '';
+        last.tick += 1;
+        if (ready && (!last.ready || saved !== last.saved || job !== last.job || last.tick % 6 === 0)) await load();
+        // The phone's light: say "still recording" now and then.
+        const rec = s.state?.recording;
+        if (ready && rec?.id && Date.now() - last.beat > HEARTBEAT_MS) {
+          last.beat = Date.now();
+          const list = await load();
+          const c = list?.find((x) => x.status === 'recording' || x.id === rec.id);
+          if (c) await mirrorOne(c);
+        }
+        last = { ...last, saved, job, ready };
+        await wait(rec ? 1000 : 2500);
+      }
+    })();
+    return () => {
+      stop = true;
+    };
+  }, [api, load, mirrorOne]);
+
+  // Fieldbook's own switch is passed along: while it is off Call Review does not record by itself either.
+  useEffect(() => {
+    if (api && link.kind === 'ready') void api.setPolicy(recordingOn).catch(() => {});
+  }, [api, link.kind, recordingOn]);
+
+  // A finished recording goes onto the call he logged for that person.
+  const joined = useRef(new Set<string>());
+  useEffect(() => {
+    if (!api || !calls) return;
+    for (const c of calls) {
+      const lead = c.link?.lead_id;
+      if (!lead || c.link?.attempt_id || c.status === 'recording' || joined.current.has(c.id)) continue;
+      if (Date.now() - new Date(c.started).getTime() > JOIN_WINDOW_MS) continue;
+      const id = attemptFor(data.call_attempts, lead, c.started, c.seconds);
+      if (!id) continue;
+      joined.current.add(c.id);
+      const attempt = data.call_attempts.find((a) => a.id === id)!;
+      live.apply(linkAttempt(id, c.id, c.seconds, { now }));
+      void api.link(c.id, { attempt_id: id, outcome: attempt.outcome }).then(load, () => joined.current.delete(c.id));
+    }
+  }, [api, calls, data.call_attempts, live, now, load]);
+
+  const startFor = useCallback(
+    async (lead: RecordPrompt['lead']) => {
+      if (!api) return;
+      if (!wantRef.current.recordingOn) return; // never while his setting is off
+      const d = dataRef.current;
+      const script = pickScript({ scripts: d.scripts, steps: d.script_steps }, lead.lead_type);
+      try {
+        await api.startRecording({ lead_id: lead.id, lead_name: lead.name, phone: lead.phone ?? '', script_id: script?.script.id, script_name: script?.script.name, watch_hangup: true });
+        setProblem(null);
+      } catch (e) {
+        setProblem(say(e, 'Recording could not start. The call is still on.'));
+      }
+    },
+    [api],
+  );
+
+  // Tapping a phone number anywhere: open Phone Link, and ask or start recording as his setting says.
+  useEffect(() => {
+    if (!api) return;
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.('a[href^="tel:"]');
+      if (!a) return;
+      e.preventDefault();
+      const phone = decodeURIComponent(a.getAttribute('href')!.slice(4));
+      const digits = normalizePhone(phone);
+      const lead = digits ? dataRef.current.leads.find((l) => !l.archived_at && !l.do_not_call && normalizePhone(l.phone) === digits) : undefined;
+      void (async () => {
+        const ok = await api.dial(phone).catch(() => false);
+        if (!ok) return setProblem('Windows could not open Phone Link. Set Phone Link as the app for phone calls, then try again.');
+        const want = wantRef.current;
+        if (!lead) return;
+        const plan = planRecording({ on: want.recordingOn, start: want.start }, lead);
+        if (plan.do === 'ask') setPrompt({ lead, warning: plan.warning });
+        else if (plan.do === 'start') await startFor(lead);
+      })();
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [api, startFor]);
+
+  const retry = useCallback(async () => {
+    if (!api) return;
+    setLink({ kind: 'starting' });
+    const s = await api.ensure().catch(() => ({ link: { kind: 'stopped' } as Link, state: null }));
+    setLink(s.link);
+    setState(s.state);
+    if (s.link.kind === 'ready') await load();
+  }, [api, load]);
+
+  return useMemo<ReviewDesk>(
+    () => ({
+      api,
+      link,
+      state,
+      calls,
+      light: lightFromState(state),
+      recordingOn,
+      prompt,
+      problem,
+      refresh: async () => void (await load()),
+      retry,
+      chooseFolder: async () => {
+        const r = await api?.chooseFolder();
+        if (r && !r.ok && r.why) setProblem(r.why);
+        else await retry();
+      },
+      startFor,
+      answerPrompt: async (record) => {
+        const p = prompt;
+        setPrompt(null);
+        if (record && p) await startFor(p.lead);
+      },
+      mirror: async (id) => {
+        const c = (await api?.calls())?.find((x) => x.id === id);
+        if (c) await mirrorOne(c);
+      },
+      clearProblem: () => setProblem(null),
+    }),
+    [api, link, state, calls, recordingOn, prompt, problem, load, retry, startFor, mirrorOne],
+  );
+}
+

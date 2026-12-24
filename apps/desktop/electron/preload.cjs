@@ -45,6 +45,21 @@ const backups = {
 
 // A new page, after signing out for one, starts with Claude Code shut out until its rows are there.
 ipcRenderer.send('connector:ready', false);
+// Call Review (callreview.cjs): the page asks, the app adds the secret. The page never sees the secret or the port.
+const callReview = {
+  snapshot: () => ipcRenderer.invoke('callreview:snapshot'),
+  ensure: () => ipcRenderer.invoke('callreview:ensure'),
+  call: (method, path, body) => ipcRenderer.invoke('callreview:call', method, path, body),
+  chooseFolder: () => ipcRenderer.invoke('callreview:choose-folder'),
+  dial: (phone) => ipcRenderer.invoke('callreview:dial', phone),
+  audioUrl: (id) => ipcRenderer.invoke('callreview:audio-url', id),
+};
+
+// The Windows app's own options (main.cjs): a tray icon and starting with Windows, both off until he turns them on.
+const prefs = {
+  get: () => ipcRenderer.invoke('shell:prefs'),
+  set: (key, value) => ipcRenderer.invoke('shell:set-pref', key, value),
+};
 
 contextBridge.exposeInMainWorld('fieldbookShell', {
   setTheme: (pref) => ipcRenderer.send('fieldbook:theme', pref),
@@ -52,4 +67,6 @@ contextBridge.exposeInMainWorld('fieldbookShell', {
   connector,
   find,
   backups,
+  callReview,
+  prefs,
 });
