@@ -5,6 +5,7 @@
  */
 import { registerPlugin } from '@capacitor/core';
 import { type DeviceBridge, forgetBrowser } from '@fieldbook/ui/device';
+import { clearCallers } from './callers';
 import { clearLive, FieldbookLive } from './live';
 import { phoneReminders } from './reminders';
 
@@ -48,10 +49,11 @@ export const phoneDevice = (practice: boolean): DeviceBridge => ({
   giveFile: (name, text) => native.giveFile({ name, text }),
   // Any PIN at all takes clients off the widget and the card: iPhone doesn't tell them the moment Fieldbook locks.
   onLock: ({ pin }) => void FieldbookLive.setPrivate({ on: pin }).catch(() => {}),
+  hide: () => void Promise.allSettled([clearLive(), clearCallers()]),
   async forget(opts) {
     // Reminders have names in them. The page goes last: it reloads.
     const reminders = phoneReminders.pending().then((ids) => (ids.length ? phoneReminders.cancel(ids) : undefined));
-    await Promise.allSettled([reminders, clearLive(), native.backupForget()]);
+    await Promise.allSettled([reminders, clearLive(), clearCallers(true), native.backupForget()]);
     await forgetBrowser(opts);
   },
 });

@@ -8,13 +8,13 @@ You need the Fieldbook IPA from the GitHub release named **latest**. It exists a
 
 - iPhone 17 on iOS 26, with **Apple Intelligence on** (Settings > Apple Intelligence & Siri) and finished downloading.
 - SideStore working, with a free app spot. A free Apple ID holds 3 apps at once: LiveContainer with SideStore built in, Glovebox, and Fieldbook. That's full.
-- Fieldbook uses 2 of the 10 app IDs Apple gives you per week (the app and its widgets). If SideStore says you're out, wait a few days.
+- Fieldbook uses 3 of the 10 app IDs Apple gives you per week (the app, its widgets and its caller names). If SideStore says you're out, wait a few days.
 
 ## 1. Install
 
 1. On the iPhone, open the release page in Safari and download **Fieldbook.ipa**.
 2. Open **SideStore**, tap **+**, and pick Fieldbook.ipa. Do **not** install it into LiveContainer: widgets and the island can't work there.
-3. If SideStore asks about app extensions, choose **keep** them. That's the widget and the live card.
+3. If SideStore asks about app extensions, choose **keep** them. That's the widgets, the live card and the caller names. If SideStore can't install it with all of them, write down what it says and stop: that answers step 33.
 4. Open Fieldbook. You should see **Calls** with made-up callbacks (Dana Whitfield, Terrence Boyd, Keisha Monroe) and five tabs: Calls, Field, Knock, Leads, More.
 
 ## 2. Reminder in 1 minute
@@ -82,6 +82,21 @@ The app starts with **Hide names when locked** on, so widgets show times and cou
 31. In **More > Backup and spreadsheet**, tap **Save a copy now**, then **Send a copy somewhere else**. Does the share list open? Then pick another folder in Files and save again. Is the file there?
 32. Take the PIN off when you're done, if you don't want it yet.
 
+## 11. Who's calling
+
+This is the one part nobody could check ahead of time: whether iPhone lets an app installed with SideStore name callers.
+
+33. Tap **More > Who's calling** and turn on **Show who's calling**. A red box should say there is one switch to go. If it says the part was left out, stop here and send a screenshot.
+34. Tap **Open iPhone Settings**. Is **Fieldbook** in the list? Turn it on, then come back. The box should turn green and say how many numbers iPhone knows.
+35. Pick someone with a second phone who is **not in your Contacts**. Add them in Fieldbook with that number (**Calls > New call**, then ask for a callback). Wait a few seconds and have them call you. Does the name show, with **Lead** after it? Send a screenshot.
+36. Lock the phone and have them call again. Same name?
+37. Set a PIN in **More > Lock and devices** and have them call. It should say **Fieldbook contact**. Turn on **Names with a PIN on** and try once more: the name should be back.
+38. Turn on **Do not call** on their page and have them call. It should say **Do not call** after the name, and the phone should still ring.
+39. Save them in your Contacts under another name and have them call. Your Contacts name should win. Take them out again.
+40. Turn **Show who's calling** off and have them call. Only the number should show.
+41. If you use iPhone's **Screen Unknown Callers**, does it still stop people whose name Fieldbook shows? Nobody could tell from the PC.
+42. A day after the next SideStore refresh, have them call once more. Is the name still there, and is Fieldbook still on in iPhone Settings?
+
 ## Report back
 
-Send a screenshot of each green or red box, one of the widget, one of the Lock Screen card, and one of the open island. Add your notes for steps 6 to 9, 11 to 18, 20 and 22 to 31. A failed test still helps: the PC can send reminders, and sheet photos can be read from the PC.
+Send a screenshot of each green or red box, one of the widget, one of the Lock Screen card, and one of the open island. Add your notes for steps 6 to 9, 11 to 18, 20 and 22 to 42. A failed test still helps: the PC can send reminders, and sheet photos can be read from the PC.

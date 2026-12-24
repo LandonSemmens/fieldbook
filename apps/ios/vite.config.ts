@@ -19,7 +19,7 @@ function nativeKey(): string {
     .map(([n, v]) => `${n}@${v}`)
     .join('\n');
   const hash = createHash('sha256').update(native);
-  for (const folder of ['plugins/foundation-models/ios/Sources/FoundationModelsPlugin', 'ios/App/App', 'ios/App/Shared', 'ios/App/FieldbookWidgets']) {
+  for (const folder of ['plugins/foundation-models/ios/Sources/FoundationModelsPlugin', 'ios/App/App', 'ios/App/Shared', 'ios/App/FieldbookWidgets', 'ios/App/FieldbookCallers']) {
     const dir = new URL(`./${folder}/`, import.meta.url);
     // Line endings differ between Windows and the build Mac; the key must not.
     for (const f of readdirSync(dir).filter((n) => n.endsWith('.swift')).sort()) hash.update(readFileSync(new URL(f, dir), 'utf8').replaceAll('\r\n', '\n'));

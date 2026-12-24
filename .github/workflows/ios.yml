@@ -54,11 +54,12 @@ jobs:
           if [ -d "$APP/Frameworks" ]; then
             for f in "$APP"/Frameworks/*; do codesign -f -s - "$f"; done
           fi
-          # The widgets first, then the app, each with its own shared-folder permission.
+          # The parts inside first (widgets, caller names), then the app, each with its own shared-folder permission.
           # SideStore reads these when it signs for the phone.
           codesign -f -s - --entitlements apps/ios/ios/App/FieldbookWidgets/FieldbookWidgets.entitlements "$APP/PlugIns/FieldbookWidgets.appex"
+          codesign -f -s - --entitlements apps/ios/ios/App/FieldbookCallers/FieldbookCallers.entitlements "$APP/PlugIns/FieldbookCallers.appex"
           codesign -f -s - --entitlements apps/ios/ios/App/App/App.entitlements "$APP"
-          codesign -d --entitlements - "$APP" "$APP/PlugIns/FieldbookWidgets.appex"
+          codesign -d --entitlements - "$APP" "$APP/PlugIns/FieldbookWidgets.appex" "$APP/PlugIns/FieldbookCallers.appex"
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qry Fieldbook.ipa Payload

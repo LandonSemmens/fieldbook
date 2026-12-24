@@ -40,6 +40,7 @@ class FieldbookViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(FieldbookLivePlugin())
         bridge?.registerPluginInstance(FieldbookSheetsPlugin())
         bridge?.registerPluginInstance(FieldbookDevicePlugin())
+        bridge?.registerPluginInstance(FieldbookCallersPlugin())
     }
 
     override func viewDidLoad() {

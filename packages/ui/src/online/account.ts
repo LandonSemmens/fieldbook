@@ -73,6 +73,8 @@ export class AccountController {
   get = (): AccountState => this.state;
   private set(state: AccountState) {
     this.state = state;
+    // Their unsent work may stay for them, but not their clients on the Lock Screen.
+    if (state.at === 'signin' || state.at === 'other' || state.at === 'gone') this.device.hide?.();
     this.watchers.forEach((w) => w());
   }
   private stuck(e: unknown) {

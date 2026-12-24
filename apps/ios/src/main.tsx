@@ -8,6 +8,7 @@ import { connectShell } from '@fieldbook/ui/theme';
 import { clockFromAddress } from '@fieldbook/ui/useNow';
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
+import { phoneCallers } from './callers';
 import { phoneDevice } from './device';
 import { FieldbookLive } from './live';
 import { phoneField } from './field';
@@ -20,6 +21,7 @@ import { phoneSheets } from './sheets';
 // Loaded only when opened: keeps the test code out of the first screen.
 const DeviceTests = lazy(() => import('./DeviceTests'));
 const WidgetsPage = lazy(() => import('./WidgetsPage'));
+const CallersPage = lazy(() => import('./CallersPage'));
 
 const loading = <div className="fb-muted">Loading…</div>;
 const PHONE_ITEMS: MoreItem[] = [
@@ -31,6 +33,17 @@ const PHONE_ITEMS: MoreItem[] = [
     render: () => (
       <Suspense fallback={loading}>
         <WidgetsPage />
+      </Suspense>
+    ),
+  },
+  {
+    id: 'callers',
+    label: 'Who’s calling',
+    hint: 'A name when they call you',
+    icon: 'phone',
+    render: () => (
+      <Suspense fallback={loading}>
+        <CallersPage />
       </Suspense>
     ),
   },
@@ -64,7 +77,7 @@ const fixedNow = native ? undefined : clockFromAddress();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Start env={import.meta.env} device={native ? phoneDevice : undefined} fixedNow={fixedNow}>
-      {(who) => <PhoneApp {...who} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} reminders={native ? phoneReminders : undefined} groupMe={native ? phoneGroupMe : null} field={phoneField} opens={phoneOpens} askEngine={() => import('@fieldbook/connector/ask')} />}
+      {(who) => <PhoneApp {...who} fixedNow={fixedNow} phoneItems={PHONE_ITEMS} sheetBridge={native ? phoneSheets : undefined} reminders={native ? phoneReminders : undefined} groupMe={native ? phoneGroupMe : null} field={phoneField} opens={phoneOpens} callers={phoneCallers} askEngine={() => import('@fieldbook/connector/ask')} />}
     </Start>
   </StrictMode>,
 );
