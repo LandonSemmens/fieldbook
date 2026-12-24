@@ -122,7 +122,7 @@ describe('an AI app', () => {
   it('can’t use one team function, for an agent or for the admin', async () => {
     const { rows } = await db.pg.query<{ f: string; args: string }>(`select p.proname as f, oidvectortypes(p.proargtypes) as args from pg_proc p
       where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute') and p.proname <> 'may_use'`);
-    expect(rows.length).toBe(16);
+    expect(rows.length).toBe(19);
     for (const { f, args } of rows) {
       const nulls = args ? args.split(', ').map((a) => `null::${a}`).join(', ') : '';
       for (const sub of [BOSS, NIA]) await expect(db.as({ sub, client_id: CLAUDE }, `select public.${f}(${nulls})`), f).rejects.toThrow(/AI app can't/);
