@@ -1,13 +1,13 @@
 /** The pages inside Field, the same on the phone and the PC: one stop, where its pin goes, and (on the phone) the map. */
 import { type ISODate, toISODate } from '@fieldbook/core/dates';
 import { headTo, type PlannedStop } from '@fieldbook/core/day-plan';
-import { type ReactNode, useContext, useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { type AppData, makeCtx } from '../data';
 import { fieldDays, type FieldView, fieldView } from '../field';
 import type { LiveData } from '../live';
 import { PinPage } from './DayMap';
-import { existingOf, nextCard, useDayPlan, useKeepDay } from './keep';
-import { FieldContext } from './services';
+import { existingOf, useDayPlan, useKeepDay } from './keep';
+import { droveOff } from '../widgets/signs';
 import { StopPage } from './StopPage';
 
 type Page = { at: 'list' } | { at: 'map' } | { at: 'stop' | 'pin'; id: string; day: ISODate; from: 'list' | 'map' };
@@ -28,12 +28,12 @@ export interface FieldPages {
   page: ReactNode;
 }
 
-export function useFieldPages({ data, now, live, layout, onPerson }: { data: AppData; now: Date; live: Pick<LiveData, 'apply' | 'update' | 'now'>; layout: 'phone' | 'desktop'; onPerson: (leadId: string) => void }): FieldPages {
-  const services = useContext(FieldContext);
+/** `startStop`: a stop to open on, for a tap on a widget. */
+export function useFieldPages({ data, now, live, layout, onPerson, startStop = null }: { data: AppData; now: Date; live: Pick<LiveData, 'apply' | 'update' | 'now'>; layout: 'phone' | 'desktop'; onPerson: (leadId: string) => void; startStop?: { id: string; day: ISODate } | null }): FieldPages {
   const today = toISODate(now);
   /** Null is today, so it follows the clock past midnight. */
   const [picked, setPicked] = useState<ISODate | null>(null);
-  const [page, setPage] = useState<Page>({ at: 'list' });
+  const [page, setPage] = useState<Page>(() => (startStop ? { at: 'stop', ...startStop, from: 'list' } : { at: 'list' }));
   const day = picked ?? today;
   const plan = useDayPlan(data, now, day);
   useKeepDay(plan, data, live);
@@ -74,8 +74,7 @@ export function useFieldPages({ data, now, live, layout, onPerson }: { data: App
     go: (stop) => {
       if (!plan.isToday || !plan.started || stop.state !== 'ahead') return;
       live.apply(headTo(day, stop.id, existingOf(data), makeCtx(data, now)));
-      const card = plan.next?.id === stop.id ? nextCard(plan) : null;
-      if (card) services.live?.start(card);
+      droveOff();
     },
     page: shown,
   };

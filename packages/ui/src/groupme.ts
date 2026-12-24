@@ -6,6 +6,7 @@
  */
 import { createContext, useCallback, useContext } from 'react';
 import { copyText } from './screens/OtherMessages';
+import { rememberCopied } from './widgets/open';
 
 /** What the iPhone shell gives us. Left out on the PC and the web. */
 export interface GroupMeBridge {
@@ -23,6 +24,7 @@ export interface CopyResult {
 /** Copies first. GroupMe is only opened once the words are safely on the clipboard. */
 export async function copyForGroupMe(text: string, bridge: GroupMeBridge | null, copy: (t: string) => Promise<boolean>): Promise<CopyResult> {
   const copied = await copy(text);
+  if (copied) rememberCopied(text);
   if (!copied || !bridge) return { copied, groupMe: 'off' };
   try {
     return { copied, groupMe: await bridge.open() };

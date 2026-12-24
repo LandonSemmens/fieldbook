@@ -13,8 +13,8 @@ type Show = 'all' | 'clients' | 'year';
 /** How far Later pushes a check-in. */
 const LATER_DAYS = 14;
 
-export function PhoneLeads({ data, now, apply, onOpen }: { data: AppData; now: Date; apply: (c: ChangeSet) => void; onOpen: (leadId: string) => void }) {
-  const [show, setShow] = useState<Show>('all');
+export function PhoneLeads({ data, now, apply, onOpen, startOn = 'all' }: { data: AppData; now: Date; apply: (c: ChangeSet) => void; onOpen: (leadId: string) => void; startOn?: 'all' | 'year' }) {
+  const [show, setShow] = useState<Show>(startOn);
   const [find, setFind] = useState('');
   const query = useDeferredValue(find.trim().toLowerCase());
   const view = useMemo(() => leadsView(data, now), [data, now]);

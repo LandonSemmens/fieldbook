@@ -11,8 +11,9 @@ import { type AppData, makeCtx } from '../data';
 import { type FieldView, type NowCard, totalsView } from '../field';
 import type { LiveData } from '../live';
 import { GoButton } from './GoButton';
-import { existingOf, nextCard } from './keep';
+import { existingOf } from './keep';
 import { FieldContext, roughWords, useFieldNews } from './services';
+import { droveOff } from '../widgets/signs';
 import { useStopWork } from './useStopWork';
 import './field.css';
 
@@ -162,14 +163,12 @@ function Now({ card, onStop, onMoveLate }: { card: NowCard; onStop: (id: string)
 
 /** The one thing to do next, in thumb reach. Map is beside it when it isn't already on the screen. */
 export function FieldBar({ view, data, now, live, onStop, onMap }: Props & { onMap?: () => void }) {
-  const services = useContext(FieldContext);
   const { plan } = view;
   const { current, next } = plan;
   const start = () => {
     if (!next) return;
     live.apply(headTo(plan.day, next.id, existingOf(data), makeCtx(data, now)));
-    const card = nextCard(plan);
-    if (card) services.live?.start(card);
+    droveOff();
   };
   return (
     <>

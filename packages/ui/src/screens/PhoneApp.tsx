@@ -1,6 +1,7 @@
 import { lightFromRows } from '@fieldbook/core/review';
 import { useCallback, useMemo, useState } from 'react';
 import type { RecorderState } from '../components/RecorderPill';
+import { Button } from '../components/Button';
 import { TabBar } from '../components/TabBar';
 import type { AppData } from '../data';
 import { useLiveData } from '../live';
@@ -27,6 +28,9 @@ import { LockGate } from '../lock';
 import { SYNC_PAGE, SyncPageContext } from '../online/context';
 import { TeamGate } from '../team/Gate';
 import { TEXTS_PAGE } from '../team/pages';
+import type { OpenSource } from '../widgets/open';
+import { type Begin, useOpens } from '../widgets/useOpens';
+import { WidgetKeeper } from '../widgets/WidgetKeeper';
 
 const NO_ITEMS: readonly MoreItem[] = [];
 const BROWSER = browserBridge('phone');
@@ -48,6 +52,8 @@ export interface PhoneAppProps {
   groupMe?: GroupMeBridge | null;
   /** How this phone finds addresses, gets driving times and shows the live card. */
   field?: FieldServices;
+  /** What was tapped on a widget, the live card or in Control Center. */
+  opens?: OpenSource | null;
   /** Loads Ask AI's engine (the connector's rules) when it is opened. Left out: Ask AI says it isn't in this build. */
   askEngine?: (() => Promise<AskEngine>) | null;
   /** What this phone can do by itself: backups, Face ID, sharing a file. */
@@ -74,6 +80,7 @@ function PhoneInner({
   reminders,
   groupMe = null,
   field = NO_SERVICES,
+  opens = null,
   askEngine = null,
   device = WEB_DEVICE,
   team = null,
@@ -92,12 +99,23 @@ function PhoneInner({
   const [person, setPerson] = useState<string | null>(null);
   /** A page inside More, opened from another tab. */
   const [inMore, setInMore] = useState<string | null>(null);
+  /** Where a tap on a widget began. Gone once he goes anywhere himself. */
+  const [begin, setBegin] = useState<Begin | null>(null);
   const select = useCallback((t: PhoneTab) => {
     setTab(t);
     setPerson(null);
     setInMore(null);
+    setBegin(null);
     setVisit((n) => n + 1);
   }, []);
+  const onBegin = useCallback(
+    (b: Begin) => {
+      select(b.tab);
+      setBegin(b);
+      setInMore(b.page ?? null);
+    },
+    [select],
+  );
 
   const openTexts = useCallback(() => {
     select('more');
@@ -118,15 +136,23 @@ function PhoneInner({
     <GroupMeContext.Provider value={groupMe}>
     <FieldContext.Provider value={field}>
     <FieldKeeper data={data} now={now} live={live} />
+    <WidgetKeeper data={data} now={now} />
+    <Opener source={opens} data={data} now={now} live={live} bridge={sheetBridge} onBegin={onBegin} />
     <div className="fb-phone">
       <main className="fb-phone__main" key={visit}>
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="phone" backLabel={PHONE_TABS.find((t) => t.id === tab)!.label} onBack={() => setPerson(null)} /> : null}
-        {person ? null : tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
-        {person ? null : tab === 'field' ? <PhoneField data={data} now={now} live={live} onOpen={setPerson} onTexts={openTexts} /> : null}
-        {person ? null : tab === 'knock' ? <PhoneKnock data={data} now={now} apply={apply} /> : null}
-        {person ? null : tab === 'leads' ? <PhoneLeads data={data} now={now} apply={apply} onOpen={setPerson} /> : null}
+        {person ? null : tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} start={begin?.calls} /> : null}
+        {person ? null : tab === 'field' ? <PhoneField data={data} now={now} live={live} onOpen={setPerson} onTexts={openTexts} startStop={begin?.stop} /> : null}
+        {person ? null : tab === 'knock' ? <PhoneKnock data={data} now={now} apply={apply} startAt={begin?.door} /> : null}
+        {person ? null : tab === 'leads' ? <PhoneLeads data={data} now={now} apply={apply} onOpen={setPerson} startOn={begin?.year ? 'year' : 'all'} /> : null}
         {person ? null : tab === 'more' ? <PhoneMore data={data} now={now} phoneItems={phoneItems} bridge={sheetBridge} live={live} device={device} hasTeam={team !== null} start={inMore} /> : null}
       </main>
+      {begin?.said ? (
+        <div className="fb-opened" role="status">
+          <span>{begin.said}</span>
+          <Button onClick={() => setBegin({ ...begin, said: undefined })}>OK</Button>
+        </div>
+      ) : null}
       <TabBar active={tab} onSelect={select} tabs={tabs} />
     </div>
     </FieldContext.Provider>
@@ -136,4 +162,10 @@ function PhoneInner({
     </TeamGate>
     </SettingsProvider>
   );
+}
+
+/** Inside the providers, so it can reach the map, GroupMe and the PIN. */
+function Opener(props: Parameters<typeof useOpens>[0]) {
+  useOpens(props);
+  return null;
 }

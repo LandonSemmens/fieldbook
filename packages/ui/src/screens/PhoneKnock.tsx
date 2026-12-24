@@ -30,14 +30,15 @@ const RESULTS: [DoorAction['kind'] & ('not_home' | 'come_back' | 'not_interested
   ['dont_knock', "Don't knock"],
 ];
 
-export function PhoneKnock({ data, now, apply }: { data: AppData; now: Date; apply: (c: ChangeSet) => void }) {
+/** `startAt`: the door to open on, for the live card's Next door. */
+export function PhoneKnock({ data, now, apply, startAt = null }: { data: AppData; now: Date; apply: (c: ChangeSet) => void; startAt?: PlaceHit | null }) {
   const [tab, setTab] = useState<Tab>('houses');
-  const [placeId, setPlaceId] = useState<string | null>(null);
+  const [placeId, setPlaceId] = useState<string | null>(startAt?.kind === 'apartment' ? startAt.placeId : null);
   const [find, setFind] = useState('');
   const searchBox = useRef<HTMLInputElement>(null);
   const query = useDeferredValue(find);
   /** What he picked from the search: the house or apartment to open on. */
-  const [picked, setPicked] = useState<PlaceHit | null>(null);
+  const [picked, setPicked] = useState<PlaceHit | null>(startAt);
   /** The door waiting for a seat on the two-day board. */
   const [booking, setBooking] = useState<Door | null>(null);
   const [said, setSaid] = useState<string | null>(null);

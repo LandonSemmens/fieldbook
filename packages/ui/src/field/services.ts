@@ -7,27 +7,25 @@
 import { type AskRoads, type NoRoads, RoadsError } from '@fieldbook/core/sync/roads';
 import { type Area, canFind, type Found, findAddress, type Match } from '@fieldbook/core/geocode';
 import { createContext, useSyncExternalStore } from 'react';
+import type { CardChoices, LiveCard } from '../widgets/card';
+import type { WidgetSnapshot } from '../widgets/snapshot';
 
-/** The same shape as the iPhone's live card (apps/ios/src/live.ts). Times are milliseconds since 1970. */
-export interface NextStopCard {
-  name: string;
-  street: string;
-  startsAt: number;
-  leaveAt: number;
-  driveMin: number;
-  stopsAfter: number;
+/** The iPhone's widgets and live card (apps/ios/src/live.ts). */
+export interface LiveService {
+  /** His switches in More, Widgets and live card. The same object until one changes. */
+  choices(): CardChoices & { hideNames: boolean };
+  subscribe(l: () => void): () => void;
+  /** What they show from now on. `start`: he tapped for it, so a card he swiped away comes back. */
+  show(snapshot: WidgetSnapshot, card: LiveCard | null, start: boolean): void;
+  /** Hands a map or phone link to the phone. */
+  openOut(url: string): void;
 }
 
 export interface FieldServices {
   /** Puts one address line to the US Census and gives back its JSON. */
   find: ((line: string) => Promise<unknown>) | null;
   roads: AskRoads | null;
-  live: {
-    /** The next stop changed. Null when there is none. */
-    next(stop: NextStopCard | null): void;
-    /** He tapped Start route. */
-    start(stop: NextStopCard): void;
-  } | null;
+  live: LiveService | null;
 }
 
 export const NO_SERVICES: FieldServices = { find: null, roads: null, live: null };

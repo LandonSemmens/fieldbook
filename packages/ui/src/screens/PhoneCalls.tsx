@@ -3,7 +3,7 @@ import { nextBookingDays } from '@fieldbook/core/slots';
 import type { ReminderDevice } from '@fieldbook/core/reminders';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Lead } from '@fieldbook/core/schema';
-import { memo, useCallback, useId, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { BookingBoard, type SeatRef } from '../components/BookingBoard';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
@@ -29,9 +29,12 @@ export function PhoneCalls({
   recorder,
   update,
   reminders,
+  start = null,
 }: {
   data: AppData;
   now: Date;
+  /** What a widget or a Control Center button opened: a blank card, the virtual list, or one person's presentation. */
+  start?: { show: 'new' | 'virtual' } | { present: string } | null;
   recorder: RecorderState;
   update: Dispatch<SetStateAction<AppData>>;
   /** The phone's own reminder list (iPhone shell). Left out, reminders only fire while the app is open. */
@@ -39,12 +42,25 @@ export function PhoneCalls({
 }) {
   const desk = useCallDesk({ data, now, update });
   useVirtualReminders(data, now, reminders);
-  const [kind, setKind] = useState<Kind>('callbacks');
+  const [kind, setKind] = useState<Kind>(() => (start && !('show' in start && start.show === 'new') ? 'virtual' : 'callbacks'));
   const [screen, setScreen] = useState<Screen>('call');
-  const [sheet, setSheet] = useState<Sheet>(null);
+  const [sheet, setSheet] = useState<Sheet>(() => (start && 'show' in start && start.show === 'new' ? 'new' : null));
   const view = useMemo(() => callsView(data, now), [data, now]);
   const pill = <RecorderPill state={recorder} layout="phone" />;
   const sub = formatDay(view.today);
+
+  const go = (to: Screen) => setScreen(to);
+  const present = (leadId: string) => {
+    desk.startLead(leadId);
+    const p = desk.scripts.find((s) => /present/i.test(s.script.name));
+    if (p) desk.chooseScript(p.script.id);
+    go('script');
+  };
+  // Once: the tab is made new for every tap on a widget.
+  useEffect(() => {
+    if (start && 'present' in start) present(start.present);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (desk.active)
     return screen === 'board' ? (
@@ -53,7 +69,6 @@ export function PhoneCalls({
       <CallScreen desk={desk} data={data} now={now} pill={pill} script={screen === 'script'} onBoard={() => setScreen('board')} />
     );
 
-  const go = (to: Screen) => setScreen(to);
   const bar =
     kind === 'virtual' ? (
       <>
@@ -87,12 +102,7 @@ export function PhoneCalls({
         <Virtuals
           view={view}
           onCall={(leadId) => (desk.startLead(leadId), go('call'))}
-          onPresent={(leadId) => {
-            desk.startLead(leadId);
-            const p = desk.scripts.find((s) => /present/i.test(s.script.name));
-            if (p) desk.chooseScript(p.script.id);
-            go('script');
-          }}
+          onPresent={present}
         />
       ) : (
         <Callbacks view={view} onOpen={(row) => (desk.startCallback(row), go('call'))} />

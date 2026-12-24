@@ -9,7 +9,7 @@ import { buildMessage } from '@fieldbook/core/messages';
 import { describe, expect, it, vi } from 'vitest';
 import { type AppData, makeCtx } from '../src/data';
 import { driveStat, fieldView, totalsView } from '../src/field';
-import { existingOf, nextCard } from '../src/field/keep';
+import { existingOf } from '../src/field/keep';
 import { type MapColors, type MapStyle, styleWith } from '../src/field/mapStyle';
 import { messageFor } from '../src/field/SaleEditor';
 import { askRoads, lookUp, lookOf, NO_SERVICES, roadsTrouble, roughWords } from '../src/field/services';
@@ -80,25 +80,6 @@ describe('after an outcome', () => {
   });
   it('No show still says the slot', () => {
     expect(buildMessage(messageFor('no_show', a, DEFAULT_SETTINGS, scheduleFor(DEFAULT_SETTINGS), false))).toBe('4-5 ns');
-  });
-});
-
-describe('the live card', () => {
-  it('is the real next stop and its leave-by time', () => {
-    const d = world();
-    const v = fieldView(d, at('14:00'));
-    const card = nextCard(v.plan)!;
-    expect(card).toMatchObject({ name: 'Ann Test', stopsAfter: 1 });
-    expect(new Date(card.startsAt)).toEqual(at('16:00'));
-    expect(card.leaveAt).toBe(card.startsAt - card.driveMin * 60_000);
-  });
-  it('follows where he said he is going', () => {
-    const d = world();
-    const gone = applyChanges(d, headTo(DAY, 'a1', existingOf(d), makeCtx(d, at('15:00'))));
-    expect(fieldView(gone, at('15:00')).plan).toMatchObject({ started: true, next: { id: 'a1' } });
-  });
-  it('is empty when nothing is left to drive to', () => {
-    expect(nextCard(fieldView({ ...world(), appointments: [] }, at('14:00')).plan)).toBeNull();
   });
 });
 

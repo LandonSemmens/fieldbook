@@ -4,7 +4,7 @@
  * signal nothing is lost: the list and the rough plan are already there.
  */
 import { applyChanges } from '@fieldbook/core/apply';
-import { fromMinutes, type ISODate, toISODate, toMinutes } from '@fieldbook/core/dates';
+import { type ISODate, toISODate } from '@fieldbook/core/dates';
 import { type DayPlan, keepRoads, placeOf, planDay, pointsOf, wayAhead } from '@fieldbook/core/day-plan';
 import { areaFrom, placeStop } from '@fieldbook/core/geocode';
 import { askLine, askTimes, needsRoads, orderKey, readLine, readTimes, roadsOf, uniquePoints } from '@fieldbook/core/roads';
@@ -13,7 +13,7 @@ import { saveGroup, settingsOf } from '@fieldbook/core/settings';
 import { useContext, useEffect, useMemo } from 'react';
 import { type AppData, makeCtx, scheduleOfData } from '../data';
 import type { LiveData } from '../live';
-import { askRoads, FieldContext, isLooking, lookUp, type NextStopCard, useFieldNews } from './services';
+import { askRoads, FieldContext, isLooking, lookUp, useFieldNews } from './services';
 
 export const existingOf = (d: AppData) => ({ appointments: d.appointments, callbacks: d.callbacks, routeDays: d.route_days, routeStops: d.route_stops });
 
@@ -107,28 +107,9 @@ export function useDrawnRoad(plan: DayPlan, live: Pick<LiveData, 'update' | 'now
   }, [wanted, roads, live, plan.day]);
 }
 
-/** What the widget and the live card show. */
-export function nextCard(plan: DayPlan): NextStopCard | null {
-  const s = plan.next;
-  if (!s || !plan.isToday || !s.arrival) return null;
-  const at = (hhmm: string) => new Date(`${plan.day}T${hhmm}:00`).getTime();
-  const drive = s.legMin ?? 0;
-  return {
-    name: s.lead?.name ?? 'Next stop',
-    street: s.appointment.address ?? s.lead?.address ?? '',
-    startsAt: at(s.time ?? s.arrival),
-    leaveAt: at(plan.leaveBy?.time ?? fromMinutes(Math.max(0, toMinutes(s.arrival) - drive))),
-    driveMin: drive,
-    stopsAfter: plan.stops.filter((x) => (x.state === 'ahead' || x.state === 'now') && x.id !== s.id && x.place > s.place).length,
-  };
-}
-
-/** Runs wherever he is in the app, so the widget is right without opening Field. */
+/** Runs wherever he is in the app, so the day is ready before he opens Field. */
 export function FieldKeeper({ data, now, live }: { data: AppData; now: Date; live: Pick<LiveData, 'update' | 'now'> }) {
   const plan = useDayPlan(data, now, toISODate(now));
   useKeepDay(plan, data, live);
-  const { live: card } = useContext(FieldContext);
-  const text = JSON.stringify(nextCard(plan));
-  useEffect(() => card?.next(JSON.parse(text) as NextStopCard | null), [card, text]);
   return null;
 }

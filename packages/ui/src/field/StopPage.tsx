@@ -11,7 +11,7 @@ import { headTo, holdStop } from '@fieldbook/core/day-plan';
 import { editAppointment } from '@fieldbook/core/person-edit';
 import type { Appointment, Lead, VisitOutcome } from '@fieldbook/core/schema';
 import { type ExtraOutcome, outcomeName } from '@fieldbook/core/settings';
-import { useContext, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '../components/Button';
 import { Icon, type IconName } from '../components/icons';
 import { type AppData, makeCtx } from '../data';
@@ -20,10 +20,10 @@ import type { LiveData } from '../live';
 import { useSettings } from '../settings';
 import { SheetFrame } from '../sheet/Frame';
 import { GoButton } from './GoButton';
-import { existingOf, nextCard, useDayPlan, useKeepDay } from './keep';
+import { existingOf, useDayPlan, useKeepDay } from './keep';
 import { type Move, Reschedule } from './Reschedule';
 import { SaleEditor } from './SaleEditor';
-import { FieldContext } from './services';
+import { droveOff } from '../widgets/signs';
 import { After, Hold, Where, Who } from './StopParts';
 import { useStopWork } from './useStopWork';
 import './field.css';
@@ -95,7 +95,6 @@ export function StopPage(props: StopPageProps) {
 
 function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onStop, onPin, appointment: a, lead }: StopPageProps & { appointment: Appointment; lead: Lead }) {
   const { settings } = useSettings();
-  const services = useContext(FieldContext);
   const plan = useDayPlan(data, now, day);
   useKeepDay(plan, data, live);
   const work = useStopWork(a.id, data, live);
@@ -137,8 +136,7 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
   const go = () => {
     if (!plan.isToday || !plan.started || stop?.state !== 'ahead') return;
     live.apply(headTo(day, a.id, existingOf(data), ctx()));
-    const card = plan.next?.id === a.id ? nextCard(plan) : null;
-    if (card) services.live?.start(card);
+    droveOff();
   };
 
   if (moving) return <Reschedule data={data} now={now} appointment={a} lead={lead} layout={layout} problem={work.problem} onMove={move} onBack={() => (work.clear(), setMoving(false))} />;
