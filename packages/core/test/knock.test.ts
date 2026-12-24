@@ -27,6 +27,8 @@ const door = (over: Partial<Door> = {}): Door => ({
   notes: null,
   lead_id: null,
   hidden_at: null,
+  knocks: null,
+  removed_at: null,
   ...over,
 });
 const run = (d: KnockedDoor, action: DoorAction, others: Door[] = [], existing: Existing = noExisting()) =>

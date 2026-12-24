@@ -84,6 +84,20 @@ export function editPerson(lead: Lead, edit: PersonEdit, existing: Pick<Existing
   return changes;
 }
 
+/**
+ * Takes someone off his list (and brings them back). They are hidden, never
+ * deleted: their history stays, and hiding closes their callbacks, since there
+ * is nobody to call. Bringing them back does not reopen those.
+ */
+export function setOffList(lead: Pick<Lead, 'id' | 'archived_at'>, off: boolean, existing: Pick<Existing, 'callbacks'>, ctx: Ctx): ChangeSet {
+  const changes = emptyChanges();
+  if (off === Boolean(lead.archived_at)) return changes;
+  const iso = ctx.now.toISOString();
+  changes.update.leads.push({ id: lead.id, patch: { archived_at: off ? iso : null, updated_at: iso } });
+  if (off) closeOpenCallbacks(lead.id, 'cancelled', { appointments: [], routeDays: [], routeStops: [], callbacks: existing.callbacks }, ctx, changes);
+  return changes;
+}
+
 // ------------------------------------------------------------------ bookings
 
 export interface AppointmentEdit {

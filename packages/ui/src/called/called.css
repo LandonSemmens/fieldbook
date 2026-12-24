@@ -1,0 +1,57 @@
+.fb-before {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--fb-line);
+  border-left: 5px solid var(--fb-blue);
+  background: var(--fb-surface);
+}
+.fb-before[data-stop] {
+  border-left-color: var(--fb-red);
+}
+.fb-before__stop {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--fb-red-tint);
+  color: var(--fb-red-deep);
+}
+.fb-before__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fb-before__wrong {
+  margin: 0;
+  color: var(--fb-red-deep);
+  font-weight: 600;
+}
+.fb-before__who {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--fb-line);
+}
+.fb-before__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fb-before__row > button {
+  min-height: 44px;
+  flex: none;
+}
+.fb-before__calls {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

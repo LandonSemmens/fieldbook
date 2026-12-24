@@ -98,7 +98,7 @@ export async function getPerson(call: Call, a: { person_id: string }): Promise<T
       calls: newest(calls).map((c) => ({ at: when(c.at), outcome: c.outcome, notes: c.notes, seconds: c.duration_s, call_id: c.callreview_call_id })),
       visits: newest(visits).map(showVisit),
       sales: newest(sales).map((s) => showSale(s)),
-      doors: doors.map(showDoor),
+      doors: doors.filter((d) => !d.removed_at).map(showDoor),
     },
   };
 }
@@ -139,7 +139,7 @@ export async function findDoors(call: Call, a: { search?: string; place_id?: str
     buildings: p.buildings,
     progress: progressText(placeProgress(doors.filter((d) => d.place_id === p.id))),
   });
-  if (a.place_id) return { data: { place: showPlace(await call.one('places', a.place_id, 'place')), doors: doors.map(showDoor) } };
+  if (a.place_id) return { data: { place: showPlace(await call.one('places', a.place_id, 'place')), doors: doors.filter((d) => !d.removed_at).map(showDoor) } };
   const open = places.filter((p) => !p.archived_at);
   if (!a.search?.trim()) return { data: open.map(showPlace) };
   const hits = searchPlaces(a.search, open, doors);

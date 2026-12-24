@@ -357,6 +357,213 @@ function scheduleProblem(s) {
 	return null;
 }
 
+// packages/core/src/duplicates.ts
+const LOCAL_AREA_CODE = "251";
+/** Last 10 digits; a 7-digit number gets 251 in front. Null if it is not a phone number. */
+function normalizePhone(phone) {
+	if (!phone) return null;
+	let d = phone.replace(/\D/g, "");
+	if (d.length === 11 && d.startsWith("1")) d = d.slice(1);
+	if (d.length === 7) d = LOCAL_AREA_CODE + d;
+	return d.length === 10 ? d : null;
+}
+const NICKNAMES = {
+	bill: "william",
+	will: "william",
+	billy: "william",
+	liam: "william",
+	bob: "robert",
+	rob: "robert",
+	bobby: "robert",
+	mike: "michael",
+	mikey: "michael",
+	jim: "james",
+	jimmy: "james",
+	jamie: "james",
+	tony: "anthony",
+	chris: "christopher",
+	kate: "katherine",
+	katie: "katherine",
+	kathy: "katherine",
+	liz: "elizabeth",
+	beth: "elizabeth",
+	betty: "elizabeth",
+	dan: "daniel",
+	danny: "daniel",
+	dave: "david",
+	joe: "joseph",
+	joey: "joseph",
+	tom: "thomas",
+	tommy: "thomas",
+	steve: "steven",
+	stephen: "steven",
+	matt: "matthew",
+	nick: "nicholas",
+	sam: "samuel",
+	ben: "benjamin",
+	jen: "jennifer",
+	jenny: "jennifer",
+	pam: "pamela",
+	sue: "susan",
+	patty: "patricia",
+	pat: "patricia",
+	ed: "edward",
+	eddie: "edward",
+	ray: "raymond",
+	rick: "richard",
+	rich: "richard",
+	dick: "richard",
+	larry: "lawrence"
+};
+const UNKNOWN = /* @__PURE__ */ new Set([
+	"idk",
+	"unknown",
+	"?",
+	"??"
+]);
+/** "Polly & Ed Grant" -> [{polly, grant}, {edward, grant}]. "IDK Price" -> [{null, price}]. */
+function parseNames(raw) {
+	const cleaned = raw.toLowerCase().replace(/\band\b/g, "&").replace(/[.'’-]/g, "").replace(/[^a-z&?\s]/g, " ").trim();
+	if (!cleaned) return [];
+	const parts = cleaned.split("&").map((p) => p.split(/\s+/).filter(Boolean)).filter((p) => p.length > 0);
+	const lastWordOfLast = parts.at(-1)?.at(-1);
+	const sharedLast = lastWordOfLast && !UNKNOWN.has(lastWordOfLast) ? lastWordOfLast : null;
+	const nick = (w) => w ? NICKNAMES[w] ?? w : null;
+	return parts.map((words, i) => {
+		const w = words.map((x) => UNKNOWN.has(x) ? null : x);
+		const isLastPart = i === parts.length - 1;
+		if (w.length === 1) return isLastPart ? {
+			first: null,
+			last: w[0] ?? null
+		} : {
+			first: nick(w[0] ?? null),
+			last: sharedLast
+		};
+		return {
+			first: nick(w[0] ?? null),
+			last: w.at(-1) ?? null
+		};
+	});
+}
+const SUFFIXES = {
+	road: "rd",
+	street: "st",
+	drive: "dr",
+	avenue: "ave",
+	av: "ave",
+	lane: "ln",
+	court: "ct",
+	circle: "cir",
+	boulevard: "blvd",
+	highway: "hwy",
+	hiway: "hwy",
+	place: "pl",
+	parkway: "pkwy",
+	trail: "trl",
+	terrace: "ter",
+	way: "way",
+	loop: "loop",
+	north: "n",
+	south: "s",
+	east: "e",
+	west: "w"
+};
+function normalizeAddress(address) {
+	if (!address) return null;
+	const words = address.toLowerCase().replace(/[.,#]/g, " ").split(/\s+/).filter(Boolean).map((w) => SUFFIXES[w] ?? w);
+	return words.length ? words.join(" ") : null;
+}
+/** House number + first street word: "2207 Hollow Bend Rd" and "2207 hollow bend road" share "2207 hollow". */
+function addressKey(norm) {
+	const m = /^(\d+[a-z]?)\s+(\S+)/.exec(norm);
+	return m ? `${m[1]} ${m[2]}` : null;
+}
+function editDistance(a, b) {
+	if (a === b) return 0;
+	const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+	for (let i = 1; i <= a.length; i++) {
+		let diag = prev[0];
+		prev[0] = i;
+		for (let j = 1; j <= b.length; j++) {
+			const up = prev[j];
+			prev[j] = Math.min(up + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+			diag = up;
+		}
+	}
+	return prev[b.length];
+}
+function compareNames(a, b) {
+	let best = null;
+	const rank = {
+		name: 3,
+		"similar-name": 2,
+		"last-name": 1
+	};
+	for (const x of a) for (const y of b) {
+		if (!x.last || !y.last) continue;
+		if (!(x.last === y.last || x.last.length > 4 && editDistance(x.last, y.last) <= 1)) continue;
+		let m = "last-name";
+		if (x.first && y.first) {
+			if (x.first === y.first && x.last === y.last) m = "name";
+			else if (x.first === y.first || editDistance(x.first, y.first) <= 1 || x.first[0] === y.first[0] && (x.first.length === 1 || y.first.length === 1)) m = "similar-name";
+		} else m = "similar-name";
+		if (!best || rank[m] > rank[best]) best = m;
+	}
+	return best;
+}
+function compare(a, b) {
+	const reasons = [];
+	const pa = normalizePhone(a.phone);
+	const pb = normalizePhone(b.phone);
+	const phone = pa !== null && pa === pb;
+	if (phone) reasons.push("phone");
+	const name = compareNames(parseNames(a.name), parseNames(b.name));
+	if (name) reasons.push(name);
+	const na = normalizeAddress(a.address);
+	const nb = normalizeAddress(b.address);
+	const address = na !== null && nb !== null && (na === nb || addressKey(na) !== null && addressKey(na) === addressKey(nb));
+	if (address) reasons.push("address");
+	if (phone) return {
+		level: "same",
+		reasons
+	};
+	if (name === "name" && address) return {
+		level: "same",
+		reasons
+	};
+	if (address && name) return {
+		level: "likely",
+		reasons
+	};
+	if (name === "name") return {
+		level: "likely",
+		reasons
+	};
+	if (name === "similar-name" || address) return {
+		level: "maybe",
+		reasons
+	};
+	return null;
+}
+const LEVEL_RANK = {
+	same: 3,
+	likely: 2,
+	maybe: 1
+};
+/** Existing leads that may be the same person as `candidate`, strongest first. */
+function findDuplicates(candidate, leads) {
+	const out = [];
+	for (const lead of leads) {
+		if (candidate.id && lead.id === candidate.id) continue;
+		const m = compare(candidate, lead);
+		if (m) out.push({
+			lead,
+			...m
+		});
+	}
+	return out.sort((x, y) => LEVEL_RANK[y.level] - LEVEL_RANK[x.level]);
+}
+
 // packages/core/src/tries.ts
 /**
 * What each key under "No time picked?" does next (the status line on the
@@ -379,6 +586,560 @@ function nextTry(outcome, now, dueTime) {
 		date: callDayAfter(toISODate(now), outcome === "no_answer" ? 1 : 2),
 		time: dueTime || clockOf(now)
 	};
+}
+
+// packages/core/src/facts.ts
+/**
+* "Good to know": personal details to ask about. Three rules:
+*  - never anything about health, money trouble, legal trouble, or an ID or
+*    bank number, whoever is adding it;
+*  - once undone, a fact is never added again, even reworded a little;
+*  - the same fact is not saved twice.
+* The word list errs on the side of leaving things out: a missed fact costs
+* nothing, a saved health fact does.
+*/
+const BLOCKED = [
+	["health", /\b(health|medical|medicines?|medications?|meds|prescriptions?|pills?|insulin|inhaler|oxygen|doctors?|surger(y|ies)|surgical|hospitali[sz]ed|(in|to|from) the (hospital|er|icu)|hospice|diagnos\w*|diseases?|illness|ill|sick(ness)?|symptoms?|cancer|chemo\w*|tumou?rs?|diabet\w*|strokes?|heart (attack|condition|trouble|problems?|failure|surgery)|bad heart|cardiac|blood pressure|cholesterol|kidneys?|dialysis|liver|lungs?|copd|asthma|seizures?|epilep\w*|arthritis|dementia|alzheimer\w*|parkinson\w*|depress(ed|ion)|anxiety|bipolar|ptsd|therap(y|ist)|rehab|addict(ed|ion)?|alcoholic|sober|disab(led|ility)|wheelchair|pregnan\w*|miscarriage|smok(es|er|ing)|vap(es|ing)|overweight|obes\w*|broke (his|her|their|a) \w+|injur(y|ies|ed)|transplant|pacemaker|hiv|aids|medicare|medicaid)\b/i],
+	["money", /\b(bankrupt\w*|foreclos\w*|evict\w*|repossess\w*|repo'?d|debts?|in collections|behind on|can'?t afford|cannot afford|broke|payday loan|late on (the )?(rent|bills|mortgage|payments?)|credit score|bad credit|laid off|lost (his|her|their) job|food stamps|welfare|garnishment|overdrawn)\b/i],
+	["legal", /\b(arrest\w*|jail|prison|probation|parole|felon\w*|convict\w*|charged with|lawsuits?|sued|suing|court (date|case|hearing|order)|(in|to) court|custody|divorc\w*|restraining order|dui|dwi|warrant|bail|immigration|undocumented|deport\w*)\b/i],
+	["number", /\b\d{7,}\b|\b\d{3}[- .]\d{2}[- .]\d{4}\b|\b\d{3}[- .]\d{4}\b|\b\d{4}([ -]\d{4}){2,}\b|\b(social security|ssn|license number|passport|routing|account number|card number|policy number|pin number|password)\b/i]
+];
+const REFUSED_TEXT = {
+	health: "Health details are never saved.",
+	money: "Money trouble is never saved.",
+	legal: "Legal trouble is never saved.",
+	number: "ID, bank and phone numbers are never saved here."
+};
+/** Why this must not be saved, or null if it is fine. */
+function refusedAs(text) {
+	const plain = text.replace(/’/g, "'");
+	return BLOCKED.find(([, re]) => re.test(plain))?.[0] ?? null;
+}
+const FILLER = new Set("a an the is are was were be been has have had his her their he she they him them my our of to in on at for and with who that this named called name just some it its s".split(" "));
+function keyWords(text) {
+	return new Set(text.toLowerCase().replace(/['’]/g, "").split(/[^a-z0-9]+/).filter((w) => w && !FILLER.has(w)));
+}
+/** "Dog: Pepper, a lab" and "has a lab named Pepper, a dog" are the same; so is one that contains the other. */
+function sameFact(a, b) {
+	const x = keyWords(a);
+	const y = keyWords(b);
+	const [small, big] = x.size <= y.size ? [x, y] : [y, x];
+	if (small.size === 0) return big.size === 0;
+	if (small.size === 1 && big.size > 1) return false;
+	return [...small].every((w) => big.has(w));
+}
+/** `existing` must include undone facts: that is how Undo sticks. */
+function addFact(input, existing, ctx) {
+	const text = input.text.trim().replace(/\s+/g, " ");
+	if (!text) return {
+		saved: false,
+		why: "empty",
+		message: "Type something first."
+	};
+	const refused = refusedAs(text);
+	if (refused) return {
+		saved: false,
+		why: refused,
+		message: REFUSED_TEXT[refused]
+	};
+	const same = existing.filter((f) => f.lead_id === input.leadId && sameFact(f.text, text));
+	if (same.some((f) => f.undone_at)) return {
+		saved: false,
+		why: "undone",
+		message: "You undid this one before."
+	};
+	if (same.length) return {
+		saved: false,
+		why: "already-saved",
+		message: "Already saved."
+	};
+	const changes = emptyChanges();
+	changes.insert.facts.push({
+		id: ctx.newId(),
+		...stamp(ctx),
+		lead_id: input.leadId,
+		kind: input.kind,
+		text,
+		source: input.source ?? "typed",
+		callreview_call_id: input.callReviewCallId ?? null,
+		call_at_s: input.callAtS ?? null,
+		undone_at: null
+	});
+	return {
+		saved: true,
+		changes
+	};
+}
+
+// packages/core/src/settings.ts
+/**
+* His settings: how Fieldbook is set up for him, one row per person, synced.
+*
+* Every default is what the app did before settings existed, so nothing
+* changes until he changes it. A group that can't be read (an older version,
+* a typo) falls back to its default and the rest are kept: opening the app
+* never fails on a setting.
+*
+* Settings belong to the signed-in agent. They are never something an AI app
+* can read through a write tool or change: the connector has no tool for them
+* and the database refuses an AI app's write (limit_ai_apps).
+*/
+const GROUPS$1 = [
+	"schedule",
+	"messages",
+	"reminders",
+	"look",
+	"menus",
+	"lists",
+	"outcomes",
+	"driving",
+	"printed",
+	"confirm",
+	"goals",
+	"recording",
+	"history"
+];
+const TEXT_SIZES = [
+	"small",
+	"normal",
+	"large",
+	"larger"
+];
+const DENSITIES = ["roomy", "compact"];
+const ACCENTS = [
+	"blue",
+	"teal",
+	"purple",
+	"graphite"
+];
+const PHONE_TAB_IDS = [
+	"calls",
+	"field",
+	"knock",
+	"leads"
+];
+const DESKTOP_SECTION_IDS = [
+	"calls",
+	"field",
+	"knock",
+	"leads",
+	"review",
+	"scripts",
+	"groupme",
+	"ask",
+	"more",
+	"settings"
+];
+const LEAD_COLUMNS = [
+	"phone",
+	"where",
+	"status",
+	"has",
+	"ask"
+];
+const STAT_IDS = [
+	"dials",
+	"talked",
+	"booked"
+];
+const MAP_APPS = [
+	"google",
+	"apple",
+	"waze"
+];
+const FORGET_CHOICES = [
+	3,
+	6,
+	12,
+	0
+];
+const clone = (v) => JSON.parse(JSON.stringify(v));
+/** Exactly what the app did before settings existed. */
+const DEFAULT_SETTINGS = {
+	schedule: {
+		days: [
+			1,
+			2,
+			3,
+			4,
+			5,
+			6
+		],
+		weekday: [{
+			start: "12:00",
+			end: "15:00"
+		}, ...[
+			15,
+			16,
+			17,
+			18,
+			19,
+			20
+		].map((h) => ({
+			start: `${h}:00`,
+			end: `${h + 1}:00`
+		}))],
+		weekend: [
+			8,
+			9,
+			10,
+			11,
+			12,
+			13,
+			14,
+			15
+		].map((h) => ({
+			start: `${String(h).padStart(2, "0")}:00`,
+			end: `${String(h + 1).padStart(2, "0")}:00`
+		})),
+		seats: 3,
+		visitMinutes: 45
+	},
+	messages: {
+		ottn: "ask",
+		virtWord: "virt",
+		ottnWord: "ottn"
+	},
+	reminders: {
+		minutes: 10,
+		virtuals: true,
+		callbacks: false,
+		visits: false,
+		checkinDays: 0
+	},
+	look: {
+		textSize: "normal",
+		accent: "blue",
+		density: "roomy"
+	},
+	menus: {
+		phoneOrder: [...PHONE_TAB_IDS],
+		phoneHidden: [],
+		phoneFirst: "calls",
+		desktopOrder: [...DESKTOP_SECTION_IDS],
+		desktopHidden: [],
+		desktopFirst: "calls"
+	},
+	lists: {
+		leadColumns: [...LEAD_COLUMNS],
+		stats: [...STAT_IDS]
+	},
+	outcomes: {
+		names: {},
+		hidden: [],
+		extra: []
+	},
+	driving: {
+		mapApp: "google",
+		startAddress: "",
+		startLat: null,
+		startLng: null,
+		extraMinutes: 0
+	},
+	printed: {
+		name: "",
+		why: "",
+		blankRows: 2
+	},
+	confirm: {
+		on: true,
+		body: "Hi {first}, this is {me}. Just confirming our visit {day} at {time}, {address}. See you then!"
+	},
+	goals: {
+		on: false,
+		dials: 100,
+		booked: 12,
+		signed: 4
+	},
+	recording: {
+		on: false,
+		start: "call"
+	},
+	history: {
+		forgetMonths: 12,
+		released: {}
+	}
+};
+const isObj = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+const text$2 = (v, max, fallback) => typeof v === "string" ? v.slice(0, max) : fallback;
+const bool = (v, fallback) => typeof v === "boolean" ? v : fallback;
+const int = (v, min, max, fallback) => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : fallback;
+const oneOf = (v, list, fallback) => typeof v === "string" && list.includes(v) ? v : fallback;
+const ids = (v, allowed) => Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string" && allowed.includes(x)))] : null;
+const ranges = (v) => Array.isArray(v) && v.every((r) => isObj(r) && typeof r.start === "string" && typeof r.end === "string" && isHHMM(r.start) && isHHMM(r.end)) ? v.map((r) => ({
+	start: r.start,
+	end: r.end
+})).sort((a, b) => toMinutes(a.start) - toMinutes(b.start)) : null;
+/** An order that holds every id exactly once: his order first, anything he left out at the end. */
+function completeOrder(order, all) {
+	const got = ids(order, all) ?? [];
+	return [...got, ...all.filter((x) => !got.includes(x))];
+}
+const readers = {
+	schedule(raw) {
+		const d = DEFAULT_SETTINGS.schedule;
+		const o = isObj(raw) ? raw : {};
+		const days = Array.isArray(o.days) ? [...new Set(o.days.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort() : null;
+		const s = {
+			days: days?.length ? days : clone(d.days),
+			weekday: ranges(o.weekday) ?? clone(d.weekday),
+			weekend: ranges(o.weekend) ?? clone(d.weekend),
+			seats: int(o.seats, 1, 6, d.seats),
+			visitMinutes: int(o.visitMinutes, 5, 480, d.visitMinutes)
+		};
+		return scheduleProblem({
+			...s,
+			blankRows: 2
+		}) ? clone(d) : s;
+	},
+	messages(raw) {
+		const d = DEFAULT_SETTINGS.messages;
+		const o = isObj(raw) ? raw : {};
+		const word = (v, fallback) => {
+			const w = text$2(v, 20, fallback).trim().split(/\s+/)[0] ?? "";
+			return /^[\w+.-]{1,20}$/.test(w) ? w : fallback;
+		};
+		return {
+			ottn: oneOf(o.ottn, [
+				"ask",
+				"always",
+				"never"
+			], d.ottn),
+			virtWord: word(o.virtWord, d.virtWord),
+			ottnWord: word(o.ottnWord, d.ottnWord)
+		};
+	},
+	reminders(raw) {
+		const d = DEFAULT_SETTINGS.reminders;
+		const o = isObj(raw) ? raw : {};
+		return {
+			minutes: int(o.minutes, 0, 120, d.minutes),
+			virtuals: bool(o.virtuals, d.virtuals),
+			callbacks: bool(o.callbacks, d.callbacks),
+			visits: bool(o.visits, d.visits),
+			checkinDays: int(o.checkinDays, 0, 90, d.checkinDays)
+		};
+	},
+	look(raw) {
+		const d = DEFAULT_SETTINGS.look;
+		const o = isObj(raw) ? raw : {};
+		return {
+			textSize: oneOf(o.textSize, TEXT_SIZES, d.textSize),
+			accent: oneOf(o.accent, ACCENTS, d.accent),
+			density: oneOf(o.density, DENSITIES, d.density)
+		};
+	},
+	menus(raw) {
+		const d = DEFAULT_SETTINGS.menus;
+		const o = isObj(raw) ? raw : {};
+		const phoneOrder = completeOrder(o.phoneOrder, PHONE_TAB_IDS);
+		const desktopOrder = completeOrder(o.desktopOrder, DESKTOP_SECTION_IDS);
+		const phoneHidden = (ids(o.phoneHidden, PHONE_TAB_IDS) ?? []).slice(0, PHONE_TAB_IDS.length - 1);
+		const desktopHidden = (ids(o.desktopHidden, DESKTOP_SECTION_IDS) ?? []).filter((x) => x !== "settings");
+		const shown = (order, hidden, first, fallback) => {
+			const list = order.filter((x) => !hidden.includes(x));
+			return typeof first === "string" && list.includes(first) ? first : list[0] ?? fallback;
+		};
+		return {
+			phoneOrder,
+			phoneHidden,
+			phoneFirst: shown(phoneOrder, phoneHidden, o.phoneFirst, d.phoneFirst),
+			desktopOrder,
+			desktopHidden,
+			desktopFirst: shown(desktopOrder, desktopHidden, o.desktopFirst, d.desktopFirst)
+		};
+	},
+	lists(raw) {
+		const d = DEFAULT_SETTINGS.lists;
+		const o = isObj(raw) ? raw : {};
+		const cols = ids(o.leadColumns, LEAD_COLUMNS);
+		const stats = ids(o.stats, STAT_IDS);
+		return {
+			leadColumns: cols ? LEAD_COLUMNS.filter((c) => cols.includes(c)) : [...d.leadColumns],
+			stats: stats ? STAT_IDS.filter((s) => stats.includes(s)) : [...d.stats]
+		};
+	},
+	outcomes(raw) {
+		const o = isObj(raw) ? raw : {};
+		const names = {};
+		if (isObj(o.names)) {
+			for (const [k, v] of Object.entries(o.names)) if (OUTCOME_IDS.includes(k) && typeof v === "string" && v.trim()) names[k] = v.trim().slice(0, 30);
+		}
+		const extra = Array.isArray(o.extra) ? o.extra.filter((e) => isObj(e) && typeof e.id === "string" && typeof e.label === "string" && typeof e.body === "string" && e.label.trim() !== "" && e.body.trim() !== "").slice(0, 6).map((e) => ({
+			id: String(e.id).slice(0, 40),
+			label: String(e.label).trim().slice(0, 30),
+			body: String(e.body).slice(0, 400)
+		})) : [];
+		return {
+			names,
+			hidden: ids(o.hidden, OUTCOME_IDS) ?? [],
+			extra
+		};
+	},
+	driving(raw) {
+		const d = DEFAULT_SETTINGS.driving;
+		const o = isObj(raw) ? raw : {};
+		const num = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null;
+		const lat = num(o.startLat, -90, 90);
+		const lng = num(o.startLng, -180, 180);
+		const address = text$2(o.startAddress, 200, d.startAddress);
+		return {
+			mapApp: oneOf(o.mapApp, MAP_APPS, d.mapApp),
+			startAddress: address,
+			startLat: lat !== null && lng !== null ? lat : null,
+			startLng: lat !== null && lng !== null ? lng : null,
+			extraMinutes: int(o.extraMinutes, 0, 60, d.extraMinutes)
+		};
+	},
+	printed(raw) {
+		const d = DEFAULT_SETTINGS.printed;
+		const o = isObj(raw) ? raw : {};
+		return {
+			name: text$2(o.name, 60, d.name),
+			why: text$2(o.why, 200, d.why),
+			blankRows: int(o.blankRows, 1, 6, d.blankRows)
+		};
+	},
+	confirm(raw) {
+		const d = DEFAULT_SETTINGS.confirm;
+		const o = isObj(raw) ? raw : {};
+		const body = text$2(o.body, 400, d.body);
+		return {
+			on: bool(o.on, d.on),
+			body: body.trim() ? body : d.body
+		};
+	},
+	goals(raw) {
+		const d = DEFAULT_SETTINGS.goals;
+		const o = isObj(raw) ? raw : {};
+		return {
+			on: bool(o.on, d.on),
+			dials: int(o.dials, 0, 2e3, d.dials),
+			booked: int(o.booked, 0, 300, d.booked),
+			signed: int(o.signed, 0, 200, d.signed)
+		};
+	},
+	recording(raw) {
+		const o = isObj(raw) ? raw : {};
+		return {
+			on: bool(o.on, false),
+			start: o.start === "hand" ? "hand" : "call"
+		};
+	},
+	history(raw) {
+		const d = DEFAULT_SETTINGS.history;
+		const o = isObj(raw) ? raw : {};
+		const released = {};
+		if (isObj(o.released)) {
+			for (const [k, v] of Object.entries(o.released)) if (/^\d{10}$/.test(k) && typeof v === "string" && v.length <= 40) released[k] = v;
+		}
+		return {
+			forgetMonths: typeof o.forgetMonths === "number" && FORGET_CHOICES.includes(o.forgetMonths) ? o.forgetMonths : d.forgetMonths,
+			released
+		};
+	}
+};
+const OUTCOME_IDS = [
+	"closed",
+	"no_show",
+	"thinking",
+	"reschedule",
+	"cod_signed",
+	"opai_signed"
+];
+/** The stored text, group by group. Anything unreadable is the default. */
+function resolveSettings(body) {
+	let raw = null;
+	try {
+		raw = body ? JSON.parse(body) : null;
+	} catch {
+		raw = null;
+	}
+	const o = isObj(raw) ? raw : {};
+	return Object.fromEntries(GROUPS$1.map((g) => [g, readers[g](o[g])]));
+}
+/** The rule's schedule: his days, slots and seats, with the printed sheet's blank rows. */
+function scheduleOf(s) {
+	return {
+		...s.schedule,
+		blankRows: s.printed.blankRows
+	};
+}
+const rowOf = /* @__PURE__ */ new WeakMap();
+/** His settings from the synced rows (one per person). Rows that haven't changed give the same object, so screens don't redraw. */
+function settingsOf(rows) {
+	if (!rows) return DEFAULT_SETTINGS;
+	let s = rowOf.get(rows);
+	if (!s) {
+		const newest = [...rows].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
+		s = newest ? resolveSettings(newest.body) : DEFAULT_SETTINGS;
+		rowOf.set(rows, s);
+	}
+	return s;
+}
+const scheduleCache = /* @__PURE__ */ new WeakMap();
+/** The same Schedule object for the same settings, so the slot tables are built once. */
+function scheduleFor(s) {
+	let sch = scheduleCache.get(s);
+	if (!sch) scheduleCache.set(s, sch = scheduleOf(s));
+	return sch;
+}
+
+// packages/core/src/called-before.ts
+const newestFirst = (a, b) => b.at.localeCompare(a.at);
+const byCall = /* @__PURE__ */ new WeakMap();
+/** Calls by number, newest first. Built once per list of calls. */
+function callsByNumber(rows) {
+	let m = byCall.get(rows);
+	if (!m) {
+		m = /* @__PURE__ */ new Map();
+		for (const r of rows) {
+			if (!r.phone || r.hidden_at) continue;
+			const list = m.get(r.phone);
+			if (list) list.push(r);
+			else m.set(r.phone, [r]);
+		}
+		for (const list of m.values()) list.sort(newestFirst);
+		byCall.set(rows, m);
+	}
+	return m;
+}
+/** The row for a call: with a lead, or with a name and a number for someone who never booked. */
+function callRow(input, ctx) {
+	return {
+		id: ctx.newId(),
+		...stamp(ctx),
+		lead_id: input.leadId,
+		phone: normalizePhone(input.phone),
+		name: input.leadId ? null : input.name?.trim() || null,
+		door_id: input.doorId ?? null,
+		at: ctx.now.toISOString(),
+		outcome: input.outcome,
+		notes: input.notes?.trim() || null,
+		script_id: input.scriptId ?? null,
+		duration_s: input.durationS ?? null
+	};
+}
+const firstWord = (s) => (s ?? "").trim().split(/\s+/)[0].toLowerCase();
+/**
+* A person books after earlier calls: the calls to their number that were
+* saved without a lead now belong to them. On a shared number only the calls
+* under their name (or under no name) move. Calls from before he said someone
+* else has the number stay behind.
+*/
+function linkCalls(rows, phone, lead, since, ctx) {
+	const n = normalizePhone(phone);
+	if (!n) return [];
+	const iso = ctx.now.toISOString();
+	const mine = firstWord(lead.name);
+	return (callsByNumber(rows).get(n) ?? []).filter((r) => !r.lead_id && (!since || r.at >= since) && (!r.name || firstWord(r.name) === mine)).map((r) => ({
+		id: r.id,
+		patch: {
+			lead_id: lead.id,
+			name: null,
+			updated_at: iso
+		}
+	}));
 }
 
 // packages/core/src/booking.ts
@@ -421,6 +1182,7 @@ function emptyChanges() {
 			leads: [],
 			callbacks: [],
 			appointments: [],
+			places: [],
 			doors: [],
 			facts: [],
 			source_docs: [],
@@ -574,11 +1336,23 @@ const ATTEMPT_OUTCOME = {
 /** End of a call on the Call Clinic screen. */
 function resolveCall(person, action, existing, ctx, extras = {}) {
 	const changes = emptyChanges();
-	if ("draft" in person && action.kind === "outcome") return {
-		saved: false,
-		leadId: null,
-		changes
-	};
+	if ("draft" in person && action.kind === "outcome") {
+		if (!extras.noCall) changes.insert.call_attempts.push(callRow({
+			leadId: null,
+			phone: extras.phone ?? person.draft.phone,
+			name: person.draft.name,
+			doorId: extras.doorId,
+			outcome: action.outcome,
+			notes: action.notes,
+			scriptId: extras.scriptId,
+			durationS: extras.durationS
+		}, ctx));
+		return {
+			saved: false,
+			leadId: null,
+			changes
+		};
+	}
 	let lead;
 	if ("draft" in person) {
 		const row = newLeadFromDraft(person.draft, ctx);
@@ -598,16 +1372,21 @@ function resolveCall(person, action, existing, ctx, extras = {}) {
 	else if (action.kind === "callback") addCallback(lead.id, action, existing, ctx, changes);
 	else if (action.outcome === "not_interested" || action.outcome === "wrong_number") closeOpenCallbacks(lead.id, "cancelled", existing, ctx, changes);
 	else tryAgain(lead.id, action.outcome, existing, ctx, changes);
-	if (!extras.noCall) changes.insert.call_attempts.push({
-		id: ctx.newId(),
-		...stamp(ctx),
-		lead_id: lead.id,
-		at: ctx.now.toISOString(),
+	const phone = extras.phone ?? ("draft" in person ? person.draft.phone : person.lead.phone);
+	if (!extras.noCall) changes.insert.call_attempts.push(callRow({
+		leadId: lead.id,
+		phone,
+		doorId: extras.doorId,
 		outcome: ATTEMPT_OUTCOME[action.kind] ?? action.outcome,
-		notes: action.kind === "outcome" ? action.notes?.trim() || null : null,
-		script_id: extras.scriptId ?? null,
-		duration_s: extras.durationS ?? null
-	});
+		notes: action.kind === "outcome" ? action.notes : null,
+		scriptId: extras.scriptId,
+		durationS: extras.durationS
+	}, ctx));
+	const nn = normalizePhone(phone);
+	if ("draft" in person && existing.calls && nn) changes.update.call_attempts.push(...linkCalls(existing.calls, phone, {
+		id: lead.id,
+		name: person.draft.name
+	}, existing.released?.[nn] ?? null, ctx));
 	assertLeadRule(changes);
 	return {
 		saved: true,
@@ -1848,7 +2627,7 @@ var SQLiteTextJson = class extends SQLiteColumn {
 		return JSON.stringify(value);
 	}
 };
-function text$2(a, b = {}) {
+function text$1(a, b = {}) {
 	const { name, config } = getColumnNameAndConfig(a, b);
 	if (config.mode === "json") return new SQLiteTextJsonBuilder(name);
 	return new SQLiteTextBuilder(name, config);
@@ -1862,7 +2641,7 @@ function getSQLiteColumnBuilders() {
 		integer,
 		numeric,
 		real,
-		text: text$2
+		text: text$1
 	};
 }
 
@@ -1920,10 +2699,10 @@ const sqliteTable = (name, columns, extraConfig) => {
 /** Fresh builders per table (Drizzle builders must not be shared). */
 function owned() {
 	return {
-		id: text$2("id").primaryKey(),
-		owner_id: text$2("owner_id").notNull(),
-		created_at: text$2("created_at").notNull(),
-		updated_at: text$2("updated_at").notNull()
+		id: text$1("id").primaryKey(),
+		owner_id: text$1("owner_id").notNull(),
+		created_at: text$1("created_at").notNull(),
+		updated_at: text$1("updated_at").notNull()
 	};
 }
 /** A whole number that starts at 0: 0/1 flags, and counts. */
@@ -2060,58 +2839,67 @@ const STOP_STATUSES = [
 const leads = sqliteTable("leads", {
 	...owned(),
 	/** As he writes it: one person, or a household ("Polly & Ed Grant"). */
-	name: text$2("name").notNull(),
-	phone: text$2("phone"),
+	name: text$1("name").notNull(),
+	phone: text$1("phone"),
 	/** Street address, or a stand-in such as a restaurant. No city or ZIP on his sheet. */
-	address: text$2("address"),
+	address: text$1("address"),
 	lat: real("lat"),
 	lng: real("lng"),
-	geo_source: text$2("geo_source", { enum: GEO_SOURCES }),
+	geo_source: text$1("geo_source", { enum: GEO_SOURCES }),
 	possible: flag("possible"),
 	/** Referral chain: the lead who sent him here. */
-	sponsor_lead_id: text$2("sponsor_lead_id"),
+	sponsor_lead_id: text$1("sponsor_lead_id"),
 	/** Sponsor as written: "Marcus Lee, brother", "Dad". */
-	sponsor_text: text$2("sponsor_text"),
+	sponsor_text: text$1("sponsor_text"),
 	/** Spot-it details: car, house. */
-	spot_it: text$2("spot_it"),
-	notes: text$2("notes"),
+	spot_it: text$1("spot_it"),
+	notes: text$1("notes"),
 	/** Picks the script automatically. */
-	lead_type: text$2("lead_type", { enum: LEAD_TYPES }).notNull().$defaultFn(() => "referral"),
-	source: text$2("source", { enum: LEAD_SOURCES }).notNull().$defaultFn(() => "call"),
+	lead_type: text$1("lead_type", { enum: LEAD_TYPES }).notNull().$defaultFn(() => "referral"),
+	source: text$1("source", { enum: LEAD_SOURCES }).notNull().$defaultFn(() => "call"),
 	do_not_contact: flag("do_not_contact"),
 	/** "DNC" on his sheet. No phone calls or callbacks; he can still visit. */
 	do_not_call: flag("do_not_call"),
 	/** The last visit or virtual where they met. Calls and no-shows never move it. The 1-year date is worked out from it (checkin.ts). */
-	last_met_at: text$2("last_met_at"),
+	last_met_at: text$1("last_met_at"),
 	/** "Later" on the 1-year list: not before this day. Meeting again makes it moot. */
-	checkin_later_until: text$2("checkin_later_until"),
+	checkin_later_until: text$1("checkin_later_until"),
 	/** Hidden instead of deleted. Nothing is permanently deleted through the connector. */
-	archived_at: text$2("archived_at")
+	archived_at: text$1("archived_at"),
+	/** Ids (comma-separated) of people he said are not this person, so "possible duplicate" never offers them again (people.ts). */
+	not_same_as: text$1("not_same_as")
 });
 const call_attempts = sqliteTable("call_attempts", {
 	...owned(),
-	lead_id: text$2("lead_id").notNull(),
-	at: text$2("at").notNull(),
-	outcome: text$2("outcome", { enum: CALL_OUTCOMES }).notNull(),
-	notes: text$2("notes"),
-	script_id: text$2("script_id"),
+	/** Empty for a call to someone who never booked: they are not a lead and never show in Leads (called-before.ts). */
+	lead_id: text$1("lead_id"),
+	/** The number called, last 10 digits (normalizePhone). What brings the person up the next time. */
+	phone: text$1("phone"),
+	/** What he typed for someone who is not a lead. */
+	name: text$1("name"),
+	/** The door, when he called someone he found knocking. */
+	door_id: text$1("door_id"),
+	at: text$1("at").notNull(),
+	outcome: text$1("outcome", { enum: CALL_OUTCOMES }).notNull(),
+	notes: text$1("notes"),
+	script_id: text$1("script_id"),
 	/** The Call Review recording, which lives only on the Windows PC (Phase 7). */
-	callreview_call_id: text$2("callreview_call_id"),
+	callreview_call_id: text$1("callreview_call_id"),
 	duration_s: integer("duration_s"),
 	/** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
-	hidden_at: text$2("hidden_at")
+	hidden_at: text$1("hidden_at")
 });
 /** Feeds the Call Clinic list: due today and overdue, then later this week. */
 const callbacks = sqliteTable("callbacks", {
 	...owned(),
-	lead_id: text$2("lead_id").notNull(),
-	due_date: text$2("due_date").notNull(),
-	due_time: text$2("due_time"),
-	status: text$2("status", { enum: CALLBACK_STATUSES }).notNull().$defaultFn(() => "open"),
-	note: text$2("note"),
-	closed_at: text$2("closed_at"),
+	lead_id: text$1("lead_id").notNull(),
+	due_date: text$1("due_date").notNull(),
+	due_time: text$1("due_time"),
+	status: text$1("status", { enum: CALLBACK_STATUSES }).notNull().$defaultFn(() => "open"),
+	note: text$1("note"),
+	closed_at: text$1("closed_at"),
 	/** Set when a booking closed this callback. */
-	appointment_id: text$2("appointment_id")
+	appointment_id: text$1("appointment_id")
 });
 /**
 * Something on a day. Booked on the two-day board it holds a slot and a seat.
@@ -2121,149 +2909,153 @@ const callbacks = sqliteTable("callbacks", {
 */
 const appointments = sqliteTable("appointments", {
 	...owned(),
-	lead_id: text$2("lead_id").notNull(),
-	day: text$2("day").notNull(),
-	kind: text$2("kind", { enum: APPOINTMENT_KINDS }).notNull().$defaultFn(() => "visit"),
+	lead_id: text$1("lead_id").notNull(),
+	day: text$1("day").notNull(),
+	kind: text$1("kind", { enum: APPOINTMENT_KINDS }).notNull().$defaultFn(() => "visit"),
 	/** Slot start, 'HH:MM' (see slots.ts): '12:00' is the 12-3 slot on weekdays. Empty when it has no seat. */
-	slot: text$2("slot"),
+	slot: text$1("slot"),
 	/** 1, 2 or 3. Empty exactly when slot is. */
 	seat: integer("seat"),
-	exact_time: text$2("exact_time"),
+	exact_time: text$1("exact_time"),
 	length_min: integer("length_min").notNull(),
-	address: text$2("address"),
-	status: text$2("status", { enum: APPOINTMENT_STATUSES }).notNull().$defaultFn(() => "booked"),
-	rescheduled_from: text$2("rescheduled_from"),
+	address: text$1("address"),
+	status: text$1("status", { enum: APPOINTMENT_STATUSES }).notNull().$defaultFn(() => "booked"),
+	rescheduled_from: text$1("rescheduled_from"),
 	/** The day-sheet photo this row was read from, if any. */
-	source_doc_id: text$2("source_doc_id"),
-	notes: text$2("notes"),
+	source_doc_id: text$1("source_doc_id"),
+	notes: text$1("notes"),
 	/** Where the visit is, when its address isn't the person's own (places.ts). Empty otherwise. */
 	lat: real("lat"),
 	lng: real("lng")
 });
 const visits = sqliteTable("visits", {
 	...owned(),
-	lead_id: text$2("lead_id").notNull(),
-	appointment_id: text$2("appointment_id"),
-	at: text$2("at").notNull(),
-	outcome: text$2("outcome", { enum: VISIT_OUTCOMES }).notNull(),
+	lead_id: text$1("lead_id").notNull(),
+	appointment_id: text$1("appointment_id"),
+	at: text$1("at").notNull(),
+	outcome: text$1("outcome", { enum: VISIT_OUTCOMES }).notNull(),
 	/** Whether he actually met them. Moves leads.last_met_at. */
 	met: flag("met"),
-	notes: text$2("notes"),
-	next_step: text$2("next_step"),
+	notes: text$1("notes"),
+	next_step: text$1("next_step"),
 	/** The name of a button he added himself (Settings, Outcomes). Empty for the six built-in ones. */
-	label: text$2("label"),
+	label: text$1("label"),
 	/** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
-	hidden_at: text$2("hidden_at")
+	hidden_at: text$1("hidden_at")
 });
 /** A photographed day sheet. The photo itself sits in the private storage bucket. */
 const source_docs = sqliteTable("source_docs", {
 	...owned(),
-	sheet_date: text$2("sheet_date"),
-	storage_path: text$2("storage_path"),
-	status: text$2("status", { enum: SOURCE_DOC_STATUSES }).notNull().$defaultFn(() => "to_read"),
-	reader: text$2("reader", { enum: READERS }),
+	sheet_date: text$1("sheet_date"),
+	storage_path: text$1("storage_path"),
+	status: text$1("status", { enum: SOURCE_DOC_STATUSES }).notNull().$defaultFn(() => "to_read"),
+	reader: text$1("reader", { enum: READERS }),
 	/** What the reader sent back (sheet/reading.ts, as JSON), so he can paste on one device and check on the other. Goes with the photo. */
-	reading: text$2("reading"),
-	confirmed_at: text$2("confirmed_at"),
+	reading: text$1("reading"),
+	confirmed_at: text$1("confirmed_at"),
 	/** 90 days after confirmation the photo is deleted. */
-	delete_after: text$2("delete_after"),
+	delete_after: text$1("delete_after"),
 	/** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
-	hidden_at: text$2("hidden_at")
+	hidden_at: text$1("hidden_at")
 });
 const route_days = sqliteTable("route_days", {
 	...owned(),
-	day: text$2("day").notNull(),
-	start_address: text$2("start_address"),
+	day: text$1("day").notNull(),
+	start_address: text$1("start_address"),
 	start_lat: real("start_lat"),
 	start_lng: real("start_lng"),
-	planner: text$2("planner", { enum: PLANNERS }).notNull().$defaultFn(() => "rough"),
-	planned_at: text$2("planned_at"),
+	planner: text$1("planner", { enum: PLANNERS }).notNull().$defaultFn(() => "rough"),
+	planned_at: text$1("planned_at"),
 	/** Real driving times between the day's stops, as JSON (roads.ts). Empty: straight-line guesses. */
-	plan: text$2("plan"),
+	plan: text$1("plan"),
 	/** When he tapped Start route, and the stop he is driving to. */
-	started_at: text$2("started_at"),
-	heading_id: text$2("heading_id")
+	started_at: text$1("started_at"),
+	heading_id: text$1("heading_id")
 });
 /** A stop is an appointment or a door knock (lead_id without appointment_id). */
 const route_stops = sqliteTable("route_stops", {
 	...owned(),
-	route_day_id: text$2("route_day_id").notNull(),
+	route_day_id: text$1("route_day_id").notNull(),
 	ord: integer("ord").notNull(),
-	arrival: text$2("arrival"),
-	window_start: text$2("window_start"),
-	window_end: text$2("window_end"),
+	arrival: text$1("arrival"),
+	window_start: text$1("window_start"),
+	window_end: text$1("window_end"),
 	locked: flag("locked"),
-	appointment_id: text$2("appointment_id"),
-	lead_id: text$2("lead_id"),
-	status: text$2("status", { enum: STOP_STATUSES }).notNull().$defaultFn(() => "planned")
+	appointment_id: text$1("appointment_id"),
+	lead_id: text$1("lead_id"),
+	status: text$1("status", { enum: STOP_STATUSES }).notNull().$defaultFn(() => "planned")
 });
 const scripts = sqliteTable("scripts", {
 	...owned(),
-	name: text$2("name").notNull(),
+	name: text$1("name").notNull(),
 	/** Comma-separated LEAD_TYPES this script is picked for automatically. */
-	lead_types: text$2("lead_types").notNull(),
+	lead_types: text$1("lead_types").notNull(),
 	sort: integer("sort").notNull()
 });
 const script_steps = sqliteTable("script_steps", {
 	...owned(),
-	script_id: text$2("script_id").notNull(),
+	script_id: text$1("script_id").notNull(),
 	ord: integer("ord").notNull(),
-	title: text$2("title").notNull(),
-	line: text$2("line").notNull()
+	title: text$1("title").notNull(),
+	line: text$1("line").notNull()
 });
 /** The printed sheet's own fields. Its rows are derived from appointments (slots.ts printedRows). */
 const day_sheets = sqliteTable("day_sheets", {
 	...owned(),
-	day: text$2("day").notNull(),
-	why_line: text$2("why_line"),
-	printed_at: text$2("printed_at")
+	day: text$1("day").notNull(),
+	why_line: text$1("why_line"),
+	printed_at: text$1("printed_at")
 });
 /** Somewhere he knocks: an apartment complex, or a street of houses. */
 const places = sqliteTable("places", {
 	...owned(),
-	kind: text$2("kind", { enum: PLACE_KINDS }).notNull(),
+	kind: text$1("kind", { enum: PLACE_KINDS }).notNull(),
 	/** "Magnolia Pointe", or the street name "Laurel Ln". */
-	name: text$2("name").notNull(),
+	name: text$1("name").notNull(),
 	/** The complex's street address. Empty for a street. */
-	address: text$2("address"),
+	address: text$1("address"),
 	lat: real("lat"),
 	lng: real("lng"),
 	/** Comma-separated building letters or numbers, "A,B,C". Empty for a street or a single building. */
-	buildings: text$2("buildings"),
-	archived_at: text$2("archived_at")
+	buildings: text$1("buildings"),
+	archived_at: text$1("archived_at")
 });
 /** One house or apartment. A door with a name on it is still only a door (knock.ts). */
 const doors = sqliteTable("doors", {
 	...owned(),
-	place_id: text$2("place_id").notNull(),
-	building: text$2("building"),
+	place_id: text$1("place_id").notNull(),
+	building: text$1("building"),
 	/** Apartment or house number. */
-	unit: text$2("unit").notNull(),
+	unit: text$1("unit").notNull(),
 	/** The full address, written when the door is added. "Don't knock" follows this, not the row. */
-	address: text$2("address").notNull(),
+	address: text$1("address").notNull(),
 	lat: real("lat"),
 	lng: real("lng"),
-	name: text$2("name"),
-	phone: text$2("phone"),
-	status: text$2("status", { enum: DOOR_STATUSES }).notNull().$defaultFn(() => "open"),
+	name: text$1("name"),
+	phone: text$1("phone"),
+	status: text$1("status", { enum: DOOR_STATUSES }).notNull().$defaultFn(() => "open"),
 	/** On the try-again list. Set by Not home. */
 	try_again: flag("try_again"),
 	/** The day they asked him to come back, if they said one. */
-	come_back_date: text$2("come_back_date"),
-	last_knock_at: text$2("last_knock_at"),
-	notes: text$2("notes"),
+	come_back_date: text$1("come_back_date"),
+	last_knock_at: text$1("last_knock_at"),
+	notes: text$1("notes"),
 	/** Set once they booked, asked for a callback, or he sat down with them. */
-	lead_id: text$2("lead_id"),
+	lead_id: text$1("lead_id"),
 	/** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
-	hidden_at: text$2("hidden_at")
+	hidden_at: text$1("hidden_at"),
+	/** Every knock, in order, as JSON: [["2027-01-14T21:00:00.000Z","not_home"], ...] (knock.ts readKnocks). The day and week totals count these. */
+	knocks: text$1("knocks"),
+	/** He took this house or apartment off the list. It stays here, so Don't knock still follows the address and Undo can bring it back. */
+	removed_at: text$1("removed_at")
 });
 /** What came out of a Closed, COD signed or OPAI signed. Feeds the day and week totals. */
 const sales = sqliteTable("sales", {
 	...owned(),
-	lead_id: text$2("lead_id").notNull(),
-	visit_id: text$2("visit_id"),
-	at: text$2("at").notNull(),
-	kind: text$2("kind", { enum: SALE_KINDS }).notNull().$defaultFn(() => "new"),
+	lead_id: text$1("lead_id").notNull(),
+	visit_id: text$1("visit_id"),
+	at: text$1("at").notNull(),
+	kind: text$1("kind", { enum: SALE_KINDS }).notNull().$defaultFn(() => "new"),
 	/** Accidental death policies. */
 	adp: flag("adp"),
 	/** Discount cards. */
@@ -2276,30 +3068,30 @@ const sales = sqliteTable("sales", {
 	/** The referrals were written on paper: "5 paper referrals". */
 	paper: flag("paper"),
 	/** The group message as he left it. Copied by him, never sent by the app. */
-	message: text$2("message"),
+	message: text$1("message"),
 	virtual: flag("virtual"),
 	/** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
-	hidden_at: text$2("hidden_at")
+	hidden_at: text$1("hidden_at")
 });
 /** "Good to know": something personal to ask about. Never health, money or legal trouble (facts.ts). */
 const facts = sqliteTable("facts", {
 	...owned(),
-	lead_id: text$2("lead_id").notNull(),
-	kind: text$2("kind", { enum: FACT_KINDS }).notNull(),
-	text: text$2("text").notNull(),
-	source: text$2("source", { enum: FACT_SOURCES }).notNull().$defaultFn(() => "typed"),
-	callreview_call_id: text$2("callreview_call_id"),
+	lead_id: text$1("lead_id").notNull(),
+	kind: text$1("kind", { enum: FACT_KINDS }).notNull(),
+	text: text$1("text").notNull(),
+	source: text$1("source", { enum: FACT_SOURCES }).notNull().$defaultFn(() => "typed"),
+	callreview_call_id: text$1("callreview_call_id"),
 	/** Seconds into the call where it was said. */
 	call_at_s: integer("call_at_s"),
 	/** Undone, not deleted: the row stays so it is never added again. */
-	undone_at: text$2("undone_at")
+	undone_at: text$1("undone_at")
 });
 /** His own wording for a group message. No row means the built-in wording (messages.ts). */
 const message_templates = sqliteTable("message_templates", {
 	...owned(),
-	outcome: text$2("outcome", { enum: VISIT_OUTCOMES }).notNull(),
+	outcome: text$1("outcome", { enum: VISIT_OUTCOMES }).notNull(),
 	/** One item per line, in his order. */
-	body: text$2("body").notNull()
+	body: text$1("body").notNull()
 });
 /**
 * His settings: one row per person, the groups as JSON (settings.ts). Written only by him in the
@@ -2308,7 +3100,7 @@ const message_templates = sqliteTable("message_templates", {
 const settings = sqliteTable("settings", {
 	...owned(),
 	/** JSON: only the groups he changed. */
-	body: text$2("body").notNull()
+	body: text$1("body").notNull()
 });
 /**
 * "AI changes": one row for everything an AI app did through the connector,
@@ -2316,26 +3108,26 @@ const settings = sqliteTable("settings", {
 */
 const ai_changes = sqliteTable("ai_changes", {
 	...owned(),
-	assistant: text$2("assistant", { enum: CHANGE_ASSISTANTS }).notNull(),
+	assistant: text$1("assistant", { enum: CHANGE_ASSISTANTS }).notNull(),
 	/** Which connector tool. */
-	tool: text$2("tool").notNull(),
-	kind: text$2("kind", { enum: AI_CHANGE_KINDS }).notNull().$defaultFn(() => "change"),
+	tool: text$1("tool").notNull(),
+	kind: text$1("kind", { enum: AI_CHANGE_KINDS }).notNull().$defaultFn(() => "change"),
 	/** "Moved Will Ames to Saturday" */
-	summary: text$2("summary").notNull(),
-	before_text: text$2("before_text"),
-	after_text: text$2("after_text"),
+	summary: text$1("summary").notNull(),
+	before_text: text$1("before_text"),
+	after_text: text$1("after_text"),
 	/** Every row it touched, with the values before and after (JSON, Touch[] in ai-changes.ts). */
-	touched: text$2("touched").notNull(),
-	undone_at: text$2("undone_at"),
+	touched: text$1("touched").notNull(),
+	undone_at: text$1("undone_at"),
 	/** What Undo put back and what it left alone, so Redo can reverse exactly that (JSON). */
-	undo: text$2("undo")
+	undo: text$1("undo")
 });
 /** The AI apps he let in, by the id each got when it signed in. Written by the approval page. */
 const ai_apps = sqliteTable("ai_apps", {
 	...owned(),
-	client_id: text$2("client_id").notNull(),
-	name: text$2("name").notNull(),
-	assistant: text$2("assistant", { enum: ASSISTANTS }).notNull()
+	client_id: text$1("client_id").notNull(),
+	name: text$1("name").notNull(),
+	assistant: text$1("assistant", { enum: ASSISTANTS }).notNull()
 });
 const ROLES = ["admin", "agent"];
 const MEMBER_STATUSES = ["active", "removed"];
@@ -2345,14 +3137,14 @@ const MEMBER_STATUSES = ["active", "removed"];
 */
 const profiles = sqliteTable("profiles", {
 	...owned(),
-	name: text$2("name").notNull(),
-	role: text$2("role", { enum: ROLES }).notNull().$defaultFn(() => "agent"),
-	status: text$2("status", { enum: MEMBER_STATUSES }).notNull().$defaultFn(() => "active"),
+	name: text$1("name").notNull(),
+	role: text$1("role", { enum: ROLES }).notNull().$defaultFn(() => "agent"),
+	status: text$1("status", { enum: MEMBER_STATUSES }).notNull().$defaultFn(() => "active"),
 	/** Dials, booked and signed go on the team's numbers. Off until they turn it on. */
 	share_numbers: flag("share_numbers"),
 	/** The first-time walkthrough was finished or skipped. */
-	welcome_done_at: text$2("welcome_done_at"),
-	removed_at: text$2("removed_at")
+	welcome_done_at: text$1("welcome_done_at"),
+	removed_at: text$1("removed_at")
 });
 /**
 * A call Call Review recorded on the PC: the details and the words, never the audio (that stays on the PC).
@@ -2361,24 +3153,24 @@ const profiles = sqliteTable("profiles", {
 const call_reviews = sqliteTable("call_reviews", {
 	...owned(),
 	/** The call's id in Call Review (its folder name), the same on the PC and here. */
-	callreview_call_id: text$2("callreview_call_id").notNull(),
-	lead_id: text$2("lead_id"),
+	callreview_call_id: text$1("callreview_call_id").notNull(),
+	lead_id: text$1("lead_id"),
 	/** The name as it was when the call was linked. */
-	lead_name: text$2("lead_name"),
-	started_at: text$2("started_at").notNull(),
+	lead_name: text$1("lead_name"),
+	started_at: text$1("started_at").notNull(),
 	seconds: integer("seconds").notNull().$defaultFn(() => 0),
-	status: text$2("status", { enum: CALL_REVIEW_STATUSES }).notNull().$defaultFn(() => "ready"),
+	status: text$1("status", { enum: CALL_REVIEW_STATUSES }).notNull().$defaultFn(() => "ready"),
 	/** What came of the call, in his words ("Booked Thu 5:30 pm"). */
-	outcome: text$2("outcome"),
+	outcome: text$1("outcome"),
 	/** The Fieldbook script he used. */
-	script_name: text$2("script_name"),
+	script_name: text$1("script_name"),
 	talk_share: integer("talk_share"),
 	/** JSON: the numbers (review.ts CallNumbers). */
-	numbers: text$2("numbers"),
+	numbers: text$1("numbers"),
 	/** Coach notes, as text. */
-	summary: text$2("summary"),
+	summary: text$1("summary"),
 	/** JSON: [{ t, who: 'you' | 'them', text }] (review.ts TranscriptLine). */
-	transcript: text$2("transcript"),
+	transcript: text$1("transcript"),
 	/** Some lines were fixed by hand; the original is kept on the PC. */
 	edited: flag("edited")
 });
@@ -2515,89 +3307,6 @@ function toReading(raw, from) {
 		sheetDate: isISODate(day) ? day : null,
 		rows: rows.map((r) => r.row),
 		warnings
-	};
-}
-
-// packages/core/src/facts.ts
-/**
-* "Good to know": personal details to ask about. Three rules:
-*  - never anything about health, money trouble, legal trouble, or an ID or
-*    bank number, whoever is adding it;
-*  - once undone, a fact is never added again, even reworded a little;
-*  - the same fact is not saved twice.
-* The word list errs on the side of leaving things out: a missed fact costs
-* nothing, a saved health fact does.
-*/
-const BLOCKED = [
-	["health", /\b(health|medical|medicines?|medications?|meds|prescriptions?|pills?|insulin|inhaler|oxygen|doctors?|surger(y|ies)|surgical|hospitali[sz]ed|(in|to|from) the (hospital|er|icu)|hospice|diagnos\w*|diseases?|illness|ill|sick(ness)?|symptoms?|cancer|chemo\w*|tumou?rs?|diabet\w*|strokes?|heart (attack|condition|trouble|problems?|failure|surgery)|bad heart|cardiac|blood pressure|cholesterol|kidneys?|dialysis|liver|lungs?|copd|asthma|seizures?|epilep\w*|arthritis|dementia|alzheimer\w*|parkinson\w*|depress(ed|ion)|anxiety|bipolar|ptsd|therap(y|ist)|rehab|addict(ed|ion)?|alcoholic|sober|disab(led|ility)|wheelchair|pregnan\w*|miscarriage|smok(es|er|ing)|vap(es|ing)|overweight|obes\w*|broke (his|her|their|a) \w+|injur(y|ies|ed)|transplant|pacemaker|hiv|aids|medicare|medicaid)\b/i],
-	["money", /\b(bankrupt\w*|foreclos\w*|evict\w*|repossess\w*|repo'?d|debts?|in collections|behind on|can'?t afford|cannot afford|broke|payday loan|late on (the )?(rent|bills|mortgage|payments?)|credit score|bad credit|laid off|lost (his|her|their) job|food stamps|welfare|garnishment|overdrawn)\b/i],
-	["legal", /\b(arrest\w*|jail|prison|probation|parole|felon\w*|convict\w*|charged with|lawsuits?|sued|suing|court (date|case|hearing|order)|(in|to) court|custody|divorc\w*|restraining order|dui|dwi|warrant|bail|immigration|undocumented|deport\w*)\b/i],
-	["number", /\b\d{7,}\b|\b\d{3}[- .]\d{2}[- .]\d{4}\b|\b\d{3}[- .]\d{4}\b|\b\d{4}([ -]\d{4}){2,}\b|\b(social security|ssn|license number|passport|routing|account number|card number|policy number|pin number|password)\b/i]
-];
-const REFUSED_TEXT = {
-	health: "Health details are never saved.",
-	money: "Money trouble is never saved.",
-	legal: "Legal trouble is never saved.",
-	number: "ID, bank and phone numbers are never saved here."
-};
-/** Why this must not be saved, or null if it is fine. */
-function refusedAs(text) {
-	const plain = text.replace(/’/g, "'");
-	return BLOCKED.find(([, re]) => re.test(plain))?.[0] ?? null;
-}
-const FILLER = new Set("a an the is are was were be been has have had his her their he she they him them my our of to in on at for and with who that this named called name just some it its s".split(" "));
-function keyWords(text) {
-	return new Set(text.toLowerCase().replace(/['’]/g, "").split(/[^a-z0-9]+/).filter((w) => w && !FILLER.has(w)));
-}
-/** "Dog: Pepper, a lab" and "has a lab named Pepper, a dog" are the same; so is one that contains the other. */
-function sameFact(a, b) {
-	const x = keyWords(a);
-	const y = keyWords(b);
-	const [small, big] = x.size <= y.size ? [x, y] : [y, x];
-	if (small.size === 0) return big.size === 0;
-	if (small.size === 1 && big.size > 1) return false;
-	return [...small].every((w) => big.has(w));
-}
-/** `existing` must include undone facts: that is how Undo sticks. */
-function addFact(input, existing, ctx) {
-	const text = input.text.trim().replace(/\s+/g, " ");
-	if (!text) return {
-		saved: false,
-		why: "empty",
-		message: "Type something first."
-	};
-	const refused = refusedAs(text);
-	if (refused) return {
-		saved: false,
-		why: refused,
-		message: REFUSED_TEXT[refused]
-	};
-	const same = existing.filter((f) => f.lead_id === input.leadId && sameFact(f.text, text));
-	if (same.some((f) => f.undone_at)) return {
-		saved: false,
-		why: "undone",
-		message: "You undid this one before."
-	};
-	if (same.length) return {
-		saved: false,
-		why: "already-saved",
-		message: "Already saved."
-	};
-	const changes = emptyChanges();
-	changes.insert.facts.push({
-		id: ctx.newId(),
-		...stamp(ctx),
-		lead_id: input.leadId,
-		kind: input.kind,
-		text,
-		source: input.source ?? "typed",
-		callreview_call_id: input.callReviewCallId ?? null,
-		call_at_s: input.callAtS ?? null,
-		undone_at: null
-	});
-	return {
-		saved: true,
-		changes
 	};
 }
 
@@ -2844,213 +3553,6 @@ function checkinLater(lead, until, ctx) {
 	return changes;
 }
 
-// packages/core/src/duplicates.ts
-const LOCAL_AREA_CODE = "251";
-/** Last 10 digits; a 7-digit number gets 251 in front. Null if it is not a phone number. */
-function normalizePhone(phone) {
-	if (!phone) return null;
-	let d = phone.replace(/\D/g, "");
-	if (d.length === 11 && d.startsWith("1")) d = d.slice(1);
-	if (d.length === 7) d = LOCAL_AREA_CODE + d;
-	return d.length === 10 ? d : null;
-}
-const NICKNAMES = {
-	bill: "william",
-	will: "william",
-	billy: "william",
-	liam: "william",
-	bob: "robert",
-	rob: "robert",
-	bobby: "robert",
-	mike: "michael",
-	mikey: "michael",
-	jim: "james",
-	jimmy: "james",
-	jamie: "james",
-	tony: "anthony",
-	chris: "christopher",
-	kate: "katherine",
-	katie: "katherine",
-	kathy: "katherine",
-	liz: "elizabeth",
-	beth: "elizabeth",
-	betty: "elizabeth",
-	dan: "daniel",
-	danny: "daniel",
-	dave: "david",
-	joe: "joseph",
-	joey: "joseph",
-	tom: "thomas",
-	tommy: "thomas",
-	steve: "steven",
-	stephen: "steven",
-	matt: "matthew",
-	nick: "nicholas",
-	sam: "samuel",
-	ben: "benjamin",
-	jen: "jennifer",
-	jenny: "jennifer",
-	pam: "pamela",
-	sue: "susan",
-	patty: "patricia",
-	pat: "patricia",
-	ed: "edward",
-	eddie: "edward",
-	ray: "raymond",
-	rick: "richard",
-	rich: "richard",
-	dick: "richard",
-	larry: "lawrence"
-};
-const UNKNOWN = /* @__PURE__ */ new Set([
-	"idk",
-	"unknown",
-	"?",
-	"??"
-]);
-/** "Polly & Ed Grant" -> [{polly, grant}, {edward, grant}]. "IDK Price" -> [{null, price}]. */
-function parseNames(raw) {
-	const cleaned = raw.toLowerCase().replace(/\band\b/g, "&").replace(/[.'’-]/g, "").replace(/[^a-z&?\s]/g, " ").trim();
-	if (!cleaned) return [];
-	const parts = cleaned.split("&").map((p) => p.split(/\s+/).filter(Boolean)).filter((p) => p.length > 0);
-	const lastWordOfLast = parts.at(-1)?.at(-1);
-	const sharedLast = lastWordOfLast && !UNKNOWN.has(lastWordOfLast) ? lastWordOfLast : null;
-	const nick = (w) => w ? NICKNAMES[w] ?? w : null;
-	return parts.map((words, i) => {
-		const w = words.map((x) => UNKNOWN.has(x) ? null : x);
-		const isLastPart = i === parts.length - 1;
-		if (w.length === 1) return isLastPart ? {
-			first: null,
-			last: w[0] ?? null
-		} : {
-			first: nick(w[0] ?? null),
-			last: sharedLast
-		};
-		return {
-			first: nick(w[0] ?? null),
-			last: w.at(-1) ?? null
-		};
-	});
-}
-const SUFFIXES = {
-	road: "rd",
-	street: "st",
-	drive: "dr",
-	avenue: "ave",
-	av: "ave",
-	lane: "ln",
-	court: "ct",
-	circle: "cir",
-	boulevard: "blvd",
-	highway: "hwy",
-	hiway: "hwy",
-	place: "pl",
-	parkway: "pkwy",
-	trail: "trl",
-	terrace: "ter",
-	way: "way",
-	loop: "loop",
-	north: "n",
-	south: "s",
-	east: "e",
-	west: "w"
-};
-function normalizeAddress(address) {
-	if (!address) return null;
-	const words = address.toLowerCase().replace(/[.,#]/g, " ").split(/\s+/).filter(Boolean).map((w) => SUFFIXES[w] ?? w);
-	return words.length ? words.join(" ") : null;
-}
-/** House number + first street word: "2207 Hollow Bend Rd" and "2207 hollow bend road" share "2207 hollow". */
-function addressKey(norm) {
-	const m = /^(\d+[a-z]?)\s+(\S+)/.exec(norm);
-	return m ? `${m[1]} ${m[2]}` : null;
-}
-function editDistance(a, b) {
-	if (a === b) return 0;
-	const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-	for (let i = 1; i <= a.length; i++) {
-		let diag = prev[0];
-		prev[0] = i;
-		for (let j = 1; j <= b.length; j++) {
-			const up = prev[j];
-			prev[j] = Math.min(up + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
-			diag = up;
-		}
-	}
-	return prev[b.length];
-}
-function compareNames(a, b) {
-	let best = null;
-	const rank = {
-		name: 3,
-		"similar-name": 2,
-		"last-name": 1
-	};
-	for (const x of a) for (const y of b) {
-		if (!x.last || !y.last) continue;
-		if (!(x.last === y.last || x.last.length > 4 && editDistance(x.last, y.last) <= 1)) continue;
-		let m = "last-name";
-		if (x.first && y.first) {
-			if (x.first === y.first && x.last === y.last) m = "name";
-			else if (x.first === y.first || editDistance(x.first, y.first) <= 1 || x.first[0] === y.first[0] && (x.first.length === 1 || y.first.length === 1)) m = "similar-name";
-		} else m = "similar-name";
-		if (!best || rank[m] > rank[best]) best = m;
-	}
-	return best;
-}
-function compare(a, b) {
-	const reasons = [];
-	const pa = normalizePhone(a.phone);
-	const pb = normalizePhone(b.phone);
-	const phone = pa !== null && pa === pb;
-	if (phone) reasons.push("phone");
-	const name = compareNames(parseNames(a.name), parseNames(b.name));
-	if (name) reasons.push(name);
-	const na = normalizeAddress(a.address);
-	const nb = normalizeAddress(b.address);
-	const address = na !== null && nb !== null && (na === nb || addressKey(na) !== null && addressKey(na) === addressKey(nb));
-	if (address) reasons.push("address");
-	if (phone) return {
-		level: "same",
-		reasons
-	};
-	if (name === "name" && address) return {
-		level: "same",
-		reasons
-	};
-	if (address && name) return {
-		level: "likely",
-		reasons
-	};
-	if (name === "name") return {
-		level: "likely",
-		reasons
-	};
-	if (name === "similar-name" || address) return {
-		level: "maybe",
-		reasons
-	};
-	return null;
-}
-const LEVEL_RANK = {
-	same: 3,
-	likely: 2,
-	maybe: 1
-};
-/** Existing leads that may be the same person as `candidate`, strongest first. */
-function findDuplicates(candidate, leads) {
-	const out = [];
-	for (const lead of leads) {
-		if (candidate.id && lead.id === candidate.id) continue;
-		const m = compare(candidate, lead);
-		if (m) out.push({
-			lead,
-			...m
-		});
-	}
-	return out.sort((x, y) => LEVEL_RANK[y.level] - LEVEL_RANK[x.level]);
-}
-
 // packages/core/src/knock.ts
 /**
 * Knocking. A door with a name on it is still only a door: it becomes a lead
@@ -3058,6 +3560,41 @@ function findDuplicates(candidate, leads) {
 * "Don't knock" follows the address, not the row, so adding the street or the
 * complex again can't bring it back.
 */
+const RESULT_OF = {
+	not_home: "not_home",
+	come_back: "come_back",
+	not_interested: "not_interested",
+	dont_knock: "dont_knock",
+	booked: "booked",
+	closed: "booked"
+};
+/**
+* Every knock at a door, oldest first. A door from before the log was kept has
+* only its last knock, so that one is used.
+*/
+function readKnocks(d) {
+	if (d.knocks) try {
+		const rows = JSON.parse(d.knocks);
+		if (Array.isArray(rows)) return rows.filter((r) => Array.isArray(r) && typeof r[0] === "string" && typeof r[1] === "string").map(([at, result]) => ({
+			at,
+			result
+		}));
+	} catch {}
+	const result = RESULT_OF[d.status];
+	return d.last_knock_at && result ? [{
+		at: d.last_knock_at,
+		result
+	}] : [];
+}
+/** The log with one more knock on the end, as it is stored. */
+function withKnock(d, at, result) {
+	return JSON.stringify([...readKnocks(d), {
+		at,
+		result
+	}].map((k) => [k.at, k.result]));
+}
+/** Doors he has not taken off the list. */
+const liveDoors = (doors) => doors.filter((d) => !d.removed_at);
 /** The address without "apt", "unit" or punctuation, so two ways of writing one door match. */
 function doorKey(address) {
 	return (normalizeAddress(address.replace(/-/g, " ")) ?? "").replace(/\b(apartment|apt|unit|bldg|building|ste|suite)\b/g, "").replace(/\s+/g, " ").trim();
@@ -3108,11 +3645,16 @@ function resolveDoor(door, action, doors, existing, ctx) {
 		appointmentId: null,
 		changes
 	});
-	const knocked = {
+	const knockedAs = (result) => ({
 		last_knock_at: iso,
 		try_again: 0,
-		come_back_date: null
-	};
+		come_back_date: null,
+		knocks: withKnock({
+			knocks: door.knocks ?? null,
+			last_knock_at: door.last_knock_at ?? null,
+			status: door.status
+		}, iso, result)
+	});
 	if (action.kind === "clear") {
 		const reset = {
 			status: "open",
@@ -3126,7 +3668,7 @@ function resolveDoor(door, action, doors, existing, ctx) {
 	}
 	if (action.kind === "dont_knock") {
 		mark(door.id, {
-			...knocked,
+			...knockedAs("dont_knock"),
 			status: "dont_knock"
 		});
 		for (const d of sameAddress) mark(d.id, {
@@ -3139,7 +3681,7 @@ function resolveDoor(door, action, doors, existing, ctx) {
 	if (door.status === "dont_knock" || sameAddress.some((d) => d.status === "dont_knock")) throw new RuleError(`${door.address} is marked Don't knock.`);
 	if (action.kind === "not_home" || action.kind === "not_interested") {
 		mark(door.id, {
-			...knocked,
+			...knockedAs(action.kind),
 			status: action.kind,
 			try_again: action.kind === "not_home" ? 1 : 0
 		});
@@ -3148,7 +3690,7 @@ function resolveDoor(door, action, doors, existing, ctx) {
 	const name = door.name?.trim();
 	if (action.kind === "come_back" && (!action.date || !(door.lead_id || name))) {
 		mark(door.id, {
-			...knocked,
+			...knockedAs("come_back"),
 			status: "come_back",
 			come_back_date: action.date ?? null
 		});
@@ -3182,7 +3724,7 @@ function resolveDoor(door, action, doors, existing, ctx) {
 			note: "Asked at the door"
 		}, existing, ctx, changes);
 		mark(door.id, {
-			...knocked,
+			...knockedAs("come_back"),
 			status: "come_back",
 			come_back_date: action.date,
 			lead_id: leadId
@@ -3193,7 +3735,7 @@ function resolveDoor(door, action, doors, existing, ctx) {
 			address: door.address
 		}, action, existing, ctx, changes);
 		mark(door.id, {
-			...knocked,
+			...knockedAs("booked"),
 			status: "booked",
 			lead_id: leadId
 		});
@@ -3213,7 +3755,7 @@ function resolveDoor(door, action, doors, existing, ctx) {
 			status: "booked"
 		});
 		mark(door.id, {
-			...knocked,
+			...knockedAs("booked"),
 			status: "booked",
 			lead_id: leadId
 		});
@@ -3254,7 +3796,7 @@ function searchPlaces(text, places, doors, limit = 30) {
 	});
 	const [number, ...street] = parts;
 	if (/^\d+[a-z]?$/.test(number) && street.length) {
-		for (const p of open) if (p.kind === "street" && fits(p.name, street) && !doors.some((d) => d.place_id === p.id && d.unit.toLowerCase() === number)) out.push({
+		for (const p of open) if (p.kind === "street" && fits(p.name, street) && !doors.some((d) => d.place_id === p.id && !d.removed_at && d.unit.toLowerCase() === number)) out.push({
 			id: `${p.id}:${number}`,
 			kind: "house",
 			placeId: p.id,
@@ -3266,7 +3808,7 @@ function searchPlaces(text, places, doors, limit = 30) {
 		});
 	}
 	const byId = new Map(open.map((p) => [p.id, p]));
-	for (const d of doors) {
+	for (const d of liveDoors(doors)) {
 		if (out.length >= limit) break;
 		const p = byId.get(d.place_id);
 		if (!p || out.some((h) => h.id === p.id)) continue;
@@ -3290,12 +3832,14 @@ const point = (r) => r.lat !== null && r.lng !== null ? {
 	lng: r.lng
 } : null;
 /**
-* Not-home doors and no-shows in one list, longest waiting first. Left out:
-* Don't knock addresses, Do not contact people, and anyone who has since
-* booked again, asked for a callback, or met him.
+* Not-home doors, come-backs and no-shows in one list, longest waiting first.
+* Left out: Don't knock addresses, Do not contact people, doors he took off the
+* list or that sit in a place he took off, and anyone who has since booked
+* again, asked for a callback, or met him.
 */
 function tryAgainList(input) {
 	const blocked = dontKnockKeys(input.doors);
+	const offList = new Set((input.places ?? []).filter((p) => p.archived_at).map((p) => p.id));
 	const leads = new Map(input.leads.map((l) => [l.id, l]));
 	const settled = /* @__PURE__ */ new Set();
 	for (const a of input.appointments) if (a.status === "booked") settled.add(a.lead_id);
@@ -3319,23 +3863,27 @@ function tryAgainList(input) {
 			address: lead.address,
 			at: point(lead),
 			since: `${a.day}T${a.exact_time ?? a.slot ?? "00:00"}`,
-			leadId: lead.id
+			leadId: lead.id,
+			due: null
 		});
 	}
 	for (const d of input.doors) {
-		if (!d.try_again || d.status !== "not_home" || blocked.has(doorKey(d.address))) continue;
+		const notHome = d.status === "not_home" && d.try_again;
+		const comeBack = d.status === "come_back" && !d.lead_id;
+		if (!(notHome || comeBack) || d.removed_at || blocked.has(doorKey(d.address)) || d.place_id && offList.has(d.place_id)) continue;
 		const lead = d.lead_id ? leads.get(d.lead_id) : void 0;
 		if (lead && (listed.has(lead.id) || settled.has(lead.id) || lead.do_not_contact)) continue;
 		const since = parseTimestamp(d.last_knock_at ?? d.created_at);
 		out.push({
 			id: d.id,
-			from: "door",
+			from: comeBack ? "come_back" : "door",
 			how: "knock",
 			name: d.name,
 			address: d.address,
 			at: point(d),
 			since: `${toISODate(since)}T${clockOf(since)}`,
-			leadId: d.lead_id
+			leadId: d.lead_id,
+			due: comeBack ? d.come_back_date ?? null : null
 		});
 	}
 	return out.sort((a, b) => a.since.localeCompare(b.since));
@@ -3345,16 +3893,19 @@ function progressText(p) {
 	if (!p.total) return "No doors yet";
 	return p.knocked === p.total ? `All ${p.total} knocked` : `${p.knocked} of ${p.total} knocked`;
 }
-/** The numbers behind "14 of 36 knocked, 3 booked" */
+/** The numbers behind "14 of 36 knocked, 3 booked". Doors taken off the list are not counted. */
 function placeProgress(doors) {
+	let total = 0;
 	let knocked = 0;
 	let booked = 0;
 	for (const d of doors) {
+		if (d.removed_at) continue;
+		total++;
 		if (d.status !== "open") knocked++;
 		if (d.status === "booked" || d.status === "closed") booked++;
 	}
 	return {
-		total: doors.length,
+		total,
 		knocked,
 		booked
 	};
@@ -4378,7 +4929,7 @@ async function getPerson(call, a) {
 		})),
 		visits: newest(visits).map(showVisit),
 		sales: newest(sales).map((s) => showSale(s)),
-		doors: doors.map(showDoor)
+		doors: doors.filter((d) => !d.removed_at).map(showDoor)
 	} };
 }
 async function getDays(call, a) {
@@ -4420,7 +4971,7 @@ async function findDoors(call, a) {
 	});
 	if (a.place_id) return { data: {
 		place: showPlace(await call.one("places", a.place_id, "place")),
-		doors: doors.map(showDoor)
+		doors: doors.filter((d) => !d.removed_at).map(showDoor)
 	} };
 	const open = places.filter((p) => !p.archived_at);
 	if (!a.search?.trim()) return { data: open.map(showPlace) };
@@ -4902,13 +5453,13 @@ const TOOLS = [
 		run: reportIgnoredText
 	})
 ];
-const text$1 = (t) => ({
+const text = (t) => ({
 	type: "text",
 	text: t
 });
 const NOT_SAVED = "Nothing was saved.";
 const failed = (t) => ({
-	content: [text$1(t.includes(NOT_SAVED) ? t : `${t} ${NOT_SAVED}`)],
+	content: [text(t.includes(NOT_SAVED) ? t : `${t} ${NOT_SAVED}`)],
 	isError: true
 });
 /** Runs one tool. Every way it can go wrong comes back as a plain sentence, never a crash. */
@@ -4923,9 +5474,9 @@ async function runTool(store, name, input) {
 		try {
 			const r = await t.run(call, args.data);
 			const content = [];
-			if (r.say) content.push(text$1(r.say));
-			if (r.data !== void 0) content.push(text$1(wrapRecords(r.data)));
-			for (const p of r.photos ?? []) content.push(text$1(p.label), {
+			if (r.say) content.push(text(r.say));
+			if (r.data !== void 0) content.push(text(wrapRecords(r.data)));
+			for (const p of r.photos ?? []) content.push(text(p.label), {
 				type: "image",
 				data: p.photo.data,
 				mimeType: p.photo.mimeType
@@ -4975,7 +5526,7 @@ function makeServer(run) {
 
 // packages/core/src/ai-changes.ts
 /** Fields that only make sense together: put back all of them or none. */
-const GROUPS$1 = {
+const GROUPS = {
 	appointments: [[
 		"day",
 		"slot",
@@ -5021,7 +5572,7 @@ const GROUPS$1 = {
 		"status"
 	]]
 };
-const groupOf = (table, field) => GROUPS$1[table]?.find((g) => g.includes(field)) ?? [field];
+const groupOf = (table, field) => GROUPS[table]?.find((g) => g.includes(field)) ?? [field];
 const HOUSEKEEPING = /* @__PURE__ */ new Set([
 	"id",
 	"owner_id",
@@ -5084,397 +5635,6 @@ function toOps(changes, find) {
 		}
 	}
 	return out;
-}
-
-// packages/core/src/settings.ts
-/**
-* His settings: how Fieldbook is set up for him, one row per person, synced.
-*
-* Every default is what the app did before settings existed, so nothing
-* changes until he changes it. A group that can't be read (an older version,
-* a typo) falls back to its default and the rest are kept: opening the app
-* never fails on a setting.
-*
-* Settings belong to the signed-in agent. They are never something an AI app
-* can read through a write tool or change: the connector has no tool for them
-* and the database refuses an AI app's write (limit_ai_apps).
-*/
-const GROUPS = [
-	"schedule",
-	"messages",
-	"reminders",
-	"look",
-	"menus",
-	"lists",
-	"outcomes",
-	"driving",
-	"printed",
-	"confirm",
-	"goals",
-	"recording"
-];
-const TEXT_SIZES = [
-	"small",
-	"normal",
-	"large",
-	"larger"
-];
-const DENSITIES = ["roomy", "compact"];
-const ACCENTS = [
-	"blue",
-	"teal",
-	"purple",
-	"graphite"
-];
-const PHONE_TAB_IDS = [
-	"calls",
-	"field",
-	"knock",
-	"leads"
-];
-const DESKTOP_SECTION_IDS = [
-	"calls",
-	"field",
-	"knock",
-	"leads",
-	"review",
-	"scripts",
-	"groupme",
-	"ask",
-	"more",
-	"settings"
-];
-const LEAD_COLUMNS = [
-	"phone",
-	"where",
-	"status",
-	"has",
-	"ask"
-];
-const STAT_IDS = [
-	"dials",
-	"talked",
-	"booked"
-];
-const MAP_APPS = [
-	"google",
-	"apple",
-	"waze"
-];
-const clone = (v) => JSON.parse(JSON.stringify(v));
-/** Exactly what the app did before settings existed. */
-const DEFAULT_SETTINGS = {
-	schedule: {
-		days: [
-			1,
-			2,
-			3,
-			4,
-			5,
-			6
-		],
-		weekday: [{
-			start: "12:00",
-			end: "15:00"
-		}, ...[
-			15,
-			16,
-			17,
-			18,
-			19,
-			20
-		].map((h) => ({
-			start: `${h}:00`,
-			end: `${h + 1}:00`
-		}))],
-		weekend: [
-			8,
-			9,
-			10,
-			11,
-			12,
-			13,
-			14,
-			15
-		].map((h) => ({
-			start: `${String(h).padStart(2, "0")}:00`,
-			end: `${String(h + 1).padStart(2, "0")}:00`
-		})),
-		seats: 3,
-		visitMinutes: 45
-	},
-	messages: {
-		ottn: "ask",
-		virtWord: "virt",
-		ottnWord: "ottn"
-	},
-	reminders: {
-		minutes: 10,
-		virtuals: true,
-		callbacks: false,
-		visits: false,
-		checkinDays: 0
-	},
-	look: {
-		textSize: "normal",
-		accent: "blue",
-		density: "roomy"
-	},
-	menus: {
-		phoneOrder: [...PHONE_TAB_IDS],
-		phoneHidden: [],
-		phoneFirst: "calls",
-		desktopOrder: [...DESKTOP_SECTION_IDS],
-		desktopHidden: [],
-		desktopFirst: "calls"
-	},
-	lists: {
-		leadColumns: [...LEAD_COLUMNS],
-		stats: [...STAT_IDS]
-	},
-	outcomes: {
-		names: {},
-		hidden: [],
-		extra: []
-	},
-	driving: {
-		mapApp: "google",
-		startAddress: "",
-		startLat: null,
-		startLng: null,
-		extraMinutes: 0
-	},
-	printed: {
-		name: "",
-		why: "",
-		blankRows: 2
-	},
-	confirm: {
-		on: true,
-		body: "Hi {first}, this is {me}. Just confirming our visit {day} at {time}, {address}. See you then!"
-	},
-	goals: {
-		on: false,
-		dials: 100,
-		booked: 12,
-		signed: 4
-	},
-	recording: {
-		on: false,
-		start: "call"
-	}
-};
-const isObj = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-const text = (v, max, fallback) => typeof v === "string" ? v.slice(0, max) : fallback;
-const bool = (v, fallback) => typeof v === "boolean" ? v : fallback;
-const int = (v, min, max, fallback) => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : fallback;
-const oneOf = (v, list, fallback) => typeof v === "string" && list.includes(v) ? v : fallback;
-const ids = (v, allowed) => Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string" && allowed.includes(x)))] : null;
-const ranges = (v) => Array.isArray(v) && v.every((r) => isObj(r) && typeof r.start === "string" && typeof r.end === "string" && isHHMM(r.start) && isHHMM(r.end)) ? v.map((r) => ({
-	start: r.start,
-	end: r.end
-})).sort((a, b) => toMinutes(a.start) - toMinutes(b.start)) : null;
-/** An order that holds every id exactly once: his order first, anything he left out at the end. */
-function completeOrder(order, all) {
-	const got = ids(order, all) ?? [];
-	return [...got, ...all.filter((x) => !got.includes(x))];
-}
-const readers = {
-	schedule(raw) {
-		const d = DEFAULT_SETTINGS.schedule;
-		const o = isObj(raw) ? raw : {};
-		const days = Array.isArray(o.days) ? [...new Set(o.days.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort() : null;
-		const s = {
-			days: days?.length ? days : clone(d.days),
-			weekday: ranges(o.weekday) ?? clone(d.weekday),
-			weekend: ranges(o.weekend) ?? clone(d.weekend),
-			seats: int(o.seats, 1, 6, d.seats),
-			visitMinutes: int(o.visitMinutes, 5, 480, d.visitMinutes)
-		};
-		return scheduleProblem({
-			...s,
-			blankRows: 2
-		}) ? clone(d) : s;
-	},
-	messages(raw) {
-		const d = DEFAULT_SETTINGS.messages;
-		const o = isObj(raw) ? raw : {};
-		const word = (v, fallback) => {
-			const w = text(v, 20, fallback).trim().split(/\s+/)[0] ?? "";
-			return /^[\w+.-]{1,20}$/.test(w) ? w : fallback;
-		};
-		return {
-			ottn: oneOf(o.ottn, [
-				"ask",
-				"always",
-				"never"
-			], d.ottn),
-			virtWord: word(o.virtWord, d.virtWord),
-			ottnWord: word(o.ottnWord, d.ottnWord)
-		};
-	},
-	reminders(raw) {
-		const d = DEFAULT_SETTINGS.reminders;
-		const o = isObj(raw) ? raw : {};
-		return {
-			minutes: int(o.minutes, 0, 120, d.minutes),
-			virtuals: bool(o.virtuals, d.virtuals),
-			callbacks: bool(o.callbacks, d.callbacks),
-			visits: bool(o.visits, d.visits),
-			checkinDays: int(o.checkinDays, 0, 90, d.checkinDays)
-		};
-	},
-	look(raw) {
-		const d = DEFAULT_SETTINGS.look;
-		const o = isObj(raw) ? raw : {};
-		return {
-			textSize: oneOf(o.textSize, TEXT_SIZES, d.textSize),
-			accent: oneOf(o.accent, ACCENTS, d.accent),
-			density: oneOf(o.density, DENSITIES, d.density)
-		};
-	},
-	menus(raw) {
-		const d = DEFAULT_SETTINGS.menus;
-		const o = isObj(raw) ? raw : {};
-		const phoneOrder = completeOrder(o.phoneOrder, PHONE_TAB_IDS);
-		const desktopOrder = completeOrder(o.desktopOrder, DESKTOP_SECTION_IDS);
-		const phoneHidden = (ids(o.phoneHidden, PHONE_TAB_IDS) ?? []).slice(0, PHONE_TAB_IDS.length - 1);
-		const desktopHidden = (ids(o.desktopHidden, DESKTOP_SECTION_IDS) ?? []).filter((x) => x !== "settings");
-		const shown = (order, hidden, first, fallback) => {
-			const list = order.filter((x) => !hidden.includes(x));
-			return typeof first === "string" && list.includes(first) ? first : list[0] ?? fallback;
-		};
-		return {
-			phoneOrder,
-			phoneHidden,
-			phoneFirst: shown(phoneOrder, phoneHidden, o.phoneFirst, d.phoneFirst),
-			desktopOrder,
-			desktopHidden,
-			desktopFirst: shown(desktopOrder, desktopHidden, o.desktopFirst, d.desktopFirst)
-		};
-	},
-	lists(raw) {
-		const d = DEFAULT_SETTINGS.lists;
-		const o = isObj(raw) ? raw : {};
-		const cols = ids(o.leadColumns, LEAD_COLUMNS);
-		const stats = ids(o.stats, STAT_IDS);
-		return {
-			leadColumns: cols ? LEAD_COLUMNS.filter((c) => cols.includes(c)) : [...d.leadColumns],
-			stats: stats ? STAT_IDS.filter((s) => stats.includes(s)) : [...d.stats]
-		};
-	},
-	outcomes(raw) {
-		const o = isObj(raw) ? raw : {};
-		const names = {};
-		if (isObj(o.names)) {
-			for (const [k, v] of Object.entries(o.names)) if (OUTCOME_IDS.includes(k) && typeof v === "string" && v.trim()) names[k] = v.trim().slice(0, 30);
-		}
-		const extra = Array.isArray(o.extra) ? o.extra.filter((e) => isObj(e) && typeof e.id === "string" && typeof e.label === "string" && typeof e.body === "string" && e.label.trim() !== "" && e.body.trim() !== "").slice(0, 6).map((e) => ({
-			id: String(e.id).slice(0, 40),
-			label: String(e.label).trim().slice(0, 30),
-			body: String(e.body).slice(0, 400)
-		})) : [];
-		return {
-			names,
-			hidden: ids(o.hidden, OUTCOME_IDS) ?? [],
-			extra
-		};
-	},
-	driving(raw) {
-		const d = DEFAULT_SETTINGS.driving;
-		const o = isObj(raw) ? raw : {};
-		const num = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null;
-		const lat = num(o.startLat, -90, 90);
-		const lng = num(o.startLng, -180, 180);
-		const address = text(o.startAddress, 200, d.startAddress);
-		return {
-			mapApp: oneOf(o.mapApp, MAP_APPS, d.mapApp),
-			startAddress: address,
-			startLat: lat !== null && lng !== null ? lat : null,
-			startLng: lat !== null && lng !== null ? lng : null,
-			extraMinutes: int(o.extraMinutes, 0, 60, d.extraMinutes)
-		};
-	},
-	printed(raw) {
-		const d = DEFAULT_SETTINGS.printed;
-		const o = isObj(raw) ? raw : {};
-		return {
-			name: text(o.name, 60, d.name),
-			why: text(o.why, 200, d.why),
-			blankRows: int(o.blankRows, 1, 6, d.blankRows)
-		};
-	},
-	confirm(raw) {
-		const d = DEFAULT_SETTINGS.confirm;
-		const o = isObj(raw) ? raw : {};
-		const body = text(o.body, 400, d.body);
-		return {
-			on: bool(o.on, d.on),
-			body: body.trim() ? body : d.body
-		};
-	},
-	goals(raw) {
-		const d = DEFAULT_SETTINGS.goals;
-		const o = isObj(raw) ? raw : {};
-		return {
-			on: bool(o.on, d.on),
-			dials: int(o.dials, 0, 2e3, d.dials),
-			booked: int(o.booked, 0, 300, d.booked),
-			signed: int(o.signed, 0, 200, d.signed)
-		};
-	},
-	recording(raw) {
-		const o = isObj(raw) ? raw : {};
-		return {
-			on: bool(o.on, false),
-			start: o.start === "hand" ? "hand" : "call"
-		};
-	}
-};
-const OUTCOME_IDS = [
-	"closed",
-	"no_show",
-	"thinking",
-	"reschedule",
-	"cod_signed",
-	"opai_signed"
-];
-/** The stored text, group by group. Anything unreadable is the default. */
-function resolveSettings(body) {
-	let raw = null;
-	try {
-		raw = body ? JSON.parse(body) : null;
-	} catch {
-		raw = null;
-	}
-	const o = isObj(raw) ? raw : {};
-	return Object.fromEntries(GROUPS.map((g) => [g, readers[g](o[g])]));
-}
-/** The rule's schedule: his days, slots and seats, with the printed sheet's blank rows. */
-function scheduleOf(s) {
-	return {
-		...s.schedule,
-		blankRows: s.printed.blankRows
-	};
-}
-const rowOf = /* @__PURE__ */ new WeakMap();
-/** His settings from the synced rows (one per person). Rows that haven't changed give the same object, so screens don't redraw. */
-function settingsOf(rows) {
-	if (!rows) return DEFAULT_SETTINGS;
-	let s = rowOf.get(rows);
-	if (!s) {
-		const newest = [...rows].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
-		s = newest ? resolveSettings(newest.body) : DEFAULT_SETTINGS;
-		rowOf.set(rows, s);
-	}
-	return s;
-}
-const scheduleCache = /* @__PURE__ */ new WeakMap();
-/** The same Schedule object for the same settings, so the slot tables are built once. */
-function scheduleFor(s) {
-	let sch = scheduleCache.get(s);
-	if (!sch) scheduleCache.set(s, sch = scheduleOf(s));
-	return sch;
 }
 
 // packages/connector/src/supabase-store.ts

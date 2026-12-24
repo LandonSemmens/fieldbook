@@ -9,6 +9,7 @@ import { checkinList } from '@fieldbook/core/checkin';
 import { dayShort, formatDay, formatTime, type ISODate, parseISODate, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import { askAbout } from '@fieldbook/core/facts';
 import { isClient } from '@fieldbook/core/forms';
+import { sentBy } from '@fieldbook/core/people';
 import type { Appointment, Callback, Fact, Lead, MessageTemplate, Profile, Sale, Script, ScriptStep, Setting } from '@fieldbook/core/schema';
 import { scheduleFor, settingsOf } from '@fieldbook/core/settings';
 import { dayStats } from '@fieldbook/core/stats';
@@ -188,6 +189,9 @@ export interface LeadRow {
   state: string;
   tone: ChipTone;
   client: boolean;
+  /** For search, sorting and who sent them. */
+  lead: Lead;
+  sentBy: string | null;
 }
 export interface CheckinCard {
   id: string;
@@ -198,11 +202,14 @@ export interface CheckinCard {
   met: string;
   ask: string | null;
   isToday: boolean;
+  lead: Lead;
 }
 export interface LeadsView {
   all: LeadRow[];
+  /** People he took off the list, A to Z. */
+  hidden: LeadRow[];
   due: CheckinCard[];
-  soon: { id: string; name: string; has: string; on: string }[];
+  soon: { id: string; name: string; has: string; on: string; lead: Lead }[];
 }
 
 const monthDay = (d: ISODate) => formatDay(d).split(', ')[1]!;
@@ -226,25 +233,32 @@ export function leadsView(data: AppData, now: Date): LeadsView {
   }
   const calling = new Set(data.callbacks.filter((c) => c.status === 'open').map((c) => c.lead_id));
 
+  const byId = new Map(data.leads.map((l) => [l.id, l]));
+  const row = (l: Lead): LeadRow => {
+    const client = isClient(l.id, data.sales);
+    const appt = booked.get(l.id);
+    let [state, tone]: [string, ChipTone] = ['Met', 'note'];
+    if (l.do_not_contact) [state, tone] = ['Do not contact', 'late'];
+    else if (client) [state, tone] = ['Client', 'spot'];
+    else if (appt) [state, tone] = ['Booked', 'time'];
+    else if (calling.has(l.id)) state = 'Callback';
+    else if (!l.last_met_at) state = 'No show';
+    const when = appt ? `${appt.day === today ? 'Today' : formatDay(appt.day)} ${appt.exact_time ? formatTime(appt.exact_time) : ''}`.trim() : null;
+    const sub = appt?.kind === 'cod' ? 'COD form to sign' : appt?.kind === 'virtual' ? `Virtual, ${when}` : (l.address ?? '');
+    return { id: l.id, name: l.name, phone: l.phone, doNotCall: Boolean(l.do_not_call), sub, state, tone, client, lead: l, sentBy: sentBy(l, byId)?.name ?? null };
+  };
   const all = data.leads
     .filter((l) => !l.archived_at)
-    .map((l): LeadRow => {
-      const client = isClient(l.id, data.sales);
-      const appt = booked.get(l.id);
-      let [state, tone]: [string, ChipTone] = ['Met', 'note'];
-      if (l.do_not_contact) [state, tone] = ['Do not contact', 'late'];
-      else if (client) [state, tone] = ['Client', 'spot'];
-      else if (appt) [state, tone] = ['Booked', 'time'];
-      else if (calling.has(l.id)) state = 'Callback';
-      else if (!l.last_met_at) state = 'No show';
-      const when = appt ? `${appt.day === today ? 'Today' : formatDay(appt.day)} ${appt.exact_time ? formatTime(appt.exact_time) : ''}`.trim() : null;
-      const sub = appt?.kind === 'cod' ? 'COD form to sign' : appt?.kind === 'virtual' ? `Virtual, ${when}` : (l.address ?? '');
-      return { id: l.id, name: l.name, phone: l.phone, doNotCall: Boolean(l.do_not_call), sub, state, tone, client };
-    })
+    .map(row)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const hidden = data.leads
+    .filter((l) => l.archived_at)
+    .map(row)
     .sort((a, b) => a.name.localeCompare(b.name));
 
   return {
     all,
+    hidden,
     due: due.map(({ lead, date }) => {
       const met = toISODate(parseTimestamp(lead.last_met_at!));
       return {
@@ -256,8 +270,9 @@ export function leadsView(data: AppData, now: Date): LeadsView {
         met: `${monthDay(met)}, ${parseISODate(met).getFullYear()}`,
         ask: askLine(data.facts, lead.id),
         isToday: date === today,
+        lead,
       };
     }),
-    soon: soon.map(({ lead, date }) => ({ id: lead.id, name: lead.name, has: hasLine(lead.id, data.sales), on: monthDay(date) })),
+    soon: soon.map(({ lead, date }) => ({ id: lead.id, name: lead.name, has: hasLine(lead.id, data.sales), on: monthDay(date), lead })),
   };
 }

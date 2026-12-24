@@ -1,3 +1,4 @@
+import { HistoryKeeper } from '../called/HistoryKeeper';
 import type { ChangeSet } from '@fieldbook/core/booking';
 import { formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
 import { knockStats, placeProgress, progressText, searchPlaces } from '@fieldbook/core/knock';
@@ -40,7 +41,8 @@ import { AI_SUB, AiChanges } from './AiChanges';
 import { DesktopCalls } from './DesktopCalls';
 import { PersonPage } from './PersonPage';
 import { AskContext, type AskEngine } from '../ask';
-import { AddPlace } from './AddPlace';
+import { DesktopKnock } from './DesktopKnock';
+import { DesktopLeads } from './DesktopLeads';
 import { AskAi } from './AskAi';
 import { GroupMePage } from './GroupMePage';
 import type { ReminderDevice } from '@fieldbook/core/reminders';
@@ -125,9 +127,12 @@ function DesktopInner({
   const [person, setPerson] = useState<string | null>(null);
   /** Picking a section goes to its front page, even from a page inside it. Calls keeps the call he is on. */
   const [visit, setVisit] = useState(0);
+  /** Knock opens on Try again when it was asked for from Field. */
+  const [knockTry, setKnockTry] = useState(false);
   /** A page inside More, opened from another section. */
   const [inMore, setInMore] = useState<string | null>(null);
-  const pick = useCallback((s: DesktopSection) => (setPerson(null), setInMore(null), setSection(s), setVisit((n) => n + 1)), []);
+  const pick = useCallback((s: DesktopSection) => (setPerson(null), setInMore(null), setSection(s), setVisit((n) => n + 1), setKnockTry(false)), []);
+  const openTry = useCallback(() => (pick('knock'), setKnockTry(true)), [pick]);
   const openTexts = useCallback(() => (pick('more'), setInMore(TEXTS_PAGE)), [pick]);
   const openSync = useCallback(() => (pick('more'), setInMore(SYNC_PAGE)), [pick]);
   return (
@@ -138,16 +143,17 @@ function DesktopInner({
     <AskContext.Provider value={askEngine}>
     <FieldContext.Provider value={field}>
     <FieldKeeper data={data} now={now} live={live} />
+    <HistoryKeeper data={data} now={now} live={live} />
     <ReviewContext.Provider value={desk}>
     <LightContext.Provider value={recorder}>
     <div className="fb-desktop">
       <SideMenu active={section} onSelect={pick} sections={sections} />
       <div className="fb-desktop__main">
-        {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="desktop" backLabel={DESKTOP_SECTIONS.find((s) => s.id === section)!.label} onBack={() => setPerson(null)} /> : null}
+        {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="desktop" backLabel={DESKTOP_SECTIONS.find((s) => s.id === section)!.label} onBack={() => setPerson(null)} onOpen={setPerson} /> : null}
         {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} /> : null}
-        {person ? null : section === 'field' ? <Field key={visit} data={data} now={now} bridge={sheetBridge} live={live} onOpen={setPerson} onTexts={openTexts} /> : null}
-        {person ? null : section === 'knock' ? <Knock key={visit} data={data} now={now} apply={apply} /> : null}
-        {person ? null : section === 'leads' ? <Leads data={data} now={now} onOpen={setPerson} /> : null}
+        {person ? null : section === 'field' ? <Field key={visit} data={data} now={now} bridge={sheetBridge} live={live} onOpen={setPerson} onTexts={openTexts} onTry={openTry} /> : null}
+        {person ? null : section === 'knock' ? <Knock key={visit} data={data} now={now} live={live} onOpen={setPerson} start={knockTry ? 'try' : undefined} /> : null}
+        {person ? null : section === 'leads' ? <Leads data={data} now={now} live={live} onOpen={setPerson} /> : null}
         {person ? null : section === 'review' ? <Review data={data} now={now} live={live} bridge={sheetBridge} recorder={recorder} onOpen={setPerson} /> : null}
         {person ? null : section === 'scripts' ? <Scripts data={data} now={now} update={live.update} /> : null}
         {person ? null : section === 'groupme' ? <GroupMe data={data} now={now} /> : null}
@@ -265,7 +271,7 @@ function DueRow({ row }: { row: CallRow }) {
 
 // ---------------------------------------------------------------- Field
 
-function Field({ data, now, bridge, live, onOpen, onTexts }: { onTexts: () => void; data: AppData; now: Date; bridge: SheetBridge; live: LiveData; onOpen: (leadId: string) => void }) {
+function Field({ data, now, bridge, live, onOpen, onTexts, onTry }: { onTexts: () => void; onTry: () => void; data: AppData; now: Date; bridge: SheetBridge; live: LiveData; onOpen: (leadId: string) => void }) {
   const f = useFieldPages({ data, now, live, layout: 'desktop', onPerson: onOpen });
   const { view, day } = f;
   const [photos, setPhotos] = useState(false);
@@ -301,7 +307,7 @@ function Field({ data, now, bridge, live, onOpen, onTexts }: { onTexts: () => vo
         <main>
           <DaySwitch day={day} today={f.today} days={f.days} onPick={f.pickDay} />
           <TextsLine data={data} now={now} onOpen={onTexts} />
-          <FieldList view={view} data={data} now={now} live={live} onStop={f.openStop} bar />
+          <FieldList view={view} data={data} now={now} live={live} onStop={f.openStop} onGap={onTry} bar />
         </main>
         <aside aria-label="Map" className="fb-f-side">
           <DayMap view={view} data={data} live={live} onStop={f.openStop} onGo={f.go} />
@@ -320,281 +326,14 @@ const FILTERS: [string, DoorStatus | null][] = [
   ['Booked', 'booked'],
 ];
 
-function Knock({ data, now, apply }: { data: AppData; now: Date; apply: (c: ChangeSet) => void }) {
-  const searchBox = useRef<HTMLInputElement>(null);
-  const [placeId, setPlaceId] = useState(data.places[0]?.id);
-  const [filter, setFilter] = useState<DoorStatus | null>(null);
-  const [find, setFind] = useState('');
-  const [doorId, setDoorId] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
-  const hits = useMemo(() => searchPlaces(find, data.places, data.doors), [find, data.places, data.doors]);
-  const today = toISODate(now);
-  const stats = knockStats(data.doors, today);
-  const place = data.places.find((p) => p.id === placeId);
-  const doors = data.doors.filter((d) => d.place_id === placeId);
-  const progress = placeProgress(doors);
-  const rows = doors.filter((d) => d.id === doorId || (filter ? d.status === filter : d.status !== 'open'));
-
-  /** What happens at this door next: the visit he booked, or the day he said he'd come back. */
-  const nextFor = (d: Door): string => {
-    if (d.status === 'come_back') return d.come_back_date ? `Come back ${formatDay(d.come_back_date)}` : 'Come back any day';
-    const visit = d.lead_id ? data.appointments.find((a) => a.lead_id === d.lead_id && a.status === 'booked') : undefined;
-    return visit ? `${formatDay(visit.day)}${visit.exact_time ? ` ${formatTime(visit.exact_time)}` : ''}` : '';
-  };
-
-  const card = (p: (typeof data.places)[number]) => {
-    const n = placeProgress(data.doors.filter((d) => d.place_id === p.id));
-    return (
-      <button key={p.id} type="button" className="fb-place" aria-pressed={p.id === placeId} onClick={() => (setDoorId(null), setPlaceId(p.id))}>
-        <b>{p.name}</b>
-        <span className="fb-place__booked">{n.booked ? `${n.booked} booked` : ''}</span>
-        <span className="fb-muted fb-small">{p.kind === 'street' && n.total ? `${n.total} doors` : progressText(n)}</span>
-      </button>
-    );
-  };
-
-  if (adding)
-    return (
-      <>
-        <Header section="knock" now={now} />
-        <div className="fb-desktop__body">
-          <AddPlace
-            data={data}
-            now={now}
-            apply={apply}
-            layout="desktop"
-            onCancel={() => setAdding(false)}
-            onDone={(id, text) => {
-              setAdding(false);
-              setSaid(text);
-              setFind('');
-              setFilter(null);
-              setDoorId(null);
-              setPlaceId(id);
-            }}
-          />
-        </div>
-      </>
-    );
-  return (
-    <>
-      <Header
-        section="knock"
-        now={now}
-        stats={[
-          { label: 'Doors', value: stats.doors },
-          { label: 'Talked', value: stats.talked },
-          { label: 'Booked', value: stats.booked, good: true },
-        ]}
-      />
-      <div className="fb-desktop__body">
-        <aside aria-label="Places" className="fb-side">
-          <input ref={searchBox} type="search" className="fb-field" aria-label="Find a house or apartment complex" placeholder="Find a house or complex" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} />
-          {find.trim() ? (
-            <>
-              {hits.map((h) => (
-                <button key={h.id} type="button" className="fb-place" aria-pressed={h.doorId ? h.doorId === doorId : !doorId && h.kind !== 'house' && h.placeId === placeId} onClick={() => (setFilter(null), setPlaceId(h.placeId), setDoorId(h.doorId))}>
-                  <b style={{ gridColumn: '1 / -1' }}>{h.title}</b>
-                  <span className="fb-muted fb-small" style={{ gridColumn: '1 / -1' }}>{[h.sub, h.status ? DOOR_STATE[h.status][0] : null].filter(Boolean).join(' · ')}</span>
-                </button>
-              ))}
-              {hits.length ? null : <p className="fb-muted">None of your saved places match that.</p>}
-              <LookOnline find={find} data={data} now={now} apply={apply} layout="desktop" onAdded={(id) => (setFind(''), setFilter(null), setDoorId(null), setPlaceId(id))} />
-            </>
-          ) : (
-            <>
-              <div className="fb-side__title">Apartments</div>
-              {data.places.filter((p) => p.kind === 'complex').map(card)}
-              <div className="fb-side__title" style={{ marginTop: 8 }}>
-                Streets
-              </div>
-              {data.places.filter((p) => p.kind === 'street').map(card)}
-            </>
-          )}
-          <Button variant="dashed" onClick={() => (setSaid(null), setAdding(true))}>
-            + Add a complex or street
-          </Button>
-        </aside>
-        <main className="fb-desktop__content" style={{ padding: '18px 22px', gap: 14 }}>
-          {said ? (
-            <div className="fb-result fb-result--ok" role="status">
-              {said}
-            </div>
-          ) : null}
-          {place ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: 'calc(22px * var(--fb-text))', letterSpacing: '-0.01em' }}>{place.name}</h2>
-                <div className="fb-muted">
-                  {[place.address, progress.total ? `${progress.knocked} of ${progress.total} knocked` : progressText(progress)].filter(Boolean).join(' · ')}
-                </div>
-              </div>
-              <div role="group" aria-label="Show" style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
-                {FILTERS.map(([label, status]) => (
-                  <button key={label} type="button" className="fb-filter" aria-pressed={filter === status} onClick={() => setFilter(status)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-          <div className="fb-card" style={{ padding: 0, overflowX: 'auto' }}>
-            <table className="fb-table">
-              <thead>
-                <tr>
-                  <th>{place?.kind === 'street' ? 'House' : 'Apt'}</th>
-                  <th>Name</th>
-                  <th>Phone</th>
-                  <th>Last knock</th>
-                  <th>Status</th>
-                  <th>Next</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((d) => {
-                  const [state, tone] = DOOR_STATE[d.status];
-                  const at = d.last_knock_at ? new Date(d.last_knock_at) : null;
-                  const day = at ? toISODate(at) : null;
-                  return (
-                    <tr key={d.id} className={d.id === doorId ? 'fb-table__found' : undefined}>
-                      <td className="fb-mono" style={{ fontWeight: 600 }}>
-                        {d.building}
-                        {d.unit}
-                      </td>
-                      <td style={{ fontWeight: 600 }}>{d.name ?? 'No name'}</td>
-                      <td className="fb-mono">{d.phone}</td>
-                      <td className="fb-muted">
-                        {at && day ? (day === today ? `Today ${formatTime(`${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`)}` : formatDay(day)) : ''}
-                      </td>
-                      <td>
-                        <Chip tone={tone}>{state}</Chip>
-                      </td>
-                      <td>{nextFor(d)}</td>
-                    </tr>
-                  );
-                })}
-                {rows.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="fb-muted">
-                      {doors.length ? 'None here.' : 'No doors here yet.'}
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
-        </main>
-      </div>
-    </>
-  );
+function Knock({ data, now, live, onOpen, start }: { data: AppData; now: Date; live: LiveData; onOpen: (leadId: string) => void; start?: 'try' }) {
+  return <DesktopKnock data={data} now={now} live={live} onOpen={onOpen} start={start} header={(stats) => <Header section="knock" now={now} stats={stats} />} />;
 }
 
 // ---------------------------------------------------------------- Leads
 
-function Leads({ data, now, onOpen }: { data: AppData; now: Date; onOpen: (leadId: string) => void }) {
-  const view = useMemo(() => leadsView(data, now), [data, now]);
-  const cols = settingsOf(data.settings).lists.leadColumns;
-  const has = (c: string) => cols.includes(c);
-  const [show, setShow] = useState<'all' | 'clients' | 'year'>('all');
-  const rows = show === 'clients' ? view.all.filter((r) => r.client) : view.all;
-  return (
-    <>
-      <Header section="leads" now={now} />
-      <main className="fb-desktop__content">
-        <div style={{ width: 340 }}>
-          <Segments
-            label="Show"
-            value={show}
-            onChange={setShow}
-            options={[
-              { id: 'all', label: 'All' },
-              { id: 'clients', label: 'Clients' },
-              { id: 'year', label: `1 year (${view.due.length})` },
-            ]}
-          />
-        </div>
-        <div className="fb-card" style={{ padding: 0, overflowX: 'auto' }}>
-          {show === 'year' ? (
-            <table className="fb-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  {has('has') ? <th>Has</th> : null}
-                  {has('phone') ? <th>Phone</th> : null}
-                  {has('ask') ? <th>Ask about</th> : null}
-                  <th>1 year</th>
-                </tr>
-              </thead>
-              <tbody>
-                {view.due.map((d) => (
-                  <tr key={d.id}>
-                    <td style={{ fontWeight: 600 }}>
-                      <button type="button" className="fb-namelink" onClick={() => onOpen(d.id)} aria-label={`Open ${d.name}`}>
-                        {d.name}
-                      </button>
-                    </td>
-                    {has('has') ? <td>{d.has}</td> : null}
-                    {has('phone') ? (
-                      <td className="fb-mono">
-                        {d.phone} {d.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
-                      </td>
-                    ) : null}
-                    {has('ask') ? <td>{d.ask}</td> : null}
-                    <td>
-                      <Chip tone="check">{d.isToday ? 'Today' : `Met ${d.met}`}</Chip>
-                    </td>
-                  </tr>
-                ))}
-                {view.soon.map((s) => (
-                  <tr key={s.id}>
-                    <td style={{ fontWeight: 600 }}>{s.name}</td>
-                    {has('has') ? <td>{s.has}</td> : null}
-                    {has('phone') ? <td /> : null}
-                    {has('ask') ? <td /> : null}
-                    <td className="fb-mono">{s.on}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <table className="fb-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  {has('phone') ? <th>Phone</th> : null}
-                  {has('where') ? <th>Where</th> : null}
-                  {has('status') ? <th>Status</th> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td style={{ fontWeight: 600 }}>
-                      <button type="button" className="fb-namelink" onClick={() => onOpen(r.id)} aria-label={`Open ${r.name}`}>
-                        {r.name}
-                      </button>
-                    </td>
-                    {has('phone') ? (
-                      <td className="fb-mono">
-                        {r.phone} {r.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
-                      </td>
-                    ) : null}
-                    {has('where') ? <td className="fb-muted">{r.sub}</td> : null}
-                    {has('status') ? (
-                    <td>
-                      <Chip tone={r.tone}>{r.state}</Chip>
-                    </td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </main>
-    </>
-  );
+function Leads({ data, now, live, onOpen }: { data: AppData; now: Date; live: LiveData; onOpen: (leadId: string) => void }) {
+  return <DesktopLeads data={data} now={now} live={live} onOpen={onOpen} header={<Header section="leads" now={now} />} />;
 }
 
 // ---------------------------------------------------------------- Review, Scripts, Settings

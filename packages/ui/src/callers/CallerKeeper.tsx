@@ -13,8 +13,8 @@ export function CallerKeeper({ data, service }: { data: AppData; service?: Calle
 function Keeper({ data, service }: { data: AppData; service: CallerService }) {
   const { on, namesWithPin } = useSyncExternalStore(service.subscribe, service.choices);
   const names = useLock().lock === null || namesWithPin;
-  const { leads, doors, sales } = data;
-  const list = useMemo(() => (on ? { ...callerFile(callerList(callersIn({ leads, doors, sales }), { names })), namesWithPin } : null), [on, names, namesWithPin, leads, doors, sales]);
+  const { leads, doors, sales, call_attempts, settings } = data;
+  const list = useMemo(() => (on ? { ...callerFile(callerList(callersIn({ leads, doors, sales, call_attempts, settings }), { names })), namesWithPin } : null), [on, names, namesWithPin, leads, doors, sales, call_attempts, settings]);
   useEffect(() => service.show(list), [service, list]);
   return null;
 }

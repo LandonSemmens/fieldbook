@@ -1,0 +1,282 @@
+/* Knock: houses, apartments, try again, and Leads' new pieces. Tokens only, so light and dark both follow. */
+
+.fb-knock__results .fb-btn,
+.fb-three .fb-btn {
+  min-height: 52px;
+}
+.fb-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.fb-knock__when {
+  background: var(--fb-paper);
+}
+.fb-knock__hint {
+  margin: 0;
+}
+.fb-knock__street {
+  overflow-wrap: anywhere;
+}
+.fb-knock__where {
+  min-height: 48px;
+}
+.fb-knock__near:empty {
+  display: none;
+}
+.fb-knock__near p {
+  margin: 0;
+}
+.fb-knock__status:empty {
+  display: none;
+}
+
+/* The house number: big targets either side, so + and - work with a thumb in the sun. */
+.fb-numpick {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: end;
+  gap: 8px;
+}
+.fb-btn--big {
+  width: 56px;
+  min-height: 56px;
+}
+.fb-numpick__input {
+  min-height: 56px;
+  font-size: calc(26px * var(--fb-text));
+  font-weight: 700;
+  text-align: center;
+}
+.fb-phone .fb-numpick__input {
+  min-height: 56px;
+  font-size: calc(26px * var(--fb-text));
+}
+.fb-seg--small .fb-seg__btn {
+  min-height: 40px;
+}
+.fb-seg__btn:disabled {
+  color: var(--fb-muted);
+  cursor: default;
+}
+
+/* Book / Sit down stay in reach while the form scrolls. */
+.fb-phone .fb-knock__bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 8px 0 2px;
+  background: var(--fb-surface);
+}
+
+/* Apartments: progress, buildings and filters sit above the tiles. */
+.fb-knock__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fb-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--fb-sand);
+  overflow: hidden;
+}
+.fb-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--fb-green-fill);
+}
+.fb-knock__blds,
+.fb-knock__filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fb-knock__bld {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 48px;
+  padding: 4px 12px;
+  line-height: 1.2;
+}
+.fb-knock__bld span {
+  font-size: var(--fb-size-12);
+  opacity: 0.85;
+}
+.fb-knock__filters .fb-filter {
+  min-height: 40px;
+}
+.fb-knock__bldrow {
+  min-height: 52px;
+}
+
+/* This week */
+.fb-knock__week {
+  border: 1px solid var(--fb-rule);
+  border-radius: var(--fb-radius-card);
+  background: var(--fb-surface);
+}
+.fb-knock__weekbtn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: calc(14px * var(--fb-text));
+  text-align: left;
+  cursor: pointer;
+}
+.fb-knock__weektable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: calc(14px * var(--fb-text));
+}
+.fb-knock__weektable th,
+.fb-knock__weektable td {
+  padding: 6px 12px;
+  border-top: 1px solid var(--fb-rule);
+  text-align: right;
+  font-weight: 500;
+}
+.fb-knock__weektable th:first-child {
+  text-align: left;
+}
+.fb-knock__weektable thead th {
+  color: var(--fb-muted);
+  font-size: var(--fb-size-12);
+}
+.fb-knock__weektable tr[aria-current='date'] th,
+.fb-knock__weektable tr[aria-current='date'] td {
+  font-weight: 700;
+}
+
+/* Try again */
+.fb-tryrow {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+}
+.fb-tryrow__acts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.fb-tryrow__acts .fb-btn {
+  min-height: 44px;
+}
+
+/* Leads */
+.fb-leads__find {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.fb-leads__find .fb-field {
+  flex: 1;
+  min-width: 0;
+}
+.fb-leads__sort {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fb-leads__sort .fb-filter {
+  min-height: 40px;
+}
+.fb-dupe {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fb-dupe__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.fb-dupe__who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--fb-rule);
+  border-radius: var(--fb-radius-control);
+  background: var(--fb-paper);
+  overflow-wrap: anywhere;
+}
+.fb-sent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+}
+.fb-marks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fb-marks__row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--fb-line, rgba(0, 0, 0, 0.1));
+}
+.fb-marks__row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.fb-marks__row > span {
+  min-width: 0;
+}
+.fb-marks__row > button {
+  min-height: 44px;
+}
+@media (min-width: 1000px) {
+  .fb-marks__row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* Desktop Knock: the table beside a working panel. */
+.fb-knock__desk {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .fb-knock__desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.fb-knock__panel {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fb-table tr[data-pick='true'] {
+  cursor: pointer;
+}
+.fb-table tr[aria-selected='true'] td {
+  background: var(--fb-blue-tint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fb-bar > span {
+    transition: none;
+  }
+}

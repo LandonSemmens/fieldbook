@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyChanges, emptyTables, filledRow, revertChanges, type Tables } from '../src/apply';
 import { type Ctx, resolveCall } from '../src/booking';
-import { cancelCallback, editAppointment, editCallback, editFact, editPerson, setCallbackFor } from '../src/person-edit';
+import { cancelCallback, editAppointment, editCallback, editFact, editPerson, setCallbackFor, setOffList } from '../src/person-edit';
 import type { Appointment, Callback, Fact, Lead } from '../src/schema';
 
 let n = 0;
@@ -159,5 +159,23 @@ describe('callbacks and good to know', () => {
     expect(() => editFact(f, { text: 'her chemo is Tuesday' }, [f, g], ctx())).toThrow(/health/i);
     expect(() => editFact(f, { text: 'Grandson Eli' }, [f, g], ctx())).toThrow('already');
     expect(editFact(f, { kind: 'other' }, [f, g], ctx()).update.facts[0]!.patch).toMatchObject({ kind: 'other' });
+  });
+});
+
+describe('taking someone off the list', () => {
+  it('hides them, closes their callbacks, and Bring back restores them', () => {
+    db = applyChanges(db, setCallbackFor(ruth(), { dueDate: '2027-01-15' }, existing(db), ctx()));
+    expect(db.callbacks.filter((c) => c.status === 'open')).toHaveLength(1);
+    const before = db;
+    const off = setOffList(ruth(), true, existing(db), ctx());
+    save(off);
+    expect(ruth().archived_at).not.toBeNull();
+    expect(db.callbacks.filter((c) => c.status === 'open')).toHaveLength(0);
+    expect(revertChanges(db, off, before)).toEqual(before);
+    save(setOffList(ruth(), false, existing(db), ctx()));
+    expect(ruth().archived_at).toBeNull();
+  });
+  it('does nothing when it is already the way he asked', () => {
+    expect(setOffList(ruth(), false, existing(db), ctx()).update.leads).toHaveLength(0);
   });
 });
