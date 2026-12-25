@@ -1,5 +1,6 @@
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { Icon } from '../components/icons';
+import { goingBack, useScrollMemory } from '../screens/scroll';
 
 /** The approved photo-review page: back, a pill, the title and one line, then the scroll and the action in thumb reach. Wider on the PC. */
 export function SheetFrame({
@@ -21,16 +22,20 @@ export function SheetFrame({
   bar?: ReactNode;
   children: ReactNode;
 }) {
-  // A new page starts at its top, also when it takes the place of one he had scrolled.
-  const scroll = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (scroll.current) scroll.current.scrollTop = 0;
-  }, [title]);
+  // A new page starts at its top, also when it takes the place of one he had scrolled. Back returns to where he was.
+  const scroll = useScrollMemory(title);
   return (
     <div className={`fb-sheetpage fb-sheetpage--${layout}`}>
       <header className={layout === 'phone' ? 'fb-phone__header' : 'fb-sheetpage__header'}>
         <div className="fb-sheetpage__top">
-          <button type="button" className="fb-back" onClick={onBack}>
+          <button
+            type="button"
+            className="fb-back"
+            onClick={() => {
+              goingBack();
+              onBack();
+            }}
+          >
             <Icon name="back" strokeWidth={2} />
             {backLabel}
           </button>

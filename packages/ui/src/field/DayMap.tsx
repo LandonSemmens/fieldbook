@@ -107,7 +107,7 @@ export function DayMap({ view, data, live, onStop, onBack, onGo }: DayMapProps) 
             <Icon name="chevron" />
           </Button>
         ) : null}
-        {shown ? <Picked stop={shown} isToday={plan.isToday} onStop={onStop} onGo={onGo} /> : <div>{emptyWords(drives, lost, services.find !== null)}</div>}
+        {shown ? <Picked stop={shown} isToday={plan.isToday} onStop={onStop} onGo={onGo} alone={Boolean(onBack)} /> : <div>{emptyWords(drives, lost, services.find !== null)}</div>}
         {plan.rough && plan.driveMin > 0 ? <div className="fb-muted fb-f-rough">{roughWords(services, plan)}</div> : null}
       </div>
     </>
@@ -121,7 +121,8 @@ function emptyWords(drives: number, lost: readonly PlannedStop[], canAsk: boolea
   return canAsk ? 'The map is empty because none of these addresses has been found yet. Open one to put its pin yourself.' : 'The map is empty because this version can’t look up addresses. Open a stop to put its pin yourself.';
 }
 
-function Picked({ stop, isToday, onStop, onGo }: { stop: PlannedStop; isToday: boolean; onStop: (id: string) => void; onGo?: (s: PlannedStop) => void }) {
+/** `alone`: the map is a page of its own. Beside the list (the PC) the list already has the one blue drive button. */
+function Picked({ stop, isToday, onStop, onGo, alone }: { stop: PlannedStop; isToday: boolean; onStop: (id: string) => void; onGo?: (s: PlannedStop) => void; alone: boolean }) {
   const [state, tone] = stateOf(stop, isToday);
   const time = stop.time ? formatTime(stop.time) : timeNote(stop);
   const address = stop.appointment.address ?? stop.lead?.address ?? null;
@@ -142,7 +143,7 @@ function Picked({ stop, isToday, onStop, onGo }: { stop: PlannedStop; isToday: b
         <Chip tone={tone}>{state}</Chip>
       </div>
       <div className="fb-f-acts">
-        <GoButton main={stop.state === 'ahead'} address={address} at={stop.at} onGo={() => onGo?.(stop)} />
+        <GoButton main={alone && stop.state === 'ahead'} address={address} at={stop.at} onGo={() => onGo?.(stop)} />
         <Button onClick={() => onStop(stop.id)}>{stop.state === 'ahead' || stop.state === 'now' ? 'Open this stop' : 'How it went'}</Button>
       </div>
     </>

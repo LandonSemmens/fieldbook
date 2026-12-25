@@ -136,7 +136,9 @@ export function Group({ label, items, onOpen }: { label?: string; items: readonl
           {label}
         </div>
       ) : null}
-      {items.map((m) => {
+      {items
+        .filter((m) => m.render)
+        .map((m) => {
         const body = (
           <>
             <span className="fb-line__icon">
@@ -148,18 +150,13 @@ export function Group({ label, items, onOpen }: { label?: string; items: readonl
             </span>
           </>
         );
-        return m.render ? (
+        return (
           <button type="button" key={m.id} className="fb-line" style={{ minHeight: 60 }} onClick={() => onOpen(m.id)}>
             {body}
             <span className="fb-muted" style={{ display: 'flex' }}>
               <Icon name="chevron" />
             </span>
           </button>
-        ) : (
-          <div key={m.id} className="fb-line" style={{ minHeight: 60 }}>
-            {body}
-            <span className="fb-muted fb-phone__small">Coming</span>
-          </div>
         );
       })}
     </div>

@@ -47,7 +47,6 @@ const PHONE_ITEMS: MoreItem[] = [
       </Suspense>
     ),
   },
-  { id: 'reminders', label: 'Reminders', hint: 'Calls, virtuals and check-ins', icon: 'bell' },
   {
     id: 'tests',
     label: 'Device tests',

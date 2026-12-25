@@ -1,9 +1,10 @@
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { Icon } from '../components/icons';
 import { Logo } from '../components/Logo';
 import { SavedPill } from '../components/RecorderPill';
 import { SearchButton } from './Search';
 import { type Stat, StatsBar } from '../components/StatsBar';
+import { goingBack, useScrollMemory } from './scroll';
 
 /** One phone screen: title row, stats, scrolling content, and the action bar in thumb reach. */
 export function PhoneScreen({
@@ -25,16 +26,20 @@ export function PhoneScreen({
   bar?: ReactNode;
   children: ReactNode;
 }) {
-  // A new page starts at its top, also when it takes the place of one he had scrolled.
-  const scroll = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (scroll.current) scroll.current.scrollTop = 0;
-  }, [title]);
+  // A new page starts at its top, also when it takes the place of one he had scrolled. Back returns to where he was.
+  const scroll = useScrollMemory(title);
   return (
     <>
       <header className="fb-phone__header">
         {onBack ? (
-          <button type="button" className="fb-back" onClick={onBack}>
+          <button
+            type="button"
+            className="fb-back"
+            onClick={() => {
+              goingBack();
+              onBack();
+            }}
+          >
             <Icon name="back" strokeWidth={2} />
             {backLabel}
           </button>

@@ -895,3 +895,37 @@ a.fb-l__link:not(.fb-btn) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Phase 8 audit: every tap on the phone is at least 44 px, where a thumb lands. */
+.fb-phone .fb-seg__btn.fb-seg__btn,
+.fb-phone .fb-filter.fb-filter,
+.fb-phone .fb-knock__filters .fb-filter,
+.fb-phone .fb-leads__sort .fb-filter,
+.fb-phone .fb-rv__filter,
+.fb-phone .fb-live__tool {
+  min-height: var(--fb-target);
+}
+.fb-phone .fb-who__call {
+  align-self: stretch;
+  min-height: var(--fb-target);
+}
+.fb-phone .fb-l__link {
+  min-width: var(--fb-target);
+}
+/* A name that opens someone: the words stay where they are; the hit area grows around them. */
+.fb-phone .fb-namelink {
+  position: relative;
+}
+.fb-phone .fb-namelink::after {
+  content: '';
+  position: absolute;
+  inset: -10px -6px;
+}
+.fb-phone .fb-live__more {
+  overflow: visible;
+}
+.fb-phone .fb-live__more::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
