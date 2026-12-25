@@ -41,6 +41,9 @@ export interface ReviewApi {
   addHighlight(id: string, h: { t: number; text: string; note?: string; kind: Highlight['kind'] }): Promise<void>;
   removeHighlight(id: string, highlightId: string): Promise<void>;
   keep(id: string, keep: boolean): Promise<void>;
+  /** Off the list, sound and words. It can come back for a day, then it is erased for good. */
+  remove(id: string): Promise<void>;
+  bringBack(id: string): Promise<void>;
   transcribe(id: string): Promise<void>;
   link(id: string, link: CallLink): Promise<void>;
   unlink(id: string): Promise<void>;
@@ -77,6 +80,7 @@ const gap = (ms = 120) => new Promise<void>((r) => setTimeout(r, ms));
 export function demoReviewApi(today: ISODate, leads: readonly Pick<Lead, 'id' | 'name'>[], opts: DemoOptions = {}): ReviewApi {
   const calls: DemoCall[] = opts.empty ? [] : structuredClone(demoCalls(today, leads));
   const originals = new Map<string, TranscriptLine[]>();
+  const bin = new Map<string, DemoCall>();
   let link: Link = { kind: (opts.link ?? 'ready') as Link['kind'] } as Link;
   let rec: { since: number; paused: boolean; link: CallLink } | null = opts.recording ? { since: Date.now() - 75_000, paused: false, link: { lead_name: 'Dana Whitfield', lead_id: leads.find((l) => l.name === 'Dana Whitfield')?.id } } : null;
   let policy: 'on' | 'off' | null = null;
@@ -149,6 +153,18 @@ export function demoReviewApi(today: ISODate, leads: readonly Pick<Lead, 'id' | 
     addHighlight: async (id, h) => void find(id).detail.highlights.push({ id: Math.random().toString(16).slice(2, 10), note: '', ...h }),
     removeHighlight: async (id, hid) => void (find(id).detail.highlights = find(id).detail.highlights.filter((h) => h.id !== hid)),
     keep: async (id, keep) => void (find(id).summary.keep = keep),
+    remove: async (id) => {
+      const c = find(id);
+      bin.set(id, c);
+      calls.splice(calls.indexOf(c), 1);
+    },
+    bringBack: async (id) => {
+      const c = bin.get(id);
+      if (!c) throw new ReviewError('That call can’t be brought back any more.');
+      bin.delete(id);
+      calls.push(c);
+      calls.sort((a, b) => b.summary.started.localeCompare(a.summary.started));
+    },
     transcribe: async (id) => void (find(id).summary.status = 'transcribing'),
     link: async (id, l) => {
       const c = find(id);

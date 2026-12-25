@@ -13,6 +13,7 @@ const connector = require('./connector.cjs');
 const callreview = require('./callreview.cjs');
 const consent = require('./consent.cjs');
 const find = require('./find.cjs');
+const print = require('./print.cjs');
 const sheets = require('./sheets.cjs');
 const shellstate = require('./shellstate.cjs');
 
@@ -212,6 +213,7 @@ app.whenReady().then(() => {
   servePage();
   sheets.listen();
   find.listen();
+  print.listen(() => win);
   if (!snapshotPath) {
     connector.listen(() => win);
     consent.listen();

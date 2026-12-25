@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; frame-src blob:; object-src blob:" />
+    <title>Print</title>
+    <style>
+      :root { color-scheme: light dark; --paper: #f7f5f0; --surface: #fff; --ink: #1c2230; --muted: #5e6573; --edge: #8c8674; --blue: #2f4fb3; --red: #8f2a1e; }
+      @media (prefers-color-scheme: dark) { :root { --paper: #16181d; --surface: #22252c; --ink: #f1ece2; --muted: #a9adb8; --edge: #7d8290; --blue: #3f62cf; --red: #f0a297; } }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body { display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: 15px/1.4 'Segoe UI', system-ui, sans-serif; }
+      #pages { flex: 1; width: 100%; border: 0; }
+      form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--edge); background: var(--surface); }
+      label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+      select, input { height: 40px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; }
+      select { width: 300px; }
+      input { width: 74px; }
+      #say { flex: 1; min-width: 160px; align-self: center; margin: 0; color: var(--red); }
+      button { height: 40px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 6px; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+      #more { border-color: transparent; padding: 0 6px; text-decoration: underline; text-underline-offset: 4px; font-weight: 500; }
+      #go { min-width: 120px; background: var(--blue); border-color: var(--blue); color: #fff; }
+      #go:disabled { opacity: 0.55; cursor: default; }
+      :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <iframe id="pages" title="The pages that will print"></iframe>
+    <form id="bar">
+      <label>Printer<select id="printer"></select></label>
+      <label>Copies<input id="copies" type="number" min="1" max="20" value="1" /></label>
+      <p id="say" role="status"></p>
+      <button type="button" id="more">More options</button>
+      <button type="button" id="close">Cancel</button>
+      <button type="submit" id="go" disabled>Print</button>
+    </form>
+  </body>
+</html>

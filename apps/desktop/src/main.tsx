@@ -3,6 +3,7 @@ import '@fieldbook/ui/fonts';
 import '@fieldbook/ui/fieldbook.css';
 import { Start } from '@fieldbook/ui/online/Start';
 import { DesktopApp } from '@fieldbook/ui/screens/DesktopApp';
+import { connectPrinter } from '@fieldbook/ui/calls/printer';
 import { connectShell, type ThemePref } from '@fieldbook/ui/theme';
 import { clockFromAddress } from '@fieldbook/ui/useNow';
 import { StrictMode } from 'react';
@@ -19,10 +20,13 @@ import { type ShellSheets, shellSheets } from './sheets';
 // The Windows shell (electron/preload.cjs). Missing when this runs in a plain browser.
 declare global {
   interface Window {
-    fieldbookShell?: { setTheme(pref: ThemePref): void; sheets: ShellSheets; connector: ShellConnector; find: ShellFind; backups: ShellBackups; callReview: ShellCallReview; prefs: ShellPrefs };
+    fieldbookShell?: { setTheme(pref: ThemePref): void; sheets: ShellSheets; connector: ShellConnector; find: ShellFind; backups: ShellBackups; callReview: ShellCallReview; prefs: ShellPrefs; print(): Promise<unknown> };
   }
 }
-if (window.fieldbookShell) connectShell(window.fieldbookShell.setTheme);
+if (window.fieldbookShell) {
+  connectShell(window.fieldbookShell.setTheme);
+  connectPrinter(window.fieldbookShell.print);
+}
 
 const fixedNow = clockFromAddress();
 const shell = window.fieldbookShell;
@@ -42,7 +46,7 @@ const reviewFor = (leads: readonly Lead[]) =>
   }));
 
 // The Windows app's own row on More: tray and start-with-Windows, both off until he turns them on.
-const moreItems = shell ? [{ id: 'windows', label: 'This Windows app', hint: 'Tray icon, start with Windows', icon: 'settings' as const, render: () => <WindowsOptions prefs={shell.prefs} /> }] : undefined;
+const moreItems = shell ? [{ id: 'windows', label: 'This Windows app', hint: 'Microphone setup, tray icon, start with Windows', icon: 'settings' as const, render: () => <WindowsOptions prefs={shell.prefs} openCallReview={shellReviewApi(shell.callReview).openOldWindow} /> }] : undefined;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

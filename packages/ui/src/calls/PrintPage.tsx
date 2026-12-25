@@ -7,6 +7,7 @@ import { Button } from '../components/Button';
 import { Icon } from '../components/icons';
 import { Segments } from '../components/Segments';
 import { type AppData, scheduleOfData } from '../data';
+import { printPages } from './printer';
 import { PrintSheet } from './PrintSheet';
 import { usePrinted } from './printing';
 import './calls.css';
@@ -40,7 +41,7 @@ export function PrintPage({ data, now, layout }: { data: AppData; now: Date; lay
   const sheet = <PrintSheet rows={rows} dateLine={meta.dateLine} madeLine={meta.madeLine} name={name.trim()} why={why} />;
   const phone = layout === 'phone';
 
-  const print = () => window.print();
+  const print = () => printPages();
   // The page that goes to the printer lives outside the app, so nothing else can print with it.
   const [host] = useState(() => (typeof document === 'undefined' ? null : document.createElement('div')));
   useEffect(() => {

@@ -7,6 +7,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { type AppData, myName, scheduleOfData } from '../data';
 import { useSettings } from '../settings';
+import { printPages } from './printer';
 import { PrintSheet } from './PrintSheet';
 
 /** Before there were settings, these two stayed on one device. They are read from there once, then kept in his settings. */
@@ -49,16 +50,12 @@ export function usePrintDays(data: AppData, now: Date): (days: readonly ISODate[
   const latest = useRef({ data, now, settings, me });
   latest.current = { data, now, settings, me };
   const made = useRef<{ host: HTMLElement; root: Root } | null>(null);
-  const clear = useCallback(() => {
-    const m = made.current;
-    made.current = null;
-    if (m) setTimeout(() => (m.root.unmount(), m.host.remove()));
+  const clear = useCallback((which = made.current) => {
+    if (!which) return;
+    if (made.current === which) made.current = null;
+    setTimeout(() => (which.root.unmount(), which.host.remove()));
   }, []);
-  useEffect(() => {
-    // The print window is done with the pages. (On iPhone, print() comes back before the sheet is even up.)
-    window.addEventListener('afterprint', clear);
-    return () => (window.removeEventListener('afterprint', clear), clear());
-  }, [clear]);
+  useEffect(() => () => clear(), [clear]);
   return useMemo(
     () => (days) => {
       const { data, now, settings, me } = latest.current;
@@ -69,7 +66,8 @@ export function usePrintDays(data: AppData, now: Date): (days: readonly ISODate[
       host.className = 'fb-c-printroot';
       document.body.appendChild(host);
       const root = createRoot(host);
-      made.current = { host, root };
+      const mine = { host, root };
+      made.current = mine;
       const name = (settings.printed.name || legacy('name') || me || myName(data)).trim();
       const why = settings.printed.why || legacy('why');
       flushSync(() =>
@@ -81,8 +79,9 @@ export function usePrintDays(data: AppData, now: Date): (days: readonly ISODate[
           }),
         ),
       );
-      window.print();
+      // The pages stay until the print window is done with them. (On iPhone, print() comes back before the sheet is even up.)
+      printPages(() => made.current === mine && clear(mine));
     },
-    [],
+    [clear],
   );
 }

@@ -61,6 +61,9 @@ const prefs = {
   set: (key, value) => ipcRenderer.invoke('shell:set-pref', key, value),
 };
 
+// The day sheet, shown the way it will print (print.cjs). Answers when he has printed or closed it.
+const print = () => ipcRenderer.invoke('print:preview');
+
 contextBridge.exposeInMainWorld('fieldbookShell', {
   setTheme: (pref) => ipcRenderer.send('fieldbook:theme', pref),
   sheets,
@@ -69,4 +72,5 @@ contextBridge.exposeInMainWorld('fieldbookShell', {
   backups,
   callReview,
   prefs,
+  print,
 });

@@ -6,6 +6,7 @@ import { addFact } from '@fieldbook/core/facts';
 import { addForm } from '@fieldbook/core/forms';
 import { cancelCallback, editAppointment, editCallback, editFact, editPerson, personPatch, setCallbackFor, setOffList } from '@fieldbook/core/person-edit';
 import { cancelAppointment } from '@fieldbook/core/appointments';
+import { bringBackPerson, canDelete, type Deleted, deletePerson } from '@fieldbook/core/person-delete';
 import { FACT_KINDS, LEAD_TYPES, type Appointment, type Callback, type Fact, type FactKind, type Lead, type LeadType } from '@fieldbook/core/schema';
 import { undoFact } from '@fieldbook/core/facts';
 import { type ReactNode, useId, useMemo, useState } from 'react';
@@ -86,10 +87,20 @@ export function PersonPage({
   const view = useMemo(() => personPage(data, leadId, now), [data, leadId, now]);
   const [editing, setEditing] = useState<Editing>(null);
   const { last, problem, save, undo, clear } = useSaver(data, live);
+  const [deleted, setDeleted] = useState<{ name: string; what: Deleted } | null>(null);
   const today = toISODate(now);
   const ctx = () => makeCtx(data, now);
   const existing = () => ({ appointments: data.appointments, callbacks: data.callbacks, routeDays: data.route_days, routeStops: data.route_stops });
 
+  if (!view && deleted)
+    return (
+      <SheetFrame layout={layout} title="Deleted" sub={`${deleted.name} is gone, with their calls, bookings and notes.`} backLabel={backLabel} onBack={onBack}>
+        <div role="status" className="fb-result fb-result--ok fb-person__saved">
+          <span>Changed your mind? You can undo this until you leave this page.</span>
+          <Button onClick={() => (live.update((d) => bringBackPerson(d, deleted.what)), setDeleted(null))}>Undo</Button>
+        </div>
+      </SheetFrame>
+    );
   if (!view)
     return (
       <SheetFrame layout={layout} title="Not here" sub="This person isn't in your list." backLabel={backLabel} onBack={onBack}>
@@ -186,6 +197,25 @@ export function PersonPage({
               turnOff="Bring back"
               onSet={(off) => save(off ? 'took them off your list' : 'brought them back', () => setOffList(lead, off, existing(), ctx()))}
             />
+            <div className="fb-marks__row">
+              <span>
+                <span className="fb-menu__label">Delete</span>
+                <span className="fb-muted fb-small" style={{ display: 'block' }}>
+                  {canDelete(lead) ? 'Erases them, with their calls, bookings and notes.' : 'Not while they are marked above: the mark would go with them. Take them off your list instead.'}
+                </span>
+              </span>
+              {canDelete(lead) ? (
+                <SureButton
+                  sure={`Tap again to delete ${lead.name.split(' ')[0]}`}
+                  onSure={() => {
+                    setDeleted({ name: lead.name, what: deletePerson(data, lead.id).deleted });
+                    live.update((d) => (d.leads.some((l) => l.id === lead.id) ? deletePerson(d, lead.id).data : d));
+                  }}
+                >
+                  Delete
+                </SureButton>
+              ) : null}
+            </div>
           </div>
           {(lead.do_not_call || lead.do_not_contact) && view.bookings.length ? <p className="fb-said">They still have a booking. It stays until you cancel it below.</p> : null}
         </Section>

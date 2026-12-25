@@ -46,6 +46,8 @@ export function shellReviewApi(shell: ShellCallReview): ReviewApi {
     addHighlight: (id, h) => post(`${base(id)}/highlights`, h),
     removeHighlight: (id, highlightId) => post(`${base(id)}/highlights/delete`, { id: highlightId }),
     keep: (id, keep) => post(`${base(id)}/keep`, { keep }),
+    remove: (id) => post(`${base(id)}/delete`),
+    bringBack: (id) => post(`${base(id)}/undelete`),
     transcribe: (id) => post(`${base(id)}/transcribe`),
     link: (id, link) => post(`${base(id)}/link`, link),
     unlink: (id) => post(`${base(id)}/unlink`),

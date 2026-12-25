@@ -39,8 +39,7 @@
   --fb-rule: #e3dfd5;
   --fb-line: #d6d1c4;
   --fb-edge: #8c8678;
-  --fb-map-land: #ece8dc;
-  --fb-map-water: #d3e0ea;
+  --fb-map-land: #f8f4f0;
   --fb-print-ink: #111111;
   /* Settings, Look: the accent samples, as each looks on this page. */
   --fb-sw-blue: #2f4fb3;
@@ -88,8 +87,7 @@
     --fb-rule: #3b372f;
     --fb-line: #4b463c;
     --fb-edge: #8f8878;
-    --fb-map-land: #2b2822;
-    --fb-map-water: #22313d;
+    --fb-map-land: #23262d;
     --fb-sw-blue: #4a6ad6;
     --fb-sw-teal: #1d827c;
     --fb-sw-purple: #8159cf;

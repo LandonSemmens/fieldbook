@@ -1,6 +1,6 @@
 {
   "name": "@fieldbook/desktop",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "description": "Fieldbook for Windows: a minimal Electron shell around the shared UI. Call Review joins in Phase 7.",
@@ -11,7 +11,7 @@
     "start": "electron .",
     "snapshot": "electron . --snapshot",
     "lab": "electron electron/lab.cjs",
-    "test": "node --test test/backup.test.cjs test/callreview.test.cjs test/shellstate.test.cjs",
+    "test": "node --test test/backup.test.cjs test/callreview.test.cjs test/shellstate.test.cjs test/printers.test.cjs",
     "typecheck": "tsc -p .",
     "pack": "vite build && electron-builder --dir --publish never",
     "dist": "vite build && electron-builder --win nsis --publish never"

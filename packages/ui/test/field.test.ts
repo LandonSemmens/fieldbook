@@ -107,15 +107,30 @@ describe('outside services', () => {
   });
 });
 
-describe('the map in our colors', () => {
-  const colors: MapColors = { land: 'L', water: 'W', green: 'G', road: 'R', roadEdge: 'E', label: 'M', town: 'T', way: 'B', wayEdge: 'S' };
-  const streets: MapStyle = { version: 8, sources: { openmaptiles: {}, spare: {} }, layers: [{ id: 'background', type: 'background' }, { id: 'water', type: 'fill', source: 'openmaptiles', paint: { 'fill-color': 'x' } }, { id: 'highway_minor', type: 'line', source: 'openmaptiles', paint: { 'line-width': 2 } }, { id: 'label_city', type: 'symbol', source: 'openmaptiles', paint: { 'text-color': 'x' } }] };
-  it('recolors the streets and puts the drive under the names', () => {
+describe('the map', () => {
+  const colors: MapColors = { dark: false, land: 'L', way: 'B', wayEdge: 'S' };
+  const streets: MapStyle = {
+    version: 8,
+    sources: { openmaptiles: {}, spare: {} },
+    layers: [
+      { id: 'background', type: 'background', paint: { 'background-color': 'cream' } },
+      { id: 'water', type: 'fill', source: 'openmaptiles', paint: { 'fill-color': 'blue' } },
+      { id: 'road_one_way_arrow', type: 'symbol', source: 'openmaptiles' },
+      { id: 'bridge_motorway', type: 'line', source: 'openmaptiles', paint: { 'line-width': 2, 'line-color': 'orange' } },
+      { id: 'building-3d', type: 'fill-extrusion', source: 'openmaptiles' },
+      { id: 'label_city', type: 'symbol', source: 'openmaptiles', paint: { 'text-color': 'black' } },
+    ],
+  };
+  it('keeps the map’s own colors in light, and draws the drive over every bridge but under the names', () => {
     const s = styleWith(streets, colors, [{ lat: 1, lng: 2 }], true);
-    expect(s.layers.map((l) => l.id)).toEqual(['background', 'water', 'highway_minor', 'way-edge', 'way', 'label_city']);
-    expect(s.layers[1]!.paint).toEqual({ 'fill-color': 'W' });
-    expect(s.layers[2]!.paint).toEqual({ 'line-width': 2, 'line-color': 'R' });
+    expect(s.layers.map((l) => l.id)).toEqual(['background', 'water', 'road_one_way_arrow', 'bridge_motorway', 'way-edge', 'way', 'label_city']);
+    expect(s.layers[1]!.paint).toEqual({ 'fill-color': 'blue' });
     expect(Object.keys(s.sources)).toEqual(['openmaptiles', 'way']);
+  });
+  it('is recolored in dark, and keeps the widths', () => {
+    const s = styleWith(streets, { ...colors, dark: true }, [], true);
+    expect(JSON.stringify(s.layers)).not.toMatch(/cream|"blue"|orange|"black"/);
+    expect(s.layers.find((l) => l.id === 'bridge_motorway')!.paint).toMatchObject({ 'line-width': 2 });
   });
   it('with no signal it is plain land with the stops’ line, dashed because it isn’t a road', () => {
     const s = styleWith(null, colors, [], false);

@@ -11,6 +11,8 @@ export function supabaseTeam(supabase: SupabaseClient): TeamApi {
     if (!error) return data as T;
     // The server's own sentences are written to be read. Anything else is the network or a fault.
     if (/^PT4/.test(error.code ?? '')) throw new Error(error.message);
+    // A code means the server answered, so it isn't the signal.
+    if (error.code) throw new Error('That didn’t go through, and it isn’t your signal. Nothing was changed. Tell Claude what you pressed.');
     throw new Error('That needs a signal, and it didn’t go through. Nothing was changed. Try again in a moment.');
   }
   return {

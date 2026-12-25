@@ -32,6 +32,7 @@ export function ReviewPage(props: Props) {
   const desk = useReview();
   const [importing, setImporting] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState<{ id: string; who: string; problem?: string } | null>(null);
   if (importing) return <ImportPage data={props.data} now={props.now} live={props.live} onBack={() => setImporting(false)} />;
 
   const down = desk.link.kind !== 'ready';
@@ -48,6 +49,19 @@ export function ReviewPage(props: Props) {
           </button>
         </div>
       ) : null}
+      {deleted ? (
+        <div className={deleted.problem ? 'fb-rv__note fb-rv__note--bad' : 'fb-rv__note'} role="status">
+          <span>{deleted.problem ?? `Deleted the call with ${deleted.who}. It is erased for good in a day.`}</span>
+          {deleted.problem ? null : (
+            <button type="button" className="fb-rv__more" onClick={() => void desk.bringBack(deleted.id).then(() => (setPicked(deleted.id), setDeleted(null)), (e) => setDeleted({ ...deleted, problem: e instanceof ReviewError ? e.message : 'That did not work.' }))}>
+              Undo
+            </button>
+          )}
+          <button type="button" className="fb-rv__more" onClick={() => setDeleted(null)}>
+            Dismiss
+          </button>
+        </div>
+      ) : null}
       {desk.light.recording ? <LiveCard {...props} /> : null}
       {down ? (
         <div className="fb-rv__center">
@@ -55,7 +69,6 @@ export function ReviewPage(props: Props) {
             link={desk.link}
             busy={desk.link.kind === 'starting'}
             onAction={(a) => (a === 'find' ? void desk.chooseFolder() : void desk.retry())}
-            extra={desk.api ? <OldWindow api={desk.api} /> : null}
           />
           {props.data.call_reviews.length ? (
             <section className="fb-rv__saved" aria-label="Calls saved in Fieldbook">
@@ -70,7 +83,7 @@ export function ReviewPage(props: Props) {
           </p>
         </div>
       ) : calls.length === 0 ? (
-        <Empty recordingOn={desk.recordingOn} api={desk.api!} onImport={() => setImporting(true)} />
+        <Empty recordingOn={desk.recordingOn} onImport={() => setImporting(true)} />
       ) : (
         <div className="fb-rv__grid">
           <CallList
@@ -81,11 +94,10 @@ export function ReviewPage(props: Props) {
             footer={
               <div className="fb-rv__foot">
                 <Button onClick={() => setImporting(true)}>Bring over old follow-ups</Button>
-                <OldWindow api={desk.api!} />
               </div>
             }
           />
-          {selected ? <CallView key={selected} id={selected} summary={calls.find((c) => c.id === selected)!} {...props} api={desk.api!} /> : null}
+          {selected ? <CallView key={selected} id={selected} summary={calls.find((c) => c.id === selected)!} {...props} api={desk.api!} onDeleted={(who) => (setDeleted({ id: selected, who }), setPicked(null))} /> : null}
         </div>
       )}
     </main>
@@ -94,7 +106,7 @@ export function ReviewPage(props: Props) {
 
 // ------------------------------------------------------------------ nothing yet
 
-function Empty({ recordingOn, api, onImport }: { recordingOn: boolean; api: ReviewApi; onImport: () => void }) {
+function Empty({ recordingOn, onImport }: { recordingOn: boolean; onImport: () => void }) {
   return (
     <div className="fb-rv__center">
       <section className="fb-card fb-rv__problem">
@@ -109,26 +121,8 @@ function Empty({ recordingOn, api, onImport }: { recordingOn: boolean; api: Revi
         <div className="fb-row">
           <Button onClick={onImport}>Bring over old follow-ups</Button>
         </div>
-        <OldWindow api={api} />
       </section>
     </div>
-  );
-}
-
-/** What stays in the old window, and why. Opens it on request. */
-function OldWindow({ api }: { api: ReviewApi }) {
-  return (
-    <details className="fb-rv__old">
-      <summary>Still in the old Call Review window</summary>
-      <ul>
-        <li>Microphone and call-sound setup, and the test recording: it depends on this PC’s sound devices.</li>
-        <li>The speech model (download and choice) and automatic recording: set once, rarely touched.</li>
-        <li>Storage clean-up, backups and the old PIN lock.</li>
-        <li>Dashboard and Patterns: trends over many calls, which the approved screens leave out.</li>
-        <li>Highlights across all calls, and the Script Book editor.</li>
-      </ul>
-      <Button onClick={() => void api.openOldWindow().catch(() => {})}>Open the old window</Button>
-    </details>
   );
 }
 
@@ -185,7 +179,7 @@ function LiveCard({ data, live }: Props) {
 
 type Tab = 'words' | 'coach' | 'objections';
 
-function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson }: Props & { id: string; summary: CallSummary; api: ReviewApi }) {
+function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson, onDeleted }: Props & { id: string; summary: CallSummary; api: ReviewApi; onDeleted: (who: string) => void }) {
   const desk = useReview();
   const [detail, setDetail] = useState<CallDetail | null>(null);
   const [wave, setWave] = useState<Waveform | null>(null);
@@ -251,6 +245,19 @@ function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson }: P
       setFail(e instanceof ReviewError ? e.message : 'That did not work.');
     }
   };
+  const remove = async () => {
+    // Let go of the sound first: Windows won't move a file that is playing.
+    audio.current?.pause();
+    audio.current?.removeAttribute('src');
+    audio.current?.load();
+    try {
+      await desk.remove(id);
+      onDeleted(who);
+    } catch (e) {
+      setFail(e instanceof ReviewError ? e.message : 'That did not work.');
+      api.audioUrl(id).then((url) => audio.current && url && (audio.current.src = url), () => {});
+    }
+  };
   const edit = (e: LedgerEdit) => act(() => api.edit(id, e.i, e.remove ? { delete: true } : { text: e.text, who: e.who }));
 
   const working = summary.status === 'transcribing' || summary.status === 'queued' || summary.status === 'finishing';
@@ -272,6 +279,7 @@ function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson }: P
             <Button aria-pressed={summary.keep} onClick={() => void act(() => api.keep(id, !summary.keep))}>
               {summary.keep ? 'Kept forever' : 'Keep forever'}
             </Button>
+            <Button onClick={() => void remove()}>Delete</Button>
           </div>
         </div>
 

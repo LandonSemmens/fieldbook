@@ -50,6 +50,9 @@ export interface ReviewDesk {
   answerPrompt(record: boolean): Promise<void>;
   /** Fetches a call's words into the synced list (after he fixed a line, say). */
   mirror(id: string): Promise<void>;
+  /** Deletes a call here and in the synced list. Bring back undoes both. */
+  remove(id: string): Promise<void>;
+  bringBack(id: string): Promise<void>;
   clearProblem(): void;
 }
 
@@ -68,6 +71,8 @@ const NONE: ReviewDesk = {
   startFor: async () => {},
   answerPrompt: async () => {},
   mirror: async () => {},
+  remove: async () => {},
+  bringBack: async () => {},
   clearProblem: () => {},
 };
 
@@ -109,11 +114,14 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
   const wantRef = useRef({ recordingOn, start });
   wantRef.current = { recordingOn, start };
 
+  /** Calls he deleted: a list that was already on its way must not put them back. */
+  const gone = useRef(new Set<string>());
   const mirrorOne = useCallback(
     async (c: CallSummary) => {
-      if (!api) return;
+      if (!api || gone.current.has(c.id)) return;
       const row = dataRef.current.call_reviews.find((r) => r.callreview_call_id === c.id);
       const detail = c.transcribed && c.status === 'ready' ? await api.detail(c.id).catch(() => null) : null;
+      if (gone.current.has(c.id)) return;
       const next = mirrorRow(c, detail, row, { ownerId: dataRef.current.ownerId, now: nowRef.current });
       liveRef.current.update((prev) => ({ ...prev, call_reviews: withRow(prev.call_reviews, next) }));
     },
@@ -123,7 +131,7 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
   const load = useCallback(async (): Promise<CallSummary[] | null> => {
     if (!api) return null;
     try {
-      const list = await api.calls();
+      const list = (await api.calls()).filter((c) => !gone.current.has(c.id));
       setCalls(list);
       let n = 0;
       for (const c of list) {
@@ -278,6 +286,19 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
       mirror: async (id) => {
         const c = (await api?.calls())?.find((x) => x.id === id);
         if (c) await mirrorOne(c);
+      },
+      remove: async (id) => {
+        if (!api) return;
+        await api.remove(id);
+        gone.current.add(id);
+        setCalls((old) => old?.filter((c) => c.id !== id) ?? null);
+        liveRef.current.update((prev) => ({ ...prev, call_reviews: prev.call_reviews.filter((r) => r.callreview_call_id !== id) }));
+      },
+      bringBack: async (id) => {
+        if (!api) return;
+        await api.bringBack(id);
+        gone.current.delete(id);
+        await load(); // puts it back in the synced list too
       },
       clearProblem: () => setProblem(null),
     }),

@@ -21,7 +21,7 @@ Do the steps from top to bottom. The order matters: skipping ahead can let a str
 
 1. Go to supabase.com and sign in with GitHub or email. Plan: **Free**.
 2. **New project**: name `fieldbook`, region **East US (North Virginia)**. Make up a strong database password and keep it in your password manager.
-3. Open **SQL Editor > New query**. Paste all of the first file below and press **Run**. It should say "Success. No rows returned". Then do the next one, in this exact order. They are in `backend/supabase/migrations`. There are 13 files in all. Never edit one that has been run, and never run one twice: a new change always comes as a new file with a higher number.
+3. Open **SQL Editor > New query**. Paste all of the first file below and press **Run**. It should say "Success. No rows returned". Then do the next one, in this exact order. They are in `backend/supabase/migrations`. There are 14 files in all. Never edit one that has been run, and never run one twice: a new change always comes as a new file with a higher number.
    1. `20261221000000_foundations.sql`
    2. `20261222000000_knock_sales_facts.sql`
    3. `20261223000000_sheet_reader.sql`
@@ -38,6 +38,7 @@ Do the steps from top to bottom. The order matters: skipping ahead can let a str
    11. `20261232000000_call_reviews.sql` (your calls and transcripts, without the audio)
    12. `20261233000000_knock_history.sql` (each knock on a door is remembered, doors and apartments can be taken off the list, and "not the same person" is remembered)
    13. `20261234000000_called_before.sql` (every number you call is remembered, also people who never booked; private to you)
+   14. `20261235000000_team_where.sql` (the admin's team switches and starter pack save on Supabase)
 4. New query: paste `backend/setup/powersync_role.sql`, replace `CHANGE_ME` with a second long password (keep it in your password manager too), and **Run**. Don't save that change in the project folder.
 5. **Authentication > Auth Hooks**. Add the **Before User Created** hook, type **Postgres**, schema `public`, function `hook_only_invited`. Turn it on.
 6. **Authentication > Sign In / Providers**: turn **on** "Allow new users to sign up". This is safe because of steps 3 and 5: an email that wasn't invited is refused, and the database refuses it a second time even if the hook is ever off.
