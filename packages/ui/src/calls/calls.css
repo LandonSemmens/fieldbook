@@ -4,63 +4,6 @@
  */
 
 /* ------------------------------------------------------------------ the person on the line */
-
-.fb-c-person {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.fb-c-name {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.fb-c-contact {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  align-items: baseline;
-}
-.fb-c-tel {
-  color: var(--fb-blue-deep);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.fb-c-struck {
-  color: var(--fb-muted);
-  text-decoration: line-through;
-}
-.fb-c-last {
-  font-size: var(--fb-size-13);
-}
-.fb-c-dnc {
-  padding: 8px 10px;
-  border: 1px solid var(--fb-red);
-  border-radius: var(--fb-radius-control);
-  background: var(--fb-red-tint);
-  color: var(--fb-red-deep);
-  font-weight: 600;
-}
-.fb-c-newgrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.fb-phone .fb-c-newgrid {
-  grid-template-columns: minmax(0, 1fr);
-}
-.fb-c-known {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.fb-c-knownbtn {
-  display: inline-flex;
-  gap: 8px;
-  align-items: baseline;
-  font-weight: 600;
-}
 .fb-c-between {
   display: flex;
   align-items: center;
@@ -106,17 +49,9 @@
   color: var(--fb-blue-deep);
 }
 .fb-c-pick:focus-visible,
-.fb-c-step:focus-visible,
-.fb-c-out:focus-visible,
-.fb-c-bannerbtn:focus-visible {
+.fb-c-step:focus-visible {
   outline: 2px solid var(--fb-blue);
   outline-offset: 2px;
-}
-.fb-c-steps {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
 }
 .fb-c-step {
   display: inline-flex;
@@ -137,17 +72,6 @@
   color: var(--fb-ink);
   font-weight: 600;
 }
-.fb-c-steps--phone .fb-c-step {
-  min-width: var(--fb-target);
-  min-height: var(--fb-target);
-  justify-content: center;
-  align-items: center;
-  font-size: var(--fb-size-16);
-}
-.fb-c-steptitle {
-  margin-left: 6px;
-  font-weight: 600;
-}
 .fb-c-line {
   margin: 0;
   padding: 10px 12px;
@@ -161,64 +85,9 @@
 .fb-desktop .fb-c-line {
   font-size: calc(14px * var(--fb-text));
 }
-.fb-c-next {
-  align-self: flex-start;
-}
-
-/* ------------------------------------------------------------------ notes */
-
-.fb-c-notes {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.fb-c-noteslabel {
-  font-weight: 600;
-}
 
 /* ------------------------------------------------------------------ outcomes */
-
-.fb-c-outcomes {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.fb-c-outtitle {
-  font-weight: 600;
-}
-.fb-c-outbtns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.fb-c-out {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: var(--fb-target);
-  padding: 0 12px;
-  border: 1px solid var(--fb-edge);
-  border-radius: var(--fb-radius-control);
-  background: var(--fb-surface);
-  color: var(--fb-ink);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-}
-.fb-c-out[disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.fb-c-cap {
-  padding: 0 5px;
-  border: 1px solid var(--fb-edge);
-  border-radius: 3px;
-  font-size: var(--fb-size-12);
-}
 /* The key caps are for the PC keyboard; a phone has no use for them. */
-.fb-phone .fb-c-cap {
-  display: none;
-}
 
 /* ------------------------------------------------------------------ callback picker */
 
@@ -237,83 +106,7 @@
   text-align: center;
 }
 
-/* ------------------------------------------------------------------ added to the sheet */
-
-.fb-c-booked {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  border: 1px solid var(--fb-green-line);
-  border-radius: var(--fb-radius-panel);
-  background: var(--fb-green-tint);
-  color: var(--fb-green-deep);
-}
-.fb-c-bookedtitle {
-  font-weight: 700;
-}
-.fb-c-bookedgrid {
-  display: grid;
-  grid-template-columns: minmax(0, 120px) minmax(0, 1fr);
-  gap: 8px;
-}
-.fb-c-onbook {
-  display: block;
-  margin-bottom: 3px;
-  font-size: var(--fb-size-12);
-  font-weight: 600;
-}
-.fb-c-undo {
-  border-color: var(--fb-green-deep);
-  color: var(--fb-green-deep);
-  background: transparent;
-}
-.fb-c-sheet--booked {
-  max-height: 70%;
-  overflow-y: auto;
-}
-
-/* ------------------------------------------------------------------ banner after a call */
-
-.fb-c-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-}
-.fb-c-bannerbtns {
-  display: inline-flex;
-  gap: 4px;
-}
-.fb-c-bannerbtn {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid currentColor;
-  border-radius: var(--fb-radius-control);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.fb-phone .fb-c-bannerbtn {
-  min-height: var(--fb-target);
-}
-
 /* ------------------------------------------------------------------ the board's controls and legend */
-
-.fb-c-boardctl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.fb-c-boardctl .fb-seg {
-  flex: 1 1 auto;
-}
-.fb-desktop .fb-c-boardctl .fb-seg {
-  flex: 0 0 auto;
-}
 .fb-c-legend {
   margin-left: auto;
   display: flex;
@@ -331,27 +124,8 @@
   background: var(--fb-sand);
   font-weight: 500;
 }
-.fb-c-hintbar {
-  flex: 0 0 auto;
-  padding: 10px 16px 12px;
-  background: var(--fb-surface);
-  border-top: 1px solid var(--fb-rule);
-  text-align: center;
-}
 
 /* ------------------------------------------------------------------ call lists */
-
-.fb-c-laterbtn {
-  width: 100%;
-  border: 0;
-  border-bottom: 1px solid var(--fb-rule);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.fb-c-laterbtn:focus-visible,
 .fb-cb:focus-visible {
   outline: 2px solid var(--fb-blue);
   outline-offset: 1px;
@@ -360,92 +134,8 @@
   border-color: var(--fb-blue);
   box-shadow: inset 3px 0 0 var(--fb-blue);
 }
-.fb-c-static {
-  cursor: default;
-}
-.fb-c-nextvirtual {
-  border-color: var(--fb-blue);
-  gap: 6px;
-  cursor: default;
-}
-.fb-pcb--next {
-  border-color: var(--fb-blue);
-}
-.fb-c-nowbox {
-  padding: 10px;
-  border: 1px solid var(--fb-rule);
-  border-radius: var(--fb-radius-card);
-  background: var(--fb-surface);
-}
-.fb-c-listlabel {
-  margin-top: 4px;
-}
-
-.fb-c-count {
-  margin-left: 4px;
-  font-family: var(--fb-font-mono);
-}
-.fb-c-empty {
-  margin: 0;
-  font-size: calc(14px * var(--fb-text));
-}
-.fb-c-hint {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.fb-c-cbstrip {
-  flex: 0 0 auto;
-}
-.fb-c-scroll {
-  padding-bottom: 24px;
-}
-.fb-c-sheet {
-  max-height: 80%;
-  overflow-y: auto;
-}
-.fb-c-sheet .fb-c-booked {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
 .fb-c-printbtns {
   flex-wrap: wrap;
-}
-
-/* ------------------------------------------------------------------ the Windows call area */
-
-.fb-c-online {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
-  border: 1px solid var(--fb-rule);
-  border-radius: var(--fb-radius-panel);
-  background: var(--fb-surface);
-}
-.fb-c-onlinecols {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-.fb-c-onlinecols > * {
-  flex: 1 1 340px;
-  min-width: 0;
-}
-.fb-c-online .fb-card {
-  border: 0;
-  padding: 0;
-  background: transparent;
-}
-.fb-c-online .fb-c-script,
-.fb-c-online .fb-c-notes {
-  padding: 0;
-}
-.fb-c-online > .fb-card[aria-label='Callback'] {
-  padding: 12px;
-  border: 1px solid var(--fb-rule);
-  background: var(--fb-paper);
 }
 
 /* ------------------------------------------------------------------ script editor */
@@ -507,9 +197,6 @@
   .fb-c-previewinner {
     scale: 0.33;
   }
-}
-.fb-c-deskprint {
-  align-items: flex-start;
 }
 
 /* The page that goes to the printer. Hidden in the app, the only thing shown when printing. */
