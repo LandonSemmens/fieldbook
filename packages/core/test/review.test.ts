@@ -4,8 +4,7 @@ import { applyChanges, emptyTables } from '../src/apply';
 import { demoCallFacts, demoCallRows, demoCalls } from '../src/demo-calls';
 import { goodToKnowQuestion, foundSummary, parseFoundFacts, saveFoundFacts } from '../src/found-facts';
 import {
-  attemptFor, planRecording, mirrorRow, needsMirror, withRow, callName, clockText, coachParts, CALL_FILTERS, filterCalls, lightFromRows, lightFromState, linesOf, linkAttempt, listSummary, numberCards, outcomeOf, problemOf,
-  routeCard, scriptCheck, statusText, summaryOfRow, toCallReviewRow, whenText, type BridgeState,
+  attemptFor, type BridgeState, CALL_FILTERS, callName, clockText, coachParts, filterCalls, isUnsure, lightFromRows, lightFromState, linesOf, linkAttempt, listSummary, mirrorRow, needsMirror, numberCards, outcomeOf, pieces, planRecording, problemOf, routeCard, scriptCheck, statusText, summaryOfRow, toCallReviewRow, whenText, withRow,
 } from '../src/review';
 import { importedIds, previewImport, runImport, undoImport } from '../src/review-import';
 import { undoFact } from '../src/facts';
@@ -295,5 +294,23 @@ describe('keeping the synced rows up to date', () => {
     expect(next.outcome).toBe('Callback');
     expect(withRow([had], next)).toEqual([next]);
     expect(withRow([had], { ...next, id: 'other' })).toHaveLength(2);
+  });
+});
+
+describe('words it was not sure of', () => {
+  const text = 'My number is 251-555-0138.';
+  it('cuts the line where the marks are, and joins back to the same words', () => {
+    const p = pieces({ text, unsure: [[13, 25]] });
+    expect(p).toEqual([{ text: 'My number is ', unsure: false }, { text: '251-555-0138', unsure: true }, { text: '.', unsure: false }]);
+    expect(p.map((x) => x.text).join('')).toBe(text);
+  });
+  it('never crashes or drops words over marks that do not fit', () => {
+    for (const unsure of [[[90, 99]], [[5, 2]], [['a', 'b']], 'x', null, [[0, 3], [1, 5]]] as never[]) expect(pieces({ text, unsure }).map((x) => x.text).join('')).toBe(text);
+    expect(isUnsure({ text })).toBe(false);
+    expect(pieces({ text: '' })).toEqual([{ text: '', unsure: false }]);
+  });
+  it('goes to the phone with the words, and only on lines that have one', () => {
+    const row = toCallReviewRow(demoCalls('2026-12-24', [])[0]!.summary, { turns: [{ i: 0, t: 1, end: 2, who: 'them', text, unsure: [[13, 25]] }, { i: 1, t: 3, end: 4, who: 'you', text: 'Got it.' }], numbers: null, review: '', edited: false }, { ownerId: 'o', now: new Date(0) });
+    expect(linesOf(row)).toEqual([{ t: 1, who: 'them', text, unsure: [[13, 25]] }, { t: 3, who: 'you', text: 'Got it.' }]);
   });
 });

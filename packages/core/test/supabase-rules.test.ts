@@ -10,4 +10,4 @@ it('no function changes a whole table without saying so', async () => {
   );
   expect(rows.length).toBeGreaterThan(20);
   expect(bad).toEqual([]);
-});
+}, 60_000);

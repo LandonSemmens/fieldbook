@@ -3,7 +3,7 @@
  * Left, the list. Middle, the sound and the words. Right, what to remember, the numbers, the script check and where
  * this person is on your route. When Call Review can't be used, a plain page says why and what to do.
  */
-import { routeCard, summaryOfRow, type CallDetail, type CallSummary, type SyncLine, type Waveform, callName, clockText, outcomeOf, whenText } from '@fieldbook/core/review';
+import { isUnsure, routeCard, summaryOfRow, type CallDetail, type CallSummary, type SyncLine, type Waveform, callName, clockText, outcomeOf, whenText } from '@fieldbook/core/review';
 import { pickScript } from '@fieldbook/core/scripts';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, } from '../components/Button';
@@ -178,6 +178,24 @@ function LiveCard({ data, live }: Props) {
 // ------------------------------------------------------------------ one call
 
 type Tab = 'words' | 'coach' | 'objections';
+
+/** What it wasn't sure it heard, and one button to go through it by ear. */
+export function Unsure({ lines, at, canPlay, onPlay }: { lines: CallDetail['turns']; at: number; canPlay: boolean; onPlay: (t: number) => void }) {
+  const [last, setLast] = useState<number | null>(null);
+  const check = lines.filter(isUnsure);
+  if (!check.length) return null;
+  // The one after the one he just heard, or the first one after the playhead. After the last, back to the first.
+  const from = check.findIndex((l) => l.i === last);
+  const next = (from >= 0 ? check[from + 1] : check.find((l) => l.t >= at)) ?? check[0]!;
+  return (
+    <div className="fb-rv__edited">
+      <span className="fb-small">
+        <mark className="fb-rv__unsure">Marked words</mark> are ones it wasn’t sure it heard right, on {check.length === 1 ? '1 line' : `${check.length} lines`}. It can still miss some, so check numbers and addresses yourself.
+      </span>
+      {canPlay ? <Button onClick={() => (setLast(next.i), onPlay(Math.max(0, next.t - 0.5)))}>Play {check.length === 1 ? 'it' : 'the next one'}</Button> : null}
+    </div>
+  );
+}
 
 function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson, onDeleted }: Props & { id: string; summary: CallSummary; api: ReviewApi; onDeleted: (who: string) => void }) {
   const desk = useReview();
@@ -402,6 +420,15 @@ function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson, onD
                   </SureButton>
                 </div>
               ) : null}
+              <Unsure
+                lines={turns}
+                at={t}
+                canPlay={Boolean(src)}
+                onPlay={(to) => {
+                  seek(to);
+                  void audio.current?.play().catch(() => {});
+                }}
+              />
               <Ledger lines={turns} active={playing ? active : active} follow={playing} onSeek={seek} onEdit={edit} empty={<p style={{ margin: 0 }} className="fb-muted">No words were heard on this call.</p>} />
             </>
           )

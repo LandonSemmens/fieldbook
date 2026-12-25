@@ -57,12 +57,16 @@ export interface CallSummary {
 }
 
 export type Who = 'you' | 'them' | 'call';
+export type Spans = readonly (readonly [number, number])[];
+
 export interface TranscriptLine {
   i: number;
   t: number;
   end: number;
   who: Who;
   text: string;
+  /** Which parts of `text` the speech model wasn't sure it heard right: [start, end]. */
+  unsure?: Spans;
   /** Fixed by hand. The words that were there are in `was`. */
   edited?: boolean;
   was?: string | null;
@@ -501,7 +505,24 @@ export interface SyncLine {
   t: number;
   who: Who;
   text: string;
+  unsure?: Spans;
 }
+
+/** A line cut into plain and unsure pieces, in order. Spans that don't fit the text are left out, never a crash. */
+export function pieces(line: { text: string; unsure?: Spans }): { text: string; unsure: boolean }[] {
+  const out: { text: string; unsure: boolean }[] = [];
+  let at = 0;
+  for (const span of Array.isArray(line.unsure) ? (line.unsure as Spans) : []) {
+    const [a, b] = Array.isArray(span) ? (span as unknown as [number, number]) : [NaN, NaN];
+    if (!(Number.isInteger(a) && Number.isInteger(b) && a >= at && b > a && b <= line.text.length)) continue;
+    if (a > at) out.push({ text: line.text.slice(at, a), unsure: false });
+    out.push({ text: line.text.slice(a, b), unsure: true });
+    at = b;
+  }
+  if (at < line.text.length || !out.length) out.push({ text: line.text.slice(at), unsure: false });
+  return out;
+}
+export const isUnsure = (line: { text: string; unsure?: Spans }) => pieces(line).some((p) => p.unsure);
 
 /** The row that goes to Supabase and the phone. No audio, no file paths, no device names. */
 export function toCallReviewRow(
@@ -528,7 +549,7 @@ export function toCallReviewRow(
     talk_share: c.talk_share,
     numbers: detail?.numbers ? JSON.stringify(detail.numbers) : null,
     summary: detail?.review?.trim() || null,
-    transcript: detail ? JSON.stringify(detail.turns.map<SyncLine>((l) => ({ t: l.t, who: l.who, text: l.text }))) : null,
+    transcript: detail ? JSON.stringify(detail.turns.map<SyncLine>((l) => ({ t: l.t, who: l.who, text: l.text, ...(l.unsure?.length ? { unsure: l.unsure } : {}) }))) : null,
     edited: detail?.edited ? 1 : 0,
   };
 }
@@ -642,7 +663,7 @@ export function mirrorRow(
   ctx: Pick<Ctx, 'ownerId' | 'now'>,
 ): CallReview {
   const kept = existing
-    ? { turns: linesOf(existing).map((l, i) => ({ i, t: l.t, end: l.t, who: l.who, text: l.text })), numbers: numbersOf(existing), review: existing.summary ?? '', edited: existing.edited === 1 }
+    ? { turns: linesOf(existing).map((l, i) => ({ i, t: l.t, end: l.t, who: l.who, text: l.text, unsure: l.unsure })), numbers: numbersOf(existing), review: existing.summary ?? '', edited: existing.edited === 1 }
     : null;
   const row = toCallReviewRow(c, detail ?? (existing?.transcript ? kept : null), ctx, existing);
   return row;

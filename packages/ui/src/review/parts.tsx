@@ -21,6 +21,7 @@ import {
   type RouteCard,
   scriptCheck,
   statusText,
+  pieces,
   type SyncLine,
   type TranscriptLine,
   type Waveform,
@@ -213,7 +214,15 @@ export const Ledger = memo(function Ledger({
               </span>
             ) : (
               <span className="fb-rv__words">
-                {l.text}
+                {pieces(l).map((p, n) =>
+                  p.unsure ? (
+                    <mark key={n} className="fb-rv__unsure" title="It wasn’t sure it heard this right">
+                      {p.text}
+                    </mark>
+                  ) : (
+                    p.text
+                  ),
+                )}
                 {full.edited ? (
                   <span className="fb-rv__fixed">
                     <span className="fb-rv__tag">Fixed by you</span>

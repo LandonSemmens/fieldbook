@@ -2,7 +2,7 @@
  * The calls your PC saved, read from Fieldbook's own copy: the details and the words. The audio never leaves the PC,
  * so there is no player here. Used on the phone (More, Call Review) and on the PC when Call Review isn't running.
  */
-import { callName, clockText, linesOf, numbersOf, outcomeOf, routeCard, summaryOfRow, whenText } from '@fieldbook/core/review';
+import { isUnsure, callName, clockText, linesOf, numbersOf, outcomeOf, routeCard, summaryOfRow, whenText } from '@fieldbook/core/review';
 import { useMemo, useState } from 'react';
 import { Button } from '../components/Button';
 import type { AppData } from '../data';
@@ -82,6 +82,11 @@ export function SyncedCalls({
       <GoodToKnow lead={lead ? { id: lead.id, name: lead.name } : null} callId={row.callreview_call_id} lines={linesOf(row)} data={data} live={live} />
       <RouteBlock card={routeCard(lead ?? null, data.appointments, now)} />
       <div className="fb-label">Transcript{row.edited ? ' (fixed by hand)' : ''}</div>
+      {lines.some(isUnsure) ? (
+        <p className="fb-small" style={{ margin: 0 }}>
+          <mark className="fb-rv__unsure">Marked words</mark> are ones it wasn’t sure it heard right. You can listen to them on your PC.
+        </p>
+      ) : null}
       <Ledger lines={lines} empty={<p className="fb-muted" style={{ margin: 0 }}>{row.status === 'ready' ? 'No words were heard on this call.' : 'Not written out yet.'}</p>} />
     </div>
   );

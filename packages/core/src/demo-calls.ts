@@ -30,13 +30,13 @@ const DANA: TranscriptLine[] = [
   line(0, 4, 'you', 'Hi Dana, this is Morgan. Marcus asked me to give you a call.'),
   line(1, 9, 'them', 'Oh right, he said you might.'),
   line(2, 31, 'you', 'He said you two talked about coverage for the kids. Did he tell you what I do?'),
-  line(3, 40, 'them', 'A little. We already have something through my husband’s job though.'),
+  line(3, 40, 'them', 'A little. We already have something through my husband’s job though.', { unsure: [[47, 60]] }),
   line(4, 46, 'you', 'That’s great, a lot of families do. The visit just makes sure it’s still there if he ever changes jobs. It takes about thirty minutes.'),
   line(5, 132, 'them', 'Sorry, that’s Scout, our beagle. He barks at everything.'),
   line(6, 150, 'them', 'Lily has softball Tuesdays and Thursdays, first game is in March.'),
   line(7, 221, 'you', 'Would 5:30 or 7:00 on Thursday work better for you and your husband?', { edited: true, was: 'Would five thirty or seven on Thursday work better for you and your husband?' }),
   line(8, 227, 'them', 'Five thirty. He’s home by five.'),
-  line(9, 245, 'them', 'Sounds good. The red Nissan will be in the drive.'),
+  line(9, 245, 'them', 'Sounds good. The red Nissan will be in the drive.', { unsure: [[17, 27]] }),
 ];
 
 const DANA_NUMBERS: CallNumbers = {

@@ -448,6 +448,15 @@ span.fb-rv__t {
 .fb-rv__words {
   overflow-wrap: anywhere;
 }
+.fb-rv__unsure {
+  background: var(--fb-amber-tint);
+  color: inherit;
+  border-radius: var(--fb-radius-chip);
+  padding: 0 2px;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
 .fb-rv__fix {
   margin-left: 8px;
   color: var(--fb-blue);
