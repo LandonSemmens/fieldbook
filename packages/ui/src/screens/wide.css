@@ -1,0 +1,98 @@
+/*
+ * Phase 8: use the width of a PC window. Pages that were one narrow column (a
+ * client, Scripts, GroupMe, Ask AI, Settings, the team pages) flow into two
+ * columns once the window is wide enough. Phones, and PC windows narrower than
+ * this, keep the single column. Nothing is added: the same blocks, laid side by side.
+ */
+.fb-wide {
+  max-width: 1240px;
+}
+.fb-wide--ask {
+  max-width: 980px;
+}
+.fb-wide--index {
+  max-width: 980px;
+}
+@media (min-width: 1100px) {
+  /* Settings: the list of groups is two columns of rows. */
+  .fb-wide--index .fb-settings__index {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+  /* One settings group: its sections side by side. */
+  .fb-sheetpage--desktop .fb-settings__group > .fb-card {
+    max-width: 1240px;
+    columns: 2 460px;
+    column-gap: 56px;
+  }
+  .fb-sheetpage--desktop .fb-settings__group .fb-settings__section {
+    break-inside: avoid;
+  }
+  .fb-sheetpage--desktop .fb-settings__group .fb-settings__section:last-child {
+    border-bottom: 1px solid var(--fb-rule);
+  }
+  /* The team pages: Admin, Numbers, Sync, You, Lock, Backup, Texts, Best times. */
+  .fb-sheetpage--desktop .fb-team {
+    max-width: 1240px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
+    row-gap: var(--fb-space-lg);
+    align-items: start;
+  }
+  .fb-sheetpage--desktop .fb-team > :not(.fb-team__part) {
+    grid-column: 1 / -1;
+  }
+  /* A person's page: the header across, the sections in two columns. */
+  .fb-sheetpage--desktop .fb-person {
+    display: block;
+    max-width: 1240px;
+    columns: 2 420px;
+    column-gap: 32px;
+  }
+  .fb-sheetpage--desktop .fb-person > * {
+    margin-bottom: 12px;
+    break-inside: avoid;
+  }
+  .fb-sheetpage--desktop .fb-person > :not(.fb-person__section) {
+    column-span: all;
+  }
+  /* Scripts: the steps in two columns under the script's name. */
+  .fb-desktop .fb-c-editor {
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+    align-items: start;
+  }
+  .fb-desktop .fb-c-editor > :not(.fb-c-stepedit) {
+    grid-column: 1 / -1;
+  }
+  /* GroupMe: the message you write beside the other messages. */
+  .fb-desktop .fb-mm {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+    align-items: start;
+  }
+  /* Ask AI: the question beside the examples. */
+  .fb-wide--ask .fb-ask {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    column-gap: 32px;
+    align-items: start;
+  }
+  .fb-wide--ask .fb-ask > ul {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    margin: 0;
+  }
+  .fb-wide--ask .fb-ask > :not(ul) {
+    grid-column: 1;
+  }
+}
+/* Seven days in a row, as wide as they need to be and no wider. */
+.fb-weekdays {
+  max-width: 480px;
+}

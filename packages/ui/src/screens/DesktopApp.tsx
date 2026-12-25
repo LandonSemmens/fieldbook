@@ -24,6 +24,7 @@ import { CallGuard } from '../calls/CallGuard';
 import { LookEffects, SettingsProvider } from '../settings';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
 import { SheetFrame } from '../sheet/Frame';
+import './wide.css';
 import { useOldPhotoSweep } from '../sheet/useSheets';
 import { useNow } from '../useNow';
 import type { ReviewApi } from '../review/api';
@@ -304,7 +305,7 @@ function Scripts({ data, now, update }: { data: AppData; now: Date; update: Disp
   return (
     <>
       <Header section="scripts" now={now} />
-      <main className="fb-desktop__content" style={{ maxWidth: 640 }}>
+      <main className="fb-desktop__content fb-wide">
         <ScriptsPage data={data} now={now} update={update} layout="desktop" />
       </main>
     </>
@@ -315,7 +316,7 @@ function Ask({ data, now, live, bridge }: { data: AppData; now: Date; live: Live
   return (
     <>
       <Header section="ask" now={now} />
-      <main className="fb-desktop__content" style={{ maxWidth: 680 }}>
+      <main className="fb-desktop__content fb-wide fb-wide--ask">
         <Suspense fallback={null}><AiPage data={data} now={now} live={live} bridge={bridge} layout="desktop" /></Suspense>
       </main>
     </>
@@ -326,7 +327,7 @@ function GroupMe({ data, now }: { data: AppData; now: Date }) {
   return (
     <>
       <Header section="groupme" now={now} />
-      <main className="fb-desktop__content" style={{ maxWidth: 640 }}>
+      <main className="fb-desktop__content fb-wide">
         <GroupMePage data={data} now={now} />
       </main>
     </>
@@ -372,7 +373,7 @@ function Settings({ data, now, live, start }: { data: AppData; now: Date; live: 
   return (
     <>
       <Header section="settings" now={now} />
-      <main className="fb-desktop__content" style={{ maxWidth: 640 }}>
+      <main className="fb-desktop__content fb-wide fb-wide--index">
         <section className="fb-card" style={{ padding: '0 16px' }}>
           <SettingsIndex onOpen={setGroup} />
         </section>

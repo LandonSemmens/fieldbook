@@ -251,7 +251,7 @@ function ScheduleGroup() {
   return (
     <Group group="schedule" onReset={() => (reset('schedule'), setProblem(null))}>
       <Setting title="Days you book" hint="The booking board shows these days, and only these are picked for “next”.">
-        <div className="fb-days" role="group" aria-label="Days you book">
+        <div className="fb-weekdays" role="group" aria-label="Days you book">
           {DAY_ORDER.map((d) => (
             <button key={d} type="button" className="fb-choice" aria-pressed={value.days.includes(d)} onClick={() => toggle(d)}>
               {DAY_NAMES[d]}

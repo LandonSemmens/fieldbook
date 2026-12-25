@@ -11,6 +11,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Icon } from '../components/icons';
+import { ShowMoreButton, useShown } from '../components/ShowMore';
 import { SureButton } from '../components/Sure';
 import { type AppData, makeCtx } from '../data';
 import { dayPlan } from '../field/keep';
@@ -62,6 +63,7 @@ export function TryAgain({
   const list = useMemo(() => tryAgainList({ ...data, leads: data.leads }), [data]);
   const near = from === 'me' ? me : nextStop;
   const rows = useMemo(() => tryAgainOrder(list, today, near), [list, today, near]);
+  const { shown: tried, more, showMore } = useShown(rows, rows.length);
   const doorsById = useMemo(() => new Map(data.doors.map((d) => [d.id, d])), [data.doors]);
 
   const nearMe = async () => {
@@ -96,7 +98,7 @@ export function TryAgain({
       <KnockStatus work={work} />
       {rows.length === 0 ? <p className="fb-muted">Nobody to try again. Doors where nobody was home, doors you were asked to come back to, and no-shows show up here.</p> : null}
       <div>
-        {rows.map((t) => {
+        {tried.map((t) => {
           const door = t.from === 'no_show' ? undefined : doorsById.get(t.id);
           const due = dueChip(t);
           const miles = t.km === null ? null : t.km / MILE;
@@ -139,6 +141,7 @@ export function TryAgain({
           );
         })}
       </div>
+      <ShowMoreButton more={more} onMore={showMore} what="more doors" />
       {layout === 'desktop' ? null : <div style={{ height: 8 }} />}
     </div>
   );

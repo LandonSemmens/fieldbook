@@ -6,6 +6,7 @@ import { CallLink } from '../calls/CallLink';
 import { Icon } from '../components/icons';
 import { Chip } from '../components/Chip';
 import { Segments } from '../components/Segments';
+import { ShowMoreButton, useShown } from '../components/ShowMore';
 import { type AppData, leadsView } from '../data';
 import { BookPerson, cardMatches, Duplicates, filterLeads, HiddenPeople, SortChips, YearButtons } from '../knocking/LeadsPieces';
 import { KnockStatus } from '../knocking/Status';
@@ -24,7 +25,8 @@ export function DesktopLeads({ data, now, live, onOpen, header }: { data: AppDat
   const [booking, setBooking] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const work = useKnockWork(data, now, live);
-  const rows = useMemo(() => filterLeads(view.all, query, show === 'clients', sort), [view.all, query, show, sort]);
+  const found = useMemo(() => filterLeads(view.all, query, show === 'clients', sort), [view.all, query, show, sort]);
+  const { shown: rows, more, showMore } = useShown(found, `${query}|${show}|${sort}`);
   const due = view.due.filter((c) => cardMatches(c, query));
   const soon = view.soon.filter((c) => cardMatches(c, query));
   const lead = booking ? data.leads.find((l) => l.id === booking) : undefined;
@@ -164,7 +166,7 @@ export function DesktopLeads({ data, now, live, onOpen, header }: { data: AppDat
                     ) : null}
                   </tr>
                 ))}
-                {rows.length === 0 ? (
+                {found.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="fb-muted">
                       {query.trim() ? 'Nobody matches that.' : 'Nobody yet.'}
@@ -175,6 +177,7 @@ export function DesktopLeads({ data, now, live, onOpen, header }: { data: AppDat
             </table>
           </div>
         )}
+        {lead || show === 'year' ? null : <ShowMoreButton more={more} onMore={showMore} what="more people" />}
         {show === 'all' && !query.trim() && !lead ? <HiddenPeople rows={view.hidden} data={data} now={now} work={work} onOpen={onOpen} /> : null}
         {lead ? null : <KnockStatus work={work} />}
       </main>

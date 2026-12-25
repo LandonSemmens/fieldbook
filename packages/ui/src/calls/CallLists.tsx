@@ -1,6 +1,7 @@
 /** Who to call: callbacks, virtual calls and 1-year check-ins, one tap to put them on the line. */
 import { memo, useMemo } from 'react';
 import { Icon } from '../components/icons';
+import { ShowMoreButton, useShown } from '../components/ShowMore';
 import { type AppData, callsView, leadsView } from '../data';
 import './simple.css';
 import type { Desk } from './useLine';
@@ -82,15 +83,23 @@ export function CallLists({ groups, only = false }: { groups: readonly CallGroup
     <>
       {groups.map((g) =>
         g.rows.length || (g.id === 'due' && !only) ? (
-          <section key={g.id} aria-label={g.title}>
-            <h2 className="fb-listhead">
-              {g.title} <span className="fb-mono">{g.rows.length}</span>
-            </h2>
-            {g.rows.length ? g.rows.map((r) => <WhoRow key={r.key} r={r} />) : <p className="fb-listempty">Nobody is due.</p>}
-          </section>
+          <Group key={g.id} g={g} />
         ) : null,
       )}
     </>
+  );
+}
+
+function Group({ g }: { g: CallGroup }) {
+  const { shown, more, showMore } = useShown(g.rows, g.rows.length);
+  return (
+    <section aria-label={g.title}>
+      <h2 className="fb-listhead">
+        {g.title} <span className="fb-mono">{g.rows.length}</span>
+      </h2>
+      {g.rows.length ? shown.map((r) => <WhoRow key={r.key} r={r} />) : <p className="fb-listempty">Nobody is due.</p>}
+      <ShowMoreButton more={more} onMore={showMore} what="more people" />
+    </section>
   );
 }
 

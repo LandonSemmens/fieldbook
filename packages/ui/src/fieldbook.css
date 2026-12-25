@@ -2435,13 +2435,15 @@ button.fb-line {
 }
 
 /* Days of the week: seven toggles in one row. */
-.fb-days {
+.fb-weekdays {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--fb-space-xs);
 }
-.fb-days .fb-choice {
+.fb-weekdays .fb-choice {
   padding: 0;
+  justify-self: stretch;
+  min-width: 0;
 }
 
 /* Time slots: from, to, and take it out. */

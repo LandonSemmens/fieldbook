@@ -24,16 +24,18 @@ export function MessageMaker({ templates, now }: { templates: readonly MessageTe
   const change = (fn: () => void) => (fn(), setEdited(null));
 
   return (
-    <div className="fb-stack">
+    <div className="fb-stack fb-mm">
       {closedShown ? (
-        <>
+        <div className="fb-stack fb-mm__closed">
           <SaleCounts counts={counts} paper={paper} bb={bb} onCounts={(p) => change(() => setCounts({ ...counts, ...p }))} onPaper={(p) => change(() => setPaper(p))} onBb={(v) => change(() => setBb(v))} />
           {asks ? <OttnButton on={ottn} word={word} onChange={(on) => change(() => setPick(on))} /> : null}
           <MessageBox text={edited ?? written} edited={edited !== null} onEdit={setEdited} onStartOver={() => setEdited(null)} />
-        </>
+        </div>
       ) : null}
-      <div className="fb-label">The other messages</div>
-      <OtherMessages templates={templates} now={now} ottn={ottn} />
+      <div className="fb-stack fb-mm__other">
+        <div className="fb-label">The other messages</div>
+        <OtherMessages templates={templates} now={now} ottn={ottn} />
+      </div>
     </div>
   );
 }

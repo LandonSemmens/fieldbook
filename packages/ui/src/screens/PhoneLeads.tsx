@@ -2,6 +2,7 @@ import type { LeadSort } from '@fieldbook/core/people';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { CallLink } from '../calls/CallLink';
 import { Chip } from '../components/Chip';
+import { ShowMoreButton, useShown } from '../components/ShowMore';
 import { Icon } from '../components/icons';
 import { Segments } from '../components/Segments';
 import { type AppData, type CheckinCard, type LeadsView, leadsView } from '../data';
@@ -83,8 +84,9 @@ export function PhoneLeads({ data, now, live, onOpen, startOn = 'all' }: { data:
 
 function People({ view, clientsOnly, query, sort, onOpen }: { view: LeadsView; clientsOnly: boolean; query: string; sort: LeadSort; onOpen: (leadId: string) => void }) {
   const { leadColumns } = useSettings().settings.lists;
-  const rows = useMemo(() => filterLeads(view.all, query, clientsOnly, sort), [view.all, query, clientsOnly, sort]);
-  if (rows.length === 0) return <p className="fb-muted">{query.trim() ? 'Nobody matches that.' : clientsOnly ? 'No clients yet.' : 'Nobody yet. People you book, meet or sign show up here.'}</p>;
+  const found = useMemo(() => filterLeads(view.all, query, clientsOnly, sort), [view.all, query, clientsOnly, sort]);
+  const { shown: rows, more, showMore } = useShown(found, `${query}|${clientsOnly}|${sort}`);
+  if (found.length === 0) return <p className="fb-muted">{query.trim() ? 'Nobody matches that.' : clientsOnly ? 'No clients yet.' : 'Nobody yet. People you book, meet or sign show up here.'}</p>;
   return (
     <div>
       {rows.map((p) => (
@@ -104,6 +106,7 @@ function People({ view, clientsOnly, query, sort, onOpen }: { view: LeadsView; c
         {p.phone && !p.doNotCall && !p.lead.do_not_contact ? <CallLink leadId={p.id} name={p.name} phone={p.phone} /> : <span className="fb-who__call" />}
         </div>
       ))}
+      <ShowMoreButton more={more} onMore={showMore} what="more people" />
     </div>
   );
 }

@@ -35,7 +35,8 @@ const reviewState = new URLSearchParams(location.search).get('review');
 let review: ReviewApi | undefined = shell && shellReviewApi(shell.callReview);
 const reviewFor = (leads: readonly Lead[]) =>
   (review ??= demoReviewApi(toISODate(fixedNow ?? new Date()), leads, {
-    empty: reviewState === 'empty',
+    // A first-day agent has no people, so no recorded calls either.
+    empty: reviewState === 'empty' || leads.length === 0,
     recording: reviewState === 'recording',
     link: reviewState && ['stopped', 'not-installed', 'starting', 'older-copy', 'failed', 'checking'].includes(reviewState) ? (reviewState as 'stopped') : 'ready',
   }));
