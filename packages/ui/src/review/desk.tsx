@@ -87,10 +87,12 @@ interface Inputs {
   live: LiveData;
   now: Date;
   recordingOn: boolean;
+  /** He has set the recording switch himself. Only then does Fieldbook tell Call Review anything about it. */
+  recordingChosen: boolean;
   start: 'call' | 'hand';
 }
 
-export function useReviewDesk({ api, data, live, now, recordingOn, start }: Inputs): ReviewDesk {
+export function useReviewDesk({ api, data, live, now, recordingOn, recordingChosen, start }: Inputs): ReviewDesk {
   const [link, setLink] = useState<Link>(api ? { kind: 'checking' } : { kind: 'not-windows' });
   const [state, setState] = useState<BridgeState | null>(null);
   const [calls, setCalls] = useState<CallSummary[] | null>(null);
@@ -173,10 +175,16 @@ export function useReviewDesk({ api, data, live, now, recordingOn, start }: Inpu
     };
   }, [api, load, mirrorOne]);
 
-  // Fieldbook's own switch is passed along: while it is off Call Review does not record by itself either.
+  // His own switch is passed along, but only once he has set it himself, and never with practice people. Until
+  // then Call Review keeps doing what it was set to do (it may record his calls by itself). If a policy is left
+  // there that he didn't choose (another agent's, or one he reset), it is taken back.
+  const held = state ? (state.policy ?? null) : undefined;
   useEffect(() => {
-    if (api && link.kind === 'ready') void api.setPolicy(recordingOn).catch(() => {});
-  }, [api, link.kind, recordingOn]);
+    if (!api || link.kind !== 'ready' || live.practice || held === undefined) return;
+    const want = recordingChosen ? (recordingOn ? 'on' : 'off') : null;
+    if (want === held) return;
+    void api.setPolicy(want ?? 'unset').catch(() => {});
+  }, [api, link.kind, live.practice, held, recordingChosen, recordingOn]);
 
   // A finished recording goes onto the call he logged for that person.
   const joined = useRef(new Set<string>());

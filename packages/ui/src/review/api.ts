@@ -48,8 +48,11 @@ export interface ReviewApi {
   setRecordingPerson(p: CallLink): Promise<void>;
   pauseRecording(paused: boolean): Promise<void>;
   stopRecording(): Promise<void>;
-  /** The agent's own setting, passed along: while off, Call Review does not start recordings by itself either. */
-  setPolicy(on: boolean): Promise<void>;
+  /**
+   * The agent's own setting, passed along once they have chosen it: while 'off', Call Review does not start recordings by
+   * itself either. 'unset' takes it back, and Call Review goes on doing what it was set to do.
+   */
+  setPolicy(policy: 'on' | 'off' | 'unset'): Promise<void>;
   /** Opens whatever handles phone links on this PC (Phone Link). */
   dial(phone: string): Promise<boolean>;
   importPreview(): Promise<{ followups: OldFollowup[]; contacts: OldContact[] }>;
@@ -161,7 +164,7 @@ export function demoReviewApi(today: ISODate, leads: readonly Pick<Lead, 'id' | 
     setRecordingPerson: async (p) => void (rec && (rec.link = p)),
     pauseRecording: async (paused) => void (rec && (rec.paused = paused)),
     stopRecording: async () => void (rec = null),
-    setPolicy: async (on) => void (policy = on ? 'on' : 'off'),
+    setPolicy: async (p) => void (policy = p === 'unset' ? null : p),
     dial: async () => true,
     importPreview: async () => ({
       followups: [

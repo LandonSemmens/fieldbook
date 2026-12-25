@@ -88,3 +88,14 @@ describe('the settings behind them', () => {
     expect([s.reminders.noCallBefore, s.reminders.noCallAfter]).toEqual(['08:00', '21:00']);
   });
 });
+
+describe('the recording switch', () => {
+  it('starts not set, and only counts as set once he picked', async () => {
+    const { resolveSettings, DEFAULT_SETTINGS } = await import('../src/settings');
+    expect(DEFAULT_SETTINGS.recording.chosen).toBe(false);
+    expect(resolveSettings(JSON.stringify({ recording: { on: false } })).recording).toMatchObject({ on: false, chosen: false });
+    expect(resolveSettings(JSON.stringify({ recording: { on: false, chosen: true } })).recording).toMatchObject({ on: false, chosen: true });
+    // On can only come from him, so it always counts as chosen.
+    expect(resolveSettings(JSON.stringify({ recording: { on: true } })).recording.chosen).toBe(true);
+  });
+});

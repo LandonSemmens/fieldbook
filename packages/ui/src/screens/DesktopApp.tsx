@@ -131,7 +131,7 @@ function DesktopInner({
   useEffect(() => (locked ? undefined : connect?.(live)), [connect, live, locked]);
   const settings = settingsOf(data.settings);
   // Call Review: the real Recording light, and the joining of calls and recordings.
-  const desk = useReviewDesk({ api: review, data, live, now, recordingOn: settings.recording.on, start: settings.recording.start });
+  const desk = useReviewDesk({ api: review, data, live, now, recordingOn: settings.recording.on, recordingChosen: settings.recording.chosen, start: settings.recording.start });
   const recorder = recorderOverride ?? desk.light;
   const sections = useMemo(() => desktopSections(settings.menus), [settings.menus]);
   const [section, setSection] = useState<DesktopSection>(() => firstSection(settings.menus, data.appointments, now, 'desktop') as DesktopSection);

@@ -858,6 +858,7 @@ const DEFAULT_SETTINGS = {
 	},
 	recording: {
 		on: false,
+		chosen: false,
 		start: "call"
 	},
 	history: {
@@ -1057,8 +1058,10 @@ const readers = {
 	},
 	recording(raw) {
 		const o = isObj(raw) ? raw : {};
+		const on = bool(o.on, false);
 		return {
-			on: bool(o.on, false),
+			on,
+			chosen: on || bool(o.chosen, false),
 			start: o.start === "hand" ? "hand" : "call"
 		};
 	},

@@ -136,6 +136,11 @@ export interface GoalSettings {
 /** It is never on until the agent turns it on. `start`: when it begins once it is on. */
 export interface RecordingSettings {
   on: boolean;
+  /**
+   * He has set the switch himself. Until then Fieldbook says nothing about recording to Call Review, which keeps
+   * doing what it was set to do (it may already record his calls by itself). Reset puts it back to untouched.
+   */
+  chosen: boolean;
   /** call: when he taps Call in Fieldbook. hand: only when he presses Record. */
   start: 'call' | 'hand';
 }
@@ -190,7 +195,7 @@ export const DEFAULT_SETTINGS: Settings = {
   printed: { name: '', why: '', blankRows: 2 },
   confirm: { on: true, body: 'Hi {first}, this is {me}. Just confirming our visit {day} at {time}, {address}. See you then!' },
   goals: { on: false, dials: 100, booked: 12, signed: 4 },
-  recording: { on: false, start: 'call' },
+  recording: { on: false, chosen: false, start: 'call' },
   history: { forgetMonths: 12, released: {} },
 };
 // The schedule's defaults live in slots.ts too. Settings must equal them.
@@ -354,7 +359,8 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
   },
   recording(raw) {
     const o = isObj(raw) ? raw : {};
-    return { on: bool(o.on, false), start: o.start === 'hand' ? 'hand' : 'call' };
+    const on = bool(o.on, false);
+    return { on, chosen: on || bool(o.chosen, false), start: o.start === 'hand' ? 'hand' : 'call' };
   },
   history(raw) {
     const d = DEFAULT_SETTINGS.history;

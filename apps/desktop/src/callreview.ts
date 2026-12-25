@@ -54,7 +54,7 @@ export function shellReviewApi(shell: ShellCallReview): ReviewApi {
     setRecordingPerson: (p) => post('/api/fb/record/person', p),
     pauseRecording: (paused) => post('/api/fb/record/pause', { paused }),
     stopRecording: () => post('/api/fb/record/stop'),
-    setPolicy: (on) => post('/api/fb/policy', { recording: on ? 'on' : 'off' }),
+    setPolicy: (recording) => post('/api/fb/policy', { recording }),
     dial: (phone) => shell.dial(phone),
     importPreview: () => ask('GET', '/api/fb/import/preview'),
     openOldWindow: () => post('/api/fb/open_window'),

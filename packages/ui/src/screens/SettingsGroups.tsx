@@ -35,6 +35,7 @@ import { SwitchRow } from '../components/Switch';
 import { setTheme, useTheme } from '../theme';
 import { type AppData, makeCtx } from '../data';
 import type { LiveData } from '../live';
+import { useReview } from '../review/desk';
 import { DESKTOP_SECTIONS, PHONE_TABS } from '../sections';
 import { useSettings } from '../settings';
 
@@ -864,10 +865,19 @@ function GoalsGroup() {
 function RecordingGroup() {
   const { value, put } = useGroup('recording');
   const { reset } = useSettings();
+  const byItself = useReview().state?.autostart?.enabled === true;
+  // Say plainly what Call Review is doing: nothing is sent to it until he picks, and an off stops it too.
+  const hint = value.on
+    ? 'On. Fieldbook warns you first when someone looks to be in Florida.'
+    : value.chosen
+      ? 'Off. Fieldbook will not record, and Call Review will not record by itself either. Reset below gives that back to Call Review.'
+      : byItself
+        ? 'Not set. Call Review is set to record your calls by itself, and Fieldbook is not changing that until you pick here.'
+        : 'Not set. Fieldbook is not telling Call Review anything yet. Fieldbook will not record until you turn this on.';
   return (
     <Group group="recording" onReset={() => reset('recording')}>
-      <Setting title="Call recording" hint="Your PC records with Call Review. Recording only ever happens on the Windows PC, and only while this is on. A new account starts with it off.">
-        <SwitchRow label="Record my calls" hint={value.on ? 'On. Fieldbook warns you first when someone looks to be in Florida.' : 'Off. Nothing is ever recorded, and Call Review’s automatic recording waits too.'} on={value.on} onChange={(on) => put({ on })} />
+      <Setting title="Call recording" hint="Your PC records with Call Review. Recording only ever happens on the Windows PC, and Fieldbook only records while this is on. A new account starts with it not set.">
+        <SwitchRow label="Record my calls" hint={hint} on={value.on} onChange={(on) => put({ on, chosen: true })} />
       </Setting>
       {value.on ? (
         <Setting title="When to start" hint="Either way you see the Recording light, and you can stop at any time.">

@@ -56,10 +56,10 @@ describe('the made-up Call Review', () => {
 
   it('never records when Fieldbook says it is off, and records when on', async () => {
     const api = make();
-    await api.setPolicy(false);
+    await api.setPolicy('off');
     await expect(api.startRecording({ lead_name: 'Dana Whitfield' })).rejects.toBeInstanceOf(ReviewError);
     expect((await api.snapshot()).state?.recording).toBeNull();
-    await api.setPolicy(true);
+    await api.setPolicy('on');
     await api.startRecording({ lead_name: 'Dana Whitfield' });
     expect((await api.snapshot()).state?.recording).toMatchObject({ active: true, lead_name: 'Dana Whitfield' });
     await api.pauseRecording(true);
