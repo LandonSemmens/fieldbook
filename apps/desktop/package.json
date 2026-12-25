@@ -1,6 +1,6 @@
 {
   "name": "@fieldbook/desktop",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "Fieldbook for Windows: a minimal Electron shell around the shared UI. Call Review joins in Phase 7.",
@@ -61,7 +61,7 @@
           ]
         }
       ],
-      "icon": "assets/icon.png",
+      "icon": "assets/icon.ico",
       "signExecutable": false
     },
     "nsis": {

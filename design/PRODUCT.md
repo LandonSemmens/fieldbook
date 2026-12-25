@@ -51,7 +51,7 @@ A sales tool built around one person's real paper sheet: the same columns, the s
 
 ## Brand Commitments
 
-- Name: Fieldbook. Logo: the ruled square (a rounded square with three blue rules and one red margin line).
+- Name: Fieldbook. Logo: the field notebook (a blue cover with a dark spine, a white label and a red band). Landon picked it on 2026-12-24. `design/logo/make.mjs` draws every size.
 - Type: IBM Plex Sans and IBM Plex Mono.
 - Landon approved the "Your mix" look: paper ground, ink text, blue action, red for time pressure, green for booked.
 

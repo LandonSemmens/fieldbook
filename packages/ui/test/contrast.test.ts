@@ -72,7 +72,7 @@ describe('theme rules', () => {
   it('dark changes every color except the printed sheet’s ink and white', () => {
     const own = tokens(":root[data-theme='dark'] {");
     const kept = Object.keys(light).filter((k) => !(k in own));
-    expect(kept.sort()).toEqual(['knob', 'on-fill', 'print-ink']);
+    expect(kept.sort()).toEqual(['knob', 'logo-band', 'logo-cover', 'logo-label', 'logo-spine', 'on-fill', 'print-ink']);
   });
 
   it('no component has a hard-coded color', () => {

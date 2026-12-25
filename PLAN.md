@@ -32,7 +32,7 @@ Canvas: https://claude.ai/artifact/LyxWCXrAbSh7AKy4HA63ah. The source is copied 
 - Idea A's look: paper ground `#F7F5F0`, ink `#1C2230`, blue `#2F4FB3`, red `#B83A2B`, booked green `#2E7D4F`, rules `#E3DFD5`.
 - **Light, Dark, or match the device** (added 2026-12-21 at his request). Light is the default because he works in bright sun. Saved on each device. The widget and the Lock Screen card follow it; printed sheets are always black on white. Colors and measured contrast: `design/DESIGN.md`, "Dark". **He hasn't approved the dark colors yet.**
 - Fonts: IBM Plex Sans and IBM Plex Mono.
-- Idea A's ruled-square logo.
+- The field notebook logo (picked 2026-12-24; it replaced idea A's ruled square).
 
 **Layout**
 - Idea B's left icon menu: Calls, Field, Leads, Review, Scripts, Settings.

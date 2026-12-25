@@ -14,6 +14,11 @@
   /* Colors */
   --fb-paper: #f7f5f0;
   --fb-surface: #ffffff;
+  /* The logo: the same in every theme and accent. */
+  --fb-logo-cover: #2f4fb5;
+  --fb-logo-spine: #1c2230;
+  --fb-logo-band: #c4372e;
+  --fb-logo-label: #f7f5f0;
   --fb-ink: #1c2230;
   --fb-muted: #5e6573;
   --fb-blue: #2f4fb3;
