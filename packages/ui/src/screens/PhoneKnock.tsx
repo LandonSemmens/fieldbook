@@ -7,6 +7,7 @@ import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Icon } from '../components/icons';
 import { Segments } from '../components/Segments';
+import { ShowMoreButton, useShown } from '../components/ShowMore';
 import type { Stat } from '../components/StatsBar';
 import { type AppData, makeCtx } from '../data';
 import type { LiveData } from '../live';
@@ -120,9 +121,8 @@ export function PhoneKnock({ data, now, live, onOpen, start, openAt = null }: { 
   if (page?.kind === 'streets')
     return (
       <PhoneScreen title="Streets" sub="Pick the one you’re on" pill={null} onBack={back} backLabel="Knock">
-        {data.places
-          .filter((p) => p.kind === 'street' && !p.archived_at)
-          .map((p) => {
+        <StreetRows streets={data.places.filter((p) => p.kind === 'street' && !p.archived_at)}>
+          {(p) => {
             const n = placeProgress(data.doors.filter((d) => d.place_id === p.id));
             return (
               <button
@@ -143,7 +143,8 @@ export function PhoneKnock({ data, now, live, onOpen, start, openAt = null }: { 
                 {n.booked ? <Chip tone="spot">{n.booked} booked</Chip> : null}
               </button>
             );
-          })}
+          }}
+        </StreetRows>
         <Button variant="dashed" style={{ minHeight: 48 }} onClick={() => setPage({ kind: 'add', place: 'street' })}>
           Add a street
         </Button>
@@ -304,6 +305,17 @@ function ComplexPage({ place, startAt, data, now, work, said, onBack, onManage, 
       {apts.sheet ? <div style={{ height: 360 }} /> : null}
       {apts.sheet}
     </PhoneScreen>
+  );
+}
+
+/** The streets page: the first rows at once, the rest on a button, so a long list of streets still opens fast. */
+function StreetRows({ streets, children }: { streets: readonly Place[]; children: (p: Place) => React.ReactNode }) {
+  const { shown, more, showMore } = useShown(streets, streets.length);
+  return (
+    <>
+      {shown.map(children)}
+      <ShowMoreButton more={more} onMore={showMore} what="more streets" />
+    </>
   );
 }
 

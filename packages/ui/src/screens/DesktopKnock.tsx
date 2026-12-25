@@ -11,6 +11,7 @@ import { type ReactNode, useDeferredValue, useMemo, useRef, useState } from 'rea
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import type { Stat } from '../components/StatsBar';
+import { ShowMoreButton, useShown } from '../components/ShowMore';
 import { type AppData, makeCtx } from '../data';
 import { DOOR_STATE } from '../knock';
 import { useApartments } from '../knocking/Apartments';
@@ -91,6 +92,7 @@ export function DesktopKnock({
 
   const complexes = data.places.filter((p) => p.kind === 'complex' && !p.archived_at);
   const streets = data.places.filter((p) => p.kind === 'street' && !p.archived_at);
+  const { shown: shownStreets, more: moreStreets, showMore: showMoreStreets } = useShown(streets, streets.length);
   const current = view.kind === 'street' ? view.id : view.kind === 'complex' || view.kind === 'manage' ? view.id : null;
   const card = (p: Place, open: View) => {
     const n = placeProgress(data.doors.filter((d) => d.place_id === p.id));
@@ -135,7 +137,8 @@ export function DesktopKnock({
           <div className="fb-side__title" style={{ marginTop: 8 }}>
             Streets
           </div>
-          {streets.map((p) => card(p, { kind: 'street', id: p.id, at: null }))}
+          {shownStreets.map((p) => card(p, { kind: 'street', id: p.id, at: null }))}
+          <ShowMoreButton more={moreStreets} onMore={showMoreStreets} what="more streets" />
           <Button variant="dashed" onClick={() => go({ kind: 'add', place: 'complex' })}>
             + Add a complex or street
           </Button>
