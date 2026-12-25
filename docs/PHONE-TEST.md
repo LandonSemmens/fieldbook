@@ -15,7 +15,7 @@ You need the Fieldbook IPA from the GitHub release named **latest**. It exists a
 1. On the iPhone, open the release page in Safari and download **Fieldbook.ipa**.
 2. Open **SideStore**, tap **+**, and pick Fieldbook.ipa. Do **not** install it into LiveContainer: widgets and the island can't work there.
 3. If SideStore asks about app extensions, choose **keep** them. That's the widgets, the live card and the caller names. If SideStore can't install it with all of them, write down what it says and stop: that answers step 33.
-4. Open Fieldbook. You should see **Calls** with made-up callbacks (Dana Whitfield, Terrence Boyd, Keisha Monroe) and five tabs: Calls, Field, Knock, Leads, More.
+4. Open Fieldbook. You should see five tabs (Today, Calls, Knock, People, More) and made-up people (Dana Whitfield, Terrence Boyd, Keisha Monroe) under **Calls**.
 
 ## 2. Reminder in 1 minute
 
@@ -48,7 +48,7 @@ The app starts with **Hide names when locked** on, so widgets show times and cou
 15. Lock the phone. With **Hide names when locked** on, the Lock Screen card should show **the street, not the name**.
 16. After 2 minutes the card should change from the countdown to **Leave now** by itself.
 16a. Do the same with **Knocking** (doors and booked, no countdown on the card) and **Virtual calls** (a countdown, then a timer that counts up).
-16b. The real ones: tap **Start route** in Field, then **Directions** on the card. Do your maps open on the right place? Mark a door in Knock: the card should turn into the knocking one.
+16b. The real ones: tap **Start route** on Today, then **Directions** on the card. Do your maps open on the right place? Mark a door in Knock: the card should turn into the knocking one.
 16c. Swipe the card away. It should stay away until you tap Start route or Directions, or start something new.
 
 ## 6. The live card and the island, off
@@ -88,7 +88,7 @@ This is the one part nobody could check ahead of time: whether iPhone lets an ap
 
 33. Tap **More > Who's calling** and turn on **Show who's calling**. A red box should say there is one switch to go. If it says the part was left out, stop here and send a screenshot.
 34. Tap **Open iPhone Settings**. Is **Fieldbook** in the list? Turn it on, then come back. The box should turn green and say how many numbers iPhone knows.
-35. Pick someone with a second phone who is **not in your Contacts**. Add them in Fieldbook with that number (**Calls > New call**, then ask for a callback). Wait a few seconds and have them call you. Does the name show, with **Lead** after it? Send a screenshot.
+35. Pick someone with a second phone who is **not in your Contacts**. Add them in Fieldbook with that number (**Calls > New person**, then set a callback). Wait a few seconds and have them call you. Does the name show, with **Lead** after it (that is the word iPhone shows for someone who isn't a client yet)? Send a screenshot.
 36. Lock the phone and have them call again. Same name?
 37. Set a PIN in **More > Lock and devices** and have them call. It should say **Fieldbook contact**. Turn on **Names with a PIN on** and try once more: the name should be back.
 38. Turn on **Do not call** on their page and have them call. It should say **Do not call** after the name, and the phone should still ring.
@@ -97,6 +97,15 @@ This is the one part nobody could check ahead of time: whether iPhone lets an ap
 41. If you use iPhone's **Screen Unknown Callers**, does it still stop people whose name Fieldbook shows? Nobody could tell from the PC.
 42. A day after the next SideStore refresh, have them call once more. Is the name still there, and is Fieldbook still on in iPhone Settings?
 
+## 12. Added in the last polish (Phase 8)
+
+43. **Today**, early in the morning, before you mark any stop done: the first line says "This morning" with the counts (stops, callbacks, virtuals, forms, check-ins). Mark one stop done: the line goes away.
+44. **More > Settings > Reminders**: turn on **Morning briefing** and pick a time two minutes from now. Lock the phone. Does the notification arrive with counts only, no names?
+45. Same page, **Calling hours**: set "Don't call after" to a time that has already passed. In **Calls**, tap a phone button. It should ask **Call anyway?** with **Call anyway** and **Not now**. Does **Not now** keep the phone from dialing? Put the hours back.
+46. Open **More**, scroll down, open **Settings**: it starts at the top, not partway down. Tap **Back**: More is where you left it.
+47. **People**: scroll down a long way, open someone, tap **Back**. You are where you were. Tap the People tab again: it jumps to the top.
+48. **Settings > Look**: choose the biggest text. Check **Today**, **Calls**, **Knock** and **People**: no words are cut off with "...", and every button still reads.
+
 ## Report back
 
-Send a screenshot of each green or red box, one of the widget, one of the Lock Screen card, and one of the open island. Add your notes for steps 6 to 9, 11 to 18, 20 and 22 to 42. A failed test still helps: the PC can send reminders, and sheet photos can be read from the PC.
+Send a screenshot of each green or red box, one of the widget, one of the Lock Screen card, and one of the open island. Add your notes for steps 6 to 9, 11 to 18, 20, 22 to 42 and 43 to 48. A failed test still helps: the PC can send reminders, and sheet photos can be read from the PC.

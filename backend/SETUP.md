@@ -13,13 +13,15 @@ Do the steps from top to bottom. The order matters: skipping ahead can let a str
 | 5 | Send Claude three addresses, then the first real run | After 4 |
 | 6 | Put the web version online | After 5 |
 | 7 | Let Claude and Gemini in | After 6 |
-| 8 | Invite your team | Last |
+| 8 | Invite your team | After 7 |
+| 9 | Real driving times (optional) | Any time after 6 |
+| 10 | When Claude gives you a new version | Whenever it happens |
 
 ## 1. Supabase (database, sign-in, photos)
 
 1. Go to supabase.com and sign in with GitHub or email. Plan: **Free**.
 2. **New project**: name `fieldbook`, region **East US (North Virginia)**. Make up a strong database password and keep it in your password manager.
-3. Open **SQL Editor > New query**. Paste all of the first file below and press **Run**. It should say "Success. No rows returned". Then do the next one, in this exact order. They are in `backend/supabase/migrations`.
+3. Open **SQL Editor > New query**. Paste all of the first file below and press **Run**. It should say "Success. No rows returned". Then do the next one, in this exact order. They are in `backend/supabase/migrations`. There are 13 files in all. Never edit one that has been run, and never run one twice: a new change always comes as a new file with a higher number.
    1. `20261221000000_foundations.sql`
    2. `20261222000000_knock_sales_facts.sql`
    3. `20261223000000_sheet_reader.sql`
@@ -29,7 +31,7 @@ Do the steps from top to bottom. The order matters: skipping ahead can let a str
    7. `20261226000100_settings.sql`
    8. `20261227000000_team.sql`
 
-   **Added later.** Run these too, after the eight above, in this order. If you did the eight on an earlier day, you only need the ones you haven't run yet. Never run one twice.
+   **Added later.** Run these too, after the eight above, in this order. If you did the eight on an earlier day, you only need the ones you haven't run yet.
 
    9. `20261228000000_sync.sql` (changes from your devices go in all or nothing, and the later edit wins)
    10. `20261230000000_field.sql` (routes, forms and what each visit led to)
@@ -158,6 +160,20 @@ An AI app only ever sees the clients of the person who let it in. It can't touch
 5. For the iPhone app, they install the `.ipa` with SideStore on their own Apple ID. Most people will be happier with the web version, because SideStore has to be renewed every 7 days.
 
 **When someone leaves:** remove them on the Admin page. Their access stops right away. Their clients are kept, and you can hand them to another agent by number, without seeing who they are, or take them over yourself. Then they are your clients and you see everything on them. Either one can be taken back within 30 days, and it goes in your Admin history. **Never delete a person under Authentication > Users in Supabase.** It refuses while they still have clients, but without any, everything else of theirs would go for good.
+
+## 9. Real driving times (optional)
+
+Without this, the day shows "rough" drive times worked out from distance, and everything else works. To turn real times on (free, no card), follow `docs/FIELD-SETUP.md`: it is one free key from openrouteservice and one more function in Supabase, named `route`.
+
+## 10. When Claude gives you a new version
+
+Each time a new version comes with changes under `backend/`, do these three things, in this order, and skip the ones the message doesn't mention:
+
+1. **New migration files** (a file in `backend/supabase/migrations` with a number higher than the last one you ran): run them in SQL Editor, in number order, once each. Add them to the list in part 1.
+2. **Sync rules** changed (`backend/powersync/sync-rules.yaml`): in PowerSync, replace the rules with the new file, press **Validate**, then **Deploy**.
+3. **Functions changed** (`backend/supabase/functions/fieldbook/index.ts` or `route/index.ts`): in Supabase, open **Edge Functions**, open the function, paste the whole new file over the old one and **Deploy**. "Verify JWT" must stay **off** for both.
+
+Then put up the new web version (part 6). The iPhone app updates itself over the air when only the screens changed. A new `.ipa` is needed only when Claude says the phone part changed.
 
 ## Good to know
 

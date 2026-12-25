@@ -1,6 +1,6 @@
 # Fieldbook
 
-Landon's life insurance sales app: Calls, Today, Knock, People and Call Review, on iPhone (Capacitor, installed with SideStore), Windows (Electron) and the web, for a team of 1 to 20 agents who each see only their own clients, synced through Supabase + PowerSync. The plan is [PLAN.md](PLAN.md); the look is [design/DESIGN.md](design/DESIGN.md).
+Landon's life insurance sales app: Today, Calls, Knock, People and Call Review, on iPhone (Capacitor, installed with SideStore), Windows (Electron) and the web, for a team of 1 to 20 agents who each see only their own clients, synced through Supabase + PowerSync. The plan is [PLAN.md](PLAN.md); the look is [design/DESIGN.md](design/DESIGN.md). Agents who just want to use it: [docs/HOW-TO-USE-FIELDBOOK.md](docs/HOW-TO-USE-FIELDBOOK.md).
 
 **Package manager: npm** (workspaces). Node 22 or newer. Run everything from this folder.
 
@@ -10,7 +10,7 @@ packages/connector the tools Claude, Gemini and Claude Code use, and both connec
 packages/ui       design tokens (CSS variables), base components, phone + desktop layouts
 apps/ios          Capacitor 9 iPhone shell; plugins/foundation-models is a tiny local Swift plugin;
                   ios/App/FieldbookWidgets is the widget and live card, fed by ios/App/Shared
-apps/desktop      Electron shell (Call Review joins in Phase 7)
+apps/desktop      Electron shell, with Call Review built in
 apps/web          the web version: plain files for a free static host, works offline
 backend/          Supabase migrations (row rules by owner), the online connector, PowerSync sync rules, setup steps
 ```
@@ -40,9 +40,11 @@ The iPhone app itself is built only on GitHub Actions (`.github/workflows/ios.ym
 - **Prospect data never goes in git.** Seed data is fictional (made-up names, 251-555-01xx). Real sheet photos stay in `C:\Users\lando\FieldbookData`.
 - **No secret keys anywhere in the repo or the app.** The app only gets the Supabase project URL and the publishable (anon) key, from `.env.local` (ignored) or GitHub repository *variables*. Never the secret/service_role key or a database password.
 - **Ask Landon before** creating any account, the GitHub repo, every push, and any deploy.
-- The repo is public during the build phases (free Mac minutes) and goes private after Phase 8. Over-the-air updates read the public release, so they move somewhere else before that.
+- The repo is public for now (free Mac build minutes). Going private is **not done yet**: iPhone installs and over-the-air updates read the public release, so they have to move first. The steps, in order, are in [docs/GO-PRIVATE.md](docs/GO-PRIVATE.md). Don't flip the switch before them.
 
 ## Setup still waiting on Landon
 
-- Accounts, sign-in emails, hosting and invites, in order: [backend/SETUP.md](backend/SETUP.md).
-- Phone test (reminder, Apple's model, widget, live card, light and dark): [docs/PHONE-TEST.md](docs/PHONE-TEST.md).
+- Accounts, sign-in emails, hosting and invites, in order (every migration is listed there): [backend/SETUP.md](backend/SETUP.md).
+- Real driving times, optional: [docs/FIELD-SETUP.md](docs/FIELD-SETUP.md).
+- Phone test (install, reminders, Apple's model, widgets, live card, who's calling, light and dark, the last polish): [docs/PHONE-TEST.md](docs/PHONE-TEST.md).
+- Making the repo private later: [docs/GO-PRIVATE.md](docs/GO-PRIVATE.md).
