@@ -105,7 +105,7 @@ function Person({ p, onOpenLead, onUseCaller, onUseDoor }: { p: Known } & Pick<C
       <div className="fb-before__who">
         <div className="fb-before__row">
           <span>
-            <b>{p.name}</b> {p.client ? <Chip tone="spot">Client</Chip> : <Chip tone="note">Lead</Chip>} {p.off ? <Chip tone="note">Off your list</Chip> : null}
+            <b>{p.name}</b> {p.client ? <Chip tone="spot">Client</Chip> : <Chip tone="note">Not a client</Chip>} {p.off ? <Chip tone="note">Off your list</Chip> : null}
             {p.doNotContact ? <Chip tone="late">Do not contact</Chip> : p.doNotCall ? <Chip tone="late">Do not call</Chip> : null}
           </span>
           {onOpenLead ? <Button onClick={() => onOpenLead(p.id)}>Open</Button> : null}

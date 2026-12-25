@@ -929,3 +929,27 @@ a.fb-l__link:not(.fb-btn) {
   position: absolute;
   inset: -8px;
 }
+
+/* Phase 8: large text must never cut words off. A page's date line and a tab's label wrap instead of ending in "…". */
+:root[data-text='large'] .fb-phone__date,
+:root[data-text='larger'] .fb-phone__date {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+:root[data-text='large'] .fb-seg__btn,
+:root[data-text='larger'] .fb-seg__btn {
+  white-space: normal;
+  min-width: 0;
+  padding: 4px 6px;
+  line-height: 1.15;
+}
+/* With big text the status pill drops under the title instead of squeezing the date into three lines. */
+:root[data-text='large'] .fb-phone__row,
+:root[data-text='larger'] .fb-phone__row {
+  flex-wrap: wrap;
+}
+:root[data-text='large'] .fb-phone__row > div:first-of-type,
+:root[data-text='larger'] .fb-phone__row > div:first-of-type {
+  min-width: 11ch !important;
+}
