@@ -44,7 +44,9 @@ export async function checkForUpdate(): Promise<UpdateResult> {
   const { bundle } = await CapacitorUpdater.current();
   if (info.version === bundle.version || info.version === __BUILD__) return { kind: 'up-to-date', version: info.version };
   if (info.nativeKey !== __NATIVE_KEY__) return { kind: 'needs-new-ipa', version: info.version };
-  const downloaded = await CapacitorUpdater.download({ url: info.url || `${otaUrl}/bundle.zip`, version: info.version });
+  // Only a file from the same release address is taken, whatever bundle.json says.
+  const from = typeof info.url === 'string' && info.url.startsWith(`${otaUrl}/`) ? info.url : `${otaUrl}/bundle.zip`;
+  const downloaded = await CapacitorUpdater.download({ url: from, version: info.version });
   await CapacitorUpdater.next({ id: downloaded.id });
   return { kind: 'ready-next-launch', version: info.version };
 }
