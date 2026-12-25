@@ -12,7 +12,8 @@ import { phoneCallers } from './callers';
 import { phoneDevice } from './device';
 import { FieldbookLive } from './live';
 import { phoneField } from './field';
-import { markBundleHealthy } from './ota';
+import { canUpdate, keepUpdated, markBundleHealthy, updates } from './ota';
+import UpdatesPage, { updateHint } from './UpdatesPage';
 import { phoneGroupMe } from './groupme';
 import { phoneOpens } from './opens';
 import { phoneReminders } from './reminders';
@@ -48,6 +49,13 @@ const PHONE_ITEMS: MoreItem[] = [
     ),
   },
   {
+    id: 'updates',
+    label: 'App updates',
+    hint: updateHint(),
+    icon: 'check',
+    render: () => <UpdatesPage />,
+  },
+  {
     id: 'tests',
     label: 'Device tests',
     hint: 'Reminders and Apple Intelligence',
@@ -71,7 +79,13 @@ if (!native && new URLSearchParams(location.search).has('frame')) {
 void markBundleHealthy();
 if (native) connectShell((theme) => void FieldbookLive.setTheme({ theme }).catch(() => {}));
 
+const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const fixedNow = native ? undefined : clockFromAddress();
+
+// A version downloaded earlier is switched to here, before anything is on the screen. If the phone hasn't switched
+// after a moment, the app opens as it is: an update never stands between him and his day.
+if (canUpdate && (await Promise.race([updates.useWaiting(), wait(4000).then(() => false)]))) await wait(4000);
+keepUpdated();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

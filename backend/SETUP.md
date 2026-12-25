@@ -174,7 +174,7 @@ Each time a new version comes with changes under `backend/`, do these three thin
 2. **Sync rules** changed (`backend/powersync/sync-rules.yaml`): in PowerSync, replace the rules with the new file, press **Validate**, then **Deploy**.
 3. **Functions changed** (`backend/supabase/functions/fieldbook/index.ts` or `route/index.ts`): in Supabase, open **Edge Functions**, open the function, paste the whole new file over the old one and **Deploy**. "Verify JWT" must stay **off** for both.
 
-Then put up the new web version (part 6). The iPhone app updates itself over the air when only the screens changed. A new `.ipa` is needed only when Claude says the phone part changed.
+Then put up the new web version (part 6). The iPhone app updates itself when only the screens changed: it downloads the new version while open and switches the next time it is opened (More > This device > App updates shows where it is). A new `.ipa` is needed only when Claude says the phone part changed.
 
 ## Good to know
 

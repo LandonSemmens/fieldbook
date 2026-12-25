@@ -9,7 +9,6 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { FoundationModels } from '@fieldbook/foundation-models';
 import { Button } from '@fieldbook/ui/components/Button';
 import { useState } from 'react';
-import { checkForUpdate, currentVersion } from './ota';
 
 type Result = { ok: boolean | null; text: string };
 const IDLE: Result = { ok: null, text: '' };
@@ -31,7 +30,6 @@ export default function DeviceTests() {
   const native = Capacitor.isNativePlatform();
   const [notif, setNotif] = useState<Result>(IDLE);
   const [ai, setAi] = useState<Result>(IDLE);
-  const [ota, setOta] = useState<Result>(IDLE);
 
   async function scheduleReminder() {
     setNotif({ ok: null, text: 'Asking for permission…' });
@@ -81,24 +79,6 @@ export default function DeviceTests() {
     }
   }
 
-  async function updates() {
-    setOta({ ok: null, text: 'Checking…' });
-    try {
-      const version = await currentVersion();
-      const r = await checkForUpdate();
-      const msg: Record<typeof r.kind, string> = {
-        'not-native': 'Only works in the iPhone app.',
-        'not-set-up': 'Updates are not set up yet (no GitHub release address).',
-        'up-to-date': 'Up to date.',
-        'needs-new-ipa': 'A new version needs a new IPA from SideStore.',
-        'ready-next-launch': 'Downloaded. Close Fieldbook and open it again to use it.',
-      };
-      setOta({ ok: r.kind === 'up-to-date' || r.kind === 'ready-next-launch', text: `Running ${version}. ${msg[r.kind]}` });
-    } catch (e) {
-      setOta({ ok: false, text: `Error: ${errText(e)}` });
-    }
-  }
-
   return (
     <>
       {native ? null : (
@@ -123,11 +103,6 @@ export default function DeviceTests() {
           Ask Apple's model
         </Button>
         <ResultBox r={ai} />
-      </section>
-      <section className="fb-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div className="fb-label">3 · Updates</div>
-        <Button onClick={updates}>Check for an update</Button>
-        <ResultBox r={ota} />
       </section>
     </>
   );

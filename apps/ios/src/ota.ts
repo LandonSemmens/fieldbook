@@ -1,24 +1,19 @@
 /**
  * Over-the-air updates through Capgo's capacitor-updater in manual mode, $0:
  * no Capgo account. GitHub Actions publishes bundle.zip + bundle.json on the
- * "latest" release; the app downloads a newer bundle and applies it at the
- * next launch. Native changes still need a new IPA (the native key check).
+ * "latest" release; the app downloads a newer bundle by itself and switches to
+ * it the next time it is opened (autoUpdate.ts). Native changes still need a
+ * new IPA (the native key check).
  */
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
+import { autoUpdate, AWAY_MS, type Updater } from './autoUpdate';
 
 export interface BundleInfo {
   version: string;
   nativeKey: string;
   url: string;
 }
-
-export type UpdateResult =
-  | { kind: 'not-native' }
-  | { kind: 'not-set-up' }
-  | { kind: 'up-to-date'; version: string }
-  | { kind: 'needs-new-ipa'; version: string }
-  | { kind: 'ready-next-launch'; version: string };
 
 const otaUrl = (import.meta.env.VITE_OTA_URL ?? '').replace(/\/$/, '');
 
@@ -34,19 +29,34 @@ export async function currentVersion(): Promise<string> {
   return bundle.version === 'builtin' ? `built-in ${__BUILD__}` : bundle.version;
 }
 
-export async function checkForUpdate(): Promise<UpdateResult> {
-  if (!Capacitor.isNativePlatform()) return { kind: 'not-native' };
-  if (!otaUrl) return { kind: 'not-set-up' };
-  // Native HTTP: no CORS, follows GitHub's redirect to the release file.
-  const res = await CapacitorHttp.get({ url: `${otaUrl}/bundle.json`, responseType: 'json' });
-  if (res.status !== 200) throw new Error(`Update check failed (${res.status})`);
-  const info = (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as BundleInfo;
-  const { bundle } = await CapacitorUpdater.current();
-  if (info.version === bundle.version || info.version === __BUILD__) return { kind: 'up-to-date', version: info.version };
-  if (info.nativeKey !== __NATIVE_KEY__) return { kind: 'needs-new-ipa', version: info.version };
-  // Only a file from the same release address is taken, whatever bundle.json says.
-  const from = typeof info.url === 'string' && info.url.startsWith(`${otaUrl}/`) ? info.url : `${otaUrl}/bundle.zip`;
-  const downloaded = await CapacitorUpdater.download({ url: from, version: info.version });
-  await CapacitorUpdater.next({ id: downloaded.id });
-  return { kind: 'ready-next-launch', version: info.version };
+export const canUpdate = Capacitor.isNativePlatform() && Boolean(otaUrl);
+
+const updater: Updater = {
+  async latest() {
+    // Native HTTP: no CORS, follows GitHub's redirect to the release file.
+    const res = await CapacitorHttp.get({ url: `${otaUrl}/bundle.json`, responseType: 'json', connectTimeout: 15_000, readTimeout: 15_000 });
+    if (res.status !== 200) throw new Error(`Update check failed (${res.status})`);
+    const info = (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as BundleInfo;
+    return { version: String(info.version), nativeKey: String(info.nativeKey) };
+  },
+  async fetch(version) {
+    const here = (await CapacitorUpdater.list()).bundles.find((b) => b.version === version && (b.status === 'success' || b.status === 'pending'));
+    // Always the file from this release address, whatever bundle.json says.
+    return (here ?? (await CapacitorUpdater.download({ url: `${otaUrl}/bundle.zip`, version }))).id;
+  },
+  use: (id) => CapacitorUpdater.set({ id }),
+};
+
+export const updates = autoUpdate(updater, localStorage, { build: __BUILD__, nativeKey: __NATIVE_KEY__ });
+
+/** After the app is up: look now, and again whenever he comes back to it. */
+export function keepUpdated(): void {
+  if (!canUpdate) return;
+  setTimeout(() => void updates.checkQuietly(), 5000);
+  let left = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') return void (left = Date.now());
+    if (left && Date.now() - left >= AWAY_MS) return void updates.useWaiting().then((again) => (again ? undefined : updates.checkQuietly()));
+    void updates.checkQuietly();
+  });
 }
