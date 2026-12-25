@@ -1,4 +1,5 @@
 import { HistoryKeeper } from '../called/HistoryKeeper';
+import { useVirtualReminders } from '../calls/reminders';
 import { formatDay, toISODate } from '@fieldbook/core/dates';
 import { createContext, type Dispatch, lazy, type ReactNode, type SetStateAction, Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Button } from '../components/Button';
@@ -19,6 +20,7 @@ import { useFieldPages } from '../field/useFieldPages';
 import { type LiveData, useLiveData } from '../live';
 import { DESKTOP_SECTIONS, firstSection, type DesktopSection, desktopSections } from '../sections';
 import { settingsOf } from '@fieldbook/core/settings';
+import { CallGuard } from '../calls/CallGuard';
 import { LookEffects, SettingsProvider } from '../settings';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
 import { SheetFrame } from '../sheet/Frame';
@@ -121,6 +123,8 @@ function DesktopInner({
   const now = useNow(fixedNow);
   const { data, live } = useLiveData(initial, now);
   useOldPhotoSweep();
+  // Here, not in Calls: reminders are kept right even if he never opens Calls.
+  useVirtualReminders(data, now, reminders);
   // Claude Code can't reach anything while the PIN screen is up.
   const { locked } = useLock();
   useEffect(() => (locked ? undefined : connect?.(live)), [connect, live, locked]);
@@ -160,6 +164,7 @@ function DesktopInner({
   return (
     <SettingsProvider data={data} live={live}>
     <LookEffects />
+    <CallGuard data={data} now={now} />
     <TeamGate api={team} data={data} now={now} live={live} device={device} layout="desktop">
     <SyncPageContext.Provider value={openSync}>
     <AskContext.Provider value={askEngine}>
@@ -174,7 +179,7 @@ function DesktopInner({
       <SideMenu active={sections.some((s) => s.id === section) ? section : 'more'} onSelect={pick} sections={sections} />
       <div className="fb-desktop__main">
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="desktop" backLabel={DESKTOP_SECTIONS.find((s) => s.id === section)!.label} onBack={() => setPerson(null)} onOpen={setPerson} /> : null}
-        {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} update={live.update} reminders={reminders} onPerson={setPerson} onScripts={openScripts} startLead={toCall} top={(middle, stats) => <Header section="calls" now={now} stats={stats} middle={middle} pill={<RecorderPill state={recorder} layout="desktop" />} />} /> : null}
+        {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} update={live.update} onPerson={setPerson} onScripts={openScripts} startLead={toCall} top={(middle, stats) => <Header section="calls" now={now} stats={stats} middle={middle} pill={<RecorderPill state={recorder} layout="desktop" />} />} /> : null}
         {person ? null : section === 'field' ? <Field key={visit} data={data} now={now} bridge={sheetBridge} live={live} onOpen={setPerson} onTexts={openTexts} onTry={openTry} /> : null}
         {person ? null : section === 'knock' ? <Knock key={visit} data={data} now={now} live={live} onOpen={setPerson} start={knockTry ? 'try' : undefined} /> : null}
         {person ? null : section === 'leads' ? <Leads data={data} now={now} live={live} onOpen={setPerson} /> : null}

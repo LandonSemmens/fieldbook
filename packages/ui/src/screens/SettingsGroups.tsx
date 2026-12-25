@@ -426,6 +426,20 @@ function RemindersGroup() {
         <SwitchRow label="Callbacks with a time" hint={value.callbacks ? 'You get a reminder before a callback that has a time.' : 'No reminder.'} on={value.callbacks} onChange={(callbacks) => put({ callbacks })} />
         <p className="fb-settings__hint fb-muted">On the iPhone the app sets these each time you open it. On the PC they come while Fieldbook is open.</p>
       </Setting>
+      <Setting title="Morning briefing" hint="One line at the top of Today before you start: how many stops, callbacks, virtual calls, forms and check-ins the day holds. It is also sent as a reminder at the time you pick.">
+        <SwitchRow label="Show it and remind me" hint={value.briefing ? 'On.' : 'Off. Nothing shows and no reminder comes.'} on={value.briefing} onChange={(briefing) => put({ briefing })} />
+        {value.briefing ? <input className="fb-field" type="time" aria-label="Morning briefing time" value={value.briefingAt} onChange={(e) => e.target.value && put({ briefingAt: e.target.value })} /> : null}
+      </Setting>
+      <Setting title="Calling hours" hint="A call before or after these times asks “Call anyway?” first. At any other time Call just calls.">
+        <SwitchRow label="Check before an early or late call" hint={value.guard ? 'On.' : 'Off. Call always just calls.'} on={value.guard} onChange={(guard) => put({ guard })} />
+        {value.guard ? (
+          <div className="fb-hours__row">
+            <input className="fb-field" type="time" aria-label="Don’t call before" value={value.noCallBefore} onChange={(e) => e.target.value && e.target.value < value.noCallAfter && put({ noCallBefore: e.target.value })} />
+            <span className="fb-hours__to">to</span>
+            <input className="fb-field" type="time" aria-label="Don’t call after" value={value.noCallAfter} onChange={(e) => e.target.value && e.target.value > value.noCallBefore && put({ noCallAfter: e.target.value })} />
+          </div>
+        ) : null}
+      </Setting>
       <Setting title="1-year check-ins" hint="Someone comes up for a check-in a year after you met. Pick how many days before that day they should already show.">
         <Stepper name="days early" value={value.checkinDays} min={0} max={60} words={(n) => (n === 0 ? 'On the day' : `${n} ${n === 1 ? 'day' : 'days'} early`)} onChange={(n) => put({ checkinDays: n })} />
       </Setting>

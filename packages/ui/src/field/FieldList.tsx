@@ -4,6 +4,7 @@ import { headTo } from '@fieldbook/core/day-plan';
 import { editAppointment } from '@fieldbook/core/person-edit';
 import { useContext, useMemo, useState } from 'react';
 import { Button } from '../components/Button';
+import { Briefing } from './Briefing';
 import { DayRow } from '../components/DayRow';
 import { Icon } from '../components/icons';
 import { SureButton } from '../components/Sure';
@@ -71,6 +72,7 @@ export function FieldList({ view, data, now, live, onStop: openStop, onGap, bar 
           )}
         </div>
       ) : null}
+      <Briefing data={data} now={now} day={plan.day} isToday={plan.isToday} done={view.done} />
       {card && !here.marked ? <Now card={card} onMoveLate={moveLate} /> : null}
       {bar && rows.length ? (
         <div className="fb-f-bar">

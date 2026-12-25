@@ -6,7 +6,6 @@
 import { CALLBACK_TIMES, callbackDayChoices } from '@fieldbook/core/calls';
 import { formatDay, formatTime, type HHMM } from '@fieldbook/core/dates';
 import { normalizePhone } from '@fieldbook/core/duplicates';
-import type { ReminderDevice } from '@fieldbook/core/reminders';
 import { OUTCOME_KEYS, type OutcomeKey } from '@fieldbook/core/tries';
 import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useId, useRef, useState } from 'react';
 import { type CallGroup, CallLists, type ToCall, useCallGroups } from '../calls/CallLists';
@@ -15,7 +14,7 @@ import { FIELD_NAMES, outcomeLabel, Say, Warnings, Who } from '../calls/Line';
 import { LiveSheet } from '../calls/LiveSheet';
 import { NoticeLine } from '../calls/NoticeLine';
 import { daysToPrint, usePrintDays } from '../calls/printing';
-import { askForNotifications, useVirtualReminders } from '../calls/reminders';
+import { askForNotifications } from '../calls/reminders';
 import { ScriptsPage } from '../calls/ScriptsPage';
 import '../calls/simple.css';
 import { TimePicks } from '../calls/TimePicks';
@@ -34,7 +33,6 @@ export function PhoneCalls({
   now,
   recorder,
   update,
-  reminders,
   start = null,
   onPerson,
 }: {
@@ -44,12 +42,9 @@ export function PhoneCalls({
   start?: { show: 'new' | 'virtual' } | { present: string } | { lead: string } | null;
   recorder: RecorderState;
   update: Dispatch<SetStateAction<AppData>>;
-  /** The phone's own reminder list (iPhone shell). Left out, reminders only fire while the app is open. */
-  reminders?: ReminderDevice;
   onPerson: (leadId: string) => void;
 }) {
   const desk = useLine({ data, now, update });
-  useVirtualReminders(data, now, reminders);
   const { groups, view } = useCallGroups(data, now, desk);
   const [page, setPage] = useState<'call' | 'sheet' | 'scripts'>('call');
   const pill = <RecorderPill state={recorder} layout="phone" />;

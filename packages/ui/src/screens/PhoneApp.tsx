@@ -12,9 +12,11 @@ import { FieldContext, type FieldServices, NO_SERVICES } from '../field/services
 import { type GroupMeBridge, GroupMeContext } from '../groupme';
 import { lineEmpty } from '@fieldbook/core/call-line';
 import { StartCallContext } from '../calls/CallLink';
+import { useVirtualReminders } from '../calls/reminders';
 import { lineStore } from '../calls/lineStore';
 import { firstSection, PHONE_TABS, type PhoneTab, phoneTabs } from '../sections';
 import { OPENS_BY_TIME, settingsOf } from '@fieldbook/core/settings';
+import { CallGuard } from '../calls/CallGuard';
 import { LookEffects, SettingsProvider } from '../settings';
 import { browserBridge, type SheetBridge } from '../sheet/bridge';
 import { useOldPhotoSweep } from '../sheet/useSheets';
@@ -101,6 +103,8 @@ function PhoneInner({
   const { data, live } = useLiveData(initial, now);
   const { apply } = live;
   const settings = settingsOf(data.settings);
+  // Here, not in Calls: reminders are kept right even if he never opens Calls.
+  useVirtualReminders(data, now, reminders);
   // The PC says when it is recording, in a row that syncs. The phone only shows it.
   const recorder = recorderOverride ?? lightFromRows(data.call_reviews, now);
   const tabs = useMemo(() => phoneTabs(settings.menus), [settings.menus]);
@@ -169,6 +173,7 @@ function PhoneInner({
   return (
     <SettingsProvider data={data} live={live}>
     <LookEffects />
+    <CallGuard data={data} now={now} />
     <TeamGate api={team} data={data} now={now} live={live} device={device} layout="phone">
     <SyncPageContext.Provider value={openSync}>
     <AskContext.Provider value={askEngine}>
@@ -184,7 +189,7 @@ function PhoneInner({
     <div className="fb-phone">
       <main className="fb-phone__main" key={visit}>
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="phone" backLabel={PHONE_TABS.find((t) => t.id === tab)!.label} onBack={() => setPerson(null)} onOpen={setPerson} /> : null}
-        {person ? null : tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} update={live.update} reminders={reminders} start={begin?.calls} onPerson={setPerson} /> : null}
+        {person ? null : tab === 'calls' ? <PhoneCalls data={data} now={now} recorder={recorder} update={live.update} start={begin?.calls} onPerson={setPerson} /> : null}
         {person ? null : tab === 'field' ? <PhoneField data={data} now={now} live={live} onOpen={setPerson} onTexts={openTexts} onTry={openTry} startStop={begin?.stop} /> : null}
         {person ? null : tab === 'knock' ? <PhoneKnock key={visit} data={data} now={now} live={live} onOpen={setPerson} start={knockTry ? 'try' : undefined} openAt={begin?.door} /> : null}
         {person ? null : tab === 'leads' ? <PhoneLeads data={data} now={now} live={live} onOpen={setPerson} startOn={begin?.year ? 'year' : 'all'} /> : null}

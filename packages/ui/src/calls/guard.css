@@ -1,0 +1,40 @@
+/* "Call anyway?" (CallGuard.tsx): a sheet at the bottom of the phone, a card in the middle on the PC. */
+.fb-hold {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  background: color-mix(in srgb, var(--fb-ink) 40%, transparent);
+}
+.fb-hold__card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 480px;
+  padding: 16px 16px calc(16px + var(--fb-safe-bottom, 0px));
+  background: var(--fb-surface);
+  border: 1px solid var(--fb-edge);
+  border-radius: var(--fb-radius-panel) var(--fb-radius-panel) 0 0;
+  box-shadow: var(--fb-sheet-shadow);
+}
+.fb-hold__buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+@media (min-width: 700px) {
+  .fb-hold {
+    align-items: center;
+  }
+  .fb-hold__card {
+    border-radius: var(--fb-radius-panel);
+    padding-bottom: 16px;
+  }
+  .fb-hold__buttons {
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+  }
+}

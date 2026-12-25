@@ -22,7 +22,7 @@ export type GroupId = (typeof GROUPS)[number];
 export const GROUP_WORDS: Record<GroupId, { title: string; line: string }> = {
   schedule: { title: 'Schedule', line: 'The days you book, your time slots, and how many people share a slot.' },
   messages: { title: 'GroupMe messages', line: 'How the message you copy reads: wording, line order, short words, and ottn.' },
-  reminders: { title: 'Reminders', line: 'How early Fieldbook reminds you, and what it reminds you about.' },
+  reminders: { title: 'Reminders', line: 'The morning line, how early Fieldbook reminds you, and when it checks before a call.' },
   look: { title: 'Look', line: 'Light or dark, text size, the color of buttons, and how tight the lists are.' },
   menus: { title: 'Menus', line: 'Which tabs show, their order, and where Fieldbook opens.' },
   lists: { title: 'Lists and stats', line: 'Which columns and which numbers you see.' },
@@ -59,6 +59,13 @@ export interface ReminderSettings {
   visits: boolean;
   /** Days before the 1-year date that someone already shows as due for a check-in. 0 is on the date. */
   checkinDays: number;
+  /** The morning line on Today, and a reminder with the day's numbers at `briefingAt`. */
+  briefing: boolean;
+  briefingAt: string;
+  /** A late or early call asks once more before it dials. Off: it never asks. */
+  guard: boolean;
+  noCallBefore: string;
+  noCallAfter: string;
 }
 export const TEXT_SIZES = ['small', 'normal', 'large', 'larger'] as const;
 export const DENSITIES = ['roomy', 'compact'] as const;
@@ -165,7 +172,7 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 export const DEFAULT_SETTINGS: Settings = {
   schedule: { days: [1, 2, 3, 4, 5, 6], weekday: [{ start: '12:00', end: '15:00' }, ...[15, 16, 17, 18, 19, 20].map((h) => ({ start: `${h}:00`, end: `${h + 1}:00` }))], weekend: [8, 9, 10, 11, 12, 13, 14, 15].map((h) => ({ start: `${String(h).padStart(2, '0')}:00`, end: `${String(h + 1).padStart(2, '0')}:00` })), seats: 3, visitMinutes: 45 },
   messages: { ottn: 'ask', virtWord: 'virt', ottnWord: 'ottn' },
-  reminders: { minutes: 10, virtuals: true, callbacks: false, visits: false, checkinDays: 0 },
+  reminders: { minutes: 10, virtuals: true, callbacks: false, visits: false, checkinDays: 0, briefing: true, briefingAt: '07:30', guard: true, noCallBefore: '08:00', noCallAfter: '21:00' },
   look: { textSize: 'normal', accent: 'blue', density: 'roomy' },
   menus: {
     phoneOrder: [...PHONE_TAB_IDS],
@@ -193,6 +200,7 @@ export const defaultsOf = (group: GroupId): Settings[GroupId] => clone(DEFAULT_S
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown, max: number, fallback: string) => (typeof v === 'string' ? v.slice(0, max) : fallback);
+const clockText = (v: unknown, fallback: string) => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : fallback);
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
 const int = (v: unknown, min: number, max: number, fallback: number) => (typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : fallback);
 const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T => (typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : fallback);
@@ -246,7 +254,21 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
   reminders(raw) {
     const d = DEFAULT_SETTINGS.reminders;
     const o = isObj(raw) ? raw : {};
-    return { minutes: int(o.minutes, 0, 120, d.minutes), virtuals: bool(o.virtuals, d.virtuals), callbacks: bool(o.callbacks, d.callbacks), visits: bool(o.visits, d.visits), checkinDays: int(o.checkinDays, 0, 90, d.checkinDays) };
+    const before = clockText(o.noCallBefore, d.noCallBefore);
+    const after = clockText(o.noCallAfter, d.noCallAfter);
+    // An early time that is not before the late one makes no day to call in: fall back as a pair.
+    const pair = before < after ? { noCallBefore: before, noCallAfter: after } : { noCallBefore: d.noCallBefore, noCallAfter: d.noCallAfter };
+    return {
+      minutes: int(o.minutes, 0, 120, d.minutes),
+      virtuals: bool(o.virtuals, d.virtuals),
+      callbacks: bool(o.callbacks, d.callbacks),
+      visits: bool(o.visits, d.visits),
+      checkinDays: int(o.checkinDays, 0, 90, d.checkinDays),
+      briefing: bool(o.briefing, d.briefing),
+      briefingAt: clockText(o.briefingAt, d.briefingAt),
+      guard: bool(o.guard, d.guard),
+      ...pair,
+    };
   },
   look(raw) {
     const d = DEFAULT_SETTINGS.look;

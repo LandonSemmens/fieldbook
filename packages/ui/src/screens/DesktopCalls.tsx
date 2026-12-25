@@ -3,7 +3,6 @@
  * talks, Enter puts them on the sheet, and any box on the sheet can be fixed
  * where it is. Everything works from the keyboard (see useQuickKeys).
  */
-import type { ReminderDevice } from '@fieldbook/core/reminders';
 import { OUTCOME_KEYS } from '@fieldbook/core/tries';
 import { type Dispatch, type ReactNode, type RefObject, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -13,7 +12,7 @@ import { focusBox, LineBar } from '../calls/Line';
 import { LiveSheet } from '../calls/LiveSheet';
 import { NoticeLine } from '../calls/NoticeLine';
 import { daysToPrint, usePrintDays } from '../calls/printing';
-import { askForNotifications, useVirtualReminders } from '../calls/reminders';
+import { askForNotifications } from '../calls/reminders';
 import '../calls/simple.css';
 import { type Desk, useLine } from '../calls/useLine';
 import { Button } from '../components/Button';
@@ -29,7 +28,6 @@ export function DesktopCalls({
   data,
   now,
   update,
-  reminders,
   top,
   onPerson,
   onScripts,
@@ -40,7 +38,6 @@ export function DesktopCalls({
   data: AppData;
   now: Date;
   update: Dispatch<SetStateAction<AppData>>;
-  reminders?: ReminderDevice;
   /** The strip on top, with what he just did in the middle of it. */
   top: (middle: ReactNode, stats: readonly Stat[]) => ReactNode;
   onPerson: (leadId: string) => void;
@@ -51,7 +48,6 @@ export function DesktopCalls({
     if (startLead) desk.startLead(startLead);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startLead]);
-  useVirtualReminders(data, now, reminders);
   const { groups, view } = useCallGroups(data, now, desk);
   const print = usePrintDays(data, now);
   const line = useRef<HTMLDivElement>(null);

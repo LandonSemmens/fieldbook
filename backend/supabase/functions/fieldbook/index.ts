@@ -795,7 +795,12 @@ const DEFAULT_SETTINGS = {
 		virtuals: true,
 		callbacks: false,
 		visits: false,
-		checkinDays: 0
+		checkinDays: 0,
+		briefing: true,
+		briefingAt: "07:30",
+		guard: true,
+		noCallBefore: "08:00",
+		noCallAfter: "21:00"
 	},
 	look: {
 		textSize: "normal",
@@ -862,6 +867,7 @@ const DEFAULT_SETTINGS = {
 };
 const isObj = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 const text$2 = (v, max, fallback) => typeof v === "string" ? v.slice(0, max) : fallback;
+const clockText$1 = (v, fallback) => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : fallback;
 const bool = (v, fallback) => typeof v === "boolean" ? v : fallback;
 const int = (v, min, max, fallback) => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : fallback;
 const oneOf = (v, list, fallback) => typeof v === "string" && list.includes(v) ? v : fallback;
@@ -912,12 +918,25 @@ const readers = {
 	reminders(raw) {
 		const d = DEFAULT_SETTINGS.reminders;
 		const o = isObj(raw) ? raw : {};
+		const before = clockText$1(o.noCallBefore, d.noCallBefore);
+		const after = clockText$1(o.noCallAfter, d.noCallAfter);
+		const pair = before < after ? {
+			noCallBefore: before,
+			noCallAfter: after
+		} : {
+			noCallBefore: d.noCallBefore,
+			noCallAfter: d.noCallAfter
+		};
 		return {
 			minutes: int(o.minutes, 0, 120, d.minutes),
 			virtuals: bool(o.virtuals, d.virtuals),
 			callbacks: bool(o.callbacks, d.callbacks),
 			visits: bool(o.visits, d.visits),
-			checkinDays: int(o.checkinDays, 0, 90, d.checkinDays)
+			checkinDays: int(o.checkinDays, 0, 90, d.checkinDays),
+			briefing: bool(o.briefing, d.briefing),
+			briefingAt: clockText$1(o.briefingAt, d.briefingAt),
+			guard: bool(o.guard, d.guard),
+			...pair
 		};
 	},
 	look(raw) {
