@@ -12,6 +12,7 @@ import { isClient } from '@fieldbook/core/forms';
 import { sentBy } from '@fieldbook/core/people';
 import type { Appointment, Callback, Fact, Lead, MessageTemplate, Profile, Sale, Script, ScriptStep, Setting } from '@fieldbook/core/schema';
 import { scheduleFor, settingsOf } from '@fieldbook/core/settings';
+import { paceOf } from '@fieldbook/core/pace';
 import { dayStats } from '@fieldbook/core/stats';
 import { startsAt, upcomingVirtuals, virtualReminders } from '@fieldbook/core/virtual';
 import type { ChipTone } from './components/Chip';
@@ -151,14 +152,18 @@ export function callsView(data: AppData, now: Date): CallsView {
   const upcoming = upcomingVirtuals(data.appointments, now);
   const [next, ...rest] = upcoming;
   const stats = dayStats(data.call_attempts, today);
+  const set = settingsOf(data.settings);
+  const pace = paceOf(data.call_attempts, data.sales, set.goals, now, set.schedule.days);
   return {
     today,
     // Which of the three he sees is his choice (Settings, Lists and stats).
-    stats: ([
+    stats: [...([
       ['dials', { label: 'Dials', value: stats.dials }],
       ['talked', { label: 'Talked', value: stats.talked }],
       ['booked', { label: 'Booked', value: stats.booked, good: true }],
     ] as const).filter(([id]) => settingsOf(data.settings).lists.stats.includes(id)).map(([, s]) => s),
+      // Only with a weekly goal on and enough calls to work it out from (pace.ts).
+      ...(pace?.toGoToday ? [{ label: 'To go', value: pace.toGoToday }] : [])],
     due,
     later,
     beyond,

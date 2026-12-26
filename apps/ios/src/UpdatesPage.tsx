@@ -1,7 +1,9 @@
 /** More, App updates: what is running, and what the last look found. It all happens by itself; the button is for not waiting. */
+import { clockOf, formatDay, formatTime, toISODate } from '@fieldbook/core/dates';
 import { Button } from '@fieldbook/ui/components/Button';
 import { useEffect, useState } from 'react';
 import type { UpdateState } from './autoUpdate';
+import { signedUntilNow, soon } from './expiry';
 import { canUpdate, currentVersion, updates } from './ota';
 
 const WORDS: Record<UpdateState, string> = {
@@ -19,6 +21,7 @@ export default function UpdatesPage() {
   useEffect(() => void currentVersion().then(setVersion, () => {}), []);
   if (!canUpdate) return <p className="fb-muted">Updates only install by themselves in the iPhone app.</p>;
   const state = updates.state();
+  const until = signedUntilNow();
   const check = async () => {
     setBusy(true);
     setSaid('Checking…');
@@ -39,6 +42,11 @@ export default function UpdatesPage() {
       <Button disabled={busy} onClick={() => void check()}>
         Check now
       </Button>
+      {until ? (
+        <p style={{ margin: 0 }} className={soon(until, new Date()) ? 'fb-result fb-result--bad' : undefined}>
+          Refresh Fieldbook in SideStore by {formatDay(toISODate(new Date(until)))} at {formatTime(clockOf(new Date(until)))}, or it stops opening. You get a reminder the evening before.
+        </p>
+      ) : null}
       {version ? <span className="fb-muted fb-small">Running {version}</span> : null}
     </section>
   );

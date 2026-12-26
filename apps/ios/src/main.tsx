@@ -9,7 +9,9 @@ import { clockFromAddress } from '@fieldbook/ui/useNow';
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { phoneCallers } from './callers';
+import { LocalNotifications } from '@capacitor/local-notifications';
 import { phoneDevice } from './device';
+import { watchExpiry } from './expiry';
 import { FieldbookLive } from './live';
 import { phoneField } from './field';
 import { canUpdate, keepUpdated, markBundleHealthy, updates } from './ota';
@@ -86,6 +88,16 @@ const fixedNow = native ? undefined : clockFromAddress();
 // after a moment, the app opens as it is: an update never stands between him and his day.
 if (canUpdate && (await Promise.race([updates.useWaiting(), wait(4000).then(() => false)]))) await wait(4000);
 keepUpdated();
+if (native)
+  watchExpiry({
+    status: () => FieldbookLive.status(),
+    async allowed(ask) {
+      const { display } = await LocalNotifications.checkPermissions();
+      return display === 'granted' || (ask && display !== 'denied' && (await LocalNotifications.requestPermissions()).display === 'granted');
+    },
+    cancel: (ids) => LocalNotifications.cancel({ notifications: ids.map((id) => ({ id })) }),
+    schedule: async (items) => void (await LocalNotifications.schedule({ notifications: items.map((n) => ({ id: n.id, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true } })) })),
+  });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

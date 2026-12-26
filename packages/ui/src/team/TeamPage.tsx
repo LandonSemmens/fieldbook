@@ -1,3 +1,4 @@
+import { paceOf, paceWords } from '@fieldbook/core/pace';
 import { addDays, formatDay, startOfWeek, toISODate } from '@fieldbook/core/dates';
 import { type MyWeek, myWeek } from '@fieldbook/core/totals';
 import type { TeamNumbers } from '@fieldbook/core/team';
@@ -66,6 +67,7 @@ export default function TeamPage({ data, now, live }: PageProps) {
             ))}
           </tbody>
         </table>
+        {goals.on && back === '0' ? <p style={{ margin: 0 }}>{paceWords(paceOf(data.call_attempts, data.sales, goals, now, settings.schedule.days))}</p> : null}
         <p className="fb-muted fb-small">{goals.on ? 'Your goals. Only you see them. Change them in Settings, Weekly goals.' : 'Want a goal for the week? Turn it on in Settings, Weekly goals.'}</p>
       </section>
       <section className="fb-team__part" aria-label="Scoreboard">

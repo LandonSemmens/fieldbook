@@ -51,6 +51,7 @@ const callReview = {
   ensure: () => ipcRenderer.invoke('callreview:ensure'),
   call: (method, path, body) => ipcRenderer.invoke('callreview:call', method, path, body),
   chooseFolder: () => ipcRenderer.invoke('callreview:choose-folder'),
+  pickCopy: () => ipcRenderer.invoke('callreview:pick-copy'),
   dial: (phone) => ipcRenderer.invoke('callreview:dial', phone),
   audioUrl: (id) => ipcRenderer.invoke('callreview:audio-url', id),
 };

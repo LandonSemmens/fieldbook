@@ -15,6 +15,7 @@ export interface ShellCallReview {
   ensure(): Promise<Snapshot>;
   call(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer>;
   chooseFolder(): Promise<{ ok: boolean; why?: string }>;
+  pickCopy(): Promise<Answer | null>;
   dial(phone: string): Promise<boolean>;
   audioUrl(id: string): Promise<string | null>;
 }

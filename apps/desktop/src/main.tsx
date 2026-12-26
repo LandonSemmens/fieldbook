@@ -46,7 +46,7 @@ const reviewFor = (leads: readonly Lead[]) =>
   }));
 
 // The Windows app's own row on More: tray and start-with-Windows, both off until he turns them on.
-const moreItems = shell ? [{ id: 'windows', label: 'This Windows app', hint: 'Microphone setup, tray icon, start with Windows', icon: 'settings' as const, render: () => <WindowsOptions prefs={shell.prefs} openCallReview={shellReviewApi(shell.callReview).openOldWindow} /> }] : undefined;
+const moreItems = shell ? [{ id: 'windows', label: 'This Windows app', hint: 'Copy your recordings, microphone setup, start with Windows', icon: 'settings' as const, render: () => <WindowsOptions prefs={shell.prefs} callReview={shell.callReview} openCallReview={shellReviewApi(shell.callReview).openOldWindow} /> }] : undefined;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

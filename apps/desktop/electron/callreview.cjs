@@ -75,6 +75,12 @@ function listen(getWindow) {
     if (used.ok) await cr.ensure();
     return used;
   });
+  // Where a second copy of his recordings goes (a USB drive). Windows' own folder window picks it; Call Review checks it.
+  ipcMain.handle('callreview:pick-copy', async () => {
+    const r = await dialog.showOpenDialog(getWindow(), { title: 'Pick a USB drive or a folder on it', buttonLabel: 'Copy my calls here', properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    return cr.call('POST', '/api/fb/copy', { dir: r.filePaths[0] });
+  });
   // Opens whatever handles phone links (Phone Link, once he has set it as the default).
   ipcMain.handle('callreview:dial', async (_e, phone) => {
     const url = telLink(phone);
