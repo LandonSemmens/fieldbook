@@ -374,3 +374,13 @@ MessageTemplate         outcome → lines, in his order
 - Reminders and Apple AI on his phone (Phase 2).
 - Widgets, the live card and the island in a Capacitor app signed by SideStore (Phase 2b). Glovebox builds them the same way, but they haven't been confirmed on his phone.
 - A real Phone Link call in Call Review (his first real call).
+
+## Added 2026-12-26: after the first real use
+
+- **What was agreed** (`core/agreed.ts`): the callback or visit settled on a recorded call, read by plain rules on the device and offered on Calls and on the call's page. One tap saves it; it never saves by itself, and stays quiet when he already set something.
+- **Names to listen for** (`core/hearing.ts`): the person, sponsor, street and names in good-to-know go to Call Review with the recording. A second, slower listen to hard parts was measured and left out: on hopeless audio it read those names back as if they had been said.
+- **Someone spoke, no words**: spots Call Review couldn't make out are listed and played with the marked words.
+- **Calls to go** (`core/pace.ts`): from his last eight weeks and his weekly goal. Says nothing under 50 calls and 10 bookings.
+- **SideStore**: a reminder the evening before the iPhone app expires and one three hours ahead (`apps/ios/src/expiry.ts`).
+- **A second copy of recordings** on a USB drive he picks (More, This Windows app).
+- **Driving times**: the `route` function is up. It waits for his openrouteservice key as the secret `ORS_KEY`.
