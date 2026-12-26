@@ -13,6 +13,7 @@ import type { LiveData } from '../live';
 import type { SheetBridge } from '../sheet/bridge';
 import { ASSISTANT_NAME } from '../sheet/bridge';
 import { type ReviewApi, ReviewError } from './api';
+import { AgreedOffer } from './AgreedOffer';
 import { useReview } from './desk';
 import { GoodToKnow } from './facts';
 import { ImportPage } from './ImportPage';
@@ -167,7 +168,7 @@ function LiveCard({ data, live }: Props) {
         <PersonPicker
           leads={data.leads}
           label="This recording has no name yet. Who is it?"
-          onPick={(l) => void go(() => api.setRecordingPerson({ lead_id: l.id, lead_name: l.name, phone: l.phone ?? '' }))}
+          onPick={(l) => void go(() => api.setRecordingPerson({ lead_id: l.id, lead_name: l.name, phone: l.phone ?? '', hints: desk.hints(l.id) }))}
         />
       ) : null}
       {err ? <p className="fb-small" role="alert" style={{ margin: 0, color: 'var(--fb-red-deep)' }}>{err}</p> : null}
@@ -179,20 +180,27 @@ function LiveCard({ data, live }: Props) {
 
 type Tab = 'words' | 'coach' | 'objections';
 
-/** What it wasn't sure it heard, and one button to go through it by ear. */
-export function Unsure({ lines, at, canPlay, onPlay }: { lines: CallDetail['turns']; at: number; canPlay: boolean; onPlay: (t: number) => void }) {
+/** What it wasn't sure it heard or couldn't make out at all, and one button to go through it by ear. */
+export function Unsure({ lines, unheard = [], at, canPlay, onPlay }: { lines: CallDetail['turns']; unheard?: CallDetail['unheard']; at: number; canPlay: boolean; onPlay: (t: number) => void }) {
   const [last, setLast] = useState<number | null>(null);
-  const check = lines.filter(isUnsure);
+  const marked = lines.filter(isUnsure);
+  const check = [...marked.map((l) => l.t), ...(unheard ?? []).map((u) => u.t)].sort((a, b) => a - b);
   if (!check.length) return null;
   // The one after the one he just heard, or the first one after the playhead. After the last, back to the first.
-  const from = check.findIndex((l) => l.i === last);
-  const next = (from >= 0 ? check[from + 1] : check.find((l) => l.t >= at)) ?? check[0]!;
+  const next = check.find((t) => (last === null ? t >= at : t > last)) ?? check[0]!;
+  const spots = unheard?.length ?? 0;
   return (
     <div className="fb-rv__edited">
       <span className="fb-small">
-        <mark className="fb-rv__unsure">Marked words</mark> are ones it wasn’t sure it heard right, on {check.length === 1 ? '1 line' : `${check.length} lines`}. It can still miss some, so check numbers and addresses yourself.
+        {marked.length ? (
+          <>
+            <mark className="fb-rv__unsure">Marked words</mark> are ones it wasn’t sure it heard right, on {marked.length === 1 ? '1 line' : `${marked.length} lines`}.{' '}
+          </>
+        ) : null}
+        {spots ? `Someone may have spoken at ${unheard!.slice(0, 4).map((u) => clockText(u.t)).join(', ')}${spots > 4 ? ` and ${spots - 4} more` : ''}, but no words came out. ` : null}
+        It can still miss some, so check numbers and addresses yourself.
       </span>
-      {canPlay ? <Button onClick={() => (setLast(next.i), onPlay(Math.max(0, next.t - 0.5)))}>Play {check.length === 1 ? 'it' : 'the next one'}</Button> : null}
+      {canPlay ? <Button onClick={() => (setLast(next), onPlay(Math.max(0, next - 0.5)))}>Play {check.length === 1 ? 'it' : 'the next one'}</Button> : null}
     </div>
   );
 }
@@ -316,7 +324,7 @@ function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson, onD
             <PersonPicker
               leads={data.leads}
               label={link?.lead_name ? `Linked by name only (${link.lead_name}). Pick the person:` : 'No person yet. Link this call to one:'}
-              onPick={(l) => void act(() => api.link(id, { lead_id: l.id, lead_name: l.name, phone: l.phone ?? '' }))}
+              onPick={(l) => void act(() => api.link(id, { lead_id: l.id, lead_name: l.name, phone: l.phone ?? '', hints: desk.hints(l.id) }))}
             />
           </section>
         ) : null}
@@ -420,8 +428,23 @@ function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson, onD
                   </SureButton>
                 </div>
               ) : null}
+              <AgreedOffer
+                data={data}
+                now={now}
+                update={live.update}
+                row={data.call_reviews.find((r) => r.callreview_call_id === id)}
+                {...(src
+                  ? {
+                      onPlay: (to: number) => {
+                        seek(Math.max(0, to - 0.5));
+                        void audio.current?.play().catch(() => {});
+                      },
+                    }
+                  : {})}
+              />
               <Unsure
                 lines={turns}
+                unheard={detail?.unheard ?? []}
                 at={t}
                 canPlay={Boolean(src)}
                 onPlay={(to) => {

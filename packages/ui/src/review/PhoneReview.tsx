@@ -5,6 +5,7 @@
 import { isUnsure, callName, clockText, linesOf, numbersOf, outcomeOf, routeCard, summaryOfRow, whenText } from '@fieldbook/core/review';
 import { useMemo, useState } from 'react';
 import { Button } from '../components/Button';
+import { AgreedOffer } from './AgreedOffer';
 import type { AppData } from '../data';
 import type { LiveData } from '../live';
 import { GoodToKnow } from './facts';
@@ -71,6 +72,7 @@ export function SyncedCalls({
           {row.status === 'recording' ? 'This call is being recorded right now.' : 'The words are still being written out on your PC.'}
         </p>
       ) : null}
+      <AgreedOffer data={data} now={now} update={live.update} row={row} />
       <TalkShare pct={row.talk_share} />
       <NumberGrid numbers={numbersOf(row)} />
       {row.summary ? (

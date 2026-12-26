@@ -12,6 +12,7 @@ import { type CallGroup, CallLists, type ToCall, useCallGroups } from '../calls/
 import { DayTabs } from '../calls/DayTabs';
 import { FIELD_NAMES, outcomeLabel, Say, Warnings, Who } from '../calls/Line';
 import { LiveSheet } from '../calls/LiveSheet';
+import { AgreedOffer } from '../review/AgreedOffer';
 import { NoticeLine } from '../calls/NoticeLine';
 import { daysToPrint, usePrintDays } from '../calls/printing';
 import { askForNotifications } from '../calls/reminders';
@@ -92,6 +93,7 @@ export function PhoneCalls({
       }
     >
       <NoticeLine desk={desk} phone />
+      <AgreedOffer data={data} now={now} update={update} />
       {first ? <NextCall r={first} title={next!.title} /> : <p className="fb-muted">Nobody is waiting for a call.</p>}
       <div>
         <CallLists groups={rest} only />

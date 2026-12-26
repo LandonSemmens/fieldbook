@@ -45,10 +45,11 @@ export interface ReviewApi {
   remove(id: string): Promise<void>;
   bringBack(id: string): Promise<void>;
   transcribe(id: string): Promise<void>;
-  link(id: string, link: CallLink): Promise<void>;
+  link(id: string, link: CallLink & { hints?: string[] }): Promise<void>;
   unlink(id: string): Promise<void>;
-  startRecording(p: StartRecording): Promise<void>;
-  setRecordingPerson(p: CallLink): Promise<void>;
+  /** `hints` are names it should listen for (hearing.ts). They stay on this PC. */
+  startRecording(p: StartRecording & { hints?: string[] }): Promise<void>;
+  setRecordingPerson(p: CallLink & { hints?: string[] }): Promise<void>;
   pauseRecording(paused: boolean): Promise<void>;
   stopRecording(): Promise<void>;
   /**
@@ -166,7 +167,7 @@ export function demoReviewApi(today: ISODate, leads: readonly Pick<Lead, 'id' | 
       calls.sort((a, b) => b.summary.started.localeCompare(a.summary.started));
     },
     transcribe: async (id) => void (find(id).summary.status = 'transcribing'),
-    link: async (id, l) => {
+    link: async (id, { hints: _, ...l }) => {
       const c = find(id);
       c.summary.link = { ...(c.summary.link ?? {}), ...l };
       c.detail.link = c.summary.link;

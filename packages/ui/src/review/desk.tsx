@@ -21,7 +21,8 @@ import {
 import type { Lead } from '@fieldbook/core/schema';
 import { pickScript } from '@fieldbook/core/scripts';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { AppData } from '../data';
+import { hearingHints } from '@fieldbook/core/hearing';
+import { type AppData, myName } from '../data';
 import type { LiveData } from '../live';
 import { type ReviewApi, ReviewError } from './api';
 
@@ -50,6 +51,8 @@ export interface ReviewDesk {
   answerPrompt(record: boolean): Promise<void>;
   /** Fetches a call's words into the synced list (after he fixed a line, say). */
   mirror(id: string): Promise<void>;
+  /** Names to listen for on a call with this person. */
+  hints(leadId: string): string[];
   /** Deletes a call here and in the synced list. Bring back undoes both. */
   remove(id: string): Promise<void>;
   bringBack(id: string): Promise<void>;
@@ -71,6 +74,7 @@ const NONE: ReviewDesk = {
   startFor: async () => {},
   answerPrompt: async () => {},
   mirror: async () => {},
+  hints: () => [],
   remove: async () => {},
   bringBack: async () => {},
   clearProblem: () => {},
@@ -79,6 +83,10 @@ const NONE: ReviewDesk = {
 export const ReviewContext = createContext<ReviewDesk>(NONE);
 export const useReview = () => useContext(ReviewContext);
 
+const hintsFor = (d: AppData, leadId: string) => {
+  const lead = d.leads.find((l) => l.id === leadId);
+  return lead ? hearingHints(lead, d.leads, d.facts, myName(d)) : [];
+};
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const say = (e: unknown, fallback: string) => (e instanceof ReviewError ? e.message : fallback);
 /** How often the PC says it is still recording, so the phone's light stays on. */
@@ -218,7 +226,7 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
       const d = dataRef.current;
       const script = pickScript({ scripts: d.scripts, steps: d.script_steps }, lead.lead_type);
       try {
-        await api.startRecording({ lead_id: lead.id, lead_name: lead.name, phone: lead.phone ?? '', script_id: script?.script.id, script_name: script?.script.name, watch_hangup: true });
+        await api.startRecording({ lead_id: lead.id, lead_name: lead.name, phone: lead.phone ?? '', script_id: script?.script.id, script_name: script?.script.name, watch_hangup: true, hints: hintsFor(d, lead.id) });
         setProblem(null);
       } catch (e) {
         setProblem(say(e, 'Recording could not start. The call is still on.'));
@@ -287,6 +295,7 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
         const c = (await api?.calls())?.find((x) => x.id === id);
         if (c) await mirrorOne(c);
       },
+      hints: (leadId) => hintsFor(dataRef.current, leadId),
       remove: async (id) => {
         if (!api) return;
         await api.remove(id);

@@ -1,0 +1,41 @@
+.fb-agreed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+  border-color: var(--fb-blue);
+}
+.fb-agreed__title {
+  margin: 0;
+  font-size: var(--fb-size-16, 1rem);
+  font-weight: 600;
+}
+.fb-agreed__quote {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.fb-agreed__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fb-agreed__row > .fb-field {
+  flex: 1 1 130px;
+  width: auto;
+  min-width: 0;
+}
+.fb-agreed__row > .fb-btn {
+  flex: 0 1 auto;
+}
+.fb-phone .fb-agreed__row > .fb-btn {
+  flex: 1 1 40%;
+}
+.fb-agreed__hint {
+  margin: 0;
+}
+.fb-agreed__bad {
+  color: var(--fb-red-deep);
+}
+.fb-agreed--said {
+  margin-bottom: 12px;
+}

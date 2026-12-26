@@ -11,6 +11,7 @@ import { DayTabs } from '../calls/DayTabs';
 import { focusBox, LineBar } from '../calls/Line';
 import { LiveSheet } from '../calls/LiveSheet';
 import { NoticeLine } from '../calls/NoticeLine';
+import { AgreedOffer } from '../review/AgreedOffer';
 import { daysToPrint, usePrintDays } from '../calls/printing';
 import { askForNotifications } from '../calls/reminders';
 import '../calls/simple.css';
@@ -87,6 +88,7 @@ export function DesktopCalls({
           <CallLists groups={groups} />
         </aside>
         <main className="fb-desk__main" ref={main}>
+          <AgreedOffer data={data} now={now} update={update} />
           <div ref={line} tabIndex={-1} style={{ outline: 'none' }}>
             <LineBar desk={desk} data={data} boxes={boxes} pressing={pressing} onScripts={onScripts} onPerson={onPerson} />
           </div>

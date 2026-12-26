@@ -134,6 +134,8 @@ export interface CallDetail {
   summary: CallSummary;
   meta: { notes?: string | null; gaps?: { who: string; start: number; end: number | null }[] | null };
   turns: TranscriptLine[];
+  /** Someone spoke here and no words came out. Older calls have none. */
+  unheard?: { t: number; end: number; who: Who }[];
   edited: boolean;
   numbers: CallNumbers | null;
   analysis: CallAnalysis | null;
