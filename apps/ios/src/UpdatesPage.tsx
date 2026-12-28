@@ -27,8 +27,10 @@ export default function UpdatesPage() {
     setSaid('Checking…');
     try {
       setSaid(WORDS[await updates.check(true)]);
-    } catch {
-      setSaid('Couldn’t check. Try again when you have a signal.');
+    } catch (e) {
+      // The phone's own words, so a failure can be found and not guessed at.
+      const why = e instanceof Error ? e.message : '';
+      setSaid(navigator.onLine ? `The update didn’t come through.${why ? ` The phone said: ${why}` : ''} You can install the new Fieldbook.ipa over this one instead.` : 'No signal. Try again when you have one.');
     } finally {
       setBusy(false);
     }
