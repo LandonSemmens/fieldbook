@@ -384,3 +384,14 @@ MessageTemplate         outcome → lines, in his order
 - **SideStore**: a reminder the evening before the iPhone app expires and one three hours ahead (`apps/ios/src/expiry.ts`).
 - **A second copy of recordings** on a USB drive he picks (More, This Windows app).
 - **Driving times**: the `route` function is up. It waits for his openrouteservice key as the secret `ORS_KEY`.
+
+## Added 2026-12-27: live rebuttals
+
+While a call is being recorded on the PC, Fieldbook shows the line to say when the other person pushes back. No click needed.
+
+- **Hearing** (`Call Review/live.py`): the caller's side of the recording is cut where they stop talking and written out on this PC with the same speech model that writes the calls. The sound and the words stay on this PC, apart from the AI line below. The words are kept in memory for the call and dropped after it. Paused means it hears nothing. It runs only while Fieldbook asks (`GET /api/fb/live`), so recording without Fieldbook is unchanged.
+- **Understanding** (`core/rebuttals.ts`): plain rules sort what was said into kinds of pushback (time, money, spouse, already covered, and so on). Hesitation that fits no kind gets a general line. "Yes, Tuesday works" is never pushback. These rules need no language model, so the saved line is instant and works with no internet.
+- **The words**: a bank of lines in the agent's own style, from the script book, one or two per kind. He edits them in Scripts, and can add things people say to him. They live in his settings, so they sync and each agent has their own.
+- **Limits built in**: "stop calling" always wins, ends the rebuttals for that call and offers Do not call. A death or a hospital gets kindness and a callback, not a pitch. After three clear refusals the line is a polite goodbye.
+- **On the phone**: an iPhone app can't hear a phone call. The same lines are one tap away under the script.
+- **The AI line** (`apps/desktop/electron/gemini.cjs`, his choice 2026-12-27): under the saved line, one written for the moment by Gemini's free version. Off until an agent puts in their own free key on their own PC (kept encrypted by Windows, never synced, never shown to the page). Sent only when there is pushback: what they just said, with names, numbers and addresses taken out. Never sent: "stop calling", a death or hospital, or anything about health. The answer is thrown away if it has a price, a number, a promise or a coverage claim. Slow, over the limit or offline: the saved line is still there. Google may use what the free version is sent to improve its products, and the app says so where the key goes in.

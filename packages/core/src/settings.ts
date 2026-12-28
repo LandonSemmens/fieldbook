@@ -12,11 +12,12 @@
  */
 import type { CallingHours } from './open-on';
 import { isHHMM, toMinutes } from './dates';
+import { DEFAULT_REBUTTALS, REBUTTAL_KINDS, type RebuttalKind, type RebuttalSettings } from './rebuttals';
 import type { ReminderOptions } from './reminders';
 import type { Setting, VisitOutcome } from './schema';
 import { MOST_SEATS, type Schedule, scheduleProblem, type SlotRange } from './slots';
 
-export const GROUPS = ['schedule', 'messages', 'reminders', 'look', 'menus', 'lists', 'outcomes', 'driving', 'printed', 'confirm', 'goals', 'recording', 'history'] as const;
+export const GROUPS = ['schedule', 'messages', 'reminders', 'look', 'menus', 'lists', 'outcomes', 'driving', 'printed', 'confirm', 'goals', 'recording', 'rebuttals', 'history'] as const;
 export type GroupId = (typeof GROUPS)[number];
 
 export const GROUP_WORDS: Record<GroupId, { title: string; line: string }> = {
@@ -32,6 +33,7 @@ export const GROUP_WORDS: Record<GroupId, { title: string; line: string }> = {
   confirm: { title: 'Texts for tomorrow', line: 'The text you send the evening before a visit: what it says, or no texts at all.' },
   goals: { title: 'Weekly goals', line: 'Dials, booked and signed to aim for each week. Only you see them.' },
   recording: { title: 'Call recording', line: 'Off to start. What to know about asking people first.' },
+  rebuttals: { title: 'Rebuttals', line: 'What to say when someone pushes back on a call, and the AI line.' },
   history: { title: 'Numbers you called', line: 'How long Fieldbook remembers people who never booked, and clearing one number.' },
 };
 
@@ -168,6 +170,7 @@ export interface Settings {
   confirm: ConfirmSettings;
   goals: GoalSettings;
   recording: RecordingSettings;
+  rebuttals: RebuttalSettings;
   history: HistorySettings;
 }
 
@@ -196,6 +199,7 @@ export const DEFAULT_SETTINGS: Settings = {
   confirm: { on: true, body: 'Hi {first}, this is {me}. Just confirming our visit {day} at {time}, {address}. See you then!' },
   goals: { on: false, dials: 100, booked: 12, signed: 4 },
   recording: { on: false, chosen: false, start: 'call' },
+  rebuttals: DEFAULT_REBUTTALS,
   history: { forgetMonths: 12, released: {} },
 };
 // The schedule's defaults live in slots.ts too. Settings must equal them.
@@ -361,6 +365,21 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
     const o = isObj(raw) ? raw : {};
     const on = bool(o.on, false);
     return { on, chosen: on || bool(o.chosen, false), start: o.start === 'hand' ? 'hand' : 'call' };
+  },
+  rebuttals(raw) {
+    const o = isObj(raw) ? raw : {};
+    // Up to 6 lines a kind. A kind left empty is the usual one.
+    const lists = (v: unknown, max: number): Partial<Record<RebuttalKind, string[]>> => {
+      const out: Partial<Record<RebuttalKind, string[]>> = {};
+      if (isObj(v))
+        for (const k of REBUTTAL_KINDS) {
+          const list = v[k];
+          const good = Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim().slice(0, max)).slice(0, 6) : [];
+          if (good.length) out[k] = good;
+        }
+      return out;
+    };
+    return { listen: bool(o.listen, DEFAULT_REBUTTALS.listen), lines: lists(o.lines, 400), heard: lists(o.heard, 120) };
   },
   history(raw) {
     const d = DEFAULT_SETTINGS.history;

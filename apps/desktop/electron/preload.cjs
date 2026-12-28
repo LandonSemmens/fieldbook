@@ -56,6 +56,15 @@ const callReview = {
   audioUrl: (id) => ipcRenderer.invoke('callreview:audio-url', id),
 };
 
+// The AI line under a rebuttal (gemini.cjs). The key goes in and never comes back out.
+const gemini = {
+  status: () => ipcRenderer.invoke('gemini:status'),
+  saveKey: (key) => ipcRenderer.invoke('gemini:save-key', key),
+  turn: (on) => ipcRenderer.invoke('gemini:turn', on),
+  remove: () => ipcRenderer.invoke('gemini:remove'),
+  line: (ask) => ipcRenderer.invoke('gemini:line', ask),
+};
+
 // The Windows app's own options (main.cjs): a tray icon and starting with Windows, both off until he turns them on.
 const prefs = {
   get: () => ipcRenderer.invoke('shell:prefs'),
@@ -72,6 +81,7 @@ contextBridge.exposeInMainWorld('fieldbookShell', {
   find,
   backups,
   callReview,
+  gemini,
   prefs,
   print,
 });

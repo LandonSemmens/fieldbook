@@ -82,7 +82,7 @@ export function ScriptEditor({
       </div>
 
       <div className="fb-label">Steps</div>
-      <p className="fb-muted fb-small" style={{ margin: 0 }}>{'{me} is your first name. {first} is theirs, {sponsor} is who sent them, {time1} and {time2} are the times you offer.'}</p>
+      <p className="fb-muted fb-small" style={{ margin: 0 }}>{'{me} is your first name. {first} is theirs, {sponsor} is who sent them, {day}, {time1} and {time2} are the day and times you offer.'}</p>
       {view.steps.map((s, i) => (
         <div key={s.id} className="fb-card fb-c-stepedit">
           <div className="fb-c-between">

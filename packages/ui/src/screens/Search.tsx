@@ -33,6 +33,7 @@ const GROUP_ALSO: Partial<Record<GroupId, string>> = {
   printed: 'why name paper blank rows',
   confirm: 'texts confirm message tomorrow',
   recording: 'record florida consent',
+  rebuttals: 'objections pushback listen ai gemini key say',
   history: 'called before forget numbers',
   goals: 'scoreboard target',
   outcomes: 'closed no show buttons',

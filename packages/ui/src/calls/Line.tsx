@@ -16,7 +16,9 @@ import { useSettings } from '../settings';
 import { TeamDncNote } from '../team/context';
 import { findPeople } from './person';
 import './simple.css';
+import { RebuttalButtons, RebuttalCard } from './Rebuttal';
 import type { Desk } from './useLine';
+import { useRebuttal } from './useRebuttal';
 
 export const FIELD_NAMES: Record<LineField, string> = { time: 'Time', name: 'Name', address: 'Address', phone: 'Phone', sponsor: 'Sponsor', notes: 'Notes' };
 /** The keys under "No time?", in the words he says. */
@@ -258,8 +260,21 @@ export function Warnings({ desk }: { desk: Desk }) {
 
 // ------------------------------------------------------------------ what to say
 
+/** What to say: the script, and the line for when they push back. That one takes the script's place while it is up. */
+export function Say(props: { desk: Desk; onScripts: () => void; phone?: boolean }) {
+  const r = useRebuttal(props.desk);
+  const on = props.phone || !props.desk.empty || r.ear !== null;
+  if (!on) return <Script {...props} />;
+  return (
+    <div className={`fb-sayarea${r.ear === 'listening' ? ' fb-sayarea--live' : ''}`}>
+      {r.card ? <RebuttalCard r={r} desk={props.desk} /> : <Script {...props} />}
+      <RebuttalButtons r={r} />
+    </div>
+  );
+}
+
 /** One line to say, and Next. The name of the script opens the rest. */
-export function Say({ desk, onScripts, phone = false }: { desk: Desk; onScripts: () => void; phone?: boolean }) {
+function Script({ desk, onScripts, phone = false }: { desk: Desk; onScripts: () => void; phone?: boolean }) {
   const [open, setOpen] = useState(false);
   const { script, step, say, scripts, autoScriptId } = desk;
   const listId = useId();

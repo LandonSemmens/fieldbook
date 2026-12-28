@@ -13,6 +13,7 @@ const connector = require('./connector.cjs');
 const callreview = require('./callreview.cjs');
 const consent = require('./consent.cjs');
 const find = require('./find.cjs');
+const gemini = require('./gemini.cjs');
 const print = require('./print.cjs');
 const sheets = require('./sheets.cjs');
 const shellstate = require('./shellstate.cjs');
@@ -219,6 +220,7 @@ app.whenReady().then(() => {
     consent.listen();
     backup.listen(() => win, path.join(app.getPath('userData'), 'backups.json'));
     callreview.listen(() => win);
+    gemini.listen(path.join(app.getPath('userData'), 'gemini.json'));
   }
   loadTheme();
   createWindow();

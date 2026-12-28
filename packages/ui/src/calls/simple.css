@@ -412,6 +412,124 @@ a.fb-l__link:not(.fb-btn) {
   font-size: var(--fb-size-16);
 }
 
+/* ------------------------------------------------------------------ when they push back */
+
+.fb-sayarea {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* While it listens, the room for a card is already there: the sheet never moves under his hand. */
+.fb-desktop .fb-sayarea--live {
+  min-height: 176px;
+  justify-content: space-between;
+}
+.fb-reb {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--fb-edge);
+  border-radius: var(--fb-radius-card);
+  background: var(--fb-surface);
+}
+.fb-reb__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--fb-size-13);
+}
+.fb-reb__top > b {
+  white-space: nowrap;
+}
+.fb-reb__said {
+  overflow: hidden;
+  color: var(--fb-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fb-reb__x {
+  font-size: var(--fb-size-18);
+  line-height: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px -4px auto;
+  border: 0;
+  border-radius: var(--fb-radius-control);
+  background: transparent;
+  color: var(--fb-muted);
+  cursor: pointer;
+}
+.fb-phone .fb-reb__x {
+  width: var(--fb-target);
+  height: var(--fb-target);
+  margin: -8px -12px -8px auto;
+}
+.fb-reb__line {
+  margin: 0;
+  max-width: 90ch;
+  font-size: var(--fb-size-18);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.fb-reb__ai {
+  margin: 0;
+  max-width: 100ch;
+  font-size: var(--fb-size-16);
+  line-height: 1.4;
+}
+.fb-reb__tag {
+  margin-right: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--fb-line);
+  border-radius: var(--fb-radius-chip);
+  color: var(--fb-muted);
+  font-size: var(--fb-size-13);
+  font-weight: 600;
+}
+.fb-reb__keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.fb-phone .fb-reb__keys .fb-l__key {
+  min-height: var(--fb-target);
+}
+.fb-reb__keys .fb-l__key[aria-pressed='true'] {
+  border-color: var(--fb-ink);
+}
+.fb-reb__ear {
+  margin-left: auto;
+}
+.fb-reb__list details {
+  border-top: 1px solid var(--fb-rule);
+}
+.fb-reb__list summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--fb-target);
+  padding: 8px 0;
+  cursor: pointer;
+}
+.fb-reb__sum {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.fb-reb__sum > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ------------------------------------------------------------------ the days, and Print */
 
 .fb-l__bar {

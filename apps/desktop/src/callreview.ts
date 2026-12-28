@@ -1,7 +1,7 @@
 // Call Review on this PC, as the Review screens see it. Everything goes through the Windows shell
 // (electron/callreview.cjs), which holds the secret. This file only turns shell answers into the screens' words.
 import type { CallDetail, CallSummary, Link, Waveform } from '@fieldbook/core/review';
-import { ReviewError, type ReviewApi, type Snapshot } from '@fieldbook/ui/review/api';
+import { type LiveHeard, type RebuttalAi, ReviewError, type ReviewApi, type Snapshot } from '@fieldbook/ui/review/api';
 
 interface Answer {
   ok: boolean;
@@ -22,7 +22,7 @@ export interface ShellCallReview {
 
 const base = (id: string) => `/api/fb/calls/${encodeURIComponent(id)}`;
 
-export function shellReviewApi(shell: ShellCallReview): ReviewApi {
+export function shellReviewApi(shell: ShellCallReview, ai?: RebuttalAi): ReviewApi {
   /** A call that must work: anything else becomes words he can read. */
   const ask = async <T = Record<string, unknown>>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> => {
     const r = await shell.call(method, path, body);
@@ -57,6 +57,8 @@ export function shellReviewApi(shell: ShellCallReview): ReviewApi {
     setRecordingPerson: (p) => post('/api/fb/record/person', p),
     pauseRecording: (paused) => post('/api/fb/record/pause', { paused }),
     stopRecording: () => post('/api/fb/record/stop'),
+    live: (rev) => ask<LiveHeard>('GET', `/api/fb/live?after=${rev}`),
+    ai,
     setPolicy: (recording) => post('/api/fb/policy', { recording }),
     dial: (phone) => shell.dial(phone),
     importPreview: () => ask('GET', '/api/fb/import/preview'),

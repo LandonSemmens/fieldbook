@@ -35,6 +35,7 @@ import { SwitchRow } from '../components/Switch';
 import { setTheme, useTheme } from '../theme';
 import { type AppData, makeCtx } from '../data';
 import type { LiveData } from '../live';
+import { AiLine, RebuttalLines } from '../calls/RebuttalEditor';
 import { useReview } from '../review/desk';
 import { DESKTOP_SECTIONS, PHONE_TABS } from '../sections';
 import { useSettings } from '../settings';
@@ -900,6 +901,26 @@ function RecordingGroup() {
   );
 }
 
+// ---------------------------------------------------------------- Rebuttals
+
+function RebuttalsGroup() {
+  const { value, put } = useGroup('rebuttals');
+  const { reset } = useSettings();
+  return (
+    <Group group="rebuttals" onReset={() => reset('rebuttals')}>
+      <Setting title="While you’re on a call" hint="On your Windows PC, while a call is being recorded. Your PC writes down what they say as they say it, and none of it is saved.">
+        <SwitchRow label="Show me what to say when they push back" hint={value.listen ? 'On. The line comes up by itself.' : 'Off. You can still tap one on the Calls page.'} on={value.listen} onChange={(listen) => put({ listen })} />
+      </Setting>
+      <Setting title="AI line">
+        <AiLine />
+      </Setting>
+      <Setting title="Your lines" hint="Tap one to put it in your own words.">
+        <RebuttalLines />
+      </Setting>
+    </Group>
+  );
+}
+
 // ---------------------------------------------------------------- Numbers you called
 
 const FORGET_WORDS: Record<number, string> = { 3: '3 months', 6: '6 months', 12: '1 year', 0: 'Never' };
@@ -976,6 +997,8 @@ export function SettingsGroup({ group, ...ctx }: GroupProps & { group: GroupId }
       return <GoalsGroup />;
     case 'recording':
       return <RecordingGroup />;
+    case 'rebuttals':
+      return <RebuttalsGroup />;
     case 'history':
       return <HistoryGroup {...ctx} />;
   }

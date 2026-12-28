@@ -352,7 +352,10 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
   const step = script ? Math.min(line.step, Math.max(0, script.steps.length - 1)) : 0;
   const offer = useMemo(() => offerTimes(active, data.appointments, hints.get(active) ?? new Map(), now, schedule), [active, data.appointments, hints, now, schedule]);
   const [time1, time2] = to?.exact ? [penTime(to.exact), penTime(offer?.find((t) => t !== to.exact) ?? '19:00')] : offer ? offer.map(penTime) : ['5:30', '7:00'];
-  const say = script?.steps[step] ? fillLine(script.steps[step]!.line, { me: myName(data), name: line.name.trim() || null, sponsor: person.sponsor, time1: time1!, time2: time2! }) : '';
+  const offerDay = to?.exact ? to.day : active;
+  /** What fills the blanks in anything he reads out. */
+  const who = { me: myName(data), name: line.name.trim() || null, sponsor: person.sponsor, time1: time1!, time2: time2!, day: offerDay === today ? 'today' : offerDay === addDays(today, 1) ? 'tomorrow' : dayName(offerDay) };
+  const say = script?.steps[step] ? fillLine(script.steps[step]!.line, who) : '';
 
   const tidyPhone = useCallback(() => {
     const { line } = store.get();
@@ -407,6 +410,7 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
     autoScriptId: auto?.script.id ?? null,
     step,
     say,
+    who,
     chooseScript,
     setStep,
   };

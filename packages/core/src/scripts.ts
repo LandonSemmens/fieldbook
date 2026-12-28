@@ -60,9 +60,11 @@ export interface ScriptWho {
   /** The two times he offers when setting the visit ("5:30" and "7:00"). */
   time1?: string;
   time2?: string;
+  /** The day those times are on, the way he says it ("tomorrow", "Thursday"). */
+  day?: string;
 }
 
-/** Fills {me}, {first}, {name}, {sponsor}, {time1}, {time2}. A missing value reads as a plain word, never a gap. */
+/** Fills {me}, {first}, {name}, {sponsor}, {time1}, {time2}, {day}. A missing value reads as a plain word, never a gap. */
 export function fillLine(line: string, who: ScriptWho): string {
   const first = who.name?.trim().split(/\s+/)[0];
   const sponsorFirst = who.sponsor?.trim().split(',')[0]?.trim();
@@ -73,8 +75,9 @@ export function fillLine(line: string, who: ScriptWho): string {
     sponsor: sponsorFirst ? sponsorFirst : 'a friend of yours',
     time1: who.time1 ?? '5:30',
     time2: who.time2 ?? '7:00',
+    day: who.day ?? 'tomorrow',
   };
-  return line.replace(/\{(me|first|name|sponsor|time1|time2)\}/g, (_, k: string, at: number) => {
+  return line.replace(/\{(me|first|name|sponsor|time1|time2|day)\}/g, (_, k: string, at: number) => {
     const word = map[k]!;
     // "a friend of yours" starting a sentence gets its capital.
     return /(^|[.!?]\s+)$/.test(line.slice(0, at)) ? word.charAt(0).toUpperCase() + word.slice(1) : word;

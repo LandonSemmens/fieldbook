@@ -1,0 +1,31 @@
+/** A third set, written after the second round of rules. All made up. */
+export const PUSHBACK3: [string, string][] = [
+  ['Honestly my plate is full right now.', 'time'], ['I’ve got too much on me to be meeting with folks.', 'time'], ['I’m running from sunup to sundown.', 'time'], ['It’d be hard for me to sit down with anybody.', 'time'], ['I don’t have an hour to give you.', 'time'],
+  ['We just bought a house so we’re stretched.', 'money'], ['I’m living check to check.', 'money'], ['I don’t want to pay for something else every month.', 'money'], ['Is it gonna come out of my pocket?', 'money|sell'], ['I can’t do any more payments.', 'money'], ['Times are hard.', 'money'], ['My lights are about to get cut off.', 'money'],
+  ['Nope, not today.', 'no|think'], ['I’d rather not.', 'no'], ['I’m gonna leave it alone.', 'no'], ['We don’t want any.', 'no'], ['I don’t care anything about that.', 'no|need'], ['No sir, I’ll pass on that one.', 'no'],
+  ['I’m not one to make quick decisions.', 'think'], ['Let me weigh my options.', 'think'], ['I want to look at a few other companies.', 'think'], ['Hit me up after tax season.', 'think|badtime'], ['I’ll have to see.', 'think|other'],
+  ['She wears the pants, so you’d have to ask her.', 'spouse'], ['I can’t agree to anything without him.', 'spouse'], ['My better half would have to be okay with it.', 'spouse'], ['I leave that kind of thing to my wife.', 'spouse'], ['Let me see what my husband thinks.', 'spouse'],
+  ['I been with the same company twenty years.', 'covered'], ['I’m set on insurance.', 'covered'], ['We took care of all that already.', 'covered'], ['I’ve got my funeral paid for.', 'covered'], ['The school board gives us a policy.', 'covered'], ['My cousin sells insurance and he set us up.', 'covered'],
+  ['What’s in it for you?', 'sell'], ['So this is an insurance pitch.', 'sell'], ['Ain’t nobody giving away nothing for free.', 'sell'], ['And then you hit me with the price, right?', 'sell|money'],
+  ['This sounds shady.', 'who|other'], ['Do you have a license?', 'who'], ['Which one of my friends gave you this number?', 'who'], ['I don’t answer numbers I don’t know.', 'who'],
+  ['Could you send that in a text?', 'send'], ['I’d rather read it myself first.', 'send|think'], ['You got something you can mail out?', 'send'],
+  ['I’m in the drive-thru.', 'badtime'], ['Can you try me around six?', 'badtime'], ['I’m putting the baby down.', 'badtime'], ['I’m kinda in the middle of something.', 'badtime'],
+  ['I don’t really do in-home visits.', 'meet'], ['Couldn’t you explain it now?', 'meet'], ['We don’t have company over.', 'meet'], ['I’d feel better meeting in public.', 'meet'],
+  ['Like how many minutes are we talking?', 'howlong'], ['You’re not gonna be here three hours, are you?', 'howlong'],
+  ['Monday I’ve got bowling.', 'day'], ['Evenings are rough for us.', 'day|time'], ['That’s too late in the day.', 'day'], ['I’m gone that whole week.', 'day|time'],
+  ['I’m only twenty-five.', 'need'], ['I’m healthy as a horse.', 'need'], ['When I’m gone I won’t care.', 'need'], ['Life insurance is a waste.', 'need'],
+  ['They won’t take me with my weight.', 'health'], ['I had a stroke two years ago.', 'health'], ['I’ve had bypass surgery.', 'health'],
+  ['I wasn’t told about this.', 'surprise'], ['What benefits? I didn’t sign up for nothing.', 'surprise'],
+  ['Can’t you just meet with me without my wife?', 'whyspouse|spouse'], ['We just lost my mother.', 'hardtime'], ['He’s in the hospital right now.', 'hardtime'],
+  ['Don’t ever call this number again.', 'stop'], ['Scratch my number off.', 'stop'], ['If you call me one more time I’m reporting you.', 'stop'],
+  ['Hmm, I’m iffy about it.', 'other'], ['Something about it don’t feel right.', 'other'], ['I’m on the fence.', 'other|think'],
+];
+export const FINE3: string[] = [
+  'It’s been in the family a long time.', 'She’s my cousin on my mama’s side.', 'I haven’t talked to him in a while.', 'How’s he doing?', 'Tell him I said hey.', 'He’s a good guy.', 'We went to school together.', 'I’ve known her for twenty years.',
+  'My husband’s name is Greg.', 'He’s forty-five.', 'We’ve got a four year old.', 'My oldest is in college.', 'I’m retired.', 'I teach at the middle school.', 'I drive for UPS.', 'I’m a stay at home mom.',
+  'Six o’clock is perfect.', 'Yeah, that evening’s fine.', 'Whatever works for you.', 'I’m flexible.', 'It doesn’t matter to me.', 'I don’t mind.', 'We don’t have anything going on Thursday.', 'I’ll have to make sure I’m home by then, but yeah.',
+  'Yeah, I got a pen.', 'Is that with an E or an A?', 'Can I get your number?', 'What’s a good number for you?', 'I’ll put it on my calendar.', 'I’ll write it on the fridge.', 'Turn left at the light.', 'Third trailer on the right.', 'The number’s on the mailbox.',
+  'Do I need to have anything ready?', 'Should I have my policy out?', 'Is it for me or for the kids?', 'Does it cover my wife too?', 'Can my sister get one?', 'How does it work?', 'So it’s like an app?', 'Oh, I didn’t know that.', 'I didn’t realize it lapsed.', 'I thought that was still active.',
+  'I don’t know her last name.', 'I’m not sure of the zip code.', 'I don’t have her number on me.', 'No, not yet.', 'No, this is his wife.', 'No, he passed the test.', 'She’s not here right now, but I can talk.', 'Yeah I’m still here.', 'Sorry, what?', 'I can hear you now.',
+  'I had one but I let it go.', 'I think it’s about to run out.', 'Nobody ever explained it to me.', 'I need to get that done.', 'That makes sense.', 'I like that.', 'That would help us out.', 'We sure could use it.', 'God bless you.', 'You have a blessed day.',
+];

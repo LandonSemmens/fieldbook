@@ -6,6 +6,7 @@
 import type { BridgeState, CallDetail, CallLink, CallSummary, Highlight, Link, TranscriptLine, Waveform } from '@fieldbook/core/review';
 import { demoCalls, type DemoCall } from '@fieldbook/core/demo-calls';
 import type { ISODate } from '@fieldbook/core/dates';
+import type { HeardLine, RebuttalKind } from '@fieldbook/core/rebuttals';
 import type { Lead } from '@fieldbook/core/schema';
 import type { OldFollowup, OldContact } from '@fieldbook/core/review-import';
 
@@ -17,6 +18,29 @@ export interface Snapshot {
 export interface StartRecording extends CallLink {
   /** Stop by itself when the call ends. */
   watch_hangup?: boolean;
+}
+
+export interface LiveHeard {
+  /** Which call this is. */
+  call: string;
+  state: 'idle' | 'loading' | 'listening' | 'off';
+  paused: boolean;
+  rev: number;
+  lines: HeardLine[];
+}
+
+export interface AiStatus {
+  hasKey: boolean;
+  on: boolean;
+  problem: '' | 'limit' | 'key';
+}
+export interface RebuttalAi {
+  status(): Promise<AiStatus>;
+  saveKey(key: string): Promise<{ ok: boolean; why?: string }>;
+  turn(on: boolean): Promise<AiStatus>;
+  remove(): Promise<AiStatus>;
+  /** `names` are taken out of what is sent. */
+  line(ask: { kind: RebuttalKind; said: string; names: string[] }): Promise<{ line: string | null; why: string }>;
 }
 
 /** A refusal or failure from Call Review, in words he can read. */
@@ -52,6 +76,10 @@ export interface ReviewApi {
   setRecordingPerson(p: CallLink & { hints?: string[] }): Promise<void>;
   pauseRecording(paused: boolean): Promise<void>;
   stopRecording(): Promise<void>;
+  /** What the other person has said on the call going on now, after `rev`. Kept nowhere. */
+  live(rev: number): Promise<LiveHeard>;
+  /** The AI line under a rebuttal (Gemini's free version). Missing where there is no way to reach it. */
+  readonly ai?: RebuttalAi;
   /**
    * The agent's own setting, passed along once they have chosen it: while 'off', Call Review does not start recordings by
    * itself either. 'unset' takes it back, and Call Review goes on doing what it was set to do.
@@ -74,6 +102,17 @@ export interface DemoOptions {
   recording?: boolean;
 }
 
+/** A made-up call for the live lines: when each is said, in seconds. */
+const SAID: readonly (readonly [number, string])[] = [
+  [2, 'Hey, yeah, he told me you might call.'],
+  [7, 'I don’t know if I have time for all that.'],
+  [24, 'We’re really not looking to spend any money.'],
+  [44, 'Okay, Thursday would be better.'],
+];
+const AI_SAID: Partial<Record<RebuttalKind, string>> = {
+  time: 'Sounds like you’ve got a lot on you, so I’ll keep it quick. Would {day} at {time1} or {time2} be easier?',
+  money: 'That’s fair, and you don’t have to spend a thing to sit down with me. Would {day} at {time1} or {time2} work?',
+};
 const lines = (d: DemoCall) => d.detail.turns;
 const gap = (ms = 120) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -85,6 +124,8 @@ export function demoReviewApi(today: ISODate, leads: readonly Pick<Lead, 'id' | 
   let link: Link = { kind: (opts.link ?? 'ready') as Link['kind'] } as Link;
   let rec: { since: number; paused: boolean; link: CallLink } | null = opts.recording ? { since: Date.now() - 75_000, paused: false, link: { lead_name: 'Dana Whitfield', lead_id: leads.find((l) => l.name === 'Dana Whitfield')?.id } } : null;
   let policy: 'on' | 'off' | null = null;
+  const opened = Date.now();
+  let ai: AiStatus = { hasKey: Boolean(opts.recording), on: true, problem: '' };
   const find = (id: string) => {
     const c = calls.find((x) => x.summary.id === id);
     if (!c) throw new ReviewError('That call is not on this PC any more.');
@@ -181,6 +222,19 @@ export function demoReviewApi(today: ISODate, leads: readonly Pick<Lead, 'id' | 
     setRecordingPerson: async (p) => void (rec && (rec.link = p)),
     pauseRecording: async (paused) => void (rec && (rec.paused = paused)),
     stopRecording: async () => void (rec = null),
+    live: async (rev) => {
+      if (!rec) return { call: '', state: 'idle', paused: false, rev: 0, lines: [] };
+      const t = (Date.now() - Math.max(rec.since, opened)) / 1000;
+      const said = SAID.map(([at, text], i) => ({ id: i + 1, start: at - 2, end: at, text, done: true })).filter((l) => l.end <= t);
+      return { call: 'live', state: 'listening', paused: rec.paused, rev: said.length, lines: said.slice(rev) };
+    },
+    ai: {
+      status: async () => ai,
+      saveKey: async (key) => (await gap(400), key.trim().length < 20 ? { ok: false, why: 'That doesn’t look like a Gemini key. Copy the whole thing and paste it again.' } : ((ai = { hasKey: true, on: true, problem: '' }), { ok: true })),
+      turn: async (on) => (ai = { ...ai, on }),
+      remove: async () => (ai = { hasKey: false, on: true, problem: '' }),
+      line: async ({ kind }) => (await gap(1200), { line: AI_SAID[kind] ?? null, why: '' }),
+    },
     setPolicy: async (p) => void (policy = p === 'unset' ? null : p),
     dial: async () => true,
     importPreview: async () => ({
