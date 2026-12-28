@@ -31,7 +31,7 @@ export const GROUP_WORDS: Record<GroupId, { title: string; line: string }> = {
   driving: { title: 'Driving', line: 'Which map app Directions opens, where your day starts, and time between stops.' },
   printed: { title: 'Printed sheet', line: 'Your name and “Your why” on the sheet, and the blank rows in each slot.' },
   confirm: { title: 'Texts for tomorrow', line: 'The text you send the evening before a visit: what it says, or no texts at all.' },
-  goals: { title: 'Weekly goals', line: 'Dials, booked and signed to aim for each week. Only you see them.' },
+  goals: { title: 'Weekly goals', line: 'What to aim for each week: booked, presentations, referrals, dials and signed. Only you see them.' },
   recording: { title: 'Call recording', line: 'Off to start. What to know about asking people first.' },
   rebuttals: { title: 'Rebuttals', line: 'What to say when someone pushes back on a call, and the AI line.' },
   history: { title: 'Numbers you called', line: 'How long Fieldbook remembers people who never booked, and clearing one number.' },
@@ -132,7 +132,11 @@ export interface ConfirmSettings {
 export interface GoalSettings {
   on: boolean;
   dials: number;
+  /** Presets, from calls and from doors. */
   booked: number;
+  /** Presentations: people he met. */
+  met: number;
+  refs: number;
   signed: number;
 }
 /** It is never on until the agent turns it on. `start`: when it begins once it is on. */
@@ -180,7 +184,7 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 export const DEFAULT_SETTINGS: Settings = {
   schedule: { days: [1, 2, 3, 4, 5, 6], weekday: [{ start: '12:00', end: '15:00' }, ...[15, 16, 17, 18, 19, 20].map((h) => ({ start: `${h}:00`, end: `${h + 1}:00` }))], weekend: [8, 9, 10, 11, 12, 13, 14, 15].map((h) => ({ start: `${String(h).padStart(2, '0')}:00`, end: `${String(h + 1).padStart(2, '0')}:00` })), seats: 3, visitMinutes: 45 },
   messages: { ottn: 'ask', virtWord: 'virt', ottnWord: 'ottn' },
-  reminders: { minutes: 10, virtuals: true, callbacks: false, visits: false, checkinDays: 0, briefing: true, briefingAt: '07:30', guard: true, noCallBefore: '08:00', noCallAfter: '21:00' },
+  reminders: { minutes: 10, virtuals: true, callbacks: true, visits: true, checkinDays: 0, briefing: true, briefingAt: '07:30', guard: true, noCallBefore: '08:00', noCallAfter: '21:00' },
   look: { textSize: 'normal', accent: 'blue', density: 'roomy' },
   menus: {
     phoneOrder: [...PHONE_TAB_IDS],
@@ -197,7 +201,8 @@ export const DEFAULT_SETTINGS: Settings = {
   driving: { mapApp: 'google', startAddress: '', startLat: null, startLng: null, extraMinutes: 0 },
   printed: { name: '', why: '', blankRows: 2 },
   confirm: { on: true, body: 'Hi {first}, this is {me}. Just confirming our visit {day} at {time}, {address}. See you then!' },
-  goals: { on: false, dials: 100, booked: 12, signed: 4 },
+  // The week the training asks for. 0 leaves one out.
+  goals: { on: true, dials: 0, booked: 8, met: 10, refs: 50, signed: 0 },
   recording: { on: false, chosen: false, start: 'call' },
   rebuttals: DEFAULT_REBUTTALS,
   history: { forgetMonths: 12, released: {} },
@@ -359,7 +364,7 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
   goals(raw) {
     const d = DEFAULT_SETTINGS.goals;
     const o = isObj(raw) ? raw : {};
-    return { on: bool(o.on, d.on), dials: int(o.dials, 0, 2000, d.dials), booked: int(o.booked, 0, 300, d.booked), signed: int(o.signed, 0, 200, d.signed) };
+    return { on: bool(o.on, d.on), dials: int(o.dials, 0, 2000, d.dials), booked: int(o.booked, 0, 300, d.booked), met: int(o.met, 0, 300, d.met), refs: int(o.refs, 0, 1000, d.refs), signed: int(o.signed, 0, 200, d.signed) };
   },
   recording(raw) {
     const o = isObj(raw) ? raw : {};

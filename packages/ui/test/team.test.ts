@@ -2,9 +2,10 @@ import { backupName } from '@fieldbook/core/backup';
 import { addDays, toISODate } from '@fieldbook/core/dates';
 import { demoData } from '@fieldbook/core/demo-team';
 import { DEFAULT_SETTINGS, settingsOf } from '@fieldbook/core/settings';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AppData, myName } from '../src/data';
 import { type BackupPlace, nightlyBackup, saveBackup } from '../src/device';
+import { backupLocked, lockText, NeedsPassword, openText, setBackupPassword } from '../src/backupLock';
 import { textsReady } from '../src/team/pages';
 import { withProfile } from '../src/team/context';
 
@@ -59,5 +60,39 @@ describe('who the agent is', () => {
   it('no texts are counted when they are off', () => {
     expect(textsReady(data, settingsOf([]), NOW)).toBeGreaterThan(0);
     expect(textsReady(data, { ...DEFAULT_SETTINGS, confirm: { ...DEFAULT_SETTINGS.confirm, on: false } }, NOW)).toBeNull();
+  });
+});
+
+describe('a password on the backups', () => {
+  const store = new Map<string, string>();
+  const ours = (n: string) => n.startsWith('fieldbook-backup-');
+  beforeEach(() => {
+    store.clear();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('locks the copies already there and the next ones, and comes off again', async () => {
+    const place = memoryPlace(['taxes.json']);
+    await saveBackup(place, data, NOW);
+    const name = backupName(toISODate(NOW));
+    const plain = place.files.get(name)!;
+    await setBackupPassword(place, 'blue truck 9', ours);
+    expect(backupLocked()).toBe(true);
+    expect(place.files.get(name)).not.toContain(data.leads[0]!.name);
+    expect(place.files.get('taxes.json')).toBe('old');
+    await saveBackup(place, data, NOW);
+    expect(place.files.get(name)).not.toContain(data.leads[0]!.name);
+    expect(await openText(place.files.get(name)!)).toBe(plain);
+    await setBackupPassword(place, null, ours);
+    expect([backupLocked(), place.files.get(name)]).toEqual([false, plain]);
+  });
+  it('opens on another device with the password and nothing else', async () => {
+    await setBackupPassword(null, 'blue truck 9', ours);
+    const locked = await lockText('{"app":"fieldbook"} é');
+    store.clear();
+    await expect(openText(locked)).rejects.toThrow(NeedsPassword);
+    await expect(openText(locked, 'red truck 9')).rejects.toThrow(/doesn’t open it/);
+    expect(await openText(locked, 'blue truck 9')).toBe('{"app":"fieldbook"} é');
   });
 });

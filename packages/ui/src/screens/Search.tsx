@@ -35,7 +35,7 @@ const GROUP_ALSO: Record<SettingsPageId, string> = {
   recording: 'record florida consent',
   rebuttals: 'objections pushback listen ai gemini key say',
   history: 'called before forget numbers',
-  goals: 'scoreboard target',
+  goals: 'scoreboard target presets booked presentations referrals dials signed',
   outcomes: 'closed no show buttons',
   lists: 'columns numbers stats',
   reminders: 'notifications alarm check-in morning',

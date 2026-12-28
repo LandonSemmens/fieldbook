@@ -1,9 +1,11 @@
 import { backupDay, backupName, backupText } from '@fieldbook/core/backup';
 import { formatDay, toISODate } from '@fieldbook/core/dates';
 import { callsCsv, peopleCsv } from '@fieldbook/core/export';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
+import { backupLocked, lockText, setBackupPassword } from '../backupLock';
 import { Button } from '../components/Button';
-import { saveBackup } from '../device';
+import { SureButton } from '../components/Sure';
+import { type BackupPlace, saveBackup } from '../device';
 import { BringBack, count } from './BringBack';
 import { useRun } from './context';
 import type { PageProps } from './pages';
@@ -52,7 +54,7 @@ export default function BackupPage({ data, now, live, device }: PageProps) {
                 Save a copy now
               </Button>
               {device.kind === 'iphone' ? (
-                <Button disabled={busy} onClick={() => void run(async () => device.giveFile(backupName(today), backupText(await live.tables(), live.now()), 'application/json'))}>
+                <Button disabled={busy} onClick={() => void run(async () => device.giveFile(backupName(today), await lockText(backupText(await live.tables(), live.now())), 'application/json'))}>
                   Send a copy somewhere else
                 </Button>
               ) : null}
@@ -68,7 +70,7 @@ export default function BackupPage({ data, now, live, device }: PageProps) {
           <>
             <p>A web page can’t save a file by itself at night, so this version has no nightly backup. Save one by hand when you want one, or use the Windows app or the iPhone app, which do it for you.</p>
             <div>
-              <Button variant="primary" disabled={busy} onClick={() => void run(async () => (await device.giveFile(backupName(today), backupText(await live.tables(), live.now()), 'application/json'), setSaid('The copy is in your downloads.')))}>
+              <Button variant="primary" disabled={busy} onClick={() => void run(async () => (await device.giveFile(backupName(today), await lockText(backupText(await live.tables(), live.now())), 'application/json'), setSaid('The copy is in your downloads.')))}>
                 Save a copy now
               </Button>
             </div>
@@ -80,7 +82,8 @@ export default function BackupPage({ data, now, live, device }: PageProps) {
           </p>
         ) : null}
         <p role="status">{said}</p>
-        <p className="fb-muted fb-small">Only your own data, and it isn’t sent anywhere. Anyone who opens the file can read it, so treat it like your paper sheets. Day sheet photos aren’t in it.</p>
+        <p className="fb-muted fb-small">Only your own data, with your call write-ups. It isn’t sent anywhere. Day sheet photos and call recordings aren’t in it.</p>
+        <Password place={place} />
       </section>
 
       <section className="fb-team__part" aria-label="Bring something back">
@@ -107,5 +110,53 @@ export default function BackupPage({ data, now, live, device }: PageProps) {
         </div>
       </section>
     </div>
+  );
+}
+
+const SHORTEST = 6;
+
+/** The lock on the files themselves. The PIN keeps people out of the app, not out of a file. */
+function Password({ place }: { place: BackupPlace | null }) {
+  const [on, setOn] = useState(backupLocked);
+  const [text, setText] = useState('');
+  const { busy, problem, run } = useRun();
+  const id = useId();
+  const set = (password: string | null) =>
+    void run(async () => {
+      await setBackupPassword(place, password, (n) => backupDay(n) !== null);
+      setOn(password !== null);
+      setText('');
+    });
+  return (
+    <form className="fb-stack" aria-label="Password for backups" onSubmit={(e) => (e.preventDefault(), set(text))}>
+      <p style={{ margin: 0 }}>
+        {on ? <b>Your backups have a password. </b> : <b>Your backups have no password, so anyone who opens the file can read it. </b>}
+        {on ? 'This device opens them by itself. Any other one asks for it.' : 'Add one to lock them, the copies you already have too.'}
+      </p>
+      {on ? (
+        <SureButton sure="Tap again: anyone can read the files" disabled={busy} onSure={() => set(null)}>
+          Take the password off
+        </SureButton>
+      ) : (
+        <>
+          <label className="fb-field-label" htmlFor={id}>
+            Password, {SHORTEST} letters or more
+          </label>
+          <div className="fb-row">
+            {/* In sight on purpose: there is no way to get a mistyped one back. */}
+            <input id={id} className="fb-field" style={{ flex: 1 }} autoComplete="off" autoCapitalize="off" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
+            <Button type="submit" disabled={busy || text.trim().length < SHORTEST}>
+              {busy ? 'Locking…' : 'Lock them'}
+            </Button>
+          </div>
+          <p className="fb-muted fb-small">Write it down. If you forget it and lose this device, nobody can open the copies, not even Fieldbook.</p>
+        </>
+      )}
+      {problem ? (
+        <p className="fb-settings__problem" role="alert">
+          {problem}
+        </p>
+      ) : null}
+    </form>
   );
 }

@@ -2,6 +2,7 @@
 import { backupDay, planRestore, readBackup, restore, type RestoreHow, type RestorePlan } from '@fieldbook/core/backup';
 import { formatDay, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import { useEffect, useRef, useState } from 'react';
+import { NeedsPassword, openText } from '../backupLock';
 import { Button } from '../components/Button';
 import { SureButton } from '../components/Sure';
 import { bringSheets, oldSheets } from '../sheet/before';
@@ -18,6 +19,9 @@ export function BringBack({ data, live, device, first = false, refresh }: Pick<P
   const [said, setSaid] = useState<string | null>(null);
   const [plan, setPlan] = useState<RestorePlan | null>(null);
   const { busy, problem, run } = useRun();
+  /** A copy with a password this device doesn't have. */
+  const [shut, setShut] = useState<{ text: string; why: string } | null>(null);
+  const [password, setPassword] = useState('');
   const pick = useRef<HTMLInputElement>(null);
   useEffect(() => {
     let on = true;
@@ -26,10 +30,18 @@ export function BringBack({ data, live, device, first = false, refresh }: Pick<P
     return () => void (on = false);
   }, [place, refresh]);
 
-  const look = async (text: string) => {
-    const rows = await live.tables();
+  const look = async (text: string, typed?: string) => {
     setSaid(null);
-    setPlan(planRestore(readBackup(text, data.ownerId), rows));
+    let plain: string;
+    try {
+      plain = await openText(text, typed);
+    } catch (e) {
+      if (!(e instanceof NeedsPassword)) throw e;
+      return setShut({ text, why: e.message });
+    }
+    setShut(null);
+    setPassword('');
+    setPlan(planRestore(readBackup(plain, data.ownerId), await live.tables()));
   };
   const put = (how: RestoreHow) => {
     if (!plan) return;
@@ -69,6 +81,20 @@ export function BringBack({ data, live, device, first = false, refresh }: Pick<P
           </div>
         </>
       )}
+      {shut && !plan ? (
+        <form className="fb-stack" onSubmit={(e) => (e.preventDefault(), void run(async () => look(shut.text, password)))}>
+          <label className="fb-stack">
+            <span role="status">{shut.why}</span>
+            <input className="fb-field" autoComplete="off" autoCapitalize="off" spellCheck={false} aria-label="Backup password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          <div className="fb-team__buttons">
+            <Button type="submit" variant="primary" disabled={busy || !password}>
+              {busy ? 'Opening…' : 'Open it'}
+            </Button>
+            <Button onClick={() => (setShut(null), setPassword(''))}>Never mind</Button>
+          </div>
+        </form>
+      ) : null}
       {problem ? (
         <p className="fb-settings__problem" role="alert">
           {problem}

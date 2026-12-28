@@ -285,9 +285,9 @@ function HousesScreen({ sub, stats, head, said, ...rest }: Parameters<typeof Hou
   return (
     <PhoneScreen title="Knock" sub={sub} stats={stats}>
       {head}
-      <WeekLine data={rest.data} now={rest.now} />
       {said ? <div className="fb-said" role="status">{said}</div> : null}
       <Houses {...rest} layout="phone" />
+      <WeekLine data={rest.data} now={rest.now} />
     </PhoneScreen>
   );
 }

@@ -42,13 +42,12 @@ describe('which reminders should exist', () => {
     expect(plan[0]!.body).toBe('Chloe Barnes at 7 pm');
     expect(plan[1]!.body).toBe('Call Chloe now');
   });
-  it('skips ones already started, closed ones, visits, and people marked Do not call', () => {
+  it('skips ones already started, closed ones, and people marked Do not call', () => {
     const plan = reminderPlan(
       [
         virt('past', 'a', '2027-01-11', '17:00'),
         virt('done', 'b', '2027-01-12', '10:00', { status: 'done' }),
         virt('dnc', 'c', '2027-01-12', '17:00'),
-        { ...virt('visit', 'a', '2027-01-12', '17:00'), kind: 'visit' as const },
         virt('ok', 'b', '2027-01-12', '17:00'),
       ],
       leads,
@@ -107,15 +106,15 @@ describe('his reminder settings', () => {
   const cb = { id: 'cb1', lead_id: 'a', status: 'open' as const, due_date: '2027-01-12', due_time: '15:30' };
   const base = { minutes: 10, virtuals: true, callbacks: false, visits: false };
 
-  it('are today’s behavior until he changes them', () => {
-    expect(reminderPlan([virt('v1', 'a', '2027-01-12', '17:00'), visit], leads, NOW2, 40, DEFAULT_REMINDER_OPTIONS).map((p) => p.title)).toEqual(['Virtual in 10 minutes', 'Virtual call now']);
+  it('cover virtuals, visits and callbacks until he changes them', () => {
+    expect(reminderPlan([virt('v1', 'a', '2027-01-12', '17:00'), visit], leads, NOW2, 40, { ...DEFAULT_REMINDER_OPTIONS, callbackRows: [cb] }).map((p) => p.title).sort()).toEqual(['Call back in 10 minutes', 'Virtual call now', 'Virtual in 10 minutes', 'Visit in 10 minutes']);
   });
   it('how early: 30 minutes ahead, or only at the time with 0', () => {
     const early = reminderPlan([virt('v1', 'a', '2027-01-12', '17:00')], leads, NOW2, 40, { ...base, minutes: 30 });
     expect(early.map((p) => [p.title, p.at.getHours() * 60 + p.at.getMinutes()])).toEqual([['Virtual in 30 minutes', 16 * 60 + 30], ['Virtual call now', 17 * 60]]);
     expect(reminderPlan([virt('v1', 'a', '2027-01-12', '17:00')], leads, NOW2, 40, { ...base, minutes: 0 }).map((p) => p.title)).toEqual(['Virtual call now']);
   });
-  it('which kinds: visits and callbacks only when he turns them on', () => {
+  it('which kinds: only the ones he has on', () => {
     const on = reminderPlan([visit], leads, NOW2, 40, { ...base, visits: true, callbacks: true, callbackRows: [cb] });
     expect(on.map((p) => p.title)).toEqual(['Call back in 10 minutes', 'Visit in 10 minutes']);
     expect(reminderPlan([visit], leads, NOW2, 40, { ...base, callbackRows: [cb] })).toEqual([]);

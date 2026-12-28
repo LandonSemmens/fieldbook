@@ -1,6 +1,6 @@
 /** The pages inside Field, the same on the phone and the PC: one stop, where its pin goes, and (on the phone) the map. */
 import { type ISODate, toISODate } from '@fieldbook/core/dates';
-import { headTo, type PlannedStop } from '@fieldbook/core/day-plan';
+import { headTo, type PlannedStop, withStop } from '@fieldbook/core/day-plan';
 import { type ReactNode, useMemo, useState } from 'react';
 import { type AppData, makeCtx } from '../data';
 import { fieldDays, type FieldView, fieldView } from '../field';
@@ -75,8 +75,8 @@ export function useFieldPages({ data, now, live, layout, onPerson, startStop = n
     openMap: () => setPage({ at: 'map' }),
     openList: () => setPage({ at: 'list' }),
     go: (stop) => {
-      if (!plan.isToday || !plan.started || stop.state !== 'ahead') return;
-      live.apply(headTo(day, stop.id, existingOf(data), makeCtx(data, now)));
+      if (!plan.isToday || (stop.state !== 'ahead' && stop.state !== 'now')) return;
+      live.apply((plan.started ? headTo : withStop)(day, stop.id, existingOf(data), makeCtx(data, now)));
       droveOff();
     },
     page: shown,

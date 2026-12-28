@@ -1,12 +1,14 @@
 /** The pieces of a stop's page: who it is, whether the address is right, its place in the day, and what follows. */
+import { type Ctx, RuleError } from '@fieldbook/core/booking';
+import { noteVisit } from '@fieldbook/core/person-edit';
 import { addCallbackFor, canCall } from '@fieldbook/core/calls';
 import { formatDay, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import type { PlannedStop } from '@fieldbook/core/day-plan';
 import { canFind } from '@fieldbook/core/geocode';
 import { buildMessage, templateFor } from '@fieldbook/core/messages';
-import type { Appointment, Lead, VisitOutcome } from '@fieldbook/core/schema';
+import type { Appointment, Lead, Visit, VisitOutcome } from '@fieldbook/core/schema';
 import { outcomeName } from '@fieldbook/core/settings';
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { CallbackPicker } from '../calls/Pieces';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
@@ -21,6 +23,41 @@ import { MessageBox } from './SalePieces';
 import { messageFor, OttnButton, useOttn } from './SaleEditor';
 import { FieldContext, type Look, lookOf, useFieldNews } from './services';
 import type { StopWork } from './useStopWork';
+
+/** What to remember for next time. It saves when he leaves the box, and shows the next time he is on his way there. */
+export function VisitNote({ visit, draft, onDraft, work, ctx }: { visit: Visit; draft: string; onDraft: (note: string) => void; work: StopWork; ctx: () => Ctx }) {
+  const [text, setText] = useState(draft || visit.notes || '');
+  const [said, setSaid] = useState<[ok: boolean, text: string] | null>(null);
+  const kept = useRef(visit.notes ?? '');
+  const save = () => {
+    if (text.trim() === kept.current) return;
+    try {
+      const changes = noteVisit(visit, text, ctx());
+      kept.current = text.trim();
+      work.save(work.label ? null : 'your note', () => changes);
+      onDraft('');
+      setSaid([true, text.trim() ? 'Note saved.' : 'Note taken off.']);
+    } catch (e) {
+      if (!(e instanceof RuleError)) throw e;
+      setSaid([false, `${e.message} Your words are still here to fix.`]);
+    }
+  };
+  // A tap on Next can take this page away while he is still in the box. Nothing he typed goes with it.
+  const last = useRef(save);
+  last.current = save;
+  useEffect(() => () => last.current(), []);
+  return (
+    <section className="fb-stack" aria-label="Visit note">
+      <label className="fb-stack fb-f-note">
+        <b>Note for next time</b>
+        <textarea className="fb-field" rows={2} value={text} placeholder="Wants to see the will kit. Come after 5." onChange={(e) => (setText(e.target.value), onDraft(e.target.value), setSaid(null))} onBlur={save} />
+      </label>
+      <div role="status" className={said && !said[0] ? 'fb-result fb-result--bad' : 'fb-muted fb-phone__small'}>
+        {said?.[1]}
+      </div>
+    </section>
+  );
+}
 
 export function Who({ data, now, stop, lead, address, drives, isToday, onPerson }: { data: AppData; now: Date; stop: PlannedStop | null; lead: Lead; address: string | null; drives: boolean; isToday: boolean; /** Left out where the name itself opens them. */ onPerson?: (id: string) => void }) {
   const { outcomes } = useSettings().settings;

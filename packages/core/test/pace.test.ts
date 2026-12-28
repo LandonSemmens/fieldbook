@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { paceOf, paceWords } from '../src/pace';
+import { DEFAULT_SETTINGS } from '../src/settings';
+import { goalsLeft, goalWeek } from '../src/totals';
 
 const now = new Date('2026-12-23T12:00:00'); // Wednesday
 const WORK = [1, 2, 3, 4, 5, 6];
@@ -28,5 +30,28 @@ describe('what it takes to hit the goal', () => {
   it('in words', () => {
     expect(paceWords(paceOf(PAST, [], goals, now, WORK))).toBe('It takes you about 6 calls to book one. About 18 more calls today keeps you on track.');
     expect(paceWords(null)).toMatch(/After about 50 calls/);
+  });
+});
+
+describe('his goals for the week', () => {
+  const none = { call_attempts: [], sales: [], visits: [], doors: [] };
+  it('count presets from calls and doors, people met, and referrals', () => {
+    const week = goalWeek(
+      {
+        call_attempts: calls('2026-12-22', 5, 2),
+        doors: [{ knocks: null, last_knock_at: '2026-12-22T15:00:00', status: 'booked' }],
+        visits: [{ at: '2026-12-22T17:00:00', met: 1 }, { at: '2026-12-22T18:00:00', met: 0 }, { at: '2026-12-15T17:00:00', met: 1 }],
+        sales: [{ at: '2026-12-22T17:00:00', kind: 'new', adp: 1, dc: 0, wk: 0, refs: 12, bb: 10 }],
+      },
+      '2026-12-23',
+    );
+    expect(week).toEqual({ dials: 5, booked: 3, signed: 1, met: 1, refs: 12 });
+    expect(goalsLeft(week, DEFAULT_SETTINGS.goals)).toBe('To go this week: 5 booked, 9 presentations, 38 referrals');
+  });
+  it('says so when he is there, and nothing when they are off', () => {
+    const g = { on: true, dials: 0, booked: 0, met: 0, refs: 0, signed: 0 };
+    expect(goalsLeft(goalWeek(none, '2026-12-23'), { ...g, met: 1 })).toBe('To go this week: 1 presentation');
+    expect(goalsLeft({ ...goalWeek(none, '2026-12-23'), met: 1 }, { ...g, met: 1 })).toBe('You hit every goal this week');
+    expect([goalsLeft(goalWeek(none, '2026-12-23'), g), goalsLeft(goalWeek(none, '2026-12-23'), { ...DEFAULT_SETTINGS.goals, on: false })]).toEqual([null, null]);
   });
 });

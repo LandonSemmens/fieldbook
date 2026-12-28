@@ -1473,15 +1473,9 @@ button.fb-line {
 /* ------------------------------------------------------------------ day sheet photos (board: PhonePhotoReview) */
 
 /* Covers the tab bar, as on the approved board: this is one job with one way out. */
-.fb-phone__main:has(> .fb-sheetpage--phone) {
-  position: static;
-}
 /* Keeps the screen-reader text inside the scroll; outside it, the whole app could slide. */
 .fb-sheetpage__body {
   position: relative;
-}
-.fb-sheetpage--phone .fb-phone__bar {
-  padding-bottom: calc(12px + var(--fb-safe-bottom));
 }
 .fb-sheetpage--phone {
   position: absolute;
@@ -2102,6 +2096,31 @@ button.fb-line {
   overflow-x: auto;
   padding-bottom: 2px;
   scrollbar-width: thin;
+}
+.fb-dayswitch.fb-dayswitch__bar {
+  flex-direction: row;
+}
+.fb-dayswitch__bar > .fb-dayswitch__marks {
+  flex: 1;
+  min-width: 0;
+}
+.fb-dayswitch__any {
+  position: relative;
+  flex: none;
+}
+.fb-dayswitch__any:focus-within {
+  outline: 2px solid var(--fb-ink);
+  outline-offset: 2px;
+}
+.fb-dayswitch__any input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 .fb-dayswitch__mark {
   flex: 0 0 auto;

@@ -408,3 +408,15 @@ He asked for Settings to be organized better. Nothing is folded away now: **Your
 - **Booking someone who is already on a sheet** moves them there, with **Keep both times** beside Undo. Their booking shows as soon as they are on the line.
 - **Text them the time**: after a booking or a move, one tap opens Messages with his own words for it (Settings, Texts for tomorrow). It never sends by itself.
 - **They cancelled** on a stop takes them off the day. A person's page has what is booked at the top, with Move and Take off.
+
+## Everything the critique found (0.6.0, 2026-12-28)
+
+He asked for a critique of all of Fieldbook, then "Fix them all".
+
+- **Today stays on the person he is with.** The clock alone used to move the card to the next booking, so a sale could be saved on the wrong client. `planDay` now has `here` (who today is about) and `couldBe` (two at the same time). He moves on by marking them, tapping someone under **Who are you with?**, typing their numbers, or driving on (`withStop`, `route_days.heading_id`). Drive is always in the bar, and whoever still needs an outcome is a button at the top.
+- **Note for next time** after any outcome (`noteVisit`), health details refused. **Knock**: nothing covers the results any more.
+- **Backups** have the call write-ups, and can have a password (`ui/src/backupLock.ts`: AES-GCM, key from the password by PBKDF2, kept on the device). Older copies still open.
+- **Goals** also count presentations and referrals; booked counts doors too. They start on, at 8 booked, 10 presentations and 50 referrals. What is left shows at the bottom of Today. **Reminders** for visits and callbacks start on. A choice already saved is kept.
+- **Settings** went from 24 rows to 18: GroupMe wording, texts, rebuttals and the printed sheet are set on their own pages (`ELSEWHERE` in `settingsList.ts`; Search still opens them).
+- The PC sheet keeps what he typed when it can't be saved; a delete can be undone for a minute after leaving the page; bottom tabs stay on every phone page.
+- Left out on purpose: door numbers per booking and per street. That was a new idea, not a fix.

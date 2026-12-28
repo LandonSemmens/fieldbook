@@ -32,7 +32,7 @@ export default function TextsPage({ data, now, device }: PageProps) {
   };
   return (
     <div className="fb-team">
-      <SwitchRow label="Texts for tomorrow" hint={settings.confirm.on ? 'On. Change the words in Settings, Texts for tomorrow.' : 'Off. No texts are made.'} on={settings.confirm.on} onChange={(on) => save('confirm', { ...settings.confirm, on })} />
+      <SwitchRow label="Texts for tomorrow" hint={settings.confirm.on ? 'On. Change the words at the bottom of this page.' : 'Off. No texts are made.'} on={settings.confirm.on} onChange={(on) => save('confirm', { ...settings.confirm, on })} />
       {settings.confirm.on ? (
         <section className="fb-team__part" aria-label={`Visits on ${formatDay(list.day)}`}>
           <h2>{formatDay(list.day)}</h2>

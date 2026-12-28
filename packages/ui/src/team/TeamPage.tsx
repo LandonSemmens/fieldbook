@@ -1,6 +1,6 @@
 import { paceOf, paceWords } from '@fieldbook/core/pace';
 import { addDays, formatDay, startOfWeek, toISODate } from '@fieldbook/core/dates';
-import { type MyWeek, myWeek } from '@fieldbook/core/totals';
+import { GOAL_WORDS, type GoalId, type GoalWeek, goalWeek, myWeek } from '@fieldbook/core/totals';
 import type { TeamNumbers } from '@fieldbook/core/team';
 import { useEffect, useMemo, useState } from 'react';
 import { Segments } from '../components/Segments';
@@ -22,6 +22,7 @@ export default function TeamPage({ data, now, live }: PageProps) {
   const [back, setBack] = useState<'0' | '1'>('0');
   const week = addDays(startOfWeek(toISODate(now)), back === '1' ? -7 : 0);
   const mine = useMemo(() => myWeek(data.call_attempts, data.sales, week), [data.call_attempts, data.sales, week]);
+  const week5 = useMemo(() => goalWeek(data, week), [data, week]);
   const [team, setTeam] = useState<{ week: string; n: TeamNumbers } | null>(null);
   const [lost, setLost] = useState(false);
   const sharing = data.profiles[0]?.share_numbers === 1;
@@ -55,19 +56,19 @@ export default function TeamPage({ data, now, live }: PageProps) {
         <h2>Your week, from {formatDay(week)}</h2>
         <table className="fb-counts">
           <tbody>
-            {KINDS.map(([id, label]) => (
+            {GOAL_WORDS.map(([id, label]) => (
               <tr key={id}>
                 <th scope="row">{label}</th>
                 <td>
-                  {mine[id]}
+                  {week5[id]}
                   {goals.on && goals[id] ? <span className="fb-muted"> of {goals[id]}</span> : null}
                 </td>
-                {goals.on ? <td className="fb-muted">{goals[id] ? toGo(mine, goals[id], id) : ''}</td> : null}
+                {goals.on ? <td className="fb-muted">{goals[id] ? toGo(week5, goals[id], id) : ''}</td> : null}
               </tr>
             ))}
           </tbody>
         </table>
-        {goals.on && back === '0' ? <p style={{ margin: 0 }}>{paceWords(paceOf(data.call_attempts, data.sales, goals, now, settings.schedule.days))}</p> : null}
+        {goals.on && back === '0' ? <p style={{ margin: 0 }}>{paceWords(paceOf(data.call_attempts, data.sales, goals, now, settings.schedule.days, week5.booked - mine.booked))}</p> : null}
         <p className="fb-muted fb-small">{goals.on ? 'Your goals. Only you see them. Change them in Settings, Weekly goals.' : 'Want a goal for the week? Turn it on in Settings, Weekly goals.'}</p>
       </section>
       <section className="fb-team__part" aria-label="Scoreboard">
@@ -116,4 +117,4 @@ export default function TeamPage({ data, now, live }: PageProps) {
   );
 }
 
-const toGo = (mine: MyWeek, goal: number, id: keyof MyWeek) => (mine[id] >= goal ? 'Goal met' : `${goal - mine[id]} to go`);
+const toGo = (mine: GoalWeek, goal: number, id: GoalId) => (mine[id] >= goal ? 'Goal met' : `${goal - mine[id]} to go`);

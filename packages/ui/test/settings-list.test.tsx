@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { AppData } from '../src/data';
 import { DesktopApp } from '../src/screens/DesktopApp';
 import { PhoneApp } from '../src/screens/PhoneApp';
-import { PAGE_WORDS, pageChanged, SETTINGS_SECTIONS } from '../src/screens/settingsList';
+import { ELSEWHERE, PAGE_WORDS, pageChanged, SETTINGS_SECTIONS } from '../src/screens/settingsList';
 
 const DAY = '2026-12-24';
 const now = new Date(`${DAY}T14:20:00`);
@@ -28,8 +28,8 @@ const heading = (name: string) => screen.findByRole('heading', { name });
 const part = (title: string) => within(screen.getByRole('heading', { name: title }).parentElement!);
 
 describe('the list', () => {
-  it('has every group once, and Calling hours', () => {
-    expect(rows.map((r) => r.id).sort()).toEqual([...GROUPS, 'hours'].sort());
+  it('has every group once, here or on the page it is about, and Calling hours', () => {
+    expect([...rows.map((r) => r.id), ...Object.keys(ELSEWHERE)].sort()).toEqual([...GROUPS, 'hours'].sort());
     expect(Object.keys(PAGE_WORDS).sort()).toEqual([...GROUPS, 'hours'].sort());
   });
   it('marks Reminders and Calling hours apart, though they are saved together', () => {

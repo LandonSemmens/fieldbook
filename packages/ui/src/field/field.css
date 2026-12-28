@@ -54,6 +54,25 @@
   flex-direction: column;
   gap: 8px;
 }
+.fb-f-goals,
+.fb-f-nowline {
+  margin: 0;
+}
+.fb-f-with,
+.fb-f-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fb-f-with__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fb-f-with__row .fb-dayswitch__mark {
+  flex: 1 0 auto;
+  justify-content: center;
+}
 .fb-f-now__big {
   font-size: var(--fb-size-22);
   font-weight: 700;

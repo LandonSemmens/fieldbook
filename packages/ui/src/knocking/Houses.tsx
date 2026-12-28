@@ -145,12 +145,13 @@ export function Houses(p: HousesProps) {
     }
   };
 
-  const locator = (
-    <div className="fb-stack">
-      <Button className="fb-knock__where" disabled={here.state === 'asking'} onClick={() => void locate()}>
-        <Icon name="field" size={18} />
-        {here.state === 'asking' ? 'Finding you…' : 'Use my location'}
-      </Button>
+  const locateButton = (
+    <Button className="fb-knock__where" disabled={here.state === 'asking'} onClick={() => void locate()}>
+      <Icon name="field" size={18} />
+      {here.state === 'asking' ? 'Finding you…' : 'My location'}
+    </Button>
+  );
+  const located = (
       <div role="status" className="fb-knock__near">
         {here.state === 'denied' || here.state === 'failed' ? <p className="fb-muted fb-small">{HERE_WORDS[here.state]}</p> : null}
         {near ? <p className="fb-small">{near}</p> : null}
@@ -167,14 +168,14 @@ export function Houses(p: HousesProps) {
           </div>
         ) : null}
       </div>
-    </div>
   );
 
   if (!street)
     return (
       <div className="fb-stack">
         <p className="fb-muted">Your streets show here. Use your location to start on the street you’re on, or add one.</p>
-        {locator}
+        {locateButton}
+        {located}
         <Button variant="dashed" style={{ minHeight: 48 }} onClick={p.onAddStreet}>
           Add a street
         </Button>
@@ -194,7 +195,6 @@ export function Houses(p: HousesProps) {
           </div>
           {streets.length > 1 || layout === 'phone' ? <Button onClick={p.onChooseStreet}>Change street</Button> : null}
         </div>
-        {locator}
         <div className="fb-numpick">
           <Button className="fb-btn--square fb-btn--big" aria-label="House before" disabled={num === null || num <= 2} onClick={() => num !== null && go(Math.max(1, num - 2))}>
             <Icon name="minus" strokeWidth={2.4} />
@@ -209,6 +209,7 @@ export function Houses(p: HousesProps) {
             <Icon name="plus" strokeWidth={2.4} />
           </Button>
         </div>
+        <div className="fb-knock__side">
         <div className="fb-seg fb-seg--small" role="group" aria-label="Side of the street">
           <button type="button" className="fb-seg__btn" aria-pressed={num !== null && num % 2 === 0} disabled={num === null} onClick={() => num !== null && num % 2 !== 0 && go(otherSide(num))}>
             Even side
@@ -217,6 +218,9 @@ export function Houses(p: HousesProps) {
             Odd side
           </button>
         </div>
+        {locateButton}
+        </div>
+        {located}
         {num === null ? (
           <p className="fb-muted">Type the house number, or use your location.</p>
         ) : (

@@ -904,8 +904,8 @@ const DEFAULT_SETTINGS = {
 	reminders: {
 		minutes: 10,
 		virtuals: true,
-		callbacks: false,
-		visits: false,
+		callbacks: true,
+		visits: true,
 		checkinDays: 0,
 		briefing: true,
 		briefingAt: "07:30",
@@ -962,10 +962,12 @@ const DEFAULT_SETTINGS = {
 		body: "Hi {first}, this is {me}. Just confirming our visit {day} at {time}, {address}. See you then!"
 	},
 	goals: {
-		on: false,
-		dials: 100,
-		booked: 12,
-		signed: 4
+		on: true,
+		dials: 0,
+		booked: 8,
+		met: 10,
+		refs: 50,
+		signed: 0
 	},
 	recording: {
 		on: false,
@@ -1165,6 +1167,8 @@ const readers = {
 			on: bool(o.on, d.on),
 			dials: int(o.dials, 0, 2e3, d.dials),
 			booked: int(o.booked, 0, 300, d.booked),
+			met: int(o.met, 0, 300, d.met),
+			refs: int(o.refs, 0, 1e3, d.refs),
 			signed: int(o.signed, 0, 200, d.signed)
 		};
 	},

@@ -1,4 +1,5 @@
-import { type ComponentProps, lazy, Suspense } from 'react';
+import { type ComponentProps, lazy, type ReactNode, Suspense, useState } from 'react';
+import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Icon, type IconName } from '../components/icons';
 import { useSettings } from '../settings';
@@ -43,6 +44,7 @@ export function SettingsIndex({ onOpen, items, itemsTitle }: { onOpen: (id: stri
           ))}
         </section>
       ))}
+      <p className="fb-muted fb-small">Your GroupMe wording, texts, rebuttals and printed sheet are set on their own pages: GroupMe, Texts for tomorrow, Call scripts and Print another day.</p>
       <section className="fb-setlist__part">
         <h2 className="fb-label">{itemsTitle}</h2>
         {items
@@ -61,5 +63,20 @@ export function SettingsGroupPage(props: ComponentProps<typeof Groups>) {
     <Suspense fallback={<p className="fb-muted">Opening…</p>}>
       <Groups {...props} />
     </Suspense>
+  );
+}
+
+/** A page with its own settings at the bottom, closed until he wants them. */
+export function WithChoices({ label, children, ...group }: ComponentProps<typeof Groups> & { /** "Change the wording". */ label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="fb-stack">
+      {children}
+      <Button style={{ alignSelf: 'flex-start' }} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="settings" size={18} />
+        {open ? 'Close' : label}
+      </Button>
+      {open ? <SettingsGroupPage {...group} /> : null}
+    </div>
   );
 }

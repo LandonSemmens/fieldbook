@@ -65,7 +65,7 @@ export function DayMap({ view, data, live, onStop, onBack, onGo }: DayMapProps) 
   useDrawnRoad(plan, live);
   const [picked, setPicked] = useState<string | null>(null);
   const placed = plan.stops.filter((s) => s.at);
-  const main = plan.current ?? plan.next;
+  const main = plan.here ?? plan.next;
   const shown = placed.find((s) => s.id === picked) ?? placed.find((s) => s.id === main?.id) ?? placed[0] ?? null;
   const pins = useMemo(
     () => plan.stops.flatMap((s) => (s.at ? [{ id: s.id, ...s.at, number: s.number, name: nameOf(s), state: s.id === main?.id ? ('next' as const) : s.state === 'ahead' || s.state === 'now' ? ('ahead' as const) : ('past' as const) }] : [])),

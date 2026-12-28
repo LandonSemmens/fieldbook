@@ -5,6 +5,7 @@
  */
 import { backupDue, backupName, backupsToDrop, backupText, type HasRows } from '@fieldbook/core/backup';
 import { toISODate } from '@fieldbook/core/dates';
+import { lockText } from './backupLock';
 import { eraseBrowser, type EraseOptions } from './online/erase';
 
 /** Somewhere this device can keep backup files by itself. */
@@ -70,7 +71,7 @@ export async function nightlyBackup(place: BackupPlace, rows: () => Promise<HasR
 export async function saveBackup(place: BackupPlace, data: HasRows, now: Date, names?: readonly string[]): Promise<string> {
   const name = backupName(toISODate(now));
   const had = names ?? (await place.list());
-  await place.save(name, backupText(data, now));
+  await place.save(name, await lockText(backupText(data, now)));
   const old = backupsToDrop([...new Set([...had, name])]);
   if (old.length) await place.drop(old);
   return name;

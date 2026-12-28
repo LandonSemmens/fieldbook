@@ -8,7 +8,7 @@ import { addDays, type ISODate, toISODate } from './dates';
 
 export const BACKUP_TABLES = [
   'leads', 'call_attempts', 'callbacks', 'appointments', 'visits', 'route_days', 'route_stops', 'places', 'doors', 'sales', 'facts',
-  'scripts', 'script_steps', 'message_templates', 'settings', 'ai_changes',
+  'scripts', 'script_steps', 'message_templates', 'settings', 'ai_changes', 'call_reviews',
 ] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 type Row = { id: string; owner_id: string; updated_at: string } & Record<string, unknown>;
@@ -102,6 +102,11 @@ export function planRestore(file: BackupFile, data: HasRows): RestorePlan {
   for (const t of BACKUP_TABLES) {
     const now = new Map((data[t] ?? []).map((r) => [r.id, r as Row]));
     missing[t] = file.tables[t].filter((r) => !now.has(r.id));
+    // The PC may have written the same call up again under a new row. One write-up a call.
+    if (t === 'call_reviews') {
+      const calls = new Set((data[t] ?? []).map((r) => (r as Row).callreview_call_id));
+      missing[t] = missing[t].filter((r) => !calls.has(r.callreview_call_id));
+    }
     changed[t] = file.tables[t].filter((r) => now.has(r.id) && !same(r, now.get(r.id)!));
   }
   const names = (rows: readonly Row[]) => rows.map((r) => String(r.name));

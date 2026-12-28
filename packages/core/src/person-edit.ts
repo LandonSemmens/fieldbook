@@ -10,7 +10,7 @@ import { addCallback, type ChangeSet, closeOpenCallbacks, type Ctx, emptyChanges
 import { type HHMM, type ISODate, isHHMM, isISODate } from './dates';
 import { type ExistingStops, moveAppointment } from './appointments';
 import { refusedAs, sameFact } from './facts';
-import { LEAD_TYPES, type Appointment, type Callback, type Fact, type FactKind, type Lead, type LeadType } from './schema';
+import { LEAD_TYPES, type Appointment, type Callback, type Fact, type FactKind, type Lead, type LeadType, type Visit } from './schema';
 import { checkSeat, firstOpenSeat, slotForAnyTime } from './slots';
 
 /** What he can change on the details. Left out = leave as it is. Empty text = clear it. */
@@ -81,6 +81,15 @@ export function editPerson(lead: Lead, edit: PersonEdit, existing: Pick<Existing
   changes.update.leads.push({ id: lead.id, patch: { ...patch, updated_at: ctx.now.toISOString() } });
   if (patch.do_not_call === 1 || patch.do_not_contact === 1)
     closeOpenCallbacks(lead.id, 'cancelled', { appointments: [], routeDays: [], routeStops: [], callbacks: existing.callbacks }, ctx, changes);
+  return changes;
+}
+
+/** What he wants to remember from a visit he already marked. */
+export function noteVisit(visit: Pick<Visit, 'id'>, text: string, ctx: Ctx): ChangeSet {
+  const notes = clean(text);
+  refuseHealth(notes);
+  const changes = emptyChanges();
+  changes.update.visits.push({ id: visit.id, patch: { notes, updated_at: ctx.now.toISOString() } });
   return changes;
 }
 

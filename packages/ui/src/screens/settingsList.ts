@@ -20,7 +20,15 @@ interface Row {
   hint: string;
 }
 
-/** Every page once, under the part of the job it belongs to. */
+/** These four sit on the page they are about, so they are not listed twice. Search still opens them. */
+export const ELSEWHERE: Partial<Record<SettingsPageId, string>> = {
+  messages: 'GroupMe',
+  confirm: 'Texts for tomorrow',
+  printed: 'Print another day',
+  rebuttals: 'Call scripts',
+};
+
+/** Every other page once, under the part of the job it belongs to. */
 export const SETTINGS_SECTIONS: readonly { title: string; rows: readonly Row[] }[] = [
   {
     title: 'Your day',
@@ -28,6 +36,7 @@ export const SETTINGS_SECTIONS: readonly { title: string; rows: readonly Row[] }
       { id: 'schedule', icon: 'day', hint: 'Days, time slots and seats' },
       { id: 'driving', icon: 'car', hint: 'Map app and where you start' },
       { id: 'reminders', icon: 'bell', hint: 'Visits, callbacks and mornings' },
+      { id: 'goals', icon: 'check', hint: 'Booked, presentations, referrals' },
       { id: 'outcomes', icon: 'sign', hint: 'The buttons after a visit' },
     ],
   },
@@ -35,18 +44,8 @@ export const SETTINGS_SECTIONS: readonly { title: string; rows: readonly Row[] }
     title: 'Calls',
     rows: [
       { id: 'recording', icon: 'review', hint: 'Record your calls on the PC' },
-      { id: 'rebuttals', icon: 'think', hint: 'What to say when they push back' },
       { id: 'hours', icon: 'clock', hint: 'Check before an early or late call' },
-      { id: 'goals', icon: 'check', hint: 'Dials, booked and signed' },
       { id: 'history', icon: 'calls', hint: 'How long they are remembered' },
-    ],
-  },
-  {
-    title: 'Messages and paper',
-    rows: [
-      { id: 'messages', icon: 'chat', hint: 'How your GroupMe posts read' },
-      { id: 'confirm', icon: 'send', hint: 'What the text says' },
-      { id: 'printed', icon: 'print', hint: 'Your name, your why, blank rows' },
     ],
   },
   {

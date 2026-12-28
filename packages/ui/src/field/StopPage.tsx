@@ -8,7 +8,7 @@ import { isForm, recordVisit } from '@fieldbook/core/booking';
 import { canCall } from '@fieldbook/core/calls';
 import { checkinDate } from '@fieldbook/core/checkin';
 import { formatDay, formatTime, type ISODate, parseTimestamp, toISODate } from '@fieldbook/core/dates';
-import { headTo, holdStop } from '@fieldbook/core/day-plan';
+import { headTo, holdStop, withStop } from '@fieldbook/core/day-plan';
 import { editAppointment } from '@fieldbook/core/person-edit';
 import type { Appointment, Lead, VisitOutcome } from '@fieldbook/core/schema';
 import { buildMessage, templateFor } from '@fieldbook/core/messages';
@@ -29,7 +29,7 @@ import { messageFor, OttnButton, SaleEditor } from './SaleEditor';
 import { SaleCounts } from './SalePieces';
 import { useDraft } from './useDraft';
 import { droveOff } from '../widgets/signs';
-import { After, Hold, Where, Who } from './StopParts';
+import { After, Hold, VisitNote, Where, Who } from './StopParts';
 import { useStopWork } from './useStopWork';
 import './field.css';
 
@@ -115,7 +115,7 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
   const spot = useStopWork(`place ${a.id}`, data, live);
   const choices = useChoices(a.kind);
   const [moving, setMoving] = useState(startMoving);
-  const { draft, put: putDraft } = useDraft(a.id);
+  const { draft, put: keepDraft } = useDraft(a.id);
   const [copied, setCopied] = useState<CopyResult | null>(null);
   const { copy } = useGroupMeCopy();
   const schedule = useSchedule();
@@ -140,6 +140,12 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
   const upNext = plan.stops.find((s) => s.id !== a.id && s.state === 'now') ?? plan.stops.find((s) => s.id !== a.id && s.state === 'ahead') ?? null;
   const upNextAt = upNext?.time ?? upNext?.arrival;
   const door = data.doors.find((d) => d.lead_id === lead.id);
+
+  /** Typing their numbers says he is with them, so the clock can't put someone else here before he is done. */
+  const putDraft: typeof keepDraft = (patch) => {
+    keepDraft(patch);
+    if (plan.isToday && a.day === today && (stop?.state === 'now' || (inline && stop?.state === 'ahead')) && data.route_days.find((r) => r.day === day)?.heading_id !== a.id) live.apply(withStop(day, a.id, existingOf(data), ctx()));
+  };
 
   const record = (outcome: VisitOutcome, label?: string) => {
     const signed = outcome === 'closed' || outcome === 'cod_signed' || outcome === 'opai_signed';
@@ -172,10 +178,10 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
     else if (c.outcome === 'reschedule') inline ? inline.open(true) : setMoving(true);
     else if (c.outcome) record(c.outcome);
   };
-  /** Once the route has started, driving somewhere makes that the next stop. */
+  /** Driving somewhere makes that the stop he is on. */
   const goTo = (to: typeof stop) => () => {
-    if (!plan.isToday || !plan.started || to?.state !== 'ahead') return;
-    live.apply(headTo(day, to.id, existingOf(data), ctx()));
+    if (!plan.isToday || (to?.state !== 'ahead' && to?.state !== 'now')) return;
+    live.apply((plan.started ? headTo : withStop)(day, to.id, existingOf(data), ctx()));
     droveOff();
   };
 
@@ -217,7 +223,7 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
               <span>
                 Saved: {work.label}. {after} {sale ? copyWord : null}
               </span>
-              <Button onClick={() => (work.undo(), setCopied(null))} aria-label={`Undo: ${work.label}`}>
+              <Button onClick={() => (leaveBox(), work.undo(), setCopied(null))} aria-label={`Undo: ${work.label}`}>
                 Undo
               </Button>
             </div>
@@ -309,6 +315,7 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
           <Hold stop={stop} count={plan.stops.length} first={firstAhead} onHold={(place) => spot.save(place === null ? 'it can move again' : `held as stop ${place}`, () => holdStop(a, day, place, existingOf(data), ctx()))} />
         ) : null}
 
+        {said ? <VisitNote key={visit.id} visit={visit} draft={draft.note} onDraft={(note) => keepDraft({ note })} work={work} ctx={ctx} /> : null}
         {sale ? <SaleEditor sale={sale} appointment={a} templates={data.message_templates} work={work} ctx={ctx} /> : null}
         {said && !sale ? <After data={data} now={now} a={a} lead={lead} outcome={visit.outcome} label={visit.label} work={work} /> : null}
         {over ? (
@@ -335,6 +342,9 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
     </SheetFrame>
   );
 }
+
+/** A box he is still in saves first, so Undo takes that back too. */
+const leaveBox = () => document.activeElement instanceof HTMLTextAreaElement && document.activeElement.blur();
 
 const dayAndTime = (day: ISODate, time: string | null) => `${formatDay(day)}${time ? `, ${formatTime(time)}` : ''}`;
 

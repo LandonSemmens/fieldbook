@@ -3,6 +3,7 @@ import { lightFromRows } from '@fieldbook/core/review';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RecorderState } from '../components/RecorderPill';
 import { Button } from '../components/Button';
+import { DeletedBar } from '../components/DeletedBar';
 import { TabBar } from '../components/TabBar';
 import { type AppData, makeCtx } from '../data';
 import { useLiveData } from '../live';
@@ -201,6 +202,7 @@ function PhoneInner({
           <Button onClick={() => setBegin({ ...begin, said: undefined })}>OK</Button>
         </div>
       ) : null}
+      {person ? null : <DeletedBar live={live} />}
       <TabBar active={tab} onSelect={select} tabs={tabs} />
     </div>
     </SearchHost>

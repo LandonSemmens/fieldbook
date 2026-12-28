@@ -21,7 +21,7 @@ For agents. One page, no tech. Fieldbook keeps your day on one screen: who to ca
 5. No time yet? Set a **callback** instead. Nobody goes on a day without a time that was picked.
 6. **The sheet** (bottom of Calls) shows your day sheet: each time, and who is in it. **Move**, then the new time, moves someone. **✕** takes them off. Tap a name to fix anything about them. Undo is always there. **Print or share** it when you want paper.
 
-If the clock says it's early or late, Fieldbook asks "Call anyway?" before it dials. Say **Not now** and it doesn't. You can change those hours in **More > Settings > Reminders**.
+If the clock says it's early or late, Fieldbook asks "Call anyway?" before it dials. Say **Not now** and it doesn't. You can change those hours in **More > Settings > Calling hours**.
 
 ## Your day
 
@@ -30,13 +30,17 @@ Open **Today** in the morning. The first line says what's coming: "6 stops, 3 ca
 For each stop:
 
 - **Drive to** opens your maps app. The big blue button is always the next thing to do.
+- Today stays on the person you're with until you mark them, tap someone else or drive on. Two people at the same time? It asks **Who are you with?** Tap their name.
 - After a visit, count what happened (policies, cards, kits, referrals, the sale amount) with the **+** buttons, then tap **Closed**. Your team message is written for you: tap **Copy message** and paste it into GroupMe. Fieldbook never sends anything by itself.
 - Nobody home or they cancelled? **No show**. Need another time? **Reschedule** shows the open seats.
+- Then there's one box, **Note for next time**. It shows the next time you're on your way to them.
 - Every one of these has an **Undo** that stays on screen until you move on.
+- Forgot to mark someone? A button at the top of Today takes you to them.
+- At the bottom is what's left of your week: booked, presentations and referrals. Change the goals in **More > Settings > Weekly goals**.
 
 ## Knocking
 
-Open **Knock**, pick your street (or **Use my location**), and tap what happened at each door: **Not home**, **Come back**, **Not interested**, **Don't knock**. It moves to the next house by itself. Someone wants a visit? **Book another day** or **Sit down now**. **Try again** lists the doors worth a second knock, closest first.
+Open **Knock**, pick your street (or **My location**), and tap what happened at each door: **Not home**, **Come back**, **Not interested**, **Don't knock**. It moves to the next house by itself. Someone wants a visit? **Book another day** or **Sit down now**. **Try again** lists the doors worth a second knock, closest first.
 
 Apartments work the same way, floor by floor.
 
@@ -49,6 +53,7 @@ Search by name, street, apartment or phone. Tap a name to open their page: what 
 - **More > Call scripts**: what to say, in steps. You can change the words.
 - **More > GroupMe**: the message your team expects, made from today's numbers. It is copied, never sent.
 - **More > Texts for tomorrow**: reminders ready to copy.
+- To change how any of these read, open the page. The choices are at the bottom.
 - **More > Day sheet photos**: photograph your paper sheet and have the people read in.
 - **More > Ask AI**: tell your own AI app what to change ("Move Dana to Friday at 5") and it comes back as one tap. Everything it changes is listed under **AI changes** with an **Undo**. It can't delete anything.
 
@@ -56,7 +61,7 @@ Search by name, street, apartment or phone. Tap a name to open their page: what 
 
 - **More > Settings > Lock and devices**: set a PIN. While it is locked, nothing about your people shows, not even in notifications.
 - **Lost a phone?** In the same place, sign it out. It stops working at once, and wipes itself the next time it has a signal.
-- **Backups.** Your own copy is saved on your device. **More > Settings > Backup and spreadsheet** saves one now.
+- **Backups.** Your own copy is saved on your device. **More > Settings > Backup and spreadsheet** saves one now, and can put a password on them. Write the password down: nobody can open the copies without it.
 
 ## No signal?
 

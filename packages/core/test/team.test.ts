@@ -131,6 +131,17 @@ describe('backups', () => {
     expect(restore(now, plan, 'older', NOW).leads.find((l) => l.id === edited.id)!.notes).toBe(edited.notes);
     expect(back.visits).toBe(now.visits);
   });
+  it('has the call write-ups, brings a lost one back once, and still reads a copy from before they were in it', () => {
+    expect(data.call_reviews.length).toBeGreaterThan(1);
+    const file = readBackup(backupText(data, NOW), data.ownerId);
+    const [one, two] = data.call_reviews;
+    // The first is gone. The second was written up again by the PC under a new row.
+    const now = { ...data, call_reviews: [{ ...two!, id: 'written-again' }, ...data.call_reviews.slice(2)] };
+    expect(planRestore(file, now).missing.call_reviews.map((r) => r.id)).toEqual([one!.id]);
+    const old = JSON.parse(backupText(data, NOW));
+    delete old.tables.call_reviews;
+    expect(planRestore(readBackup(JSON.stringify(old), data.ownerId), data).counts).toEqual({ missing: 0, changed: 0 });
+  });
   it('refuses another agent’s backup, and anything that isn’t one', () => {
     expect(() => readBackup(backupText(data, NOW), 'someone-else')).toThrow(/different agent/);
     const mixed = JSON.parse(backupText(data, NOW));

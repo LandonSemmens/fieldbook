@@ -11,6 +11,7 @@ import type { DeviceBridge } from '../device';
 import type { LiveData } from '../live';
 import { SYNC_PAGE } from '../online/context';
 import type { MoreItem } from '../screens/PhoneMore';
+import { WithChoices } from '../screens/SettingsPage';
 
 export interface PageProps {
   data: AppData;
@@ -53,12 +54,16 @@ export function teamPages(p: PageProps & { settings: Settings; hasTeam: boolean 
   const item = (id: string, icon: MoreItem['icon'], label: string, hint: string, sub: string, render: (p: PageProps) => ReactNode): MoreItem => ({ id, icon, label, hint, sub, render: () => render(p) });
   return {
     work: [
-      item(TEXTS_PAGE, 'send', 'Texts for tomorrow', ready === null ? 'Off' : ready ? `${ready} ready to send` : 'No visits to confirm', 'Opens your own Messages app with the words filled in. You press send.', texts),
+      item(TEXTS_PAGE, 'send', 'Texts for tomorrow', ready === null ? 'Off' : ready ? `${ready} ready to send` : 'No visits to confirm', 'Opens your own Messages app with the words filled in. You press send.', (q) => (
+        <WithChoices label="Change what it says" group="confirm" data={q.data} now={q.now} live={q.live} layout={q.layout}>
+          {texts(q)}
+        </WithChoices>
+      )),
       item('best', 'clock', 'Best times', 'Which days and times end in a sale', 'What happened at your visits over the last year', best),
     ],
     team: p.hasTeam
       ? [
-          item('numbers', 'team', 'Numbers and goals', 'Your week, your goals and the scoreboard', 'Dials, booked and signed', numbers),
+          item('numbers', 'team', 'Numbers and goals', 'Your week, your goals and the scoreboard', 'What you did, and what is left this week', numbers),
           ...(isAdmin ? [item('admin', 'key', 'Admin', 'Agents, invites and team rules', 'Only you see this page. It never shows another agent’s clients.', admin)] : []),
         ]
       : [],

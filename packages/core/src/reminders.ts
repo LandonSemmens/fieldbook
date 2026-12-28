@@ -26,7 +26,7 @@ export interface ReminderOptions {
   /** Open callbacks with a time. Only used when `callbacks` is on. */
   callbackRows?: readonly Pick<Callback, 'id' | 'lead_id' | 'status' | 'due_date' | 'due_time'>[];
 }
-export const DEFAULT_REMINDER_OPTIONS: ReminderOptions = { minutes: REMIND_MINUTES_BEFORE, virtuals: true, callbacks: false, visits: false };
+export const DEFAULT_REMINDER_OPTIONS: ReminderOptions = { minutes: REMIND_MINUTES_BEFORE, virtuals: true, callbacks: true, visits: true };
 
 export const MAX_WAITING_REMINDERS = 64;
 /** Left for the other kinds (callbacks, 1-year check-ins), so virtuals never use all 64. */

@@ -5,6 +5,9 @@
   margin-bottom: 12px;
   border-color: var(--fb-blue);
 }
+.fb-desk__main > .fb-agreed {
+  margin: 12px 20px 0;
+}
 .fb-agreed__title {
   margin: 0;
   font-size: var(--fb-size-16, 1rem);

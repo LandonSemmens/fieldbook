@@ -33,6 +33,9 @@ export function LiveSheet({ day, desk, data, now, onNeedsName, onSaved, onPerson
   const [error, setError] = useState<string | null>(null);
   const [pos, setPos] = useState<[number, number]>([0, 1]);
   const table = useRef<HTMLTableElement>(null);
+  /** A box he left with something that can't be saved. It stays open with his words until he fixes it or presses Escape. */
+  const stuck = useRef(false);
+  const stick = useCallback((on: boolean) => void (stuck.current = on), []);
   const meta = sheetMeta(day, lines.map((l) => l.row), false, toISODate(now));
 
   const apptOf = useMemo(() => new Map(data.appointments.map((a) => [a.id, a])), [data.appointments]);
@@ -61,6 +64,7 @@ export function LiveSheet({ day, desk, data, now, onNeedsName, onSaved, onPerson
 
   const act = useCallback(
     (l: SheetLine, field: LineField) => {
+      if (stuck.current) return table.current?.querySelector<HTMLElement>('.fb-live__box')?.focus();
       setError(null);
       if (moving) return place(day, l.slot.key);
       if (l.id === LINE_ID) return void (enter() && onSaved());
@@ -166,6 +170,7 @@ export function LiveSheet({ day, desk, data, now, onNeedsName, onSaved, onPerson
                 leadId={l.id ? (apptOf.get(l.id)?.lead_id ?? null) : null}
                 focusCell={focusCell}
                 clearError={setError}
+                stick={stick}
               />
             );
           })}
@@ -217,12 +222,14 @@ interface RowProps {
   onPerson: (leadId: string) => void;
   focusCell: (r: number, c: number) => void;
   clearError: (e: null) => void;
+  /** The open box was left with something that can't be saved. */
+  stick: (on: boolean) => void;
 }
 
 const same = (a: RowProps, b: RowProps) =>
   a.r === b.r && a.tab === b.tab && a.fresh === b.fresh && a.more === b.more && a.field === b.field && a.text === b.text && a.near === b.near && a.leadId === b.leadId && a.act === b.act && a.another === b.another && a.save === b.save && a.moving === b.moving && a.add === b.add && a.drop === b.drop && a.day === b.day && a.l.id === b.l.id && a.l.nth === b.l.nth && a.l.slot.key === b.l.slot.key && (Object.keys(a.l.row) as (keyof PrintRow)[]).every((k) => a.l.row[k] === b.l.row[k]);
 
-const Row = memo(function Row({ l, r, tab, near, fresh, more, field, text, leadId, act, another, save, setOpen, off, clear, add, startMove, stopMove, drop, day, moving, onPerson, focusCell, clearError }: RowProps) {
+const Row = memo(function Row({ l, r, tab, near, fresh, more, field, text, leadId, act, another, save, setOpen, off, clear, add, startMove, stopMove, drop, day, moving, onPerson, focusCell, clearError, stick }: RowProps) {
   const saved = l.id !== null && l.id !== LINE_ID;
   const line = l.id === LINE_ID;
   const cls = line ? 'fb-live__row fb-live__row--line' : l.id ? (fresh ? 'fb-live__row fb-live__row--fresh' : 'fb-live__row') : 'fb-live__row fb-live__row--blank';
@@ -283,6 +290,7 @@ const Row = memo(function Row({ l, r, tab, near, fresh, more, field, text, leadI
                 field={f}
                 text={text}
                 onSave={(t) => save(l.id!, f, t)}
+                onStuck={stick}
                 onMove={(by) => {
                   const to = LINE_FIELDS[c + by];
                   if (to) setOpen({ id: l.id!, field: to });
@@ -345,10 +353,11 @@ const Row = memo(function Row({ l, r, tab, near, fresh, more, field, text, leadI
 }, same);
 
 /** One box, open. Enter or leaving it saves, Escape doesn't, Tab saves and opens the next one. */
-function CellBox({ label, field, text, onSave, onMove, onClose, onCancel }: { label: string; field: LineField; text: string; onSave: (t: string) => boolean; onMove: (by: 1 | -1) => void; onClose: (focusBack: boolean) => void; onCancel: () => void }) {
+function CellBox({ label, field, text, onSave, onStuck, onMove, onClose, onCancel }: { onStuck: (on: boolean) => void; label: string; field: LineField; text: string; onSave: (t: string) => boolean; onMove: (by: 1 | -1) => void; onClose: (focusBack: boolean) => void; onCancel: () => void }) {
   const [value, setValue] = useState(text);
   const box = useRef<HTMLInputElement>(null);
   const settled = useRef(false);
+  useEffect(() => () => onStuck(false), [onStuck]);
   useEffect(() => {
     const el = box.current;
     el?.focus();
@@ -372,6 +381,7 @@ function CellBox({ label, field, text, onSave, onMove, onClose, onCancel }: { la
       autoComplete="off"
       spellCheck={false}
       onChange={(e) => setValue(e.target.value)}
+      onFocus={() => onStuck(false)}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
         e.stopPropagation();
@@ -385,9 +395,9 @@ function CellBox({ label, field, text, onSave, onMove, onClose, onCancel }: { la
       }}
       onBlur={() => {
         if (settled.current) return;
+        // Left with something that can't be saved: his words stay in the box, and the sheet says why.
+        if (!onSave(value)) return onStuck(true);
         settled.current = true;
-        // Left with something that can't be saved: the box goes back to what it was, and the sheet says why.
-        onSave(value);
         onClose(false);
       }}
     />

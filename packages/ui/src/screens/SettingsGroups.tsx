@@ -850,18 +850,24 @@ function GoalsGroup() {
   const { reset } = useSettings();
   return (
     <Group group="goals" onReset={() => reset('goals')}>
-      <Setting title="Weekly goals" hint="Monday to Sunday. They show on Numbers and goals. Only you see them, not your admin or your team.">
+      <Setting title="Weekly goals" hint="Monday to Sunday. What is left shows at the bottom of Today, and on Numbers and goals. Only you see them, not your admin or your team. Set one to 0 to leave it out.">
         <SwitchRow label="Have goals" hint={value.on ? 'On' : 'Off'} on={value.on} onChange={(on) => put({ on })} />
       </Setting>
       {value.on ? (
         <>
+          <Setting title="Booked" hint="Your presets, from calls and from doors.">
+            <Stepper name="booked a week" value={value.booked} min={0} max={300} onChange={(booked) => put({ booked })} />
+          </Setting>
+          <Setting title="Presentations" hint="People you met, at their house or on a virtual.">
+            <Stepper name="presentations a week" value={value.met} min={0} max={300} onChange={(met) => put({ met })} />
+          </Setting>
+          <Setting title="Referrals">
+            <Stepper name="referrals a week" value={value.refs} min={0} max={1000} step={5} onChange={(refs) => put({ refs })} />
+          </Setting>
           <Setting title="Dials">
             <Stepper name="dials a week" value={value.dials} min={0} max={2000} step={10} onChange={(dials) => put({ dials })} />
           </Setting>
-          <Setting title="Booked">
-            <Stepper name="booked a week" value={value.booked} min={0} max={300} onChange={(booked) => put({ booked })} />
-          </Setting>
-          <Setting title="Signed" hint="Set one to 0 to leave it out.">
+          <Setting title="Signed">
             <Stepper name="signed a week" value={value.signed} min={0} max={200} onChange={(signed) => put({ signed })} />
           </Setting>
         </>

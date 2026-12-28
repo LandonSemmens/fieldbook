@@ -6,8 +6,9 @@ import { Button } from '../components/Button';
 import { Icon } from '../components/icons';
 import { RecorderPill, type RecorderState, SavedPill } from '../components/RecorderPill';
 import { SideMenu } from '../components/SideMenu';
+import { DeletedBar } from '../components/DeletedBar';
 import { type Stat, StatsBar } from '../components/StatsBar';
-import { SettingsGroupPage, SettingsIndex } from './SettingsPage';
+import { SettingsGroupPage, SettingsIndex, WithChoices } from './SettingsPage';
 import { isSettingsPage, PAGE_WORDS } from './settingsList';
 import type { AppData } from '../data';
 import { DaySwitch } from '../components/DaySwitch';
@@ -188,10 +189,11 @@ function DesktopInner({
         {person ? null : section === 'leads' ? <Leads data={data} now={now} live={live} onOpen={setPerson} /> : null}
         {person ? null : section === 'review' ? <Review data={data} now={now} live={live} bridge={sheetBridge} recorder={recorder} onOpen={setPerson} /> : null}
         {person ? null : section === 'scripts' ? <Scripts data={data} now={now} update={live.update} /> : null}
-        {person ? null : section === 'groupme' ? <GroupMe data={data} now={now} /> : null}
+        {person ? null : section === 'groupme' ? <GroupMe data={data} now={now} live={live} /> : null}
         {person ? null : section === 'ask' ? <Ask data={data} now={now} live={live} bridge={sheetBridge} /> : null}
         {person ? null : section === 'more' ? <More key={visit} data={data} now={now} live={live} device={device} hasTeam={team !== null} start={inMore} menu={sections} onSection={pick} /> : null}
         {person ? null : section === 'settings' ? <Settings key={visit} data={data} now={now} live={live} device={device} hasTeam={team !== null} items={moreItems} start={inSettings} /> : null}
+        {person ? null : <DeletedBar live={live} />}
       </div>
     </div>
     </SearchHost>
@@ -269,8 +271,7 @@ function Field({ data, now, bridge, live, onOpen, onTexts, onTry }: { onTexts: (
       <div className="fb-f-split">
         <main>
           <DaySwitch day={day} today={f.today} days={f.days} onPick={f.pickDay} />
-          <TextsLine data={data} now={now} onOpen={onTexts} />
-          <FieldList view={view} data={data} now={now} live={live} onStop={f.openStop} onGap={onTry} bar here={{ layout: 'desktop', marked, onMarked: setMarked, onPerson: onOpen, onPin: f.openPin }} />
+          <FieldList view={view} data={data} now={now} live={live} onStop={f.openStop} onGap={onTry} bar after={<TextsLine data={data} now={now} onOpen={onTexts} />} here={{ layout: 'desktop', marked, onMarked: setMarked, onPerson: onOpen, onPin: f.openPin }} />
         </main>
         <aside aria-label="Map" className="fb-f-side">
           <DayMap view={view} data={data} live={live} onStop={f.openStop} onGo={f.go} />
@@ -325,12 +326,14 @@ function Ask({ data, now, live, bridge }: { data: AppData; now: Date; live: Live
   );
 }
 
-function GroupMe({ data, now }: { data: AppData; now: Date }) {
+function GroupMe({ data, now, live }: { data: AppData; now: Date; live: LiveData }) {
   return (
     <>
       <Header section="groupme" now={now} />
       <main className="fb-desktop__content fb-wide">
-        <GroupMePage data={data} now={now} />
+        <WithChoices label="Change how they read" group="messages" data={data} now={now} live={live} layout="desktop">
+          <GroupMePage data={data} now={now} />
+        </WithChoices>
       </main>
     </>
   );
@@ -342,7 +345,7 @@ function More({ data, now, live, device, hasTeam, start, menu, onSection }: { me
   const more = teamPages({ data, now, live, device, layout: 'desktop', settings, hasTeam });
   // Sections he doesn't keep in the menu are rows here, so nothing is ever out of reach.
   const kept = DESKTOP_SECTIONS.filter((s) => s.id !== 'more' && !menu.some((m) => m.id === s.id)).map((s): MoreItem => ({ id: s.id, label: s.label, hint: SECTION_HINTS[s.id], icon: s.icon, render: () => null }));
-  const print: MoreItem = { ...PRINT, render: () => <PrintPage data={data} now={now} layout="desktop" /> };
+  const print: MoreItem = { ...PRINT, render: () => <WithChoices label="Blank rows and more" group="printed" data={data} now={now} live={live} layout="desktop"><PrintPage data={data} now={now} layout="desktop" /></WithChoices> };
   const open = [print, ...more.work, ...more.team].find((m) => m.id === page);
   const go = (id: string) => (kept.some((k) => k.id === id) ? onSection(id as DesktopSection) : setPage(id));
   if (open?.render)

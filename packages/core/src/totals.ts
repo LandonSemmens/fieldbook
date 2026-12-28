@@ -1,6 +1,7 @@
 /** Day and week totals from what he signed. Weeks run Monday to Sunday. */
 import { addDays, endOfWeek, type ISODate, parseTimestamp, startOfWeek, toISODate } from './dates';
-import type { CallAttempt, Sale, Visit } from './schema';
+import { knockWeek } from './knock';
+import type { CallAttempt, Door, Sale, Visit } from './schema';
 
 export interface Totals {
   /** People he met, in person or on a virtual. */
@@ -61,6 +62,38 @@ export function myWeek(attempts: readonly Pick<CallAttempt, 'at' | 'outcome'>[],
   };
   const calls = attempts.filter((a) => inside(a.at));
   return { dials: calls.length, booked: calls.filter((a) => a.outcome === 'booked').length, signed: sales.filter((s) => s.kind === 'new' && inside(s.at)).length };
+}
+
+export interface GoalWeek extends MyWeek {
+  met: number;
+  refs: number;
+}
+export type GoalId = keyof GoalWeek;
+/** What his own goals count. Booked is from calls and from doors here, since a preset is a preset. */
+export function goalWeek(
+  data: { call_attempts: Parameters<typeof myWeek>[0]; sales: readonly SaleLike[]; visits: readonly VisitLike[]; doors: Parameters<typeof knockWeek>[0] },
+  day: ISODate,
+): GoalWeek {
+  const mine = myWeek(data.call_attempts, data.sales, day);
+  const t = totalsBetween(data.sales, data.visits, startOfWeek(day), endOfWeek(day));
+  return { ...mine, booked: mine.booked + knockWeek(data.doors, day).total.booked, met: t.met, refs: t.refs };
+}
+
+/** In the order a week goes: book them, meet them, ask for names. */
+export const GOAL_WORDS: readonly [GoalId, label: string, one: string, many: string][] = [
+  ['dials', 'Dials', 'dial', 'dials'],
+  ['booked', 'Booked', 'booked', 'booked'],
+  ['met', 'Presentations', 'presentation', 'presentations'],
+  ['refs', 'Referrals', 'referral', 'referrals'],
+  ['signed', 'Signed', 'signed', 'signed'],
+];
+
+/** "To go this week: 3 booked, 6 presentations, 28 referrals". Null with no goals. */
+export function goalsLeft(week: GoalWeek, goals: { on: boolean } & Record<GoalId, number>): string | null {
+  const set = GOAL_WORDS.filter(([id]) => goals[id] > 0);
+  if (!goals.on || !set.length) return null;
+  const left = set.filter(([id]) => week[id] < goals[id]).map(([id, , one, many]) => `${goals[id] - week[id]} ${goals[id] - week[id] === 1 ? one : many}`);
+  return left.length ? `To go this week: ${left.join(', ')}` : 'You hit every goal this week';
 }
 
 export interface WeekTotals {

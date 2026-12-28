@@ -60,13 +60,15 @@
   cursor: default;
 }
 
-/* Book / Sit down stay in reach while the form scrolls. */
-.fb-phone .fb-knock__bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  padding: 8px 0 2px;
-  background: var(--fb-surface);
+/* The side of the street and his location share a row, so every result fits on the phone without scrolling. */
+.fb-knock__side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fb-knock__side .fb-seg {
+  flex: 1 1 160px;
 }
 
 /* Apartments: progress, buildings and filters sit above the tiles. */

@@ -6,6 +6,7 @@ import type { Tables } from '@fieldbook/core/apply';
 import type { Ctx } from '@fieldbook/core/booking';
 import { callableCallbacks, callbackList, type DueState } from '@fieldbook/core/callbacks';
 import { checkinList } from '@fieldbook/core/checkin';
+import { knockWeek } from '@fieldbook/core/knock';
 import { dayShort, formatDay, formatTime, type ISODate, parseISODate, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import { askAbout } from '@fieldbook/core/facts';
 import { isClient } from '@fieldbook/core/forms';
@@ -153,7 +154,7 @@ export function callsView(data: AppData, now: Date): CallsView {
   const [next, ...rest] = upcoming;
   const stats = dayStats(data.call_attempts, today);
   const set = settingsOf(data.settings);
-  const pace = paceOf(data.call_attempts, data.sales, set.goals, now, set.schedule.days);
+  const pace = paceOf(data.call_attempts, data.sales, set.goals, now, set.schedule.days, knockWeek(data.doors, toISODate(now)).total.booked);
   return {
     today,
     // Which of the three he sees is his choice (Settings, Lists and stats).

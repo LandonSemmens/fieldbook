@@ -66,8 +66,12 @@ export interface DayPlan {
   driveKm: number;
   /** True unless every drive is a real road time. */
   rough: boolean;
-  /** The stop whose time has come. */
+  /** The stop he is at. It stays this one until he marks it, says he is with someone else, or drives on. */
   current: PlannedStop | null;
+  /** Who today is about now: who he is with or driving to, else the next one. */
+  here: PlannedStop | null;
+  /** More than one person it could be right now (two at the same time, or one ran into the next). Empty when there is no question. */
+  couldBe: PlannedStop[];
   /** Minutes the current visit has run past its length. */
   overMin: number;
   /** The next stop he drives to, and when to leave for it. */
@@ -159,17 +163,22 @@ export function planDay(rows: DayRows, now: Date, day: ISODate, opts: DayOptions
   const past = base.filter((s) => s.state !== 'ahead').sort(byTime);
   let ahead = base.filter((s) => s.state === 'ahead');
 
-  // Which one is happening. The latest whose time has come; anything before that was forgotten.
+  // Who he is with. What he said counts first (he drove there, tapped their name, or typed their numbers). Otherwise the
+  // first one whose time has come. The clock alone never moves him on to the next person while this one could still be going.
   let current: PlannedStop | null = null;
   const beginsAt = (s: PlannedStop): number | null => (s.time ? toMinutes(s.time) : s.window ? toMinutes(s.window.end) : null);
+  const opensAt = (s: PlannedStop): number | null => (s.time ? toMinutes(s.time) : s.window ? toMinutes(s.window.start) : null);
+  const over = (s: PlannedStop) => nowMin > beginsAt(s)! + s.appointment.length_min + FORGOTTEN_MINUTES;
+  const said = isToday && routeDay?.heading_id ? (ahead.find((s) => s.id === routeDay.heading_id) ?? null) : null;
   if (isToday) {
     const begun = ahead.filter((s) => (beginsAt(s) ?? Infinity) <= nowMin).sort((a, b) => beginsAt(a)! - beginsAt(b)!);
-    const latest = begun.at(-1);
-    if (latest && nowMin <= beginsAt(latest)! + latest.appointment.length_min + FORGOTTEN_MINUTES) current = latest;
-    for (const s of begun) if (s !== current) s.state = 'unmarked';
+    current = said ? (begun.includes(said) ? said : null) : (begun.find((s) => !over(s)) ?? null);
+    const from = said ?? current;
+    const fromAt = from ? beginsAt(from) : null;
+    // Before the one he is with: it is over, and he never said how it went. After it: they are still waiting on him.
+    for (const s of begun) if (s !== current && (over(s) || (from !== null && (fromAt === null || beginsAt(s)! < fromAt)))) s.state = 'unmarked';
     if (current) current.state = 'now';
-    const settled = begun.filter((s) => s !== current);
-    past.push(...settled);
+    past.push(...begun.filter((s) => s.state === 'unmarked'));
     past.sort(byTime);
     ahead = ahead.filter((s) => s.state === 'ahead');
   }
@@ -180,7 +189,7 @@ export function planDay(rows: DayRows, now: Date, day: ISODate, opts: DayOptions
   const ready = !isToday ? null : fromMinutes(Math.min(Math.max(nowMin, current ? beginsAt(current)! + current.appointment.length_min : 0), 24 * 60 - 1));
 
   const before = past.length + (current ? 1 : 0);
-  const heading = isToday && routeDay?.started_at ? routeDay.heading_id : null;
+  const heading = said?.id ?? null;
   const headed = ahead.some((s) => s.id === heading);
   const legs: LegFn | undefined = legsFrom(roads);
   const route = planRoute({
@@ -211,6 +220,10 @@ export function planDay(rows: DayRows, now: Date, day: ISODate, opts: DayOptions
   });
 
   const next = planned.find((s) => s.appointment.kind !== 'virtual') ?? null;
+  const here = isToday ? (current ?? (said?.state === 'ahead' ? said : next)) : null;
+  // Someone else whose time is here too, or who is booked for the very same time.
+  const open = here ? stops.filter((s) => (s.state === 'ahead' || s.state === 'now') && opensAt(s) !== null && (opensAt(s)! <= nowMin || opensAt(s) === opensAt(here))) : [];
+  const couldBe = open.length > 1 && open.includes(here!) ? [...open].sort((a, b) => opensAt(a)! - opensAt(b)!) : [];
   const leave = isToday && next?.arrival && next.legMin !== null ? toMinutes(next.arrival) - next.legMin : null;
   const settledCount = past.filter((s) => s.state !== 'unmarked').length;
   return {
@@ -224,6 +237,8 @@ export function planDay(rows: DayRows, now: Date, day: ISODate, opts: DayOptions
     driveKm: route.totalKm,
     rough: route.rough,
     current,
+    here,
+    couldBe,
     overMin,
     next,
     leaveBy: leave === null ? null : { time: fromMinutes(leave), inMin: leave - nowMin },
@@ -290,6 +305,13 @@ export function headTo(day: ISODate, appointmentId: string | null, existing: Day
   const changes = emptyChanges();
   const started = existing.routeDays.find((r) => r.day === day)?.started_at;
   routeDayFor(day, existing, ctx, changes, { heading_id: appointmentId, ...(started ? {} : { started_at: ctx.now.toISOString() }) });
+  return changes;
+}
+
+/** "I'm with them": today stays on this person until they are marked, he picks someone else, or he drives on. */
+export function withStop(day: ISODate, appointmentId: string, existing: DayRowsNow, ctx: Ctx): ChangeSet {
+  const changes = emptyChanges();
+  routeDayFor(day, existing, ctx, changes, { heading_id: appointmentId });
   return changes;
 }
 

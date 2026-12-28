@@ -1,6 +1,6 @@
 /** Turns a tap on a widget, the live card or a Control Center button into the right screen. */
 import { parseTimestamp, toISODate } from '@fieldbook/core/dates';
-import { headTo } from '@fieldbook/core/day-plan';
+import { headTo, withStop } from '@fieldbook/core/day-plan';
 import { goTo } from '@fieldbook/core/directions';
 import { type Door, type Place } from '@fieldbook/core/schema';
 import { nextOpenDoor, type PlaceHit } from '@fieldbook/core/knock';
@@ -107,7 +107,7 @@ export function useOpens(tools: Tools): void {
           const today = plan();
           const stop = (to.to === 'directions' && today.stops.find((s) => s.id === to.id)) || today.next;
           if (!stop) return onBegin({ tab: 'field', said: 'Nothing is left to drive to today.' });
-          if (to.to === 'start-route' || (today.started && stop.state === 'ahead')) live.apply(headTo(today.day, stop.id, existingOf(data), makeCtx(data, now)));
+          if (to.to === 'start-route' || stop.state === 'ahead') live.apply((to.to === 'start-route' || today.started ? headTo : withStop)(today.day, stop.id, existingOf(data), makeCtx(data, now)));
           droveOff();
           onBegin({ tab: 'field' });
           if (to.to === 'start-route') return;

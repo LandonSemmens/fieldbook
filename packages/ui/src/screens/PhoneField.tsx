@@ -27,8 +27,7 @@ export function PhoneField({ data, now, live, onOpen, onTexts, onTry, startStop 
       bar={view.rows.length ? <FieldBar view={view} data={data} now={now} live={live} onLeft={() => setMarked(null)} onMap={f.openMap} /> : undefined}
     >
       <DaySwitch day={day} today={f.today} days={f.days} onPick={f.pickDay} />
-      {onTexts ? <TextsLine data={data} now={now} onOpen={onTexts} /> : null}
-      <FieldList view={view} data={data} now={now} live={live} onStop={f.openStop} onGap={onTry} here={{ layout: 'phone', marked, onMarked: setMarked, onPerson: onOpen, onPin: f.openPin }} />
+      <FieldList view={view} data={data} now={now} live={live} onStop={f.openStop} onGap={onTry} after={onTexts ? <TextsLine data={data} now={now} onOpen={onTexts} /> : null} here={{ layout: 'phone', marked, onMarked: setMarked, onPerson: onOpen, onPin: f.openPin }} />
     </PhoneScreen>
   );
 }

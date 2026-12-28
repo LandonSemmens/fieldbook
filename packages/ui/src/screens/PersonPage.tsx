@@ -6,7 +6,7 @@ import { addFact } from '@fieldbook/core/facts';
 import { addForm } from '@fieldbook/core/forms';
 import { cancelCallback, editAppointment, editCallback, editFact, editPerson, personPatch, setCallbackFor, setOffList } from '@fieldbook/core/person-edit';
 import { cancelAppointment } from '@fieldbook/core/appointments';
-import { bringBackPerson, canDelete, type Deleted, deletePerson } from '@fieldbook/core/person-delete';
+import { bringBackPerson, canDelete, deletePerson } from '@fieldbook/core/person-delete';
 import { FACT_KINDS, LEAD_TYPES, type Appointment, type Callback, type Fact, type FactKind, type Lead, type LeadType } from '@fieldbook/core/schema';
 import { undoFact } from '@fieldbook/core/facts';
 import { type ReactNode, useId, useMemo, useState } from 'react';
@@ -19,6 +19,7 @@ import { TeamDncNote } from '../team/context';
 import { type AppData, makeCtx } from '../data';
 import type { LiveData } from '../live';
 import { bookingLine, callbackLine, FACT_KIND_WORDS, personPage, type PersonPageView } from '../person';
+import { setGone, useGone } from '../personUndo';
 import { SheetFrame } from '../sheet/Frame';
 import { directionsUrl } from '@fieldbook/core/settings';
 import { useSettings } from '../settings';
@@ -60,7 +61,7 @@ export function useSaver(data: AppData, live: Pick<LiveData, 'apply' | 'update'>
   return { last, problem, save, undo, clear: () => setProblem(null) };
 }
 
-type Editing = { kind: 'details' } | { kind: 'booking'; id: string } | { kind: 'callback'; id: string | 'new' } | { kind: 'fact'; id: string | 'new' } | null;
+type Editing = { kind: 'details' } | { kind: 'note' } | { kind: 'booking'; id: string } | { kind: 'callback'; id: string | 'new' } | { kind: 'fact'; id: string | 'new' } | null;
 
 /** One person, with everything on it editable (board: PhonePerson2). Every save has an Undo. */
 export function PersonPage({
@@ -87,7 +88,8 @@ export function PersonPage({
   const view = useMemo(() => personPage(data, leadId, now), [data, leadId, now]);
   const [editing, setEditing] = useState<Editing>(null);
   const { last, problem, save, undo, clear } = useSaver(data, live);
-  const [deleted, setDeleted] = useState<{ name: string; what: Deleted } | null>(null);
+  const gone = useGone();
+  const deleted = gone?.id === leadId ? gone : null;
   const today = toISODate(now);
   const ctx = () => makeCtx(data, now);
   const existing = () => ({ appointments: data.appointments, callbacks: data.callbacks, routeDays: data.route_days, routeStops: data.route_stops });
@@ -96,8 +98,8 @@ export function PersonPage({
     return (
       <SheetFrame layout={layout} title="Deleted" sub={`${deleted.name} is gone, with their calls, bookings and notes.`} backLabel={backLabel} onBack={onBack}>
         <div role="status" className="fb-result fb-result--ok fb-person__saved">
-          <span>Changed your mind? You can undo this until you leave this page.</span>
-          <Button onClick={() => (live.update((d) => bringBackPerson(d, deleted.what)), setDeleted(null))}>Undo</Button>
+          <span>Changed your mind? Undo brings everything back.</span>
+          <Button onClick={() => (live.update((d) => bringBackPerson(d, deleted.what)), setGone(null))}>Undo</Button>
         </div>
       </SheetFrame>
     );
@@ -166,7 +168,16 @@ export function PersonPage({
             onSave={(edit) => done('details', () => editPerson(lead, edit, existing(), ctx()))}
           />
         ) : (
-          <Details lead={lead} sentBy={view.sentBy} sent={view.sent} onOpen={onOpen} />
+          <>
+            <Details lead={lead} sentBy={view.sentBy} sent={view.sent} onOpen={onOpen} />
+            {editing?.kind === 'note' ? (
+              <NoteForm onCancel={() => (clear(), setEditing(null))} onSave={(text) => done('your note', () => editPerson(lead, { notes: [lead.notes, text.trim()].filter(Boolean).join('\n') }, existing(), ctx()))} />
+            ) : (
+              <Button style={{ alignSelf: 'flex-start' }} onClick={() => (clear(), setEditing({ kind: 'note' }))}>
+                Add a note
+              </Button>
+            )}
+          </>
         )}
 
         <Section title="Booked and callbacks" action={<Button onClick={() => (clear(), setEditing({ kind: 'callback', id: 'new' }))}>Add a callback</Button>}>
@@ -284,7 +295,7 @@ export function PersonPage({
                 <SureButton
                   sure={`Tap again to delete ${lead.name.split(' ')[0]}`}
                   onSure={() => {
-                    setDeleted({ name: lead.name, what: deletePerson(data, lead.id).deleted });
+                    setGone({ id: lead.id, name: lead.name, what: deletePerson(data, lead.id).deleted });
                     live.update((d) => (d.leads.some((l) => l.id === lead.id) ? deletePerson(d, lead.id).data : d));
                   }}
                 >
@@ -293,22 +304,19 @@ export function PersonPage({
               ) : null}
             </div>
           </div>
-          {(lead.do_not_call || lead.do_not_contact) && view.bookings.length ? <p className="fb-said">They still have a booking. It stays until you cancel it below.</p> : null}
+          {(lead.do_not_call || lead.do_not_contact) && view.bookings.length ? <p className="fb-said">They still have a booking. It stays until you take it off, under “Booked and callbacks”.</p> : null}
         </Section>
 
-        <div className="fb-row fb-person__foot">
-          {view.client ? (
-            <>
+        {view.client ? (
+          <div className="fb-row fb-person__foot">
               <Button disabled={view.hasCodForm} onClick={() => save('COD form to sign, on today’s list', () => addForm('cod', { lead, day: today }, data.sales, existing(), ctx()))}>
                 {view.hasCodForm ? 'COD form is on the list' : 'COD letter came'}
               </Button>
               <Button disabled={view.hasOpaiForm} onClick={() => save('OPAI form to sign, on today’s list', () => addForm('opai', { lead, day: today }, data.sales, existing(), ctx()))}>
                 {view.hasOpaiForm ? 'OPAI form is on the list' : 'OPAI form to sign'}
               </Button>
-            </>
-          ) : null}
-          <Button onClick={() => (clear(), setEditing({ kind: 'details' }))}>Add a note</Button>
-        </div>
+          </div>
+        ) : null}
       </div>
     </SheetFrame>
   );
@@ -431,6 +439,25 @@ function Box({ label, children }: { label: string; children: ReactNode }) {
       <span className="fb-field-label">{label}</span>
       {children}
     </label>
+  );
+}
+
+/** One box and Save. What is already there stays, and this goes under it. */
+function NoteForm({ onSave, onCancel }: { onSave: (text: string) => void; onCancel: () => void }) {
+  const [text, setText] = useState('');
+  return (
+    <form className="fb-card fb-stack" aria-label="Add a note" onSubmit={(e) => (e.preventDefault(), onSave(text))}>
+      <Box label="Your note">
+        {/* eslint-disable-next-line jsx-a11y/no-autofocus -- he just asked for it */}
+        <textarea className="fb-field" rows={3} autoFocus value={text} onChange={(e) => setText(e.target.value)} />
+      </Box>
+      <div className="fb-row">
+        <Button onClick={onCancel}>Cancel</Button>
+        <Button type="submit" variant="action" disabled={!text.trim()}>
+          Save
+        </Button>
+      </div>
+    </form>
   );
 }
 

@@ -13,13 +13,14 @@ export interface RecorderState {
 
 /**
  * The PC recorder's state (Call Review). On the phone it only mirrors the PC.
- * Recording: red dot + word + time + You (blue) / Them (amber) levels. Idle: grey dot, "Not recording".
+ * Recording: red dot + word + time + You (blue) / Them (amber) levels. Idle: grey dot, "Not recording" on the PC,
+ * which is the one that records. The phone shows where his work is instead.
  */
 export const RecorderPill = memo(function RecorderPill({ state, layout }: { state: RecorderState; layout: 'desktop' | 'phone' }) {
   const phone = layout === 'phone';
   const sync = useSyncState();
   // Nothing to say about recording, and something of his needs him: that comes first.
-  if (!state.recording && sync?.is === 'problem') return <SavedPill device={phone ? 'phone' : 'PC'} />;
+  if (!state.recording && (phone || sync?.is === 'problem')) return <SavedPill device={phone ? 'phone' : 'PC'} />;
   return (
     <span className={phone ? 'fb-pill fb-pill--phone' : 'fb-pill'} role="status">
       <span className={state.recording ? 'fb-pill__dot fb-pill__dot--on' : 'fb-pill__dot'} />

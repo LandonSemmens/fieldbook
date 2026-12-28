@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyChanges, emptyTables, filledRow, revertChanges, type Tables } from '../src/apply';
 import { type Ctx, recordVisit } from '../src/booking';
-import { headTo, holdStop, keepRoads, onDay, planDay, unmarkedBefore, wayAhead } from '../src/day-plan';
+import { headTo, holdStop, keepRoads, onDay, planDay, unmarkedBefore, wayAhead, withStop } from '../src/day-plan';
 import { addForm } from '../src/forms';
 import { type LatLng, type RouteInput, planRoute } from '../src/route';
 import type { Appointment, Lead } from '../src/schema';
@@ -180,4 +180,45 @@ it('the line on the map starts where he is and follows the stops ahead', () => {
   const t = day([lead('a', spot(1)), lead('b', spot(2))], [appt('a', { exact_time: '13:00' }), appt('b', { exact_time: '16:00' })]);
   expect(wayAhead(planDay(t, at('09:00'), DAY, { start: START }))).toEqual([START, spot(1), spot(2)]);
   expect(wayAhead(planDay(t, at('13:10'), DAY, { start: START }))).toEqual([spot(1), spot(2)]);
+});
+
+describe('who he is with', () => {
+  const two = (b: string) => day([lead('a', spot(1)), lead('b', spot(2))], [appt('a', { exact_time: '16:00' }), appt('b', { exact_time: b })]);
+
+  it('stays on the visit he is in when the next one’s time comes', () => {
+    const t = two('16:30');
+    const p = planDay(t, at('16:31'), DAY, { start: START });
+    expect([p.current?.id, p.here?.id]).toEqual(['a-a', 'a-a']);
+    expect(p.stops.map((s) => s.state)).toEqual(['now', 'ahead']);
+    expect(p.couldBe.map((s) => s.id)).toEqual(['a-a', 'a-b']);
+  });
+  it('asks when two are at the same time, skips neither, and does what he says', () => {
+    const t = two('16:00');
+    const before = planDay(t, at('15:30'), DAY, { start: START });
+    expect(before.couldBe).toHaveLength(2);
+    const p = planDay(t, at('16:01'), DAY, { start: START });
+    expect(p.stops.map((s) => s.state)).not.toContain('unmarked');
+    const said = applyChanges(t, withStop(DAY, 'a-b', existing(t), ctx(at('16:01'))));
+    const q = planDay(said, at('16:05'), DAY, { start: START });
+    expect(q.current?.id).toBe('a-b');
+    expect(q.stops.find((s) => s.id === 'a-a')!.state).toBe('ahead');
+    // Picking someone does not start the route.
+    expect(q.started).toBeFalsy();
+  });
+  it('goes to the other one once the first is marked', () => {
+    const t = applyChanges(two('16:00'), withStop(DAY, 'a-b', existing(two('16:00')), ctx(at('16:01'))));
+    const done = applyChanges(t, recordVisit({ lead: t.leads[1]!, appointment: t.appointments[1]!, outcome: 'closed' }, existing(t), ctx(at('16:40'))));
+    const p = planDay(done, at('16:41'), DAY, { start: START });
+    expect([p.here?.id, p.couldBe]).toEqual(['a-a', []]);
+  });
+  it('driving on leaves the last one waiting for an outcome', () => {
+    const t = two('17:30');
+    const left = applyChanges(t, headTo(DAY, 'a-b', existing(t), ctx(at('16:50'))));
+    const p = planDay(left, at('16:51'), DAY, { start: START });
+    expect([p.here?.id, p.stops.find((s) => s.id === 'a-a')!.state]).toEqual(['a-b', 'unmarked']);
+  });
+  it('has nobody there on another day', () => {
+    const t = two('16:30');
+    expect(planDay(t, at('16:31', '2027-01-13'), DAY, { start: START }).here).toBeNull();
+  });
 });

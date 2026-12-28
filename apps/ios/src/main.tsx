@@ -7,7 +7,9 @@ import { PhoneApp } from '@fieldbook/ui/screens/PhoneApp';
 import type { MoreItem } from '@fieldbook/ui/screens/PhoneMore';
 import { connectShell } from '@fieldbook/ui/theme';
 import { clockFromAddress } from '@fieldbook/ui/useNow';
-import { lazy, StrictMode, Suspense } from 'react';
+import { Button } from '@fieldbook/ui/components/Button';
+import { Segments } from '@fieldbook/ui/components/Segments';
+import { lazy, StrictMode, Suspense, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { phoneCallers } from './callers';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -27,47 +29,46 @@ const DeviceTests = lazy(() => import('./DeviceTests'));
 const WidgetsPage = lazy(() => import('./WidgetsPage'));
 const CallersPage = lazy(() => import('./CallersPage'));
 
+/** Both need the iPhone's own extensions, which only an install through SideStore has. LiveContainer can't run them. */
+function Outside() {
+  const [show, setShow] = useState<'widgets' | 'callers'>('widgets');
+  return (
+    <>
+      <p className="fb-muted fb-phone__small" style={{ margin: 0 }}>These only work when Fieldbook is installed with SideStore. Opened inside LiveContainer, nothing shows.</p>
+      <Segments label="Which one" value={show} onChange={setShow} options={[{ id: 'widgets', label: 'Widgets' }, { id: 'callers', label: 'Who’s calling' }]} />
+      <Suspense fallback={loading}>{show === 'widgets' ? <WidgetsPage /> : <CallersPage />}</Suspense>
+    </>
+  );
+}
+/** The newest version, and under it the checks for when something on this phone seems off. */
+function Updates() {
+  const [tests, setTests] = useState(false);
+  return (
+    <>
+      <UpdatesPage />
+      <Button style={{ alignSelf: 'flex-start' }} aria-expanded={tests} onClick={() => setTests(!tests)}>
+        {tests ? 'Close' : 'Test this phone'}
+      </Button>
+      {tests ? <Suspense fallback={loading}><DeviceTests /></Suspense> : null}
+    </>
+  );
+}
+
 const loading = <div className="fb-muted">Loading…</div>;
 const PHONE_ITEMS: MoreItem[] = [
   {
     id: 'widgets',
-    label: 'Widgets and live card',
-    hint: 'Lock Screen and Dynamic Island',
+    label: 'Widgets and caller names',
+    hint: 'Not when opened in LiveContainer',
     icon: 'widgets',
-    render: () => (
-      <Suspense fallback={loading}>
-        <WidgetsPage />
-      </Suspense>
-    ),
-  },
-  {
-    id: 'callers',
-    label: 'Who’s calling',
-    hint: 'A name when they call you',
-    icon: 'phone',
-    render: () => (
-      <Suspense fallback={loading}>
-        <CallersPage />
-      </Suspense>
-    ),
+    render: () => <Outside />,
   },
   {
     id: 'updates',
     label: 'App updates',
     hint: updateHint(),
     icon: 'check',
-    render: () => <UpdatesPage />,
-  },
-  {
-    id: 'tests',
-    label: 'Device tests',
-    hint: 'Reminders and Apple Intelligence',
-    icon: 'check',
-    render: () => (
-      <Suspense fallback={loading}>
-        <DeviceTests />
-      </Suspense>
-    ),
+    render: () => <Updates />,
   },
 ];
 

@@ -27,6 +27,8 @@ export function paceOf(
   goals: { on: boolean; booked: number; signed: number },
   now: Date,
   workDays: readonly number[],
+  /** Booked at doors this week. They count toward the goal, not toward calls per booking. */
+  atDoors = 0,
 ): Pace | null {
   if (!goals.on || (!goals.booked && !goals.signed)) return null;
   const today = toISODate(now);
@@ -38,7 +40,8 @@ export function paceOf(
   const signed = sales.filter((s) => s.kind === 'new' && day(s.at) >= from && day(s.at) < today).length;
   const dialsPerBooked = past.length / booked;
   const bookedPerSigned = signed >= ENOUGH_SIGNED ? booked / signed : null;
-  const week = myWeek(attempts, sales, today);
+  const mine = myWeek(attempts, sales, today);
+  const week = { ...mine, booked: mine.booked + atDoors };
   const forSigned = goals.signed && bookedPerSigned ? Math.ceil(goals.signed * bookedPerSigned) : 0;
   // The goal that asks for more of him decides.
   const target = Math.max(goals.booked, forSigned);
