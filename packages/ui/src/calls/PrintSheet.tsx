@@ -1,10 +1,11 @@
-import { type PrintRow, rowHeight } from '@fieldbook/core/printsheet';
+import { rowHeight } from '@fieldbook/core/printsheet';
+import { SHEET_COLS, SHEET_HEADS, type SheetPage } from '@fieldbook/core/sheet-pdf';
 import { memo } from 'react';
 import './calls.css';
 
 /** The widths of the paper's columns. The line and the live sheet use them too. */
-export const COLS = ['12%', '16.5%', '18.5%', '14.5%', '15%', '23.5%'] as const;
-const HEADS = ['Time', 'Name', 'Address', 'Phone', 'Sponsor', 'Notes'] as const;
+export const COLS = SHEET_COLS.map((w) => `${w}%`);
+const HEADS = SHEET_HEADS;
 
 /**
  * The end-of-day sheet, exactly like his paper (approved boards PrintSheet and
@@ -14,7 +15,7 @@ const HEADS = ['Time', 'Name', 'Address', 'Phone', 'Sponsor', 'Notes'] as const;
  * request, 2026-12-22); the paper has only "Your why" there.
  * Always black on white, whatever the app's theme is.
  */
-export const PrintSheet = memo(function PrintSheet({ rows, dateLine, madeLine, name, why }: { rows: readonly PrintRow[]; dateLine: string; madeLine: string; name: string; why: string }) {
+export const PrintSheet = memo(function PrintSheet({ rows, dateLine, madeLine, name, why }: SheetPage) {
   const h = rowHeight(rows.length);
   return (
     <div className="fb-print fb-c-page">

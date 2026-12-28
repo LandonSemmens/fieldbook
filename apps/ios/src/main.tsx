@@ -1,6 +1,7 @@
 import '@fieldbook/ui/fonts';
 import '@fieldbook/ui/fieldbook.css';
 import { Capacitor } from '@capacitor/core';
+import { connectSheetFile } from '@fieldbook/ui/calls/printer';
 import { Start } from '@fieldbook/ui/online/Start';
 import { PhoneApp } from '@fieldbook/ui/screens/PhoneApp';
 import type { MoreItem } from '@fieldbook/ui/screens/PhoneMore';
@@ -79,6 +80,7 @@ if (!native && new URLSearchParams(location.search).has('frame')) {
 }
 
 void markBundleHealthy();
+if (native) connectSheetFile((name, text) => phoneDevice(false).giveFile(name, text, 'application/pdf'));
 if (native) connectShell((theme) => void FieldbookLive.setTheme({ theme }).catch(() => {}));
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));

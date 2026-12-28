@@ -38,10 +38,11 @@ export function PrintPage({ data, now, layout }: { data: AppData; now: Date; lay
   const blank = fill === 'blank';
   const rows = useMemo(() => sheetRows(day, data.appointments, leadsById, { blank, schedule }), [day, data.appointments, leadsById, blank, schedule]);
   const meta = sheetMeta(day, rows, blank, today);
-  const sheet = <PrintSheet rows={rows} dateLine={meta.dateLine} madeLine={meta.madeLine} name={name.trim()} why={why} />;
+  const page = { rows, dateLine: meta.dateLine, madeLine: meta.madeLine, name: name.trim(), why };
+  const sheet = <PrintSheet {...page} />;
   const phone = layout === 'phone';
 
-  const print = () => printPages();
+  const print = () => printPages([page]);
   // The page that goes to the printer lives outside the app, so nothing else can print with it.
   const [host] = useState(() => (typeof document === 'undefined' ? null : document.createElement('div')));
   useEffect(() => {
@@ -95,16 +96,11 @@ export function PrintPage({ data, now, layout }: { data: AppData; now: Date; lay
         <input id={whyId} className="fb-field" value={why} onChange={(e) => setWhy(e.target.value)} onBlur={keepWhy} placeholder="Kept in Settings" autoComplete="off" />
       </div>
       <div className={phone ? 'fb-row fb-c-printbtns' : 'fb-row'}>
-        {phone ? (
-          <Button style={{ flex: 1 }} onClick={print}>
-            <Icon name="print" /> Print
-          </Button>
-        ) : null}
         <Button variant="action" style={{ flex: 1.3 }} onClick={print}>
-          <Icon name="print" /> {phone ? 'Save or share PDF' : 'Print or save as PDF'}
+          <Icon name="print" /> {phone ? 'Print or share' : 'Print or save as PDF'}
         </Button>
       </div>
-      <div className="fb-muted fb-small">{phone ? 'This opens the print sheet. Choose Save to Files, AirDrop or a printer.' : 'In the print window, pick "Save as PDF" or your printer. Turn headers and footers off.'}</div>
+      <div className="fb-muted fb-small">{phone ? 'Pick Print, Messages, Mail or Save to Files from the list.' : 'In the print window, pick "Save as PDF" or your printer. Turn headers and footers off.'}</div>
       {host ? createPortal(sheet, host) : null}
     </div>
   );

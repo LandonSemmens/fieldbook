@@ -1,6 +1,7 @@
 /** Getting a day sheet to the printer: one press, one page for each day. */
 import { type ISODate, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import { sheetMeta, sheetRows } from '@fieldbook/core/printsheet';
+import type { SheetPage } from '@fieldbook/core/sheet-pdf';
 import { peopleOn } from '@fieldbook/core/call-line';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -70,17 +71,14 @@ export function usePrintDays(data: AppData, now: Date): (days: readonly ISODate[
       made.current = mine;
       const name = (settings.printed.name || legacy('name') || me || myName(data)).trim();
       const why = settings.printed.why || legacy('why');
-      flushSync(() =>
-        root.render(
-          days.map((day) => {
-            const rows = sheetRows(day, data.appointments, leads, { schedule });
-            const meta = sheetMeta(day, rows, false, toISODate(now));
-            return <PrintSheet key={day} rows={rows} dateLine={meta.dateLine} madeLine={meta.madeLine} name={name} why={why} />;
-          }),
-        ),
-      );
-      // The pages stay until the print window is done with them. (On iPhone, print() comes back before the sheet is even up.)
-      printPages(() => made.current === mine && clear(mine));
+      const pages = days.map((day): SheetPage => {
+        const rows = sheetRows(day, data.appointments, leads, { schedule });
+        const { dateLine, madeLine } = sheetMeta(day, rows, false, toISODate(now));
+        return { rows, dateLine, madeLine, name, why };
+      });
+      flushSync(() => root.render(pages.map((p) => <PrintSheet key={p.dateLine} {...p} />)));
+      // The pages stay until the print window is done with them. (In Safari, print() comes back before the sheet is even up.)
+      printPages(pages, () => made.current === mine && clear(mine));
     },
     [clear],
   );

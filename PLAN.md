@@ -404,6 +404,7 @@ He asked for Settings to be organized better. Nothing is folded away now: **Your
 
 - **Move and ✕ on every row** of the day sheet, PC and phone. Move, then the new time, on that day or another. On the PC a row can also be dragged. Someone typed but not saved has **Add** and **✕**. Undo for all of it, no questions first. The buttons sit beside the paper and never print.
 - **The phone's sheet** (`calls/PhoneSheet.tsx`) is no longer the paper shrunk: each time is a heading with its people under it, large type, nothing off the side. What prints is still his paper.
+- **Print or share on the iPhone** (0.5.1) makes a PDF of that paper (`core/sheet-pdf.ts`) and opens iPhone's share list, because an app there has no print window. NOT proven on a real iPhone.
 - **Booking someone who is already on a sheet** moves them there, with **Keep both times** beside Undo. Their booking shows as soon as they are on the line.
 - **Text them the time**: after a booking or a move, one tap opens Messages with his own words for it (Settings, Texts for tomorrow). It never sends by itself.
 - **They cancelled** on a stop takes them off the day. A person's page has what is booked at the top, with Move and Take off.
