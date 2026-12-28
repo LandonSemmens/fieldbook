@@ -17,6 +17,8 @@ export interface Notice {
   undoLabel?: string;
   /** One more thing he may mean, said quietly after Undo. */
   more?: { label: string; run: () => void };
+  /** The likely next thing, in another app (a text with the time in it). */
+  link?: { label: string; href: string };
 }
 
 export interface LineState {
@@ -30,6 +32,8 @@ export interface LineState {
   extra: ISODate | null;
   /** Someone new was started with nothing typed yet (the phone's blank call screen). */
   open: boolean;
+  /** The booking he is moving on the sheet, waiting for its new time. */
+  moving: string | null;
 }
 
 export interface LineStore {
@@ -57,7 +61,7 @@ function read(ownerId: string): CallLine {
 }
 
 function make(ownerId: string): LineStore {
-  let state: LineState = { line: read(ownerId), notice: null, problem: null, active: null, extra: null, open: false };
+  let state: LineState = { line: read(ownerId), notice: null, problem: null, active: null, extra: null, open: false, moving: null };
   const heard = new Set<() => void>();
   return {
     get: () => state,

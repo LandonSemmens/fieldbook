@@ -3,6 +3,7 @@
  * the way there, and how it went. An outcome is saved on the tap. What comes
  * next shows after it, and Undo takes all of it back.
  */
+import { cancelAppointment } from '@fieldbook/core/appointments';
 import { isForm, recordVisit } from '@fieldbook/core/booking';
 import { canCall } from '@fieldbook/core/calls';
 import { checkinDate } from '@fieldbook/core/checkin';
@@ -12,7 +13,7 @@ import { editAppointment } from '@fieldbook/core/person-edit';
 import type { Appointment, Lead, VisitOutcome } from '@fieldbook/core/schema';
 import { buildMessage, templateFor } from '@fieldbook/core/messages';
 import { type ExtraOutcome, outcomeName } from '@fieldbook/core/settings';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { Icon, type IconName } from '../components/icons';
 import { type AppData, makeCtx } from '../data';
@@ -121,6 +122,13 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
   /** One of his own buttons, waiting for "did you meet them?". */
   const [asking, setAsking] = useState<ExtraOutcome | null>(null);
 
+  // The buttons he pressed go away with the press: what was saved, and its Undo, come into sight.
+  const status = useRef<HTMLDivElement>(null);
+  const saved = Boolean(inline && work.label);
+  useEffect(() => {
+    if (saved) status.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [saved]);
+
   const stop = plan.stops.find((s) => s.id === a.id) ?? null;
   const today = toISODate(now);
   const ctx = () => makeCtx(data, now);
@@ -153,6 +161,10 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
     if ('day' in m) {
       if (work.save(`moved to ${formatDay(m.day)}`, () => editAppointment(a, { day: m.day }, existingOf(data), ctx()))) setMoving(false);
     } else if (work.save(outcomeName(settings.outcomes, 'reschedule'), () => recordVisit({ lead, appointment: a, outcome: 'reschedule', met: m.met, next: m.next }, existingOf(data), ctx()))) setMoving(false);
+  };
+  /** They called it off: gone from the day, and Undo is right there. */
+  const cancel = () => {
+    if (work.save('off your day', () => cancelAppointment(a, existingOf(data), ctx()))) inline?.marked();
   };
   const pick = (c: Choice) => {
     work.clear();
@@ -198,7 +210,7 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
   const copyWord = copyWords(copied) ?? (copied?.copied ? 'Message copied.' : null);
   const body = (
       <div className="fb-f-page">
-        <div role="status" className="fb-f-status">
+        <div role="status" className="fb-f-status" ref={status}>
           {work.problem ? <div className="fb-result fb-result--bad">{work.problem}</div> : null}
           {work.label && !work.problem ? (
             <div className="fb-result fb-result--ok fb-f-saved">
@@ -258,6 +270,15 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
                   </span>
                 </button>
               ))}
+              {isForm(a.kind) ? null : (
+                <button type="button" className="fb-f-out" onClick={cancel}>
+                  <Icon name="close" size={24} />
+                  <span>
+                    <b>They cancelled</b>
+                    <span className="fb-f-out__hint">Takes them off the day</span>
+                  </span>
+                </button>
+              )}
             </div>
             {asking ? (
               <div className="fb-card fb-stack" role="group" aria-label={`${asking.label}: did you meet them?`}>
@@ -272,10 +293,16 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
             ) : null}
           </section>
         ) : (
-          <Button onClick={() => (work.clear(), setMoving(true))}>
-            <Icon name="day" />
-            {isForm(a.kind) ? 'Move to another day' : 'Reschedule'}
-          </Button>
+          <div className="fb-row">
+            <Button style={{ flex: 1 }} onClick={() => (work.clear(), setMoving(true))}>
+              <Icon name="day" />
+              {isForm(a.kind) ? 'Move to another day' : 'Move'}
+            </Button>
+            <Button style={{ flex: 1 }} onClick={cancel}>
+              <Icon name="close" />
+              {isForm(a.kind) ? 'Take it off' : 'They cancelled'}
+            </Button>
+          </div>
         )}
 
         {!inline && !over && stop?.state === 'ahead' && !stop.time && drives && plan.stops.length > 1 ? (
@@ -313,6 +340,7 @@ const dayAndTime = (day: ISODate, time: string | null) => `${formatDay(day)}${ti
 
 /** What the tap set in motion, in one line. */
 export function nextWords(a: Appointment, lead: Lead, outcome: VisitOutcome | null, data: Pick<AppData, 'appointments' | 'callbacks'>): string {
+  if (a.status === 'cancelled') return 'Their page still has everything.';
   if (outcome === 'closed') {
     const on = checkinDate(lead);
     return on ? `Now a client. 1-year check-in set for ${formatDay(on)}, ${on.slice(0, 4)}.` : 'Now a client.';

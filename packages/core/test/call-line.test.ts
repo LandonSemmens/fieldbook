@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyChanges, revertChanges } from '../src/apply';
 import type { ExistingStops } from '../src/appointments';
 import { type Ctx, RuleError } from '../src/booking';
-import { aim, BLANK_LINE, type CallLine, cellText, editCell, finishLine, type Landing, lineEmpty, lineFor, liveSheet, openTimes, penPhone, readSponsor, readWhen, takeOff, whenText } from '../src/call-line';
+import { aim, BLANK_LINE, bookingsAhead, type CallLine, cellText, editCell, finishLine, type Landing, lineEmpty, lineFor, liveSheet, openTimes, penPhone, readSponsor, readWhen, takeOff, whenText } from '../src/call-line';
 import { sheetRows } from '../src/printsheet';
 import type { Appointment, Lead } from '../src/schema';
 import { buildSeed } from '../src/seed';
@@ -239,4 +239,14 @@ it('small readings', () => {
   expect(readSponsor('Kim Fuller, sister · Pos')).toEqual({ sponsor: 'Kim Fuller, sister', possible: true });
   expect(lineEmpty(BLANK_LINE)).toBe(true);
   expect(lineEmpty({ ...BLANK_LINE, notes: 'x' })).toBe(false);
+});
+
+describe('who is already booked', () => {
+  const a = (over: object) => ({ lead_id: 'x', status: 'booked', kind: 'visit', day: TUE, slot: '17:00', exact_time: null, ...over }) as unknown as Appointment;
+  it('counts only visits still to come, soonest first', () => {
+    const list = [a({ day: THU }), a({}), a({ status: 'cancelled' }), a({ kind: 'cod' }), a({ lead_id: 'y' }), a({ day: TODAY, slot: '12:00' }), a({ day: '2027-01-08' })];
+    expect(bookingsAhead('x', list, now).map((b) => b.day)).toEqual([TUE, THU]);
+    expect(bookingsAhead(null, list, now)).toEqual([]);
+    expect(bookingsAhead('x', [a({ day: TODAY, slot: '15:00' })], now)).toHaveLength(1);
+  });
 });

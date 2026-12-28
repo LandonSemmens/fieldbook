@@ -94,6 +94,11 @@ export function LineBar({ desk, data, boxes, pressing, onScripts, onPerson }: { 
           ) : (
             <Who desk={desk} data={data} onPerson={onPerson} />
           )}
+          {!desk.empty && (desk.problem || (desk.target.kind === 'say' && line.time.trim())) ? (
+            <button type="button" className="fb-l__link fb-l__link--quiet" onClick={desk.clear}>
+              Clear
+            </button>
+          ) : null}
         </div>
         {calling ? <CallBackDays desk={desk} /> : <Outcomes desk={desk} pressing={pressing} />}
       </div>
@@ -157,13 +162,24 @@ const times = (n: number) => (n === 1 ? 'Called once' : `Called ${n} times`);
 
 /** One line: how often he called, how it ended, what to ask about. And who else it could be. */
 export function Who({ desk, data, onPerson }: { desk: Desk; data: AppData; onPerson?: (leadId: string) => void }) {
-  const { line, person, before } = desk;
+  const { line, person, before, ahead } = desk;
   const others = before?.people.filter((p) => !(p.kind === 'lead' && p.id === line.leadId)) ?? [];
   const named = !line.leadId && !before ? findPeople(data, line.name.trim().length > 2 ? line.name : '', 3) : [];
   const last = before?.last;
   return (
     <>
       {before?.stop || person.doNotCall ? <span className="fb-l__stop">{before?.stop === 'contact' ? 'Do not contact.' : 'Do not call. A visit is fine.'}</span> : null}
+      {ahead ? (
+        <span className="fb-l__booked">
+          <b>
+            Booked {formatDay(ahead.day)}
+            {ahead.exact_time || ahead.slot ? `, ${formatTime((ahead.exact_time ?? ahead.slot)!)}` : ''}.
+          </b>{' '}
+          <button type="button" className="fb-l__link" onClick={() => desk.off(ahead.id)}>
+            Take them off
+          </button>
+        </span>
+      ) : null}
       {line.leadId ? (
         <>
           {person.callNo ? <b>{person.callNo}.</b> : null}

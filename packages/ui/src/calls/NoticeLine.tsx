@@ -17,6 +17,11 @@ export const NoticeLine = forwardRef<HTMLDivElement, { desk: Pick<Desk, 'notice'
               {notice.undoLabel ?? 'Undo'}
             </button>
           ) : null}
+          {notice.link ? (
+            <a className="fb-l__link" href={notice.link.href}>
+              {notice.link.label}
+            </a>
+          ) : null}
           {notice.more ? (
             <button type="button" className="fb-l__link fb-l__link--quiet" onClick={notice.more.run}>
               {notice.more.label}

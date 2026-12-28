@@ -19,7 +19,7 @@ For agents. One page, no tech. Fieldbook keeps your day on one screen: who to ca
 3. They pick a time? **Tap that time.** It says "Dana is on Friday's sheet, 4 pm", with **Undo** right there. That is the whole booking.
 4. An odd time? Tap **Another time** and type it the way you'd say it, like `sat 9:15`. It reads it back to you before it books.
 5. No time yet? Set a **callback** instead. Nobody goes on a day without a time that was picked.
-6. **The sheet** (bottom of Calls) shows your day sheet. **Print or share** it when you want paper.
+6. **The sheet** (bottom of Calls) shows your day sheet: each time, and who is in it. **Move**, then the new time, moves someone. **✕** takes them off. Tap a name to fix anything about them. Undo is always there. **Print or share** it when you want paper.
 
 If the clock says it's early or late, Fieldbook asks "Call anyway?" before it dials. Say **Not now** and it doesn't. You can change those hours in **More > Settings > Reminders**.
 

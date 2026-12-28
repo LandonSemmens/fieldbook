@@ -14,6 +14,7 @@ const PATHS = {
   search: 'M9 14.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM13 13l4 4',
   plus: 'M10 4v12M4 10h12',
   minus: 'M4 10h12',
+  close: 'M5 5l10 10M15 5L5 15',
   chevron: 'M8 5l5 5-5 5',
   back: 'M12 4l-6 6 6 6',
   knock: 'M5 17V3h10v14M3 17h14M12 10h.01',

@@ -11,7 +11,7 @@ import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useId, u
 import { type CallGroup, CallLists, type ToCall, useCallGroups } from '../calls/CallLists';
 import { DayTabs } from '../calls/DayTabs';
 import { FIELD_NAMES, outcomeLabel, Say, Warnings, Who } from '../calls/Line';
-import { LiveSheet } from '../calls/LiveSheet';
+import { PhoneSheet } from '../calls/PhoneSheet';
 import { AgreedOffer } from '../review/AgreedOffer';
 import { NoticeLine } from '../calls/NoticeLine';
 import { daysToPrint, usePrintDays } from '../calls/printing';
@@ -336,7 +336,7 @@ function SheetScreen({ desk, data, now, onBack, onPerson }: { desk: Desk; data: 
   return (
     <PhoneScreen
       title="The sheet"
-      sub={desk.empty ? 'Tap a box to fix it' : `Tap an open row to put ${desk.line.name.trim() || 'them'} there`}
+      sub={desk.moving ? 'Tap Move here on the new time' : desk.line.name.trim() ? `Pick a time for ${desk.line.name.trim()}` : 'Tap a name to fix anything'}
       pill={null}
       onBack={onBack}
       backLabel={desk.empty ? 'Calls' : desk.line.name.trim() || 'The call'}
@@ -347,11 +347,11 @@ function SheetScreen({ desk, data, now, onBack, onPerson }: { desk: Desk; data: 
         </Button>
       }
     >
-      <NoticeLine desk={desk} phone />
-      <DayTabs desk={desk} />
-      <div className="fb-sheetscroll">
-        <LiveSheet day={desk.day} desk={desk} data={data} now={now} onNeedsName={onBack} onSaved={onBack} onPerson={onPerson} />
+      <div className="fb-ps__say">
+        <NoticeLine desk={desk} phone />
       </div>
+      <DayTabs desk={desk} />
+      <PhoneSheet day={desk.day} desk={desk} data={data} onNeedsName={onBack} onSaved={onBack} onPerson={onPerson} />
     </PhoneScreen>
   );
 }

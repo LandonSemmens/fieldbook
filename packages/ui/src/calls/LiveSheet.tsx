@@ -8,6 +8,7 @@ import type { NearHint } from '@fieldbook/core/calls';
 import { type HHMM, type ISODate, toISODate } from '@fieldbook/core/dates';
 import { type PrintRow, type SheetLine, sheetMeta } from '@fieldbook/core/printsheet';
 import { type KeyboardEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '../components/icons';
 import type { AppData } from '../data';
 import { FIELD_NAMES } from './Line';
 import { COLS } from './PrintSheet';
@@ -25,7 +26,7 @@ interface Open {
 }
 
 export function LiveSheet({ day, desk, data, now, onNeedsName, onSaved, onPerson }: { day: ISODate; desk: Desk; data: AppData; now: Date; /** A blank row was tapped with no name on the line yet. */ onNeedsName: () => void; onSaved: () => void; onPerson: (leadId: string) => void }) {
-  const { sheetOf, hints, leadsById, tapRow, enter, fix, off, schedule, notice } = desk;
+  const { sheetOf, hints, leadsById, tapRow, enter, fix, off, clear, schedule, notice, moving, startMove, stopMove, place } = desk;
   const lines = useMemo(() => sheetOf(day), [sheetOf, day]);
   const near = hints.get(day);
   const [open, setOpen] = useState<Open | null>(null);
@@ -43,18 +44,35 @@ export function LiveSheet({ day, desk, data, now, onNeedsName, onSaved, onPerson
     if (landing >= 0) table.current?.querySelector(`[data-row="${landing}"]`)?.scrollIntoView?.({ block: 'nearest' });
   }, [landing]);
 
+  // Escape lets go of someone he picked up.
+  useEffect(() => {
+    if (!moving) return;
+    setOpen(null);
+    const key = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && stopMove();
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [moving, stopMove]);
+  /** How many are in each slot, not counting the one being moved. */
+  const taken = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const l of lines) if (l.id && l.id !== moving && l.id !== LINE_ID) n.set(l.slot.key, (n.get(l.slot.key) ?? 0) + 1);
+    return n;
+  }, [lines, moving]);
+
   const act = useCallback(
     (l: SheetLine, field: LineField) => {
       setError(null);
+      if (moving) return place(day, l.slot.key);
       if (l.id === LINE_ID) return void (enter() && onSaved());
       if (l.id) return setOpen({ id: l.id, field });
       if (tapRow(day, l.slot.key)) onSaved();
       else onNeedsName();
     },
-    [enter, tapRow, day, onSaved, onNeedsName],
+    [enter, tapRow, day, onSaved, onNeedsName, moving, place],
   );
   const another = useCallback((slot: HHMM) => (tapRow(day, slot) ? onSaved() : onNeedsName()), [tapRow, day, onSaved, onNeedsName]);
 
+  const add = useCallback(() => void (enter() && onSaved()), [enter, onSaved]);
   /** Saves a box. False when it can't be saved as typed. */
   const save = useCallback(
     (id: string, field: LineField, text: string): boolean => {
@@ -101,8 +119,9 @@ export function LiveSheet({ day, desk, data, now, onNeedsName, onSaved, onPerson
       <table className="fb-c-pagetable fb-live__table" role="grid" aria-label={`Sheet for ${meta.dateLine}`} ref={table} onKeyDown={keys}>
         <colgroup>
           {COLS.map((w, i) => (
-            <col key={i} style={{ width: w }} />
+            <col key={i} style={{ width: `${Number.parseFloat(w) * (1 - ACTS)}%` }} />
           ))}
+          <col style={{ width: `${ACTS * 100}%` }} />
         </colgroup>
         <thead>
           <tr>
@@ -111,6 +130,7 @@ export function LiveSheet({ day, desk, data, now, onNeedsName, onSaved, onPerson
                 {FIELD_NAMES[f]}
               </th>
             ))}
+            <td className="fb-live__acts" />
           </tr>
         </thead>
         <tbody>
@@ -135,6 +155,13 @@ export function LiveSheet({ day, desk, data, now, onNeedsName, onSaved, onPerson
                 save={save}
                 setOpen={setOpen}
                 off={off}
+                clear={clear}
+                add={add}
+                startMove={startMove}
+                stopMove={stopMove}
+                drop={place}
+                day={day}
+                moving={moving === null ? null : moving === l.id ? 'this' : (r === 0 || lines[r - 1]!.slot.key !== l.slot.key) && (taken.get(l.slot.key) ?? 0) < schedule.seats ? 'here' : 'other'}
                 onPerson={onPerson}
                 leadId={l.id ? (apptOf.get(l.id)?.lead_id ?? null) : null}
                 focusCell={focusCell}
@@ -153,6 +180,11 @@ export function LiveSheet({ day, desk, data, now, onNeedsName, onSaved, onPerson
     return a && lead ? cellText(a, lead, field) : '';
   }
 }
+
+/** The part of the width that Move and Remove take. They are beside the paper, not on it. */
+const ACTS = 0.1;
+/** Dragging a row is for a mouse. */
+const canDrag = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 interface RowProps {
   l: SheetLine;
@@ -173,20 +205,46 @@ interface RowProps {
   save: (id: string, field: LineField, text: string) => boolean;
   setOpen: (o: Open | null) => void;
   off: (id: string) => void;
+  /** Takes what he typed off the line. */
+  clear: () => void;
+  add: () => void;
+  startMove: (id: string) => void;
+  stopMove: () => void;
+  drop: (day: ISODate, slot: HHMM) => void;
+  day: ISODate;
+  /** Someone is being moved: this row, the first row of a time with room, or neither. */
+  moving: 'this' | 'here' | 'other' | null;
   onPerson: (leadId: string) => void;
   focusCell: (r: number, c: number) => void;
   clearError: (e: null) => void;
 }
 
 const same = (a: RowProps, b: RowProps) =>
-  a.r === b.r && a.tab === b.tab && a.fresh === b.fresh && a.more === b.more && a.field === b.field && a.text === b.text && a.near === b.near && a.leadId === b.leadId && a.act === b.act && a.another === b.another && a.save === b.save && a.l.id === b.l.id && a.l.nth === b.l.nth && a.l.slot.key === b.l.slot.key && (Object.keys(a.l.row) as (keyof PrintRow)[]).every((k) => a.l.row[k] === b.l.row[k]);
+  a.r === b.r && a.tab === b.tab && a.fresh === b.fresh && a.more === b.more && a.field === b.field && a.text === b.text && a.near === b.near && a.leadId === b.leadId && a.act === b.act && a.another === b.another && a.save === b.save && a.moving === b.moving && a.add === b.add && a.drop === b.drop && a.day === b.day && a.l.id === b.l.id && a.l.nth === b.l.nth && a.l.slot.key === b.l.slot.key && (Object.keys(a.l.row) as (keyof PrintRow)[]).every((k) => a.l.row[k] === b.l.row[k]);
 
-const Row = memo(function Row({ l, r, tab, near, fresh, more, field, text, leadId, act, another, save, setOpen, off, onPerson, focusCell, clearError }: RowProps) {
+const Row = memo(function Row({ l, r, tab, near, fresh, more, field, text, leadId, act, another, save, setOpen, off, clear, add, startMove, stopMove, drop, day, moving, onPerson, focusCell, clearError }: RowProps) {
+  const saved = l.id !== null && l.id !== LINE_ID;
   const line = l.id === LINE_ID;
   const cls = line ? 'fb-live__row fb-live__row--line' : l.id ? (fresh ? 'fb-live__row fb-live__row--fresh' : 'fb-live__row') : 'fb-live__row fb-live__row--blank';
   const opened = field !== undefined;
+  const who = l.row.name.trim() || 'them';
   return (
-    <tr className={cls} data-row={r} onBlur={(e) => opened && field === null && !e.currentTarget.contains(e.relatedTarget) && setOpen(null)}>
+    <tr
+      className={cls}
+      data-row={r}
+      data-moving={moving ?? undefined}
+      draggable={(canDrag && saved && !opened) || undefined}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', who);
+        // After the browser has its picture of the row.
+        setTimeout(() => startMove(l.id!));
+      }}
+      onDragOver={(e) => moving && e.preventDefault()}
+      onDrop={(e) => moving && (e.preventDefault(), drop(day, l.slot.key))}
+      onDragEnd={(e) => e.dataTransfer.dropEffect === 'none' && stopMove()}
+      onBlur={(e) => opened && field === null && !e.currentTarget.contains(e.relatedTarget) && setOpen(null)}
+    >
       {LINE_FIELDS.map((f, c) => {
         const value = l.row[CELL[f]];
         const label = f === 'time' ? `${l.row.time}${value ? ` at ${value}` : ''}` : value;
@@ -237,13 +295,10 @@ const Row = memo(function Row({ l, r, tab, near, fresh, more, field, text, leadI
                 onCancel={() => (clearError(null), setOpen(null), setTimeout(() => focusCell(r, c)))}
               />
             ) : null}
-            {f === 'notes' && line ? <span className="fb-live__press">Enter to add</span> : null}
+            {f === 'notes' && line ? <span className="fb-live__press">Not saved yet. Enter to add</span> : null}
             {f === 'notes' && opened && l.id ? (
               // Pressing one must not close the row first.
               <span className="fb-live__tools" onMouseDown={(e) => e.preventDefault()}>
-                <button type="button" className="fb-live__tool" onClick={(e) => (e.stopPropagation(), setOpen(null), off(l.id!))}>
-                  Take off
-                </button>
                 {leadId ? (
                   <button type="button" className="fb-live__tool" onClick={(e) => (e.stopPropagation(), onPerson(leadId))}>
                     Their page
@@ -254,6 +309,37 @@ const Row = memo(function Row({ l, r, tab, near, fresh, more, field, text, leadI
           </td>
         );
       })}
+      <td className="fb-live__acts">
+        <span>
+          {moving === 'this' ? (
+            <button type="button" className="fb-live__tool" onClick={stopMove}>
+              Cancel
+            </button>
+          ) : moving === 'here' ? (
+            <button type="button" className="fb-live__tool fb-live__tool--main" aria-label={`Move to ${l.row.time}`} onClick={() => drop(day, l.slot.key)}>
+              Here
+            </button>
+          ) : moving ? null : line ? (
+            <>
+              <button type="button" className="fb-live__tool fb-live__tool--main" aria-label={`Add ${who}`} onClick={add}>
+                Add
+              </button>
+              <button type="button" className="fb-live__tool fb-live__tool--x" aria-label={`Clear ${who}, not saved yet`} title="Clear" onClick={clear}>
+                <Icon name="close" size={16} />
+              </button>
+            </>
+          ) : saved ? (
+            <>
+              <button type="button" className="fb-live__tool" tabIndex={tab === null ? -1 : 0} aria-label={`Move ${who}`} onClick={() => startMove(l.id!)}>
+                Move
+              </button>
+              <button type="button" className="fb-live__tool fb-live__tool--x" tabIndex={tab === null ? -1 : 0} aria-label={`Remove ${who} from the sheet`} title="Remove from the sheet" onClick={() => (setOpen(null), off(l.id!))}>
+                <Icon name="close" size={16} />
+              </button>
+            </>
+          ) : null}
+        </span>
+      </td>
     </tr>
   );
 }, same);

@@ -8,7 +8,7 @@
  * the four outcomes, through the same rules as before (booking.ts).
  */
 import { cancelAppointment, type ExistingStops, moveAppointment } from './appointments';
-import { addRouteStop, type CallExtras, type ChangeSet, type Ctx, type Draft, emptyChanges, type NoTimeOutcome, resolveCall, RuleError } from './booking';
+import { addRouteStop, type CallExtras, type ChangeSet, type Ctx, type Draft, emptyChanges, isForm, type NoTimeOutcome, resolveCall, RuleError } from './booking';
 import { startVirtualNowFor } from './calls';
 import { addDays, clockOf, dayShort, formatDay, formatTime, fromMinutes, type HHMM, type ISODate, isISODate, toISODate, toMinutes, weekday } from './dates';
 import { normalizePhone } from './duplicates';
@@ -263,7 +263,7 @@ export interface Finished {
   appointmentId: string | null;
 }
 
-const joinPatches = (a: ChangeSet, b: ChangeSet): ChangeSet => {
+export const joinPatches = (a: ChangeSet, b: ChangeSet): ChangeSet => {
   const out = emptyChanges();
   for (const part of ['insert', 'update'] as const)
     for (const k of Object.keys(out[part])) (out[part] as Record<string, unknown[]>)[k] = [...(a[part] as Record<string, unknown[]>)[k]!, ...(b[part] as Record<string, unknown[]>)[k]!];
@@ -470,6 +470,16 @@ export function editCell(a: Appointment, lead: Lead, field: LineField, text: str
       return changes;
     }
   }
+}
+
+/** Their bookings that are still to come, soonest first. Forms don't count, and a time today that has passed doesn't either: he may have been there. */
+export function bookingsAhead<T extends Pick<Appointment, 'lead_id' | 'status' | 'kind' | 'day' | 'slot' | 'exact_time'>>(leadId: string | null, appointments: readonly T[], now: Date): T[] {
+  if (!leadId) return [];
+  const today = toISODate(now);
+  const at = (a: T) => a.exact_time ?? a.slot ?? '23:59';
+  return appointments
+    .filter((a) => a.lead_id === leadId && a.status === 'booked' && !isForm(a.kind) && (a.day > today || (a.day === today && at(a) > clockOf(now))))
+    .sort((a, b) => a.day.localeCompare(b.day) || at(a).localeCompare(at(b)));
 }
 
 /** Off the sheet. The seat is free again; the person and their history stay. */

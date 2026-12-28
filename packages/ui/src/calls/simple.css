@@ -764,18 +764,198 @@ a.fb-l__link:not(.fb-btn) {
   font-weight: 600;
   cursor: pointer;
 }
-/* The phone's sheet keeps its real width and scrolls sideways. 16px keeps iPhone from zooming in on a box. */
-.fb-phone .fb-live {
-  width: 860px;
+/* Beside the paper, not part of it: it never prints. */
+.fb-live .fb-live__table .fb-live__acts {
+  padding: 0 0 0 6px;
+  border: 0;
+  background: var(--fb-print-paper);
+  cursor: default;
+  overflow: visible;
 }
-.fb-phone .fb-live input {
-  font-size: 16px;
+.fb-live__acts > span {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
 }
-.fb-phone .fb-live .fb-live__table tbody tr {
-  height: 48px;
+.fb-live__acts .fb-live__tool {
+  flex: 0 1 auto;
+  min-width: 0;
 }
-.fb-phone .fb-live__tool {
-  min-height: 40px;
+.fb-live__acts .fb-live__tool--x {
+  flex: 0 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.fb-live__acts .fb-live__tool--x:hover {
+  border-color: var(--fb-red);
+  color: var(--fb-red);
+}
+.fb-live__tool--main,
+.fb-live__tool--main:hover {
+  border-color: var(--fb-blue-fill);
+  background: var(--fb-blue-fill);
+  color: #fff;
+}
+.fb-live__row[draggable='true'] td.fb-c-pagetime {
+  cursor: grab;
+}
+.fb-live__row[data-moving='this'] td:not(.fb-live__acts) {
+  background: var(--fb-blue-tint);
+  opacity: 0.55;
+}
+.fb-live__row[data-moving='here'] td:not(.fb-live__acts),
+.fb-live__row[data-moving='other'] td:not(.fb-live__acts) {
+  cursor: pointer;
+}
+
+/* The sheet on the phone (PhoneSheet.tsx): each time, then who is in it. */
+.fb-ps__time {
+  margin-bottom: 10px;
+}
+.fb-ps__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  border-top: 1px solid var(--fb-line);
+}
+.fb-ps__head h2 {
+  margin: 0;
+  font-size: var(--fb-size-18);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.fb-ps__head > :last-child:not(h2) {
+  margin-left: auto;
+}
+.fb-ps__near {
+  min-width: 0;
+  color: var(--fb-booked-green);
+  font-size: var(--fb-size-13);
+}
+.fb-ps__one {
+  margin-bottom: 8px;
+  padding: 6px 8px 12px 14px;
+  border: 1px solid var(--fb-line);
+  border-radius: var(--fb-radius-card);
+  background: var(--fb-surface);
+  scroll-margin: 90px;
+}
+.fb-ps__one[data-line] {
+  border-color: var(--fb-blue);
+  background: var(--fb-blue-tint);
+}
+.fb-ps__one[data-fresh] {
+  border-color: var(--fb-green-line);
+  background: var(--fb-green-tint);
+}
+.fb-ps__one[data-moving] {
+  border: 2px dashed var(--fb-blue);
+}
+.fb-ps__top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fb-ps__who {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--fb-target);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.fb-ps__name {
+  font-size: var(--fb-size-18);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.fb-ps__exact {
+  margin-right: 8px;
+  color: var(--fb-blue-deep);
+}
+.fb-ps__unsaved {
+  color: var(--fb-blue-deep);
+  font-size: var(--fb-size-13);
+}
+.fb-ps__details {
+  display: grid;
+  gap: 2px;
+  padding-right: 6px;
+  font-size: var(--fb-size-16);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.fb-ps__details [data-part='notes'] {
+  color: var(--fb-muted);
+}
+.fb-ps__btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: var(--fb-target);
+  min-height: var(--fb-target);
+  padding: 0 12px;
+  border: 1px solid var(--fb-edge);
+  border-radius: var(--fb-radius-control);
+  background: var(--fb-surface);
+  color: var(--fb-ink);
+  font: inherit;
+  font-weight: 600;
+}
+.fb-ps__btn--x {
+  padding: 0;
+}
+.fb-ps__btn--add {
+  border-color: transparent;
+  background: none;
+  color: var(--fb-blue-deep);
+}
+.fb-ps__btn--main {
+  border-color: var(--fb-blue-fill);
+  background: var(--fb-blue-fill);
+  color: var(--fb-on-fill);
+}
+.fb-ps__fix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 6px 6px 0 0;
+}
+.fb-ps__box {
+  min-width: 0;
+}
+.fb-ps__box .fb-field {
+  width: 100%;
+}
+.fb-ps__box[data-wide],
+.fb-ps__fix > .fb-row {
+  grid-column: 1 / -1;
+}
+.fb-ps__fix .fb-btn {
+  flex: 1 1 auto;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+/* What he just did stays in sight while he scrolls the day, with its Undo. */
+.fb-ps__say {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.fb-ps__say:has(.fb-notice) {
+  box-shadow: 0 6px 10px -6px rgba(28, 34, 48, 0.25);
 }
 
 /* Two sheets side by side, or a small window: the paper's type steps down so nothing is cut off. */
@@ -982,13 +1162,6 @@ a.fb-l__link:not(.fb-btn) {
   max-height: 92%;
   overflow-y: auto;
 }
-/* The paper runs off the side of the phone and scrolls under a thumb. */
-.fb-sheetscroll {
-  margin: 0 -16px;
-  padding: 0 16px;
-  overflow-x: auto;
-}
-
 /* A person's row with Call on its end. */
 .fb-callrow {
   display: flex;
@@ -1019,8 +1192,7 @@ a.fb-l__link:not(.fb-btn) {
 .fb-phone .fb-filter.fb-filter,
 .fb-phone .fb-knock__filters .fb-filter,
 .fb-phone .fb-leads__sort .fb-filter,
-.fb-phone .fb-rv__filter,
-.fb-phone .fb-live__tool {
+.fb-phone .fb-rv__filter {
   min-height: var(--fb-target);
 }
 .fb-phone .fb-who__call {
@@ -1038,14 +1210,6 @@ a.fb-l__link:not(.fb-btn) {
   content: '';
   position: absolute;
   inset: -10px -6px;
-}
-.fb-phone .fb-live__more {
-  overflow: visible;
-}
-.fb-phone .fb-live__more::after {
-  content: '';
-  position: absolute;
-  inset: -8px;
 }
 
 /* Phase 8: large text must never cut words off. A page's date line and a tab's label wrap instead of ending in "…". */

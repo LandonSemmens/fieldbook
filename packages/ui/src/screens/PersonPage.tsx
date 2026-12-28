@@ -169,6 +169,82 @@ export function PersonPage({
           <Details lead={lead} sentBy={view.sentBy} sent={view.sent} onOpen={onOpen} />
         )}
 
+        <Section title="Booked and callbacks" action={<Button onClick={() => (clear(), setEditing({ kind: 'callback', id: 'new' }))}>Add a callback</Button>}>
+          {view.bookings.map((a) =>
+            editing?.kind === 'booking' && editing.id === a.id ? (
+              <BookingForm
+                key={a.id}
+                a={a}
+                onCancel={() => (clear(), setEditing(null))}
+                onSave={(edit) => done('the booking', () => editAppointment(a, edit, existing(), ctx()))}
+              />
+            ) : (
+              <Row key={a.id} {...bookingLine(a, today)} onEdit={() => (clear(), setEditing({ kind: 'booking', id: a.id }))} label={`Move or edit: ${bookingLine(a, today).title}`} edit="Move" onRemove={() => (clear(), save('took them off the sheet', () => cancelAppointment(a, existing(), ctx())))} removeLabel={`Take off: ${bookingLine(a, today).title}`} />
+            ),
+          )}
+          {editing?.kind === 'callback' && editing.id === 'new' ? (
+            <CallbackForm
+              onCancel={() => (clear(), setEditing(null))}
+              onSave={(v) => done('a callback', () => setCallbackFor(lead, { dueDate: v.date, dueTime: v.time, note: v.note }, existing(), ctx()))}
+            />
+          ) : null}
+          {view.callbacks.map((c) =>
+            editing?.kind === 'callback' && editing.id === c.id ? (
+              <CallbackForm
+                key={c.id}
+                cb={c}
+                onCancel={() => (clear(), setEditing(null))}
+                onSave={(v) => done('the callback', () => editCallback(c, { dueDate: v.date, dueTime: v.time, note: v.note }, ctx()))}
+                onRemove={() => done('took off the callback', () => cancelCallback(c, ctx()))}
+              />
+            ) : (
+              <Row key={c.id} {...callbackLine(c, today)} onEdit={() => (clear(), setEditing({ kind: 'callback', id: c.id }))} label={`Move or edit callback: ${callbackLine(c, today).title}`} edit="Move" onRemove={() => (clear(), save('took off the callback', () => cancelCallback(c, ctx())))} removeLabel={`Take off callback: ${callbackLine(c, today).title}`} />
+            ),
+          )}
+          {view.bookings.length + view.callbacks.length === 0 && editing?.kind !== 'callback' ? <p className="fb-muted fb-person__none">Nothing booked, and no callback.</p> : null}
+        </Section>
+
+        <Section title="Good to know" action={<Button onClick={() => (clear(), setEditing({ kind: 'fact', id: 'new' }))}>Add</Button>}>
+          {editing?.kind === 'fact' && editing.id === 'new' ? (
+            <FactForm
+              onCancel={() => (clear(), setEditing(null))}
+              onSave={(v) =>
+                done('something good to know', () => {
+                  const r = addFact({ leadId: lead.id, kind: v.kind, text: v.text }, data.facts, ctx());
+                  if (!r.saved) throw new RuleError(r.message);
+                  return r.changes;
+                })
+              }
+            />
+          ) : null}
+          {view.facts.map((f) =>
+            editing?.kind === 'fact' && editing.id === f.id ? (
+              <FactForm
+                key={f.id}
+                fact={f}
+                onCancel={() => (clear(), setEditing(null))}
+                onSave={(v) => done('what is good to know', () => editFact(f, v, data.facts, ctx()))}
+                onRemove={() => done('removed it from good to know', () => undoFact(f, ctx()))}
+              />
+            ) : (
+              <Row key={f.id} title={f.text} kind={FACT_KIND_WORDS[f.kind]} onEdit={() => (clear(), setEditing({ kind: 'fact', id: f.id }))} label={`Edit: ${f.text}`} />
+            ),
+          )}
+          {view.facts.length === 0 && editing?.kind !== 'fact' ? <p className="fb-muted fb-person__none">Nothing yet. Add a pet, family, work or what they like.</p> : null}
+          <p className="fb-muted fb-small fb-person__none">Something you remove here isn't added again by Call Review.</p>
+        </Section>
+
+        <Section title="History">
+          {view.history.map((h) => (
+            <div className="fb-person__hist" key={h.id}>
+              <span className="fb-mono fb-muted">{h.when}</span>
+              <span className="fb-label">{h.kind}</span>
+              <span>{h.text}</span>
+            </div>
+          ))}
+          {view.history.length === 0 ? <p className="fb-muted fb-person__none">No calls or visits yet.</p> : null}
+        </Section>
+
         <Section title="Calls and visits">
           <div className="fb-marks">
             <MarkRow
@@ -220,83 +296,6 @@ export function PersonPage({
           {(lead.do_not_call || lead.do_not_contact) && view.bookings.length ? <p className="fb-said">They still have a booking. It stays until you cancel it below.</p> : null}
         </Section>
 
-        <Section title="Booked and callbacks" action={<Button onClick={() => (clear(), setEditing({ kind: 'callback', id: 'new' }))}>Add a callback</Button>}>
-          {view.bookings.map((a) =>
-            editing?.kind === 'booking' && editing.id === a.id ? (
-              <BookingForm
-                key={a.id}
-                a={a}
-                onCancel={() => (clear(), setEditing(null))}
-                onSave={(edit) => done('the booking', () => editAppointment(a, edit, existing(), ctx()))}
-                onCancelBooking={() => done('cancelled the booking', () => cancelAppointment(a, existing(), ctx()))}
-              />
-            ) : (
-              <Row key={a.id} {...bookingLine(a, today)} onEdit={() => (clear(), setEditing({ kind: 'booking', id: a.id }))} label={`Edit booking: ${bookingLine(a, today).title}`} />
-            ),
-          )}
-          {editing?.kind === 'callback' && editing.id === 'new' ? (
-            <CallbackForm
-              onCancel={() => (clear(), setEditing(null))}
-              onSave={(v) => done('a callback', () => setCallbackFor(lead, { dueDate: v.date, dueTime: v.time, note: v.note }, existing(), ctx()))}
-            />
-          ) : null}
-          {view.callbacks.map((c) =>
-            editing?.kind === 'callback' && editing.id === c.id ? (
-              <CallbackForm
-                key={c.id}
-                cb={c}
-                onCancel={() => (clear(), setEditing(null))}
-                onSave={(v) => done('the callback', () => editCallback(c, { dueDate: v.date, dueTime: v.time, note: v.note }, ctx()))}
-                onRemove={() => done('took off the callback', () => cancelCallback(c, ctx()))}
-              />
-            ) : (
-              <Row key={c.id} {...callbackLine(c, today)} onEdit={() => (clear(), setEditing({ kind: 'callback', id: c.id }))} label={`Edit callback: ${callbackLine(c, today).title}`} />
-            ),
-          )}
-          {view.bookings.length + view.callbacks.length === 0 && editing?.kind !== 'callback' ? <p className="fb-muted fb-person__none">Nothing booked, and no callback.</p> : null}
-        </Section>
-
-        <Section title="Good to know" action={<Button onClick={() => (clear(), setEditing({ kind: 'fact', id: 'new' }))}>Add</Button>}>
-          {editing?.kind === 'fact' && editing.id === 'new' ? (
-            <FactForm
-              onCancel={() => (clear(), setEditing(null))}
-              onSave={(v) =>
-                done('something good to know', () => {
-                  const r = addFact({ leadId: lead.id, kind: v.kind, text: v.text }, data.facts, ctx());
-                  if (!r.saved) throw new RuleError(r.message);
-                  return r.changes;
-                })
-              }
-            />
-          ) : null}
-          {view.facts.map((f) =>
-            editing?.kind === 'fact' && editing.id === f.id ? (
-              <FactForm
-                key={f.id}
-                fact={f}
-                onCancel={() => (clear(), setEditing(null))}
-                onSave={(v) => done('what is good to know', () => editFact(f, v, data.facts, ctx()))}
-                onRemove={() => done('removed it from good to know', () => undoFact(f, ctx()))}
-              />
-            ) : (
-              <Row key={f.id} title={f.text} kind={FACT_KIND_WORDS[f.kind]} onEdit={() => (clear(), setEditing({ kind: 'fact', id: f.id }))} label={`Edit: ${f.text}`} />
-            ),
-          )}
-          {view.facts.length === 0 && editing?.kind !== 'fact' ? <p className="fb-muted fb-person__none">Nothing yet. Add a pet, family, work or what they like.</p> : null}
-          <p className="fb-muted fb-small fb-person__none">Something you remove here isn't added again by Call Review.</p>
-        </Section>
-
-        <Section title="History">
-          {view.history.map((h) => (
-            <div className="fb-person__hist" key={h.id}>
-              <span className="fb-mono fb-muted">{h.when}</span>
-              <span className="fb-label">{h.kind}</span>
-              <span>{h.text}</span>
-            </div>
-          ))}
-          {view.history.length === 0 ? <p className="fb-muted fb-person__none">No calls or visits yet.</p> : null}
-        </Section>
-
         <div className="fb-row fb-person__foot">
           {view.client ? (
             <>
@@ -327,7 +326,7 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
   );
 }
 
-function Row({ title, sub, kind, onEdit, label }: { title: string; sub?: string; kind?: string; onEdit: () => void; label: string }) {
+function Row({ title, sub, kind, onEdit, label, edit = 'Edit', onRemove, removeLabel }: { title: string; sub?: string; kind?: string; onEdit: () => void; label: string; edit?: string; onRemove?: () => void; removeLabel?: string }) {
   return (
     <div className="fb-line fb-person__row">
       <span className="fb-line__main">
@@ -336,8 +335,13 @@ function Row({ title, sub, kind, onEdit, label }: { title: string; sub?: string;
         {sub ? <span className="fb-muted fb-line__sub">{sub}</span> : null}
       </span>
       <Button onClick={onEdit} aria-label={label}>
-        Edit
+        {edit}
       </Button>
+      {onRemove ? (
+        <Button onClick={onRemove} aria-label={removeLabel}>
+          Take off
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -492,9 +496,8 @@ function DetailsForm({ lead, onSave, onCancel }: { lead: Lead; onSave: (e: Param
   );
 }
 
-function BookingForm({ a, onSave, onCancel, onCancelBooking }: { a: Appointment; onSave: (e: { day: ISODate; time: HHMM | null; address: string; lengthMin: number; notes: string }) => void; onCancel: () => void; onCancelBooking: () => void }) {
+function BookingForm({ a, onSave, onCancel }: { a: Appointment; onSave: (e: { day: ISODate; time: HHMM | null; address: string; lengthMin: number; notes: string }) => void; onCancel: () => void }) {
   const [v, set] = useState({ day: a.day, time: a.exact_time ?? '', address: a.address ?? '', length: String(a.length_min), notes: a.notes ?? '' });
-  const [sure, setSure] = useState(false);
   return (
     <form
       className="fb-card fb-stack fb-person__form"
@@ -531,21 +534,6 @@ function BookingForm({ a, onSave, onCancel, onCancelBooking }: { a: Appointment;
           Save
         </Button>
       </div>
-      {sure ? (
-        <div className="fb-said">
-          <p>Cancel this booking? It frees the seat and stays in their history.</p>
-          <div className="fb-row">
-            <Button onClick={() => setSure(false)}>Keep it</Button>
-            <Button variant="late" onClick={onCancelBooking}>
-              Cancel booking
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <Button variant="late" onClick={() => setSure(true)}>
-          Cancel this booking
-        </Button>
-      )}
     </form>
   );
 }

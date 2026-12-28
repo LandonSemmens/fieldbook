@@ -4,15 +4,18 @@
  * of it. The rules are in @fieldbook/core/call-line; this puts them on a screen.
  */
 import { applyChanges, revertChanges } from '@fieldbook/core/apply';
-import { type ChangeSet, type Existing, noExisting, RuleError } from '@fieldbook/core/booking';
+import { moveAppointment } from '@fieldbook/core/appointments';
+import { type ChangeSet, emptyChanges, type Existing, noExisting, RuleError } from '@fieldbook/core/booking';
 import {
   aim,
   type Aim,
   BLANK_LINE,
+  bookingsAhead,
   type CallLine,
   dayName,
   editCell,
   finishLine,
+  joinPatches,
   type Landing,
   LINE_FIELDS,
   type LineAction,
@@ -30,13 +33,14 @@ import {
 } from '@fieldbook/core/call-line';
 import { calledBefore, type CalledBefore, hasHistory } from '@fieldbook/core/called-before';
 import { finishCallback, moveCallback, nearHints } from '@fieldbook/core/calls';
-import { addDays, dayShort, formatDay, formatTime, type HHMM, type ISODate, toISODate } from '@fieldbook/core/dates';
+import { fillConfirm, smsLink } from '@fieldbook/core/confirm';
+import { addDays, dayShort, formatDay, formatTime, type HHMM, type ISODate, toISODate, toMinutes } from '@fieldbook/core/dates';
 import { normalizePhone } from '@fieldbook/core/duplicates';
 import { penTime, type SheetLine } from '@fieldbook/core/printsheet';
-import type { RouteStop } from '@fieldbook/core/schema';
+import type { Appointment, RouteStop } from '@fieldbook/core/schema';
 import { fillLine, listScripts, pickScript, type ScriptBook } from '@fieldbook/core/scripts';
 import { saveGroup, settingsOf } from '@fieldbook/core/settings';
-import { nextBookingDays, slotOfBooking } from '@fieldbook/core/slots';
+import { firstOpenSeat, nextBookingDays, slotOfBooking, slotsForDay } from '@fieldbook/core/slots';
 import { type OutcomeKey, outcomeStatus } from '@fieldbook/core/tries';
 import { type Dispatch, type SetStateAction, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import { type AppData, type CallRow, makeCtx, myName, scheduleOfData } from '../data';
@@ -62,6 +66,16 @@ const nothing = (c: ChangeSet) => [...Object.values(c.update), ...Object.values(
 /** "today", "tomorrow", "Mon", or "Mon, Jan 18" when it is more than a week away. */
 const dayWords = (day: ISODate, today: ISODate) => (day === today ? 'today' : day === addDays(today, 1) ? 'tomorrow' : day < addDays(today, 7) ? dayShort(day) : formatDay(day));
 
+/** A text with their time in it, ready to send from his own Messages. Nothing when he has texts off, or they aren't to be phoned. */
+function textFor(data: AppData, a: Pick<Appointment, 'lead_id' | 'day'> & Partial<Pick<Appointment, 'slot' | 'exact_time' | 'address' | 'kind'>>, label = 'Text them the time'): { link?: Notice['link'] } {
+  const lead = data.leads.find((l) => l.id === a.lead_id);
+  const { confirm } = settingsOf(data.settings);
+  const phone = normalizePhone(lead?.phone ?? '');
+  if (!lead || !phone || !confirm.on || lead.do_not_call || lead.do_not_contact) return {};
+  const time = a.exact_time ?? a.slot;
+  return { link: { label, href: smsLink(phone, fillConfirm(confirm.body, { name: lead.name, me: myName(data), day: a.day, time: time ? formatTime(time) : null, address: a.address ?? lead.address ?? null, virtual: a.kind === 'virtual' })) } };
+}
+
 /**
  * A whole number was typed and he has called it before: the person comes up on
  * the line. Only empty boxes are filled, so nothing he typed is lost, and only
@@ -84,6 +98,7 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
   const store = lineStore(data.ownerId);
   const state = useSyncExternalStore(store.subscribe, store.get, store.get);
   const { line, notice, problem } = state;
+  const moving = state.moving && data.appointments.some((a) => a.id === state.moving && a.status === 'booked') ? state.moving : null;
   const today = toISODate(now);
   const schedule = useMemo(() => scheduleOfData({ settings: data.settings }), [data.settings]);
 
@@ -107,6 +122,9 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
     const c = calledBefore(phone, data);
     return c && hasHistory(c) && line.fresh !== c.number ? c : null;
   }, [phone, data, line.fresh]);
+
+  /** When the person on the line is already coming up on a sheet. */
+  const ahead = useMemo(() => bookingsAhead(leadId, data.appointments, now)[0] ?? null, [leadId, data.appointments, now]);
 
   // ---- typing
   const put = useCallback(
@@ -205,7 +223,7 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
         // What he typed comes back with it, unless he is already on the next one.
         store.set({ notice: null, problem: null, ...(back && lineEmpty(store.get().line) ? { line: back, open: true } : {}) });
       };
-      store.set({ problem: null, notice: { ...notice, undo }, ...(back ? { line: BLANK_LINE, open: false } : {}) });
+      store.set({ problem: null, moving: null, notice: { ...notice, undo }, ...(back ? { line: BLANK_LINE, open: false } : {}) });
     },
     [store],
   );
@@ -231,8 +249,23 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
         else if (action.kind === 'callback') text = `Call ${line.name.trim() ? who : 'them'} back ${dayWords(action.day, today)}${action.time ? `, ${formatTime(action.time)}` : ''}.`;
         else if (line.leadId) text = `${who}: ${key!.label.toLowerCase()}. ${outcomeStatus(action.outcome, now, true, data.callbacks.find((c) => c.id === line.callbackId)?.due_time)}.`;
         else text = `${line.name.trim() ? `${who}: ${key!.label.toLowerCase()}` : key!.label}. Counted as a dial.`;
-        save(done.changes, { text, ...(done.appointmentId ? { appointmentId: done.appointmentId } : {}) }, line);
-        if (action.kind === 'book') showDay(action.to.day);
+        const about = done.appointmentId ? { appointmentId: done.appointmentId } : {};
+        const old = action.kind === 'book' ? bookingsAhead(line.leadId, data.appointments, now) : [];
+        if (action.kind !== 'book') save(done.changes, { text, ...about }, line);
+        else {
+          // Already on a sheet: the new time takes the old one's place, unless he says it is a second visit.
+          const freed = old.map((a) => takeOff(a, existingOf(data), makeCtx(data, now))).reduce(joinPatches, emptyChanges());
+          const both = () => {
+            at.current.data = revertChanges(at.current.data, freed, data);
+            at.current.update((d) => revertChanges(d, freed, data));
+            store.set({ notice: { text: `${who} has both times.` } });
+          };
+          save(old.length ? joinPatches(done.changes, freed) : done.changes, { text: old.length ? `${text.slice(0, -1)}, instead of ${dayWords(old[0]!.day, today)}.` : text, ...about, ...(old.length ? { more: { label: 'Keep both times', run: both } } : {}) }, line);
+          const made = done.changes.insert.appointments[0];
+          const { notice } = store.get();
+          if (made && notice) store.set({ notice: { ...notice, ...textFor(at.current.data, made) } });
+          showDay(action.to.day);
+        }
         return true;
       } catch (e) {
         return fail(e);
@@ -335,6 +368,40 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
     [save, fail],
   );
 
+  /** Move was tapped: the next row he taps, on any day, is their new time. */
+  const stopMove = useCallback(() => store.set({ moving: null, notice: null }), [store]);
+  const startMove = useCallback(
+    (appointmentId: string) => {
+      const { data } = at.current;
+      const a = data.appointments.find((x) => x.id === appointmentId);
+      const lead = data.leads.find((l) => l.id === a?.lead_id);
+      if (a && lead) store.set({ moving: a.id, problem: null, notice: { text: `Moving ${shortName(lead.name)}. Pick the new time, on this day or another.`, undoLabel: 'Cancel', undo: stopMove } });
+    },
+    [store, stopMove],
+  );
+  const place = useCallback(
+    (day: ISODate, slot: HHMM) => {
+      const { data, now, today, schedule } = at.current;
+      const a = data.appointments.find((x) => x.id === store.get().moving);
+      if (!a || (a.day === day && a.slot === slot)) return stopMove();
+      const who = shortName(data.leads.find((l) => l.id === a.lead_id)?.name ?? '');
+      const words = slotOfBooking(day, slot, schedule).printLabel;
+      try {
+        if (day < today) throw new RuleError(`${formatDay(day)} has passed.`);
+        const seat = firstOpenSeat(day, slot, data.appointments.filter((x) => x.id !== a.id), schedule);
+        if (seat === null) throw new RuleError(`${words} is full.`);
+        // The same hour on another day keeps the exact time.
+        const into = slotsForDay(day, schedule).find((s) => s.key === slot);
+        const exactTime = a.exact_time && into && toMinutes(a.exact_time) >= toMinutes(into.start) && toMinutes(a.exact_time) < toMinutes(into.end) ? a.exact_time : null;
+        save(moveAppointment(a, { day, slot, seat, exactTime }, existingOf(data), makeCtx(data, now)), { text: `${who} moved to ${dayName(day)}, ${exactTime ? formatTime(exactTime) : words}.`, appointmentId: a.id, ...textFor(data, { ...a, day, slot, exact_time: exactTime }, 'Text them the new time') });
+        showDay(day);
+      } catch (e) {
+        store.set({ notice: { text: `${plain(e)} Pick another time for ${who}.`, undoLabel: 'Cancel', undo: stopMove } });
+      }
+    },
+    [store, stopMove, save, showDay],
+  );
+
   const hints = useMemo(() => {
     const here = person.lat !== null && person.lng !== null ? { lat: person.lat, lng: person.lng } : null;
     return new Map(days.map((d) => [d, nearHints(d, here, data.appointments, leadsById, schedule)]));
@@ -375,6 +442,7 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
     problem,
     person,
     before,
+    ahead,
     target,
     to,
     today,
@@ -404,6 +472,10 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
     tapRow,
     fix,
     off,
+    moving,
+    startMove,
+    stopMove,
+    place,
     dismiss,
     scripts,
     script,

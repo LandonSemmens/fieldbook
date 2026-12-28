@@ -399,3 +399,11 @@ While a call is being recorded on the PC, Fieldbook shows the line to say when t
 ## Settings in five parts (2026-12-27)
 
 He asked for Settings to be organized better. Nothing is folded away now: **Your day**, **Calls**, **Messages and paper**, **How it looks**, then **You and this PC** (or phone), which holds sign in, lock, backup, widgets and the Windows options that used to sit in More. Calling hours has its own page under Calls; it is still saved with Reminders. The list is `packages/ui/src/screens/settingsList.ts`, and no saved setting changed.
+
+## Moving, removing, and a sheet made for the phone (2026-12-27)
+
+- **Move and ✕ on every row** of the day sheet, PC and phone. Move, then the new time, on that day or another. On the PC a row can also be dragged. Someone typed but not saved has **Add** and **✕**. Undo for all of it, no questions first. The buttons sit beside the paper and never print.
+- **The phone's sheet** (`calls/PhoneSheet.tsx`) is no longer the paper shrunk: each time is a heading with its people under it, large type, nothing off the side. What prints is still his paper.
+- **Booking someone who is already on a sheet** moves them there, with **Keep both times** beside Undo. Their booking shows as soon as they are on the line.
+- **Text them the time**: after a booking or a move, one tap opens Messages with his own words for it (Settings, Texts for tomorrow). It never sends by itself.
+- **They cancelled** on a stop takes them off the day. A person's page has what is booked at the top, with Move and Take off.
