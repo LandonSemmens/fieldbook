@@ -26,6 +26,10 @@ export interface SyncState {
   why: WaitReason | 'refused' | 'device' | null;
   notes: readonly SyncNote[];
   lastSynced: Date | null;
+  /** False only when the device itself says it has no internet. Offline with a signal means the account can't be reached. */
+  signal: boolean;
+  /** What went wrong the last time it was out of reach, for the page that says more. */
+  said: string | null;
 }
 
 /** A restore of thousands of rows goes in parts this big, people first. Everything else is far smaller and goes whole. */
@@ -96,11 +100,17 @@ export class RowStore {
   private broken = false;
   private looking: Promise<void> | null = null;
   private lookAgain = false;
-  private state: SyncState = { is: 'offline', waiting: 0, why: null, notes: [], lastSynced: null };
+  private state: SyncState = { is: 'offline', waiting: 0, why: null, notes: [], lastSynced: null, signal: true, said: null };
+
+  /** Out of reach for longer than `patience`. Until then it is only reconnecting, which is nothing to tell him. */
+  private lost = false;
+  private losing: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly db: LocalDb,
     readonly ownerId: string,
+    /** How long the connection may be gone before it counts as offline, in ms. */
+    private readonly patience = 0,
   ) {}
 
   /** Reads everything once, then keeps up with whatever changes. */
@@ -126,6 +136,7 @@ export class RowStore {
     return this;
   }
   close(): void {
+    this.reached();
     this.stops.forEach((s) => s());
     this.stops = [];
   }
@@ -203,6 +214,25 @@ export class RowStore {
     this.wait = reason;
     void this.look();
   }
+  /** The app is back on screen. Time spent asleep doesn't count as time without a connection. */
+  woke(): void {
+    this.reached();
+    void this.look();
+  }
+  private reached(): void {
+    if (this.losing) clearTimeout(this.losing);
+    this.losing = null;
+    this.lost = false;
+  }
+  private outOfReach(): boolean {
+    if (!this.patience) return true;
+    if (!this.lost)
+      this.losing ??= setTimeout(() => {
+        this.lost = true;
+        void this.look();
+      }, this.patience);
+    return this.lost;
+  }
   subscribe = (watcher: () => void): (() => void) => {
     this.watchers.add(watcher);
     return () => void this.watchers.delete(watcher);
@@ -216,7 +246,7 @@ export class RowStore {
   }
 
   /** One look at a time. Asked again halfway, it looks once more, so an older answer never lands last. */
-  private look(): Promise<void> {
+  look(): Promise<void> {
     if (this.looking) {
       this.lookAgain = true;
       return this.looking;
@@ -237,12 +267,17 @@ export class RowStore {
       const s = this.db.currentStatus;
       const needsHim = this.wait !== null && this.wait !== 'offline';
       const why = this.broken ? 'device' : needsHim ? this.wait : notes.some((n) => n.kind === 'refused') ? 'refused' : null;
+      const apart = !s.connected || (this.wait === 'offline' && waiting > 0);
+      if (!apart) this.reached();
+      const offline = apart && this.outOfReach();
       const next: SyncState = {
-        is: why ? 'problem' : !s.connected || this.wait === 'offline' ? 'offline' : waiting || s.uploading || s.downloading ? 'syncing' : 'saved',
+        is: why ? 'problem' : offline ? 'offline' : apart || waiting || s.uploading || s.downloading ? 'syncing' : 'saved',
         waiting,
         why,
         notes,
         lastSynced: s.lastSyncedAt ?? null,
+        signal: (globalThis as { navigator?: { onLine?: boolean } }).navigator?.onLine !== false,
+        said: offline ? (s.downloadError?.message ?? null) : null,
       };
       if (JSON.stringify(next) === JSON.stringify(this.state)) return;
       this.state = next;

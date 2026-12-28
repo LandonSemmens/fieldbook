@@ -5,7 +5,9 @@
  */
 import type { BridgeState, CallDetail, CallLink, CallSummary, Highlight, Link, TranscriptLine, Waveform } from '@fieldbook/core/review';
 import { demoCalls, type DemoCall } from '@fieldbook/core/demo-calls';
+import type { Coaching } from '@fieldbook/core/coaching';
 import type { ISODate } from '@fieldbook/core/dates';
+import { normalizePhone } from '@fieldbook/core/duplicates';
 import type { HeardLine, RebuttalKind } from '@fieldbook/core/rebuttals';
 import type { Lead } from '@fieldbook/core/schema';
 import type { OldFollowup, OldContact } from '@fieldbook/core/review-import';
@@ -57,9 +59,9 @@ export interface ReviewApi {
   waveform(id: string): Promise<Waveform>;
   /** What the audio player loads. Null when the audio is gone. */
   audioUrl(id: string): Promise<string | null>;
-  /** The question for Claude/Gemini/ChatGPT that writes the coach notes. */
-  coachQuestion(id: string): Promise<string>;
   saveCoach(id: string, text: string): Promise<void>;
+  /** What his Claude found, with the same thing as notes. Notes he wrote himself stay (`keptHis`). */
+  saveCoaching(id: string, coaching: Coaching, notes: string): Promise<{ keptHis: boolean }>;
   edit(id: string, i: number, change: { text?: string; who?: 'You' | 'Them' | 'Call'; delete?: boolean }): Promise<void>;
   restoreOriginal(id: string): Promise<void>;
   addHighlight(id: string, h: { t: number; text: string; note?: string; kind: Highlight['kind'] }): Promise<void>;
@@ -76,6 +78,12 @@ export interface ReviewApi {
   setRecordingPerson(p: CallLink & { hints?: string[] }): Promise<void>;
   pauseRecording(paused: boolean): Promise<void>;
   stopRecording(): Promise<void>;
+  /**
+   * What Fieldbook knows about the call being recorded, so two calls never end up in one recording. 'next': another
+   * number was dialed, so the last call is over. 'marked': he logged it, so it ends once they stop talking (right away
+   * for no answer or a voicemail). 'unmarked': he took that back. Nothing happens when it is about someone else.
+   */
+  endRecording(p: { why: 'next' | 'marked' | 'unmarked'; phone: string; lead_id?: string; outcome?: string }): Promise<void>;
   /** What the other person has said on the call going on now, after `rev`. Kept nowhere. */
   live(rev: number): Promise<LiveHeard>;
   /** The AI line under a rebuttal (Gemini's free version). Missing where there is no way to reach it. */
@@ -170,8 +178,16 @@ export function demoReviewApi(today: ISODate, leads: readonly Pick<Lead, 'id' | 
     detail: async (id) => (needReady(), await gap(), structuredClone(find(id).detail)),
     waveform: async (id) => (needReady(), await gap(), find(id).wave),
     audioUrl: async () => null,
-    coachQuestion: async (id) => `Here is a call with ${find(id).summary.link?.lead_name ?? 'someone'}. Write the coach notes.`,
     saveCoach: async (id, text) => void (find(id).detail.review = text, (find(id).summary.has_review = Boolean(text.trim()))),
+    saveCoaching: async (id, coaching, notes) => {
+      const c = find(id);
+      const at = new Date().toISOString();
+      c.detail.coaching = { ...coaching, at };
+      Object.assign(c.summary, { coached_at: at, junk: Boolean(coaching.junk) });
+      const keptHis = Boolean(c.detail.review.trim());
+      if (!keptHis) (c.detail.review = notes), (c.summary.has_review = Boolean(notes));
+      return { keptHis };
+    },
     edit: async (id, i, change) => {
       const c = find(id);
       if (!originals.has(id)) originals.set(id, structuredClone(lines(c)));
@@ -222,6 +238,11 @@ export function demoReviewApi(today: ISODate, leads: readonly Pick<Lead, 'id' | 
     setRecordingPerson: async (p) => void (rec && (rec.link = p)),
     pauseRecording: async (paused) => void (rec && (rec.paused = paused)),
     stopRecording: async () => void (rec = null),
+    endRecording: async ({ why, phone, lead_id }) => {
+      if (!rec) return;
+      const same = rec.link.phone && phone ? normalizePhone(rec.link.phone) === normalizePhone(phone) : Boolean(lead_id) && rec.link.lead_id === lead_id;
+      if (why === 'next' ? !same : why === 'marked' && same) rec = null;
+    },
     live: async (rev) => {
       if (!rec) return { call: '', state: 'idle', paused: false, rev: 0, lines: [] };
       const t = (Date.now() - Math.max(rec.since, opened)) / 1000;

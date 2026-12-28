@@ -8,7 +8,7 @@ import { Chip } from '../components/Chip';
 import { Segments } from '../components/Segments';
 import { ShowMoreButton, useShown } from '../components/ShowMore';
 import { type AppData, leadsView } from '../data';
-import { BookPerson, cardMatches, Duplicates, filterLeads, HiddenPeople, SortChips, YearButtons } from '../knocking/LeadsPieces';
+import { BookPerson, cardMatches, Duplicates, filterLeads, GoingCold, HiddenPeople, SortChips, YearButtons } from '../knocking/LeadsPieces';
 import { KnockStatus } from '../knocking/Status';
 import { useKnockWork } from '../knocking/work';
 import type { LiveData } from '../live';
@@ -79,6 +79,7 @@ export function DesktopLeads({ data, now, live, onOpen, header }: { data: AppDat
             />
           </div>
         ) : null}
+        {show === 'all' && !query.trim() && !lead ? <GoingCold data={data} now={now} work={work} onBook={setBooking} onOpen={onOpen} /> : null}
         {show === 'all' && !query.trim() && !lead ? <Duplicates data={data} now={now} work={work} /> : null}
         {lead ? null : show === 'year' ? (
           <div className="fb-card" style={{ padding: 0, overflowX: 'auto' }}>

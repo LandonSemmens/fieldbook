@@ -3,7 +3,7 @@
  * agent's own Messages app opens with it filled in and they press send.
  * Fieldbook never sends anything.
  */
-import { addDays, formatDay, formatTime, type ISODate, toMinutes } from './dates';
+import { addDays, formatDay, formatTime, type HHMM, type ISODate, toMinutes } from './dates';
 import type { Appointment, Lead } from './schema';
 import type { ConfirmSettings } from './settings';
 
@@ -39,6 +39,14 @@ export function fillConfirm(body: string, v: { name: string; me: string; day: IS
 
 /** Opens a new text. iPhone and Android both read this form. */
 export const smsLink = (phone: string, text: string): string => `sms:${phone.replace(/[^\d+]/g, '')}${text ? `?&body=${encodeURIComponent(text)}` : ''}`;
+
+/** For someone who wasn't there: two new times to pick from, or just the question when no day is open. */
+export function missedText(v: { name: string; me: string; today: boolean; offer: { day: ISODate; times: readonly [HHMM, HHMM] } | null }): string {
+  const first = v.name.trim().split(/\s+/)[0];
+  const me = v.me.trim().split(/\s+/)[0];
+  const when = v.offer ? `Would ${formatDay(v.offer.day)} at ${formatTime(v.offer.times[0])} or ${formatTime(v.offer.times[1])} work better?` : 'What day works better for you?';
+  return `Hi${first ? ` ${first}` : ''}${me ? `, it’s ${me}` : ''}. Sorry I missed you${v.today ? ' today' : ''}. ${when}`;
+}
 
 /** `day` is left out for tomorrow. */
 export function confirmList(

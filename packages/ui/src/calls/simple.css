@@ -1235,3 +1235,28 @@ a.fb-l__link:not(.fb-btn) {
 :root[data-text='larger'] .fb-phone__row > div:first-of-type {
   min-width: 11ch !important;
 }
+
+/* On the PC the next person is one row above the line. */
+.fb-next--row {
+  margin: 12px 18px 0;
+}
+.fb-next--row .fb-next {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 8px 14px;
+}
+.fb-next--row .fb-next__who {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-width: 0;
+}
+.fb-next--row .fb-next__who b {
+  font-size: var(--fb-size-16);
+}
+.fb-next--row .fb-next__call {
+  min-height: 40px;
+  flex: none;
+}

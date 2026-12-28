@@ -100,7 +100,8 @@ function renumber(steps: ScriptStep[], scriptId: string, now: Date): ScriptStep[
 }
 
 export function renameScript(book: ScriptBook, id: string, name: string, now: Date): ScriptBook {
-  const clean = name.trim();
+  // Saved as he types, so a space at the end stays: the next word is coming.
+  const clean = name.trimStart();
   if (!clean) return book;
   return { ...book, scripts: book.scripts.map((s) => (s.id === id ? { ...s, name: clean, updated_at: touch(now) } : s)) };
 }
@@ -193,4 +194,71 @@ export function addScript(
 export function removeScript(book: ScriptBook, id: string): ScriptBook {
   if (book.scripts.length <= 1) return book;
   return { scripts: book.scripts.filter((s) => s.id !== id), steps: book.steps.filter((s) => s.script_id !== id) };
+}
+
+// ----------------------------------------------------------------- pasting
+
+export interface PastedScript {
+  name: string;
+  types: LeadType[];
+  steps: { title: string; line: string }[];
+}
+
+const TYPE_WORDS: Record<string, LeadType> = { referral: 'referral', referrals: 'referral', adp: 'referral', pos: 'pos', renewal: 'pos', renewals: 'pos', callback: 'callback', callbacks: 'callback', reschedule: 'reschedule', reschedules: 'reschedule', door: 'door', doors: 'door' };
+const MAX_STEPS = 40;
+
+/** "Say who you are" out of a line with no title of its own: its first few words. */
+const titleFrom = (line: string) => {
+  const w = line.replace(/\{[^}]*\}/g, ' ').replace(/[^\p{L}\p{N}'’ ]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
+  return w.slice(0, 4).join(' ') || 'Step';
+};
+
+/**
+ * Whole scripts from pasted text. "# Name" starts a script, "For: referral" under it says who it is picked for, and each
+ * paragraph is a step. "Intro: Hi {first}..." gives the step a title. Text with no "# Name" is one script.
+ */
+export function readScripts(text: string): PastedScript[] {
+  const out: PastedScript[] = [];
+  let now: PastedScript | null = null;
+  const script = (name: string) => out.push((now = { name: name.slice(0, 60), types: [], steps: [] }));
+  for (const part of text.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n|\n(?=#)|(?<=^#[^\n]*)\n/m)) {
+    let body = part.trim();
+    if (!body) continue;
+    const head = /^#+\s*(.+)$/.exec(body);
+    if (head) {
+      script(head[1]!.trim());
+      continue;
+    }
+    if (!now) script('My script');
+    const mine: PastedScript = now!;
+    const who = /^for:\s*([^\n]*)(?:\n|$)/i.exec(body);
+    if (who && !mine.steps.length) {
+      for (const w of who[1]!.toLowerCase().split(/[^a-z]+/)) if (TYPE_WORDS[w] && !mine.types.includes(TYPE_WORDS[w])) mine.types.push(TYPE_WORDS[w]);
+      body = body.slice(who[0].length).trim();
+      if (!body) continue;
+    }
+    const line = body.replace(/\s*\n\s*/g, ' ');
+    const named = /^([^:.?!{}]{2,40}):\s+(.+)$/.exec(line);
+    if (mine.steps.length < MAX_STEPS) mine.steps.push(named ? { title: named[1]!.trim(), line: named[2]! } : { title: titleFrom(line), line });
+  }
+  return out.filter((s) => s.steps.length);
+}
+
+/** Adds them after the ones he has. The kinds of people they are for come off the older scripts, which stay on the list. */
+export function addScripts(book: ScriptBook, pasted: readonly PastedScript[], ctx: { ownerId: string; now: Date; newId: () => string }): { book: ScriptBook; ids: string[] } {
+  const iso = touch(ctx.now);
+  let next: ScriptBook = book;
+  const ids: string[] = [];
+  let sort = Math.max(0, ...book.scripts.map((s) => s.sort));
+  for (const p of pasted) {
+    const id = ctx.newId();
+    ids.push(id);
+    const row = { owner_id: ctx.ownerId, created_at: iso, updated_at: iso };
+    next = {
+      scripts: [...next.scripts, { id, ...row, name: p.name, lead_types: '', sort: ++sort }],
+      steps: [...next.steps, ...p.steps.map((s, i) => ({ id: ctx.newId(), ...row, script_id: id, ord: i + 1, title: s.title, line: s.line }))],
+    };
+    for (const t of p.types) next = setScriptType(next, id, t, true, ctx.now);
+  }
+  return { book: next, ids };
 }

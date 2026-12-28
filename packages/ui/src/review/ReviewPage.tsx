@@ -4,21 +4,25 @@
  * this person is on your route. When Call Review can't be used, a plain page says why and what to do.
  */
 import { isUnsure, routeCard, summaryOfRow, type CallDetail, type CallSummary, type SyncLine, type Waveform, callName, clockText, outcomeOf, whenText } from '@fieldbook/core/review';
-import { pickScript } from '@fieldbook/core/scripts';
+import { cleanCoaching } from '@fieldbook/core/coaching';
+import { bookingKind, coachedPushbacks, coachQuestion, gradeBooking, pushbacks } from '@fieldbook/core/grade';
+import { pickScript, typesOf } from '@fieldbook/core/scripts';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, } from '../components/Button';
 import { SureButton } from '../components/Sure';
-import type { AppData } from '../data';
+import { type AppData, myName } from '../data';
+import { useSettings } from '../settings';
 import type { LiveData } from '../live';
 import type { SheetBridge } from '../sheet/bridge';
 import { ASSISTANT_NAME } from '../sheet/bridge';
 import { type ReviewApi, ReviewError } from './api';
 import { AgreedOffer } from './AgreedOffer';
+import { CallCoaching, DayPage, SheetOffer } from './coach';
 import { useReview } from './desk';
 import { GoodToKnow } from './facts';
 import { ImportPage } from './ImportPage';
 import { PersonPicker } from './link';
-import { CallList, CoachNotes, Ledger, type LedgerEdit, NumberGrid, Objections, ProblemPage, RouteBlock, ScriptCheck, TalkShare, WaveLanes } from './parts';
+import { CallList, CoachNotes, Ledger, type LedgerEdit, NotYet, NumberGrid, Objections, ProblemPage, RouteBlock, BookingSteps, ScriptCheck, TalkShare, WaveLanes } from './parts';
 import { SyncedCalls } from './PhoneReview';
 
 interface Props {
@@ -34,14 +38,20 @@ export function ReviewPage(props: Props) {
   const [importing, setImporting] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<{ id: string; who: string; problem?: string } | null>(null);
-  if (importing) return <ImportPage data={props.data} now={props.now} live={props.live} onBack={() => setImporting(false)} />;
-
   const down = desk.link.kind !== 'ready';
   const calls = desk.calls;
-  const selected = picked && calls?.some((c) => c.id === picked) ? picked : (calls?.[0]?.id ?? null);
+  // Nothing picked: the one page for the day.
+  const selected = picked && calls?.some((c) => c.id === picked) ? picked : null;
 
+  // Another call, or back to the day: start at its top, wherever he had scrolled to.
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    for (let el: HTMLElement | null = main.current; el; el = el.parentElement) if (el.scrollTop) el.scrollTop = 0;
+  }, [selected]);
+
+  if (importing) return <ImportPage data={props.data} now={props.now} live={props.live} onBack={() => setImporting(false)} />;
   return (
-    <main className="fb-rv">
+    <main className="fb-rv" ref={main}>
       {desk.problem ? (
         <div className="fb-rv__note fb-rv__note--bad" role="alert">
           <span>{desk.problem}</span>
@@ -92,13 +102,22 @@ export function ReviewPage(props: Props) {
             selected={selected}
             onSelect={setPicked}
             now={props.now}
+            top={
+              <button type="button" className={selected ? 'fb-rv__dayrow' : 'fb-rv__dayrow fb-rv__dayrow--on'} aria-current={!selected} onClick={() => setPicked(null)}>
+                What to work on
+              </button>
+            }
             footer={
               <div className="fb-rv__foot">
                 <Button onClick={() => setImporting(true)}>Bring over old follow-ups</Button>
               </div>
             }
           />
-          {selected ? <CallView key={selected} id={selected} summary={calls.find((c) => c.id === selected)!} {...props} api={desk.api!} onDeleted={(who) => (setDeleted({ id: selected, who }), setPicked(null))} /> : null}
+          {selected ? <CallView key={selected} id={selected} summary={calls.find((c) => c.id === selected)!} {...props} api={desk.api!} onDeleted={(who) => (setDeleted({ id: selected, who }), setPicked(null))} /> : (
+            <div className="fb-rv__day">
+              <DayPage data={props.data} now={props.now} update={props.live.update} api={desk.api} bridge={props.bridge} onOpen={setPicked} />
+            </div>
+          )}
         </div>
       )}
     </main>
@@ -211,7 +230,8 @@ function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson, onD
   const [wave, setWave] = useState<Waveform | null>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [fail, setFail] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('words');
+  // Coaching first when there is some.
+  const [tab, setTab] = useState<Tab>(summary.coached_at && !summary.junk ? 'coach' : 'words');
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(1);
@@ -258,8 +278,22 @@ function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson, onD
     const book = { scripts: data.scripts, steps: data.script_steps };
     const named = link?.script_name ? data.scripts.find((s) => s.name === link.script_name) : undefined;
     const picked = named ? { script: named } : pickScript(book, lead?.lead_type);
-    return picked ? { name: link?.script_name || picked.script.name, steps: data.script_steps.filter((s) => s.script_id === picked.script.id).sort((a, b) => a.ord - b.ord) } : { name: null, steps: [] };
+    return picked ? { name: link?.script_name || picked.script.name, types: named ? typesOf(named) : null, steps: data.script_steps.filter((s) => s.script_id === picked.script.id).sort((a, b) => a.ord - b.ord) } : { name: null, types: null, steps: [] };
   }, [data.scripts, data.script_steps, link?.script_name, lead?.lead_type]);
+  const working = summary.status === 'transcribing' || summary.status === 'queued' || summary.status === 'finishing';
+  // Nothing about a call is judged until its words are written out.
+  const ready = !working && turns.length > 0;
+  const { rebuttals } = useSettings().settings;
+  const outcome = link?.outcome ?? null;
+  const row = data.call_reviews.find((r) => r.callreview_call_id === id);
+  const coaching = useMemo(() => cleanCoaching(detail?.coaching, summary.started.slice(0, 10)), [detail?.coaching, summary.started]);
+  const back = useMemo(() => {
+    const them = { me: myName(data), name: lead?.name ?? link?.lead_name ?? null, sponsor: lead?.sponsor_text ?? null };
+    return !ready ? [] : coaching ? coachedPushbacks(coaching, rebuttals, them) : pushbacks(turns, rebuttals, them);
+  }, [ready, turns, coaching, rebuttals, data, lead, link?.lead_name]);
+  const kind = bookingKind(script.types, lead?.lead_type);
+  const grade = useMemo(() => (ready && kind ? gradeBooking({ lines: turns, kind, day: summary.started.slice(0, 10), outcome, coaching }) : null), [ready, turns, kind, summary.started, outcome, coaching]);
+  const question = () => coachQuestion({ name: who, seconds: summary.seconds, outcome: o.text, kind, lines: turns, grade, pushbacks: back, numbers: detail?.numbers ?? null, script: script.name ? { name: script.name, steps: script.steps } : null });
   const syncLines: SyncLine[] = turns.map((l) => ({ t: l.t, who: l.who, text: l.text }));
 
   const act = async (work: () => Promise<void>, again = true) => {
@@ -286,8 +320,27 @@ function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson, onD
   };
   const edit = (e: LedgerEdit) => act(() => api.edit(id, e.i, e.remove ? { delete: true } : { text: e.text, who: e.who }));
 
-  const working = summary.status === 'transcribing' || summary.status === 'queued' || summary.status === 'finishing';
   const rest = detail && !working;
+
+  const coachBox = <Coach id={id} api={api} text={detail?.review ?? ''} bridge={bridge} onSaved={() => act(async () => {})} who={who} question={question} />;
+  const unwritten = (
+    <div className="fb-rv__ledger fb-rv__ledger--empty">
+      <p style={{ margin: 0 }}>This call has not been written out yet.</p>
+      <div className="fb-row">
+        <Button variant="primary" onClick={() => void act(() => api.transcribe(id))}>Write out the words</Button>
+      </div>
+    </div>
+  );
+  /** What a tab shows while there are no words. */
+  const waiting = working ? (
+    <Working summary={summary} />
+  ) : !detail ? (
+    <p className="fb-muted fb-rv__none">{fail ? 'This call could not be opened.' : 'Opening the call…'}</p>
+  ) : summary.transcribed ? (
+    <p className="fb-muted fb-rv__none">No words were heard on this call.</p>
+  ) : (
+    unwritten
+  );
 
   return (
     <>
@@ -323,7 +376,7 @@ function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson, onD
           <section className="fb-card fb-rv__nobody">
             <PersonPicker
               leads={data.leads}
-              label={link?.lead_name ? `Linked by name only (${link.lead_name}). Pick the person:` : 'No person yet. Link this call to one:'}
+              label={link?.phone ? 'Not on your list yet. Book them and this call goes on their page. Already have them? Pick the person:' : link?.lead_name ? `Linked by name only (${link.lead_name}). Pick the person:` : 'No person yet. Link this call to one:'}
               onPick={(l) => void act(() => api.link(id, { lead_id: l.id, lead_name: l.name, phone: l.phone ?? '', hints: desk.hints(l.id) }))}
             />
           </section>
@@ -382,24 +435,40 @@ function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson, onD
               </span>
             ))}
             {rest ? (
-              <>
+              <details className="fb-rv__marks">
+                <summary className="fb-rv__more">Mark this moment</summary>
                 <button type="button" className="fb-rv__more" onClick={() => void act(() => api.addHighlight(id, { t, text: turns.find((l) => l.i === active)?.text.slice(0, 80) ?? '', kind: 'good' }))}>
-                  + Mark this moment: went well
+                  Went well
                 </button>
                 <button type="button" className="fb-rv__more" onClick={() => void act(() => api.addHighlight(id, { t, text: turns.find((l) => l.i === active)?.text.slice(0, 80) ?? '', kind: 'learn' }))}>
-                  + Mark this moment: to learn from
+                  To learn from
                 </button>
-              </>
+              </details>
             ) : null}
           </div>
         </section>
 
+        <AgreedOffer
+          data={data}
+          now={now}
+          update={live.update}
+          row={row}
+          {...(src
+            ? {
+                onPlay: (to: number) => {
+                  seek(Math.max(0, to - 0.5));
+                  void audio.current?.play().catch(() => {});
+                },
+              }
+            : {})}
+        />
+        {row ? <SheetOffer data={data} now={now} update={live.update} row={row} /> : null}
         <div role="tablist" aria-label="View" className="fb-rv__tabs">
           {(
             [
+              ['coach', 'Coaching'],
               ['words', 'Transcript'],
-              ['coach', 'Coach notes'],
-              ['objections', `Objections${detail?.analysis?.objections.length ? ` (${detail.analysis.objections.length})` : ''}`],
+              ['objections', `Objections${back?.length ? ` (${back.length})` : ''}`],
             ] as const
           ).map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'fb-rv__tab fb-rv__tab--on' : 'fb-rv__tab'} onClick={() => setTab(k)}>
@@ -412,12 +481,7 @@ function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson, onD
           working ? (
             <Working summary={summary} />
           ) : !summary.transcribed && !turns.length ? (
-            <div className="fb-rv__ledger fb-rv__ledger--empty">
-              <p style={{ margin: 0 }}>This call has not been written out yet.</p>
-              <div className="fb-row">
-                <Button variant="primary" onClick={() => void act(() => api.transcribe(id))}>Write out the words</Button>
-              </div>
-            </div>
+            unwritten
           ) : (
             <>
               {detail?.edited ? (
@@ -428,20 +492,6 @@ function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson, onD
                   </SureButton>
                 </div>
               ) : null}
-              <AgreedOffer
-                data={data}
-                now={now}
-                update={live.update}
-                row={data.call_reviews.find((r) => r.callreview_call_id === id)}
-                {...(src
-                  ? {
-                      onPlay: (to: number) => {
-                        seek(Math.max(0, to - 0.5));
-                        void audio.current?.play().catch(() => {});
-                      },
-                    }
-                  : {})}
-              />
               <Unsure
                 lines={turns}
                 unheard={detail?.unheard ?? []}
@@ -456,17 +506,44 @@ function CallView({ id, summary, data, now, live, bridge, api, onOpenPerson, onD
             </>
           )
         ) : null}
-        {tab === 'coach' ? <Coach id={id} api={api} text={detail?.review ?? ''} bridge={bridge} onSaved={() => act(async () => {})} who={who} /> : null}
-        {tab === 'objections' ? <Objections items={detail?.analysis?.objections ?? []} onSeek={seek} /> : null}
+        {tab === 'coach' ? (
+          coaching ? (
+            <>
+              <CallCoaching callId={id} c={coaching} api={src ? api : null} />
+              <details className="fb-co__his">
+                <summary>Your notes on this call</summary>
+                {coachBox}
+              </details>
+            </>
+          ) : ready || detail?.review.trim() ? (
+            coachBox
+          ) : (
+            waiting
+          )
+        ) : null}
+        {tab === 'objections' ? ready ? <Objections items={back} onSeek={seek} /> : waiting : null}
         {detail?.job_error ? <p className="fb-rv__note fb-rv__note--bad" role="alert">{detail.job_error}</p> : null}
       </div>
 
       <aside className="fb-rv__side" aria-label="About this call">
         <GoodToKnow lead={lead ? { id: lead.id, name: lead.name } : null} callId={id} lines={syncLines} data={data} live={live} bridge={bridge} onSeek={seek} />
-        <TalkShare pct={detail?.numbers?.you_talk_share_pct ?? summary.talk_share} />
-        <NumberGrid numbers={detail?.numbers ?? null} />
-        <ScriptCheck name={script.name} steps={script.steps} lines={turns} onSeek={seek} />
+        {!ready ? (
+          <NotYet label="Booking steps">{working ? 'These show once the words are written out.' : detail ? 'There are no words to check yet.' : 'Opening the call…'}</NotYet>
+        ) : !kind ? (
+          <ScriptCheck name={script.name} steps={script.steps} lines={turns} onSeek={seek} />
+        ) : grade ? (
+          <BookingSteps grade={grade} onSeek={seek}>
+            {script.name && script.steps.length ? <ScriptCheck name={script.name} steps={script.steps} lines={turns} onSeek={seek} /> : null}
+          </BookingSteps>
+        ) : (
+          <NotYet label="Booking steps">There wasn’t enough of a conversation to check.</NotYet>
+        )}
         <RouteBlock card={routeCard(lead ?? null, data.appointments, now)} />
+        <details className="fb-rv__numbers">
+          <summary className="fb-rv__more">Talk time and speed</summary>
+          <TalkShare pct={detail?.numbers?.you_talk_share_pct ?? summary.talk_share} />
+          <NumberGrid numbers={detail?.numbers ?? null} />
+        </details>
         {link?.lead_id ? (
           <SureButton sure="Tap again to unlink" onSure={() => void act(() => api.unlink(id))}>
             This is not {link.lead_name ?? 'them'}
@@ -497,13 +574,13 @@ function Working({ summary }: { summary: CallSummary }) {
 }
 
 /** Coach notes: shown if there are some; otherwise written by his own AI app from the call's words. */
-function Coach({ id, api, text, bridge, onSaved, who }: { id: string; api: ReviewApi; text: string; bridge: SheetBridge; onSaved: () => void; who: string }) {
+function Coach({ id, api, text, bridge, onSaved, who, question }: { id: string; api: ReviewApi; text: string; bridge: SheetBridge; onSaved: () => void; who: string; /** What his AI app is asked. */ question: () => string }) {
   const [mode, setMode] = useState<'view' | 'paste'>('view');
   const [draft, setDraft] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const ask = async () => {
     try {
-      await bridge.copyText(await api.coachQuestion(id));
+      await bridge.copyText(question());
       await bridge.open('claude');
       setMode('paste');
     } catch (e) {
@@ -528,7 +605,7 @@ function Coach({ id, api, text, bridge, onSaved, who }: { id: string; api: Revie
     );
   return (
     <div className="fb-rv__coach-wrap">
-      {text.trim() ? <CoachNotes text={text} /> : <p className="fb-muted fb-rv__none">No coach notes yet. Fieldbook doesn’t run an AI model on this PC. Copy the question, paste it into your own {ASSISTANT_NAME.claude}, Gemini or ChatGPT, then paste the notes back.</p>}
+      {text.trim() ? <CoachNotes text={text} /> : <p className="fb-muted fb-rv__none">Not coached yet. Claude does it at night while your PC is on. To do just this one now, copy the question, paste it into your own {ASSISTANT_NAME.claude}, Gemini or ChatGPT, then paste the notes back.</p>}
       <div className="fb-row">
         <Button onClick={ask}>{text.trim() ? 'Write them again with my AI' : 'Write them with my AI'}</Button>
         {text.trim() ? <Button onClick={() => (setDraft(text), setMode('paste'))}>Edit</Button> : null}

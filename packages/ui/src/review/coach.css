@@ -1,0 +1,174 @@
+/* What his Claude found. Same tokens as the rest: ruled, flat, a word on every state. */
+.fb-co {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 22px;
+  max-width: 860px;
+  min-width: 0;
+}
+.fb-co--call,
+.fb-rv__phone .fb-co {
+  padding: 0;
+}
+.fb-rv__day {
+  grid-column: 2 / -1;
+}
+.fb-co__p {
+  margin: 0;
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+.fb-co__bad {
+  color: var(--fb-red-deep);
+}
+.fb-co__recap {
+  margin: 0;
+  max-width: 62ch;
+  font-size: var(--fb-size-18, 1.125rem);
+}
+.fb-co__fix {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  background: var(--fb-blue-tint);
+  border-radius: var(--fb-radius-card);
+}
+.fb-co__fixname {
+  margin: 0;
+  font-size: var(--fb-size-22);
+  line-height: 1.2;
+}
+.fb-co__two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+}
+.fb-co__moment {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--fb-line);
+  border-radius: var(--fb-radius-card);
+  background: var(--fb-surface);
+  min-width: 0;
+}
+.fb-co__quote {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fb-co__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: auto;
+}
+.fb-co__wait {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--fb-rule);
+  border-radius: var(--fb-radius-card);
+}
+.fb-co__line,
+.fb-co__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fb-co__boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 10px;
+}
+.fb-co__box {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.fb-co__rows {
+  margin-top: 8px;
+  border-top: 1px solid var(--fb-rule);
+}
+.fb-co__pattern {
+  border-bottom: 1px solid var(--fb-rule);
+}
+.fb-co__pattern > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 7.5rem;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.fb-co__pattern > summary::-webkit-details-marker {
+  display: none;
+}
+.fb-co__pattern > summary > :last-child {
+  text-align: right;
+}
+.fb-co__pattern > p {
+  padding-bottom: 10px;
+}
+.fb-co__bar {
+  display: flex;
+  gap: 3px;
+}
+.fb-co__bar i {
+  width: 8px;
+  height: 14px;
+  background: var(--fb-red-deep);
+}
+.fb-co__bar i[data-won] {
+  background: var(--fb-booked-green);
+}
+.fb-co__his summary {
+  cursor: pointer;
+  min-height: 32px;
+}
+.fb-rv__junk {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+.fb-rv__dayrow {
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 8px 10px;
+  color: var(--fb-ink);
+  background: var(--fb-surface);
+  border: 1px solid var(--fb-line);
+  border-radius: var(--fb-radius-control);
+  cursor: pointer;
+}
+.fb-rv__dayrow--on {
+  background: var(--fb-blue-tint);
+  border-color: var(--fb-blue);
+}
+.fb-rv__marks[open] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.fb-rv__marks > summary,
+.fb-rv__numbers > summary {
+  cursor: pointer;
+}
+.fb-rv__numbers[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fb-co > .fb-agreed {
+  margin: 0;
+}

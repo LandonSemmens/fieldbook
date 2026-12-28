@@ -4,9 +4,9 @@
  * where it is. Everything works from the keyboard (see useQuickKeys).
  */
 import { OUTCOME_KEYS } from '@fieldbook/core/tries';
-import { type Dispatch, type ReactNode, type RefObject, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
+import { type Dispatch, type ReactNode, type RefObject, type SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { CallLists, useCallGroups } from '../calls/CallLists';
+import { CallLists, NextCall, nextToDial, useCallGroups } from '../calls/CallLists';
 import { DayTabs } from '../calls/DayTabs';
 import { focusBox, LineBar } from '../calls/Line';
 import { LiveSheet } from '../calls/LiveSheet';
@@ -50,6 +50,8 @@ export function DesktopCalls({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startLead]);
   const { groups, view } = useCallGroups(data, now, desk);
+  // Marked the last one: the next person is one press away.
+  const next = useMemo(() => nextToDial(groups, data, now), [groups, data, now]);
   const print = usePrintDays(data, now);
   const line = useRef<HTMLDivElement>(null);
   const boxes = useRef<HTMLDivElement>(null);
@@ -89,6 +91,11 @@ export function DesktopCalls({
         </aside>
         <main className="fb-desk__main" ref={main}>
           <AgreedOffer data={data} now={now} update={update} />
+          {next && desk.empty ? (
+            <div className="fb-next--row">
+              <NextCall r={next.r} title={next.title} />
+            </div>
+          ) : null}
           <div ref={line} tabIndex={-1} style={{ outline: 'none' }}>
             <LineBar desk={desk} data={data} boxes={boxes} pressing={pressing} onScripts={onScripts} onPerson={onPerson} />
           </div>

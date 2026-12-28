@@ -5,7 +5,9 @@ import {
   addScript,
   addStep,
   editStep,
+  addScripts,
   fillLine,
+  readScripts,
   listScripts,
   moveStep,
   pickScript,
@@ -78,8 +80,8 @@ describe('editing scripts', () => {
     let b: ScriptBook = addScript({ scripts: [], steps: [] }, 'Mine', ctx()).book;
     const only = b.steps[0]!;
     expect(removeStep(b, only.id, NOW)).toBe(b);
-    b = renameScript(b, b.scripts[0]!.id, '  Short  ', NOW);
-    expect(b.scripts[0]!.name).toBe('Short');
+    b = renameScript(b, b.scripts[0]!.id, '  Short  ', NOW); // the end space stays, or he could not type a second word
+    expect(b.scripts[0]!.name).toBe('Short  ');
     expect(renameScript(b, b.scripts[0]!.id, '   ', NOW)).toBe(b);
   });
   it('a lead type belongs to one script at a time', () => {
@@ -96,5 +98,25 @@ describe('editing scripts', () => {
     expect(removeScript(one, one.scripts[0]!.id)).toBe(one);
     const b = book();
     expect(removeScript(b, b.scripts[0]!.id).scripts).toHaveLength(4);
+  });
+});
+
+describe('pasting whole scripts', () => {
+  const text = `# Referral calls\r\nFor: referral, door\r\n\r\nIntro: Hi {first}, this is {me}.\r\nHow are you?\r\n\r\nIs {time1} or {time2} better?\r\n\r\n# Renewals\nFor: renewals\nHey {first}! Your policy came up.\n\nNote (ask twice): Any dogs?`;
+  it('reads names, who each is for, and a step for each paragraph', () => {
+    expect(readScripts(text)).toEqual([
+      { name: 'Referral calls', types: ['referral', 'door'], steps: [{ title: 'Intro', line: 'Hi {first}, this is {me}. How are you?' }, { title: 'Is or better', line: 'Is {time1} or {time2} better?' }] },
+      { name: 'Renewals', types: ['pos'], steps: [{ title: 'Hey Your policy came', line: 'Hey {first}! Your policy came up.' }, { title: 'Note (ask twice)', line: 'Any dogs?' }] },
+    ]);
+    expect(readScripts('Hello there.\n\nBye.')).toMatchObject([{ name: 'My script', types: [], steps: [{}, {}] }]);
+    expect(readScripts('  \n# Only a name\n')).toEqual([]);
+  });
+  it('adds them, picks them for those people, and leaves his others in place', () => {
+    const was = { scripts: [{ id: 'old', owner_id: 'me', created_at: '', updated_at: '', name: 'Referral', lead_types: 'referral,callback', sort: 1 }], steps: [] };
+    let n = 0;
+    const r = addScripts(was, readScripts(text), { ownerId: 'me', now: new Date('2026-12-28T10:00:00'), newId: () => `n${++n}` });
+    expect(r.book.scripts.map((s) => [s.name, s.lead_types, s.sort])).toEqual([['Referral', 'callback', 1], ['Referral calls', 'referral,door', 2], ['Renewals', 'pos', 3]]);
+    expect(pickScript(r.book, 'referral')!.steps.map((s) => s.ord)).toEqual([1, 2]);
+    expect(was.scripts[0]!.lead_types).toBe('referral,callback');
   });
 });

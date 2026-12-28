@@ -12,9 +12,9 @@ import {
   filterCalls,
   type Highlight,
   type Link,
+  isJunk,
   listSummary,
   numberCards,
-  type Objection,
   outcomeOf,
   type Problem,
   problemOf,
@@ -27,6 +27,7 @@ import {
   type Waveform,
   whenText,
 } from '@fieldbook/core/review';
+import type { AnsweredPushback, BookingGrade } from '@fieldbook/core/grade';
 import { memo, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import './review.css';
@@ -39,6 +40,7 @@ export const CallList = memo(function CallList({
   onSelect,
   now,
   heading = 'Recorded calls',
+  top,
   footer,
 }: {
   calls: readonly CallSummary[];
@@ -46,12 +48,18 @@ export const CallList = memo(function CallList({
   onSelect: (id: string) => void;
   now: Date;
   heading?: string;
+  top?: ReactNode;
   footer?: ReactNode;
 }) {
+  const [junkToo, setJunkToo] = useState(false);
   const [filter, setFilter] = useState<CallFilter>('all');
   const [query, setQuery] = useState('');
   const [more, setMore] = useState(60);
-  const shown = useMemo(() => filterCalls(calls, filter, query), [calls, filter, query]);
+  const match = useMemo(() => filterCalls(calls, filter, query), [calls, filter, query]);
+  const real = useMemo(() => match.filter((c) => !isJunk(c) || c.id === selected), [match, selected]);
+  // A search looks through everything.
+  const shown = junkToo || query.trim() ? match : real;
+  const hidden = match.length - real.length;
   return (
     <section className="fb-rv__list" aria-label="Calls">
       <div>
@@ -60,6 +68,7 @@ export const CallList = memo(function CallList({
         </h2>
         <div className="fb-muted">{listSummary(calls, now)}</div>
       </div>
+      {top}
       <input className="fb-field" type="search" placeholder="Search a name or a word" aria-label="Search calls" value={query} onChange={(e) => (setQuery(e.target.value), setMore(60))} />
       <div className="fb-rv__filters" role="group" aria-label="Show">
         {CALL_FILTERS.map((f) => (
@@ -69,7 +78,7 @@ export const CallList = memo(function CallList({
         ))}
       </div>
       <div className="fb-rv__rows">
-        {shown.length === 0 ? <p className="fb-muted fb-small">{query || filter !== 'all' ? 'No calls match.' : 'No calls yet.'}</p> : null}
+        {shown.length === 0 ? <p className="fb-muted fb-small">{query || filter !== 'all' ? 'No calls match.' : hidden ? 'No conversations yet.' : 'No calls yet.'}</p> : null}
         {shown.slice(0, more).map((c) => {
           const o = outcomeOf(c);
           const status = statusText(c);
@@ -88,6 +97,11 @@ export const CallList = memo(function CallList({
         })}
         {shown.length > more ? (
           <Button onClick={() => setMore(more + 60)}>Show {Math.min(60, shown.length - more)} more</Button>
+        ) : null}
+        {hidden && !query.trim() ? (
+          <button type="button" className="fb-rv__more fb-rv__junk" aria-expanded={junkToo} onClick={() => setJunkToo(!junkToo)}>
+            {junkToo ? 'Hide voicemails and no answers' : hidden === 1 ? 'Show 1 voicemail or no answer' : `Show ${hidden} voicemails and no answers`}
+          </button>
         ) : null}
       </div>
       {footer}
@@ -259,15 +273,16 @@ export function CoachNotes({ text }: { text: string }) {
   );
 }
 
-export function Objections({ items, onSeek }: { items: readonly Objection[]; onSeek?: (t: number) => void }) {
+export function Objections({ items, onSeek }: { /** Null: one mixed sound, so who said what isn't known. */ items: readonly AnsweredPushback[] | null; onSeek?: (t: number) => void }) {
+  if (!items) return <p className="fb-muted fb-rv__none">This call was recorded as one mixed sound, so what they said can’t be told apart from what you said.</p>;
   if (!items.length) return <p className="fb-muted fb-rv__none">No objections came up on this call.</p>;
   return (
     <div className="fb-rv__objs">
       {items.map((o, i) => (
         <div key={i} className="fb-rv__obj">
-          <div className="fb-label">{o.type}</div>
+          <div className="fb-label">{o.label}</div>
           <div>
-            <At t={o.t} onSeek={onSeek} /> <b>They said</b> “{o.text}”
+            <At t={o.t} onSeek={onSeek} /> <b>They said</b> “{o.said}”
           </div>
           {o.reply ? (
             <div>
@@ -276,11 +291,7 @@ export function Objections({ items, onSeek }: { items: readonly Objection[]; onS
           ) : (
             <div className="fb-muted">You didn’t answer this one.</div>
           )}
-          {o.script.length ? (
-            <div className="fb-muted fb-small">
-              Your script says: {o.script.map((s, k) => <span key={k}>“{s}” </span>)}
-            </div>
-          ) : null}
+          {o.line ? <div className="fb-muted fb-small">Your line for this: “{o.line}”</div> : null}
         </div>
       ))}
     </div>
@@ -338,6 +349,53 @@ export function NumberGrid({ numbers }: { numbers: CallNumbers | null }) {
   );
 }
 
+type Check = { label: string; said: 'yes' | 'partly' | 'no'; at: number | null; note?: string };
+const CheckList = ({ rows, onSeek }: { rows: readonly Check[]; onSeek?: (t: number) => void }) => (
+  <ul className="fb-rv__checks">
+    {rows.map((r, i) => (
+      <li key={i} className="fb-rv__check">
+        <span className={`fb-rv__mark-dot fb-rv__mark-dot--${r.said}`} aria-hidden="true">
+          {r.said === 'yes' ? '✓' : r.said === 'partly' ? '~' : '–'}
+        </span>
+        <span>{r.label}</span>
+        <span className="fb-muted fb-small fb-rv__check-word">{r.note ?? (r.said === 'yes' ? 'Said' : r.said === 'partly' ? 'Partly' : 'Not heard')}</span>
+        {r.at != null && onSeek ? (
+          <button type="button" className="fb-mono fb-rv__at" onClick={() => onSeek(r.at!)}>
+            {clockText(r.at)}
+          </button>
+        ) : null}
+      </li>
+    ))}
+  </ul>
+);
+
+/** The steps of a booking call: what was heard, and what wasn't. His own script, line by line, is one tap under it. */
+export function BookingSteps({ grade, children, onSeek }: { grade: BookingGrade; children?: ReactNode; onSeek?: (t: number) => void }) {
+  const [more, setMore] = useState(false);
+  return (
+    <section className="fb-rv__side-block" aria-label="Booking steps">
+      <div className="fb-label">
+        Booking steps · {grade.said} of {grade.rows.length}
+      </div>
+      <CheckList rows={grade.rows} onSeek={onSeek} />
+      {children ? (
+        <button type="button" className="fb-rv__more" aria-expanded={more} onClick={() => setMore(!more)}>
+          {more ? 'Hide your script' : 'Check it against your script'}
+        </button>
+      ) : null}
+      {more ? children : null}
+    </section>
+  );
+}
+
+/** In place of anything that judges a call, until there are words to judge. */
+export const NotYet = ({ label, children }: { label: string; children: ReactNode }) => (
+  <section className="fb-rv__side-block" aria-label={label}>
+    <div className="fb-label">{label}</div>
+    <p className="fb-muted fb-small" style={{ margin: 0 }}>{children}</p>
+  </section>
+);
+
 export function ScriptCheck({ name, steps, lines, onSeek }: { name: string | null; steps: readonly { title: string; line: string }[]; lines: readonly TranscriptLine[]; onSeek?: (t: number) => void }) {
   const rows = useMemo(() => scriptCheck(steps, lines), [steps, lines]);
   if (!name || !steps.length)
@@ -350,22 +408,7 @@ export function ScriptCheck({ name, steps, lines, onSeek }: { name: string | nul
   return (
     <section className="fb-rv__side-block" aria-label="Script check">
       <div className="fb-label">Script check · {name}</div>
-      <ul className="fb-rv__checks">
-        {rows.map((r, i) => (
-          <li key={i} className="fb-rv__check">
-            <span className={`fb-rv__mark-dot fb-rv__mark-dot--${r.said}`} aria-hidden="true">
-              {r.said === 'yes' ? '✓' : r.said === 'partly' ? '~' : '–'}
-            </span>
-            <span>{r.label}</span>
-            <span className="fb-muted fb-small fb-rv__check-word">{r.said === 'yes' ? 'Said' : r.said === 'partly' ? 'Partly' : 'Not heard'}</span>
-            {r.at != null && onSeek ? (
-              <button type="button" className="fb-mono fb-rv__at" onClick={() => onSeek(r.at!)}>
-                {clockText(r.at)}
-              </button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      <CheckList rows={rows} onSeek={onSeek} />
     </section>
   );
 }

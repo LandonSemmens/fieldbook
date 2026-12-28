@@ -291,6 +291,8 @@ const RULES: Record<Exclude<RebuttalKind, 'other'>, Rule> = {
       '\\bi never (?:asked|signed up|requested|filled)\\b',
       '\\b(?:was not|were not) expecting\\b',
     ),
+    // The will he asks policy owners about: "No, I never filled it out."
+    but: /\bi (?:never filled|did not fill) (?:it|that one|mine|the will) out\b/,
   },
   sell: {
     yes: r(
@@ -586,6 +588,8 @@ export interface CallHeard {
 }
 export const NOTHING_HEARD: CallHeard = { now: null, recent: [], counts: {}, refusals: 0, stopped: false };
 
+const HOWDY = /^(?:i am|we are) (?:good|fine|great|okay|all right|alright)(?: (?:thanks|thank you|today|and you|how about you|you))*$/;
+
 /** They stopped and went on within this many seconds: one sentence in two pieces. */
 const SAME_BREATH = 2.5;
 
@@ -599,6 +603,8 @@ export function hear(was: CallHeard, line: HeardLine, heard: RebuttalSettings['h
   const last = before[before.length - 1];
   let kind = kindOf(line.text, heard);
   let said = line.text;
+  // "How are you doing today?" "I'm good." Later on, the same words are a no.
+  if (kind === 'no' && before.length <= 2 && HOWDY.test(plain(line.text).replace(/[ .]+/g, ' ').trim())) kind = null;
   if (last && line.start - last.end <= SAME_BREATH && (!kind || kind === 'other')) {
     const both = `${last.text.replace(/[.…]+\s*$/, '')} ${line.text}`;
     const joined = kindOf(both, heard);

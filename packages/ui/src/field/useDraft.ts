@@ -2,8 +2,8 @@
 import { useState } from 'react';
 import type { Counts } from './SalePieces';
 
-export type Draft = Counts & { paper: boolean; bb: string; ottn: boolean; /** The visit note, until it is saved. */ note: string };
-export const BLANK_DRAFT: Draft = { adp: 0, dc: 0, wk: 0, refs: 0, paper: false, bb: '', ottn: true, note: '' };
+export type Draft = Counts & { paper: boolean; bb: string; ottn: boolean; /** The visit note, until it is saved. */ note: string; /** What he said about the visit. */ talk: string };
+export const BLANK_DRAFT: Draft = { adp: 0, dc: 0, wk: 0, refs: 0, paper: false, bb: '', ottn: true, note: '', talk: '' };
 const keyOf = (stopId: string) => `fieldbook.sale.${stopId}`;
 
 function read(stopId: string): Draft {

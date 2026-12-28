@@ -7,7 +7,10 @@ export function pillWords(s: SyncState | null): string {
   if (!s) return 'Practice people';
   if (s.is === 'saved') return 'Saved';
   if (s.is === 'syncing') return s.waiting ? `Sending ${s.waiting}` : 'Syncing';
-  if (s.is === 'offline') return s.waiting ? `Offline, ${s.waiting} waiting` : 'Offline';
+  if (s.is === 'offline') {
+    const word = s.signal ? 'Reconnecting' : 'Offline';
+    return s.waiting ? `${word}, ${s.waiting} waiting` : word;
+  }
   return 'Needs a look';
 }
 
@@ -18,7 +21,10 @@ export function headline(s: SyncState, waiting: number): string {
   if (s.why === 'setup') return 'The account needs its newest setup file';
   if (s.why === 'server') return 'The account isn’t answering properly';
   if (s.why === 'refused') return 'A change was turned down';
-  if (s.is === 'offline') return waiting ? `No signal. ${count(waiting, 'change')} safe on this device` : 'No signal. Everything was already sent';
+  if (s.is === 'offline') {
+    const word = s.signal ? 'Can’t reach your account yet' : 'No signal';
+    return waiting ? `${word}. ${count(waiting, 'change')} safe on this device` : `${word}. Everything was already sent`;
+  }
   if (waiting) return `Sending ${count(waiting, 'change')}`;
   return s.is === 'syncing' ? 'Getting what’s new' : 'Everything is saved to your account';
 }

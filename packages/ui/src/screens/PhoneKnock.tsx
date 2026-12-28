@@ -13,6 +13,7 @@ import { type AppData, makeCtx } from '../data';
 import type { LiveData } from '../live';
 import { DOOR_STATE } from '../knock';
 import { useApartments } from '../knocking/Apartments';
+import { GapDoors } from '../knocking/GapDoors';
 import { Houses } from '../knocking/Houses';
 import { ManagePlace, OffList } from '../knocking/ManagePlace';
 import { KnockStatus } from '../knocking/Status';
@@ -219,10 +220,15 @@ export function PhoneKnock({ data, now, live, onOpen, start, openAt = null }: { 
       ]}
     />
   );
+  const knockAgain = (id: string) => {
+    const d = data.doors.find((x) => x.id === id);
+    if (d) openDoor(d.place_id, d.id, d.unit);
+  };
   const head = (
     <>
       {search}
       {picker}
+      {tab === 'try' ? null : <GapDoors data={data} now={now} onKnock={knockAgain} onOpenPerson={onOpen} />}
     </>
   );
 
@@ -230,10 +236,7 @@ export function PhoneKnock({ data, now, live, onOpen, start, openAt = null }: { 
     return (
       <PhoneScreen title="Knock" sub={sub} stats={stats}>
         {head}
-        <TryAgain data={data} now={now} work={work} layout="phone" onOpenPerson={onOpen} onKnock={(id) => {
-          const d = data.doors.find((x) => x.id === id);
-          if (d) openDoor(d.place_id, d.id, d.unit);
-        }} />
+        <TryAgain data={data} now={now} work={work} layout="phone" onOpenPerson={onOpen} onKnock={knockAgain} />
       </PhoneScreen>
     );
 

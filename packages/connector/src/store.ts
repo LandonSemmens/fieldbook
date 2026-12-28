@@ -6,6 +6,7 @@
 import { type AiEntry, aiChangeRow, type Cell, toOps, type TouchTable } from '@fieldbook/core/ai-changes';
 import type { Tables } from '@fieldbook/core/apply';
 import type { ChangeSet } from '@fieldbook/core/booking';
+import type { Coaching } from '@fieldbook/core/coaching';
 import type { ChangeAssistant, Script, ScriptStep, Setting } from '@fieldbook/core/schema';
 import { type Schedule } from '@fieldbook/core/slots';
 import { scheduleFor, settingsOf } from '@fieldbook/core/settings';
@@ -44,6 +45,8 @@ export interface Store {
   write(entry: AiEntry, changes: ChangeSet, find: (table: TouchTable, id: string) => object | undefined): Promise<'ok' | 'stale'>;
   /** His days, slots and seats. Left out or undefined: the usual ones. Only read, never written: no tool changes a setting. */
   schedule?(): Promise<Schedule | undefined>;
+  /** Puts coaching on a recorded call. Only where the recordings are; missing everywhere else. */
+  saveCoaching?(callId: string, coaching: Coaching, notes: string): Promise<{ keptHis: boolean }>;
   /** The sheet photo, or null when it isn't somewhere this can reach. */
   photo(sheetId: string, path: string | null): Promise<Photo | null>;
 }
@@ -62,6 +65,7 @@ export interface LocalSource {
   /** Applies it all at once. */
   commit(changes: ChangeSet): void | Promise<void>;
   photo?(sheetId: string): Promise<Photo | null>;
+  saveCoaching?: Store['saveCoaching'];
 }
 
 export function localStore(source: LocalSource): Store {
@@ -91,5 +95,6 @@ export function localStore(source: LocalSource): Store {
       return rows?.length ? scheduleFor(settingsOf(rows)) : undefined;
     },
     photo: async (id) => (await source.photo?.(id)) ?? null,
+    ...(source.saveCoaching ? { saveCoaching: source.saveCoaching } : {}),
   };
 }

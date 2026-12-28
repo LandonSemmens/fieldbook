@@ -19,6 +19,8 @@ function listen() {
   });
   ipcMain.handle('sheets:open', (_e, name, question) => {
     // Claude's own Windows app takes the question in its link (support.claude.com/en/articles/14729294).
+    // Claude's Code tab, where the Fieldbook tools of this PC are. He presses Enter there himself.
+    if (name === 'claude-code') return shell.openExternal(`claude://code/new?q=${encodeURIComponent(String(question))}`);
     if (name === 'claude-app') return shell.openExternal(`claude://claude.ai/new?q=${encodeURIComponent(String(question))}`);
     if (!Object.hasOwn(PAGES, name)) throw new Error('Unknown page.');
     return shell.openExternal(PAGES[name]);

@@ -13,6 +13,7 @@ import { editAppointment } from '@fieldbook/core/person-edit';
 import type { Appointment, Lead, VisitOutcome } from '@fieldbook/core/schema';
 import { buildMessage, templateFor } from '@fieldbook/core/messages';
 import { type ExtraOutcome, outcomeName } from '@fieldbook/core/settings';
+import { readVisitTalk } from '@fieldbook/core/visit-talk';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { Icon, type IconName } from '../components/icons';
@@ -29,7 +30,7 @@ import { messageFor, OttnButton, SaleEditor } from './SaleEditor';
 import { SaleCounts } from './SalePieces';
 import { useDraft } from './useDraft';
 import { droveOff } from '../widgets/signs';
-import { After, Hold, VisitNote, Where, Who } from './StopParts';
+import { After, Hold, TalkIn, VisitNote, Where, Who } from './StopParts';
 import { useStopWork } from './useStopWork';
 import './field.css';
 
@@ -147,6 +148,14 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
     if (plan.isToday && a.day === today && (stop?.state === 'now' || (inline && stop?.state === 'ahead')) && data.route_days.find((r) => r.day === day)?.heading_id !== a.id) live.apply(withStop(day, a.id, existingOf(data), ctx()));
   };
 
+  /** What he said, for whichever button saves it. */
+  const talked = () => {
+    const heard = readVisitTalk(draft.talk, today);
+    return {
+      notes: heard.note,
+      ...(heard.callback && canCall(lead) ? { next: { kind: 'callback' as const, dueDate: heard.callback.day, dueTime: heard.callback.time, note: '' } } : {}),
+    };
+  };
   const record = (outcome: VisitOutcome, label?: string) => {
     const signed = outcome === 'closed' || outcome === 'cod_signed' || outcome === 'opai_signed';
     const name = label ?? choices.find((c) => c.outcome === outcome)?.label ?? outcomeName(settings.outcomes, outcome);
@@ -156,7 +165,7 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
     const ottn = when === 'ask' ? draft.ottn : when === 'always';
     const message = outcome === 'closed' ? buildMessage({ ...messageFor(outcome, a, settings, schedule, ottn), ...counts }, templateFor(outcome, data.message_templates)) : null;
     const sale = message === null ? {} : { ...counts, message };
-    if (!work.save(name, () => recordVisit({ lead, appointment: a, outcome, label, doorId: door?.id ?? null, ...(signed ? { sale } : {}) }, existingOf(data), ctx()))) return;
+    if (!work.save(name, () => recordVisit({ lead, appointment: a, outcome, label, doorId: door?.id ?? null, ...talked(), ...(signed ? { sale } : {}) }, existingOf(data), ctx()))) return;
     setAsking(null);
     inline?.marked();
     if (!message) return;
@@ -166,7 +175,7 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
   const move = (m: Move) => {
     if ('day' in m) {
       if (work.save(`moved to ${formatDay(m.day)}`, () => editAppointment(a, { day: m.day }, existingOf(data), ctx()))) setMoving(false);
-    } else if (work.save(outcomeName(settings.outcomes, 'reschedule'), () => recordVisit({ lead, appointment: a, outcome: 'reschedule', met: m.met, next: m.next }, existingOf(data), ctx()))) setMoving(false);
+    } else if (work.save(outcomeName(settings.outcomes, 'reschedule'), () => recordVisit({ lead, appointment: a, outcome: 'reschedule', met: m.met, notes: talked().notes, next: m.next }, existingOf(data), ctx()))) setMoving(false);
   };
   /** They called it off: gone from the day, and Undo is right there. */
   const cancel = () => {
@@ -254,6 +263,15 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
         {over ? null : a.day <= today ? (
           <section aria-label="How did it go?">
             {inline ? null : <h2 className="fb-f-h2">How did it go?</h2>}
+            {isForm(a.kind) ? null : (
+              <TalkIn
+                text={draft.talk}
+                today={today}
+                canSave={(o) => choices.find((c) => c.outcome === o)?.label ?? null}
+                onText={(talk, { counts }) => putDraft({ talk, ...counts })}
+                onSave={(o) => (work.clear(), record(o))}
+              />
+            )}
             {closed ? (
               <div className="fb-f-close">
                 <SaleCounts counts={draft} paper={draft.paper} bb={draft.bb} onCounts={putDraft} onPaper={(paper) => putDraft({ paper })} onBb={(bb) => putDraft({ bb })} />

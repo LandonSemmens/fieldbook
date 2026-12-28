@@ -18,6 +18,7 @@ import { useApartments } from '../knocking/Apartments';
 import { Houses } from '../knocking/Houses';
 import { ManagePlace, OffList } from '../knocking/ManagePlace';
 import { KnockStatus } from '../knocking/Status';
+import { GapDoors } from '../knocking/GapDoors';
 import { TryAgain } from '../knocking/TryAgain';
 import { WeekLine } from '../knocking/Week';
 import { useKnockWork } from '../knocking/work';
@@ -172,6 +173,10 @@ export function DesktopKnock({
       </>
     );
 
+  const knockAgain = (id: string) => {
+    const d = data.doors.find((x) => x.id === id);
+    if (d) openDoor(d.place_id, d.id, d.unit);
+  };
   const panelBoard = booking ? (
     <div className="fb-card fb-stack">
       <div className="fb-phone__between" style={{ alignItems: 'center' }}>
@@ -201,6 +206,7 @@ export function DesktopKnock({
         {side}
         <main className="fb-desktop__content" style={{ padding: '18px 22px', gap: 14 }}>
           <WeekLine data={data} now={now} />
+          {view.kind === 'try' ? null : <GapDoors data={data} now={now} onKnock={knockAgain} onOpenPerson={onOpen} />}
           {said ? (
             <div className="fb-result fb-result--ok" role="status">
               {said}
@@ -213,10 +219,7 @@ export function DesktopKnock({
               work={work}
               layout="desktop"
               onOpenPerson={onOpen}
-              onKnock={(id) => {
-                const d = data.doors.find((x) => x.id === id);
-                if (d) openDoor(d.place_id, d.id, d.unit);
-              }}
+              onKnock={knockAgain}
             />
           ) : null}
           {view.kind === 'street' ? (

@@ -54,7 +54,7 @@ export interface FieldView {
 }
 
 /** A gap worth knocking in. */
-const GAP_MINUTES = 20;
+export const GAP_MINUTES = 20;
 
 export const KIND: Record<AppointmentKind, { label: string; icon: IconName }> = {
   visit: { label: 'Visit', icon: 'car' },

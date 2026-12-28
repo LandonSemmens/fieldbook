@@ -114,6 +114,7 @@ export default function SyncPage({ data, device }: PageProps) {
         <h2 role="status">{headline(s, waiting)}</h2>
         <Why why={s.why} offline={s.is === 'offline'} waiting={waiting} isAdmin={isAdmin} />
         <p className="fb-muted">{s.lastSynced ? `Last up to date ${formatDay(toISODate(s.lastSynced))} at ${clock(s.lastSynced)}.` : 'Not up to date yet on this device.'}</p>
+        {s.signal && s.said ? <p className="fb-muted fb-small">It keeps trying by itself. What it said: {s.said}</p> : null}
       </section>
       {refused.length ? (
         <section className="fb-team__part" aria-label="Turned down">

@@ -6,7 +6,7 @@ import { ShowMoreButton, useShown } from '../components/ShowMore';
 import { Icon } from '../components/icons';
 import { Segments } from '../components/Segments';
 import { type AppData, type CheckinCard, type LeadsView, leadsView } from '../data';
-import { BookPerson, cardMatches, Duplicates, filterLeads, HiddenPeople, SortChips, YearButtons } from '../knocking/LeadsPieces';
+import { BookPerson, cardMatches, Duplicates, filterLeads, GoingCold, HiddenPeople, SortChips, YearButtons } from '../knocking/LeadsPieces';
 import { KnockStatus } from '../knocking/Status';
 import { useKnockWork } from '../knocking/work';
 import type { LiveData } from '../live';
@@ -71,6 +71,7 @@ export function PhoneLeads({ data, now, live, onOpen, startOn = 'all' }: { data:
         <OneYear view={view} query={query} data={data} now={now} work={work} onBook={setBooking} onOpen={onOpen} />
       ) : (
         <>
+          {show === 'all' && !query.trim() ? <GoingCold data={data} now={now} work={work} onBook={setBooking} onOpen={onOpen} /> : null}
           <SortChips value={sort} onChange={setSort} />
           {show === 'all' && !query.trim() ? <Duplicates data={data} now={now} work={work} /> : null}
           <People view={view} clientsOnly={show === 'clients'} query={query} sort={sort} onOpen={onOpen} />

@@ -1,19 +1,24 @@
 /** The pieces of a stop's page: who it is, whether the address is right, its place in the day, and what follows. */
-import { type Ctx, RuleError } from '@fieldbook/core/booking';
+import { type Ctx, isForm, RuleError } from '@fieldbook/core/booking';
 import { noteVisit } from '@fieldbook/core/person-edit';
-import { addCallbackFor, canCall } from '@fieldbook/core/calls';
-import { formatDay, parseTimestamp, toISODate } from '@fieldbook/core/dates';
+import { offerTimes } from '@fieldbook/core/call-line';
+import { callRecap } from '@fieldbook/core/call-insights';
+import { addCallbackFor, canCall, nearHints } from '@fieldbook/core/calls';
+import { missedText, smsLink } from '@fieldbook/core/confirm';
+import { addDays, formatDay, formatTime, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import type { PlannedStop } from '@fieldbook/core/day-plan';
 import { canFind } from '@fieldbook/core/geocode';
 import { buildMessage, templateFor } from '@fieldbook/core/messages';
 import type { Appointment, Lead, Visit, VisitOutcome } from '@fieldbook/core/schema';
 import { outcomeName } from '@fieldbook/core/settings';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { nextBookingDays } from '@fieldbook/core/slots';
+import { readVisitTalk, type TalkOutcome, type VisitTalk } from '@fieldbook/core/visit-talk';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CallbackPicker } from '../calls/Pieces';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Icon } from '../components/icons';
-import { type AppData, askLine, makeCtx } from '../data';
+import { type AppData, askLine, makeCtx, myName } from '../data';
 import { stateOf, timeNote } from '../field';
 import { useSchedule, useSettings } from '../settings';
 import { GoButton } from './GoButton';
@@ -60,7 +65,8 @@ export function VisitNote({ visit, draft, onDraft, work, ctx }: { visit: Visit; 
 }
 
 export function Who({ data, now, stop, lead, address, drives, isToday, onPerson }: { data: AppData; now: Date; stop: PlannedStop | null; lead: Lead; address: string | null; drives: boolean; isToday: boolean; /** Left out where the name itself opens them. */ onPerson?: (id: string) => void }) {
-  const { outcomes } = useSettings().settings;
+  const { outcomes, rebuttals } = useSettings().settings;
+  const recap = useMemo(() => callRecap(lead.id, data.call_reviews, rebuttals), [lead.id, data.call_reviews, rebuttals]);
   const ask = askLine(data.facts, lead.id);
   const today = toISODate(now);
   const last = data.visits.filter((v) => v.lead_id === lead.id && toISODate(parseTimestamp(v.at)) < today).sort((x, y) => x.at.localeCompare(y.at)).at(-1);
@@ -92,6 +98,12 @@ export function Who({ data, now, stop, lead, address, drives, isToday, onPerson 
       {ask ? (
         <div className="fb-ask">
           <b>Ask about</b> {ask}
+        </div>
+      ) : null}
+      {recap ? (
+        <div className="fb-f-recap">
+          <b>On the phone, {formatDay(recap.day)}</b> {recap.line}
+          {recap.pushed ? <div>{recap.pushed}</div> : null}
         </div>
       ) : null}
       {stop?.appointment.notes ? <div>{stop.appointment.notes}</div> : null}
@@ -128,6 +140,51 @@ function whereWords(address: string | null, look: Look | null, canAsk: boolean, 
   if (look?.state === 'none') return ['This address wasn’t found', 'Check the spelling, or put the pin on the map yourself. It helps to have your starting address, with the city and state, in Settings, Driving.'];
   if (look?.state === 'offline') return ['No signal to find this address', 'Fieldbook tries again by itself. The rest of the day still works.'];
   return ['Finding this address', 'It goes on the map as soon as it is found.'];
+}
+
+/**
+ * He talks instead of tapping: the mic on the phone's keyboard writes the words, and what was understood shows under them.
+ * The counts go in the boxes below by themselves. One tap saves all of it.
+ */
+export function TalkIn({ text, today, canSave, onText, onSave }: { text: string; today: string; canSave: (o: TalkOutcome) => string | null; onText: (text: string, heard: VisitTalk) => void; onSave: (o: TalkOutcome) => void }) {
+  const heard = useMemo(() => readVisitTalk(text, today), [text, today]);
+  const { counts: c, callback: cb, outcome } = heard;
+  const label = outcome && canSave(outcome);
+  const chips = [
+    c.adp !== undefined ? `${c.adp} adp` : null,
+    c.dc !== undefined ? `${c.dc} dc` : null,
+    c.wk !== undefined ? `${c.wk} wk` : null,
+    c.refs !== undefined ? `${c.refs} ${c.paper ? 'paper ' : ''}refs` : null,
+    c.bb !== undefined ? `${c.bb} bb` : null,
+    cb ? `Call back ${formatDay(cb.day)}${cb.time ? `, ${formatTime(cb.time)}` : ''}` : null,
+    heard.note ? 'Note' : null,
+  ].filter((x): x is string => x !== null);
+  return (
+    <section className="fb-stack fb-f-talk" aria-label="Say how it went">
+      <label className="fb-stack fb-f-note">
+        <b>Say how it went</b>
+        <textarea className="fb-field" rows={2} value={text} placeholder="Tap the keyboard’s mic: Closed, two will kits, six referrals, 52.50. Call back Tuesday at 6." onChange={(e) => onText(e.target.value, readVisitTalk(e.target.value, today))} />
+      </label>
+      {chips.length ? (
+        <div className="fb-chips" role="status">
+          {chips.map((t) => (
+            <Chip key={t} tone="note">
+              {t}
+            </Chip>
+          ))}
+        </div>
+      ) : null}
+      {heard.health ? <div className="fb-muted fb-phone__small">The part about health is left out. That is never saved.</div> : null}
+      {label ? (
+        <Button variant="action" style={{ minHeight: 48 }} onClick={() => onSave(outcome!)}>
+          <Icon name="check" />
+          Save: {label}
+        </Button>
+      ) : text.trim() ? (
+        <div className="fb-muted fb-phone__small">Now tap how it ended.</div>
+      ) : null}
+    </section>
+  );
 }
 
 /** Only speaks up when the address needs him: not found, more than one, or no signal. */
@@ -201,6 +258,17 @@ export function After({ data, now, a, lead, outcome, label, work }: { data: AppD
   const open = data.callbacks.find((c) => c.lead_id === lead.id && c.status === 'open') ?? null;
   const [cb, setCb] = useState(() => newCallback(today));
   const [skipped, setSkipped] = useState(false);
+  const missed = useMemo(() => {
+    if (outcome !== 'no_show' || isForm(a.kind) || !lead.phone || !canCall(lead)) return null;
+    const leadsById = new Map(data.leads.map((l) => [l.id, l]));
+    for (const day of nextBookingDays(addDays(today, 1), 3, schedule)) {
+      const times = offerTimes(day, data.appointments, nearHints(day, { lat: lead.lat, lng: lead.lng }, data.appointments, leadsById, schedule), now, schedule);
+      if (times) return missedText({ name: lead.name, me: myName(data) ?? '', today: a.day === today, offer: { day, times } });
+    }
+    return missedText({ name: lead.name, me: myName(data) ?? '', today: a.day === today, offer: null });
+    // The words stay the same while he looks at them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outcome, a.id, lead, data.appointments, today, schedule]);
   const own = label ? settings.outcomes.extra.find((e) => e.label === label) : undefined;
   const text = buildMessage({ ...messageFor(outcome, a, settings, schedule, ottn), callbackDay: open?.due_date ?? null }, own?.body ?? templateFor(outcome, data.message_templates));
   return (
@@ -215,6 +283,15 @@ export function After({ data, now, a, lead, outcome, label, work }: { data: AppD
             onCancel={() => setSkipped(true)}
             onSave={() => work.save(null, () => addCallbackFor(lead, { kind: 'callback', dueDate: cb.date, dueTime: cb.time, note: cb.note }, existingOf(data), makeCtx(data, now)))}
           />
+        </section>
+      ) : null}
+      {missed ? (
+        <section className="fb-card fb-stack" aria-label="Text them a new time">
+          <div>“{missed}”</div>
+          <a className="fb-btn fb-btn--action" style={{ minHeight: 48 }} href={smsLink(lead.phone!, missed)}>
+            <Icon name="chat" />
+            Text {lead.name.split(' ')[0]} a new time
+          </a>
         </section>
       ) : null}
       {asks ? <OttnButton on={ottn} word={word} onChange={setPick} /> : null}

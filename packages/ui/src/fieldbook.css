@@ -64,6 +64,8 @@
  * into a cream fill with dark words. Screen only: anything printed stays light.
  */
 @media screen {
+  /* The sheet he types on is a screen, so it goes dark too. The page that prints, and its preview, stay white. */
+  :root[data-theme='dark'] .fb-live,
   :root[data-theme='dark'] {
     --fb-paper: #1b1916;
     --fb-surface: #27241f;
@@ -97,6 +99,11 @@
     --fb-focus-ring: 0 0 0 3px rgba(157, 179, 247, 0.32);
     --fb-sheet-shadow: 0 -6px 24px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
+  }
+  :root[data-theme='dark'] .fb-live {
+    --fb-print-ink: var(--fb-edge);
+    color: var(--fb-ink);
+    background: var(--fb-surface);
   }
 }
 
@@ -221,6 +228,9 @@ body,
 
 html {
   background: var(--fb-paper);
+  /* A double tap is two taps, never a zoom, and the page itself doesn't pull or bounce. */
+  touch-action: manipulation;
+  overscroll-behavior: none;
 }
 
 body {
@@ -847,9 +857,10 @@ button.fb-seat {
 .fb-phone .fb-btn {
   font-size: calc(15px * var(--fb-text));
 }
+/* Typing boxes on a phone are never under 16px: below that an iPhone zooms the page in and leaves it there. */
 .fb-phone .fb-field {
   min-height: 44px;
-  font-size: var(--fb-size-16);
+  font-size: max(16px, var(--fb-size-16));
 }
 .fb-phone__header {
   flex: 0 0 auto;
@@ -1669,7 +1680,7 @@ button.fb-line {
   font-size: calc(13px * var(--fb-text));
 }
 .fb-phone .fb-review__other .fb-field {
-  font-size: calc(14px * var(--fb-text));
+  font-size: max(16px, var(--fb-size-16));
   padding: 8px;
 }
 .fb-review__warn {
@@ -1735,7 +1746,7 @@ button.fb-line {
   line-height: 1.4;
 }
 .fb-phone .fb-review__input.fb-mono {
-  font-size: calc(15px * var(--fb-text));
+  font-size: max(16px, var(--fb-size-16));
 }
 .fb-phone .fb-review__input {
   padding-top: 10px;

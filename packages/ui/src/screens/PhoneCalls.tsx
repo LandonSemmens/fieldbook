@@ -8,7 +8,7 @@ import { formatDay, formatTime, type HHMM } from '@fieldbook/core/dates';
 import { normalizePhone } from '@fieldbook/core/duplicates';
 import { OUTCOME_KEYS, type OutcomeKey } from '@fieldbook/core/tries';
 import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useId, useRef, useState } from 'react';
-import { type CallGroup, CallLists, type ToCall, useCallGroups } from '../calls/CallLists';
+import { type CallGroup, CallLists, NextCall, useCallGroups } from '../calls/CallLists';
 import { DayTabs } from '../calls/DayTabs';
 import { FIELD_NAMES, outcomeLabel, Say, Warnings, Who } from '../calls/Line';
 import { PhoneSheet } from '../calls/PhoneSheet';
@@ -99,31 +99,6 @@ export function PhoneCalls({
         <CallLists groups={rest} only />
       </div>
     </PhoneScreen>
-  );
-}
-
-function NextCall({ r, title }: { r: ToCall; title: string }) {
-  return (
-    <section className="fb-next" aria-label="Next call">
-      <button type="button" className="fb-next__who" onClick={r.open}>
-        <span className="fb-muted">
-          {title}
-          {r.when ? <span className={r.late ? 'fb-mono fb-next__late' : 'fb-mono'}> {r.when}</span> : null}
-        </span>
-        <b>{r.name}</b>
-        {r.sub ? <span className="fb-muted">{r.sub}</span> : null}
-      </button>
-      {r.phone ? (
-        <a className="fb-btn fb-btn--action fb-next__call" href={`tel:${r.phone}`} onClick={r.open}>
-          <Icon name="calls" />
-          Call {r.name.split(' ')[0]}
-        </a>
-      ) : (
-        <Button variant="action" className="fb-next__call" onClick={r.open}>
-          Open
-        </Button>
-      )}
-    </section>
   );
 }
 

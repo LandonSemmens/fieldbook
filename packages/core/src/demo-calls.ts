@@ -2,6 +2,7 @@
  * Made-up recorded calls, so every Review screen can be looked at (and tested) before a real call exists. Fictional
  * people, 251-555-01xx numbers, no real call content. The same shapes the Call Review server sends (review.ts).
  */
+import { type Coaching, coachingNotes } from './coaching';
 import { addDays, type ISODate } from './dates';
 import {
   type CallAnalysis,
@@ -83,6 +84,69 @@ const DANA_REVIEW = `**Call in one line.** Dana, referred by her brother, booked
 **Work on next.** When she said they have coverage through work, you moved on fast. Try: “Good. What happens to it if he changes jobs?”
 
 **Practice before the next call.** Confirm the address out loud before you hang up.`;
+
+/** What his Claude would send for the made-up calls. */
+const COACHED = (today: ISODate): Record<string, Coaching> => ({
+  Dana: {
+    at: `${today}T21:02:00.000`,
+    recap: 'Dana, Marcus’s sister, set Thursday at 5:30 with her husband there. They have coverage through his job and want it to still be there if he changes jobs.',
+    outcome: 'booked',
+    fix: { skill: 'lock_in', what: 'You never said the address out loud or asked what would stop them, so a small thing could cancel this visit.', say: 'You’re at 2207 Hollow Bend, right? Is there anything that would keep you two from being there Thursday?' },
+    best: { t: 221, end: 234, quote: 'Would 5:30 or 7:00 on Thursday work better for you and your husband?', why: 'Two times and both of them in one question. She just picked.', weight: 3 },
+    worst: { t: 40, end: 58, quote: 'We already have something through my husband’s job though.', why: 'You gave a good answer but didn’t ask for the time right after it.', say: 'A lot of families do. This makes sure it’s still there if he changes jobs. Would Thursday at 5:30 or 7 be better?', weight: 2 },
+    steps: [
+      { id: 'who', said: 'yes', at: 4 },
+      { id: 'sponsor', said: 'yes', at: 4 },
+      { id: 'why', said: 'yes', at: 46 },
+      { id: 'home', said: 'no', at: null },
+      { id: 'family', said: 'partly', at: 31 },
+      { id: 'two_times', said: 'yes', at: 221 },
+      { id: 'spouse_home', said: 'yes', at: 221 },
+      { id: 'contact', said: 'no', at: null },
+      { id: 'address', said: 'no', at: null },
+      { id: 'look_for', said: 'yes', at: 245 },
+      { id: 'dogs', said: 'yes', at: 132 },
+      { id: 'nothing_stops', said: 'no', at: null },
+      { id: 'time_again', said: 'no', at: null },
+    ],
+    sheet: { car: 'red Nissan', dogs: 'beagle named Scout', spouse: 'home by five' },
+    pushbacks: [
+      {
+        kind: 'covered',
+        t: 40,
+        said: 'We already have something through my husband’s job though.',
+        reply: { t: 46, text: 'That’s great, a lot of families do. The visit just makes sure it’s still there if he ever changes jobs. It takes about thirty minutes.' },
+        won: true,
+        line: 'That’s great, a lot of families do. The visit just makes sure it’s still there if the job ever changes. Would {day} at {time1} or {time2} be better?',
+      },
+    ],
+    promises: ['You said it takes about thirty minutes'],
+  },
+  Andrea: {
+    at: `${today}T21:01:00.000`,
+    recap: 'Andrea, Kim’s sister, wants you to come to the house on Thursday.',
+    outcome: 'booked',
+    fix: { skill: 'two_times', what: 'You let her pick the day before you offered two times.', say: 'Would Thursday at 5:30 or 7 be better?' },
+    best: { t: 3, end: 12, quote: 'Hi Andrea, Kim said you might want to hear from me.', why: 'Kim’s name in the first sentence got a yes.', weight: 2 },
+    steps: [],
+    pushbacks: [],
+  },
+  Luis: {
+    at: `${today}T21:00:00.000`,
+    recap: 'Luis said they’re all set and the call ended there.',
+    outcome: 'no',
+    fix: { skill: 'pushback', what: 'You took the first no.', say: 'I hear that a lot. It costs nothing to sit down. Would Thursday at 5:30 or 7 be easier?' },
+    worst: { t: 3, end: 10, quote: 'No thanks, we’re all set.', why: 'There was no answer to it, so the call was over.', say: 'I hear that a lot. It costs nothing to sit down. Would Thursday at 5:30 or 7 be easier?', weight: 3 },
+    steps: [],
+    pushbacks: [{ kind: 'covered', t: 3, said: 'No thanks, we’re all set.', reply: null, won: false }],
+  },
+});
+const coach = (c: DemoCall, coaching: Coaching): DemoCall => {
+  Object.assign(c.summary, { coached_at: coaching.at, has_review: true });
+  c.detail.coaching = coaching;
+  c.detail.review ||= coachingNotes(coaching);
+  return c;
+};
 
 function bars(seed: number, n: number, until: number): number[] {
   let x = seed;
@@ -185,6 +249,11 @@ export function demoCalls(today: ISODate, leads: readonly Pick<Lead, 'id' | 'nam
     ]),
     plain(today, 2, '10:15:00', 4360, { who: 'Calvin Tran', leadId: lead('Calvin Tran'), outcome: 'booked', talk_share: 41, words: 11800 }, longLines()),
   ];
+  const coached = COACHED(today);
+  for (const c of out) {
+    const has = coached[(c.summary.link?.lead_name ?? '').split(' ')[0]!];
+    if (has) coach(c, has);
+  }
   const wait = summary(today, 0, '16:20:00', 212, { who: 'Marissa Tate', leadId: lead('Marissa Tate'), status: 'transcribing', transcribed: false, talk_share: null, words: null });
   out.splice(1, 0, {
     summary: wait,

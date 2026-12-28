@@ -4,7 +4,7 @@ import { applyChanges, emptyTables } from '../src/apply';
 import { demoCallFacts, demoCallRows, demoCalls } from '../src/demo-calls';
 import { goodToKnowQuestion, foundSummary, parseFoundFacts, saveFoundFacts } from '../src/found-facts';
 import {
-  attemptFor, type BridgeState, CALL_FILTERS, callName, clockText, coachParts, filterCalls, isUnsure, lightFromRows, lightFromState, linesOf, linkAttempt, listSummary, mirrorRow, needsMirror, numberCards, outcomeOf, pieces, planRecording, problemOf, routeCard, scriptCheck, statusText, summaryOfRow, toCallReviewRow, whenText, withRow,
+  type BridgeState, CALL_FILTERS, callName, clockText, coachParts, filterCalls, isUnsure, lightFromRows, lightFromState, linesOf, linkAttempt, listSummary, mirrorRow, needsMirror, numberCards, outcomeOf, pieces, planRecording, problemOf, routeCard, scriptCheck, statusText, summaryOfRow, toCallReviewRow, whenText, withRow,
 } from '../src/review';
 import { importedIds, previewImport, runImport, undoImport } from '../src/review-import';
 import { undoFact } from '../src/facts';
@@ -146,16 +146,6 @@ describe('what syncs: details and words, never audio', () => {
 });
 
 describe('joining a recording to the call he logged', () => {
-  const attempts = [
-    { id: 'a1', lead_id: 'L-dana', at: '2026-12-24T22:09:00.000Z', callreview_call_id: null, hidden_at: null },
-    { id: 'a2', lead_id: 'L-dana', at: '2026-12-20T22:09:00.000Z', callreview_call_id: null, hidden_at: null },
-    { id: 'a3', lead_id: 'L-terrence', at: '2026-12-24T22:09:00.000Z', callreview_call_id: null, hidden_at: null },
-  ];
-  it('finds this person’s dial near the recording, and no one else’s', () => {
-    expect(attemptFor(attempts, 'L-dana', '2026-12-24T22:08:00.000Z', 408)).toBe('a1');
-    expect(attemptFor(attempts, 'L-dana', '2026-12-10T22:08:00.000Z', 408)).toBeNull();
-    expect(attemptFor([{ ...attempts[0]!, callreview_call_id: 'taken' }], 'L-dana', '2026-12-24T22:08:00.000Z', 408)).toBeNull();
-  });
   it('writes the recording onto the dial', () => {
     const c = linkAttempt('a1', 'call-1', 407.6, ctx());
     expect(c.update.call_attempts[0]).toMatchObject({ id: 'a1', patch: { callreview_call_id: 'call-1', duration_s: 408 } });

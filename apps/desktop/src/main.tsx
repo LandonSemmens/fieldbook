@@ -30,13 +30,13 @@ if (window.fieldbookShell) {
 
 const fixedNow = clockFromAddress();
 const shell = window.fieldbookShell;
-const connect = shell ? connectClaudeCode(shell.connector) : undefined;
 const field = desktopField(shell?.find);
 const sheetBridge = shell ? shellSheets(shell.sheets) : undefined;
 
 // The real Call Review in the Windows app; made-up calls in a plain browser (?review=empty|stopped|not-installed|starting|older-copy|recording to look at a state).
 const reviewState = new URLSearchParams(location.search).get('review');
 let review: ReviewApi | undefined = shell && shellReviewApi(shell.callReview, shell.gemini);
+const connect = shell ? connectClaudeCode(shell.connector, review) : undefined;
 const reviewFor = (leads: readonly Lead[]) =>
   (review ??= demoReviewApi(toISODate(fixedNow ?? new Date()), leads, {
     // A first-day agent has no people, so no recorded calls either.

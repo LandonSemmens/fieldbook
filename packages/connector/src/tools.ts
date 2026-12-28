@@ -12,6 +12,7 @@ import type { ToolAnnotations } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { Call, Refused, Stale, type ToolResult, wrapRecords } from './call';
 import * as change from './change';
+import { coachingInput, saveCoaching } from './coach';
 import * as look from './look';
 import type { Store } from './store';
 
@@ -91,6 +92,7 @@ export const TOOLS: readonly Tool[] = [
       call_id: z.string().max(100).optional().describe('Read this one call’s words.'),
       from_seconds: z.number().int().min(0).optional().describe('With call_id: where to start, for the next part of a long call.'),
       limit: z.number().int().min(1).max(50).optional().describe('Most calls to list. 20 if left out.'),
+      needs_coaching: z.boolean().optional().describe('Only the real conversations that have no coaching yet, with how to coach them. Use this when the user asks to coach their calls.'),
     }),
     annotations: READ,
     run: look.getCalls,
@@ -332,8 +334,21 @@ const NOT_SAVED = 'Nothing was saved.';
 export const failed = (t: string): ToolAnswer => ({ content: [text(t.includes(NOT_SAVED) ? t : `${t} ${NOT_SAVED}`)], isError: true });
 
 /** Runs one tool. Every way it can go wrong comes back as a plain sentence, never a crash. */
+/** Only for the connector on his PC, next to the recordings. */
+export const LOCAL_TOOLS: readonly Tool[] = [
+  tool({
+    name: 'save_coaching',
+    title: 'Save coaching for a call',
+    description:
+      'Save what you found in one recorded call: the one thing to fix, the best and worst moment, the booking steps, what was agreed, what goes on the sheet, and each pushback. Read the words first with get_calls and a call_id. Sending it again for the same call replaces the last one. It shows on the call in Fieldbook. It books nothing: the user checks and saves a visit himself.',
+    input: coachingInput,
+    annotations: { ...WRITE, idempotentHint: true },
+    run: saveCoaching,
+  }),
+];
+
 export async function runTool(store: Store, name: string, input: unknown): Promise<ToolAnswer> {
-  const t = TOOLS.find((x) => x.name === name);
+  const t = TOOLS.find((x) => x.name === name) ?? LOCAL_TOOLS.find((x) => x.name === name);
   if (!t) return failed(`There is no tool called ${name}.`);
   const args = t.input.safeParse(input ?? {});
   if (!args.success) return failed(`That didn't fit: ${args.error.issues.map((i) => `${i.path.join('.') || 'input'}: ${i.message}`).join('; ')}.`);

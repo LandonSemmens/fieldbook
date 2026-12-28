@@ -46,6 +46,15 @@ const readAccount = (): Account | null => {
     return null;
   }
 };
+/**
+ * A phone drops the connection every time the app leaves the screen. It is picked up again the moment the app is back,
+ * and only counts as offline once it has been gone this long with the app open.
+ */
+const PATIENCE = 15_000;
+/** How soon it tries again, and how long one try may take. The library's own 5 and 30 seconds leave a phone waiting. */
+const TRIES = { retryDelayMs: 2000, connectTimeoutMs: 10_000 };
+/** Still nothing after this long: the try itself is stuck, so it starts over. */
+const STUCK = 20_000;
 const SESSION = /^sb-.*-auth-token/;
 
 export class AccountController {
@@ -127,7 +136,7 @@ export class AccountController {
 
   private async open(account: Account, connect = true): Promise<void> {
     const db = await openDatabase(account.id);
-    const store = new RowStore(db, account.id);
+    const store = new RowStore(db, account.id, PATIENCE);
     await store.open();
     this.store = store;
     this.connector = new SupabaseConnector(this.supabase, this.config.powersyncUrl, { onWait: (r) => store.waits(r) });
@@ -167,7 +176,39 @@ export class AccountController {
   }
   private db: Awaited<ReturnType<typeof openDatabase>> | null = null;
   private connector: SupabaseConnector | null = null;
-  private connect = async () => void this.db!.connect(this.connector!).catch(() => {});
+  private connect = async () => {
+    this.stay();
+    void this.db!.connect(this.connector!, TRIES).catch(() => {});
+  };
+  private staying = false;
+  /** Keeps the connection up while the app is on screen. Once: it watches for as long as the app is open. */
+  private stay() {
+    if (this.staying) return;
+    this.staying = true;
+    let since = Date.now();
+    const up = () => this.db!.currentStatus.connected;
+    const again = () => {
+      since = Date.now();
+      // A signed-out or erased copy must not start talking again.
+      if (this.leaving || ['signin', 'other', 'gone', 'trouble'].includes(this.state.at)) return;
+      if (navigator.onLine !== false) void this.connect();
+    };
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      this.store?.woke();
+      if (!up()) return again();
+      // It can look connected for a moment after a sleep, until the phone notices the line is dead.
+      since = Date.now();
+      setTimeout(() => !up() && !this.db!.currentStatus.connecting && again(), 1500);
+    };
+    document.addEventListener('visibilitychange', back);
+    globalThis.addEventListener('online', back);
+    globalThis.addEventListener('offline', () => this.store?.look());
+    setInterval(() => {
+      if (up() || document.visibilityState !== 'visible') since = Date.now();
+      else if (Date.now() - since > STUCK) again();
+    }, 5000);
+  }
 
   private asking: ReturnType<typeof setInterval> | null = null;
   private enter(account: Account) {

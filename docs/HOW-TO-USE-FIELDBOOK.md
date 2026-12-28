@@ -31,12 +31,18 @@ For each stop:
 
 - **Drive to** opens your maps app. The big blue button is always the next thing to do.
 - Today stays on the person you're with until you mark them, tap someone else or drive on. Two people at the same time? It asks **Who are you with?** Tap their name.
+- **Don't want to tap?** Under **Say how it went**, tap the mic on your keyboard and talk: "Closed, two will kits, six referrals, 52.50. Call back Tuesday at 6." It fills in the counts, the callback and the note. One tap saves it.
 - After a visit, count what happened (policies, cards, kits, referrals, the sale amount) with the **+** buttons, then tap **Closed**. Your team message is written for you: tap **Copy message** and paste it into GroupMe. Fieldbook never sends anything by itself.
 - Nobody home or they cancelled? **No show**. Need another time? **Reschedule** shows the open seats.
+- After **No show** there's a text ready with two open times. You press send yourself.
 - Then there's one box, **Note for next time**. It shows the next time you're on your way to them.
 - Every one of these has an **Undo** that stays on screen until you move on.
 - Forgot to mark someone? A button at the top of Today takes you to them.
 - At the bottom is what's left of your week: booked, presentations and referrals. Change the goals in **More > Settings > Weekly goals**.
+
+## Your recorded calls
+
+If you record calls on your PC, **Review** opens on what to work on: one thing to fix, your best moment and your hardest one. Your own Claude writes it, at night or when you press **Do it now**. If something from a call belongs on their page, it's filled in for you to check and save.
 
 ## Knocking
 
@@ -44,9 +50,13 @@ Open **Knock**, pick your street (or **My location**), and tap what happened at 
 
 Apartments work the same way, floor by floor.
 
+Time left before your next stop? The closest doors to try again show at the top.
+
 ## People
 
 Search by name, street, apartment or phone. Tap a name to open their page: what you know, what happened last time, notes, and their history. **Do not call** means no phone calls (visits are fine). **Do not contact** means leave them alone. **1 year** lists people who are a year since you met, for a check-in.
+
+**Going cold** is people you met with nothing set next. Book them, or tap **Call tomorrow**.
 
 ## Messages and sheets
 

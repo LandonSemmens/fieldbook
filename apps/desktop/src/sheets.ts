@@ -5,7 +5,7 @@ export interface ShellSheets {
   copyText(text: string): Promise<void>;
   copyPhoto(png: Uint8Array): Promise<void>;
   savePhoto(jpeg: Uint8Array): Promise<void>;
-  open(app: Assistant | 'claude-app', question?: string): Promise<void>;
+  open(app: Assistant | 'claude-app' | 'claude-code', question?: string): Promise<void>;
   paste(): Promise<string>;
 }
 
@@ -19,5 +19,6 @@ export const shellSheets = (shell: ShellSheets): SheetBridge => ({
   savePhoto: async (photo) => shell.savePhoto(await bytes(photo)),
   open: (app) => shell.open(app),
   openClaudeApp: (question) => shell.open('claude-app', question),
+  openClaudeCode: (question) => shell.open('claude-code', question),
   paste: shell.paste,
 });

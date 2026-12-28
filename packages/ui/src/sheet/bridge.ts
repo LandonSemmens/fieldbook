@@ -25,6 +25,8 @@ export interface SheetBridge {
   open(app: Assistant): Promise<void>;
   /** Claude's own Windows app, with the question already typed (support.claude.com/en/articles/14729294). */
   openClaudeApp?(question: string): Promise<void>;
+  /** The Code tab of that app, with the question typed. It has the tools that can save coaching. */
+  openClaudeCode?(question: string): Promise<void>;
   /** What is copied right now. */
   paste(): Promise<string>;
   /** Paste may be tried when the window comes back to the front, without asking. Windows only: iPhone would ask him every time. */

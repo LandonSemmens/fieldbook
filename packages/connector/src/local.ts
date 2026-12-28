@@ -10,7 +10,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { makeServer } from './server';
-import { failed, type ToolAnswer } from './tools';
+import { failed, LOCAL_TOOLS, type ToolAnswer, TOOLS } from './tools';
 
 const NOTE = process.env.FIELDBOOK_CONNECTOR_FILE || join(homedir(), '.fieldbook', 'connector.json');
 const CLOSED = 'Fieldbook isn’t open on this PC. Ask the user to open it, then try again.';
@@ -45,4 +45,4 @@ function send(tool: string, args: unknown): Promise<ToolAnswer> {
   });
 }
 
-serveStdio(() => makeServer(send));
+serveStdio(() => makeServer(send, [...TOOLS, ...LOCAL_TOOLS]));

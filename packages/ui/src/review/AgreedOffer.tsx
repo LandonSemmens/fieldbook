@@ -5,6 +5,7 @@
  */
 import { type Agreed, agreedNote, agreedOn, saveAgreed } from '@fieldbook/core/agreed';
 import { applyChanges, revertChanges } from '@fieldbook/core/apply';
+import { coachingOf } from '@fieldbook/core/coaching';
 import { type ChangeSet, RuleError } from '@fieldbook/core/booking';
 import { type HHMM, type ISODate, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import { clockText, linesOf } from '@fieldbook/core/review';
@@ -43,7 +44,9 @@ export function offerFor(row: CallReview, data: AppData, now: Date): Offer | nul
   // He already set something for them on or after the call: his word, not a guess.
   if (data.callbacks.some((c) => c.lead_id === lead.id && c.status === 'open' && since(c.updated_at))) return null;
   if (data.appointments.some((a) => a.lead_id === lead.id && since(a.created_at))) return null;
-  const what = agreedOn(linesOf(row), toISODate(started));
+  // His Claude heard the whole call. The word rules are for calls it hasn't been to yet.
+  const coached = coachingOf(row);
+  const what = coached ? (coached.agreed ? { ...coached.agreed, unsure: false } : null) : agreedOn(linesOf(row), toISODate(started));
   if (!what || what.day < toISODate(now) || (lead.do_not_call && what.kind !== 'visit')) return null;
   return { row, lead, what, logged: data.call_attempts.some((c) => c.lead_id === lead.id && since(c.at)) };
 }

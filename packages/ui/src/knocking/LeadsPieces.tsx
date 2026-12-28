@@ -4,16 +4,20 @@
  * Later), and booking someone on the two-day board.
  */
 import { addBooking, type BookAction, type ChangeSet, emptyChanges, RuleError } from '@fieldbook/core/booking';
+import { addCallbackFor, canCall } from '@fieldbook/core/calls';
 import { checkinLater } from '@fieldbook/core/checkin';
 import { addDays, formatDay, parseTimestamp, toISODate } from '@fieldbook/core/dates';
+import { goingCold } from '@fieldbook/core/going-cold';
 import { duplicatePairs, type DuplicatePair, leadMatches, mergeLeads, notTheSame, type LeadSort, sortLeads } from '@fieldbook/core/people';
 import { setOffList } from '@fieldbook/core/person-edit';
 import type { Lead } from '@fieldbook/core/schema';
 import { useMemo, useState } from 'react';
+import { CallLink } from '../calls/CallLink';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { type AppData, type CheckinCard, type LeadRow, makeCtx } from '../data';
 import { PhoneBoard } from '../calls/PhoneBoard';
+import { existingOf } from '../field/keep';
 import { TeamDncNote } from '../team/context';
 import { KnockStatus } from './Status';
 import './knock.css';
@@ -108,6 +112,44 @@ function Pair({ pair, data, now, work }: { pair: DuplicatePair; data: AppData; n
         <Button onClick={() => work.save('said they are not the same person', () => notTheSame(pair.a, pair.b, makeCtx(data, now)))}>Not the same</Button>
       </div>
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ met, and nothing set next
+
+export function GoingCold({ data, now, work, onBook, onOpen }: { data: AppData; now: Date; work: KnockWork; onBook: (leadId: string) => void; onOpen: (leadId: string) => void }) {
+  const today = toISODate(now);
+  const cold = useMemo(() => goingCold(data, today), [data, today]);
+  const [all, setAll] = useState(false);
+  if (!cold.length) return null;
+  const tomorrow = addDays(today, 1);
+  return (
+    <section className="fb-card fb-stack fb-cold" aria-label="Going cold">
+      <div>
+        <b>Going cold</b>
+        <div className="fb-muted fb-small">You met them, and nothing is set next.</div>
+      </div>
+      {(all ? cold : cold.slice(0, 3)).map(({ lead: l, met }) => (
+        <div key={l.id} className="fb-cold__row">
+          <button type="button" className="fb-namelink fb-cold__who" onClick={() => onOpen(l.id)} aria-label={`Open ${l.name}`}>
+            <span className="fb-line__name">{l.name}</span>
+            <span className="fb-muted fb-line__sub">Met {formatDay(met)}</span>
+          </button>
+          {canCall(l) && l.phone ? <CallLink leadId={l.id} name={l.name} phone={l.phone} /> : null}
+          <span className="fb-row fb-cold__acts">
+            <Button onClick={() => onBook(l.id)}>Book</Button>
+            {canCall(l) && l.phone ? (
+              <Button onClick={() => work.save(`call ${l.name} back tomorrow`, () => addCallbackFor(l, { kind: 'callback', dueDate: tomorrow, dueTime: null, note: '' }, existingOf(data), makeCtx(data, now)))}>Call tomorrow</Button>
+            ) : null}
+          </span>
+        </div>
+      ))}
+      {cold.length > 3 ? (
+        <button type="button" className="fb-l__link" style={{ alignSelf: 'flex-start' }} onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show ${cold.length - 3} more`}
+        </button>
+      ) : null}
+    </section>
   );
 }
 

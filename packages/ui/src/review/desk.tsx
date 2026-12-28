@@ -4,9 +4,7 @@
  * finished recording is put on the call he logged). One of these per Windows app. It does nothing when the app has no
  * way to reach Call Review.
  */
-import { normalizePhone } from '@fieldbook/core/duplicates';
 import {
-  attemptFor,
   type BridgeState,
   type CallSummary,
   type Light,
@@ -18,17 +16,19 @@ import {
   planRecording,
   withRow,
 } from '@fieldbook/core/review';
-import type { Lead } from '@fieldbook/core/schema';
+import { type Dialed, joinFor, whoIsDialed } from '@fieldbook/core/dialed';
+import type { CallAttempt, Lead } from '@fieldbook/core/schema';
 import { pickScript } from '@fieldbook/core/scripts';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { hearingHints } from '@fieldbook/core/hearing';
+import { lineStore } from '../calls/lineStore';
 import { type AppData, myName } from '../data';
 import type { LiveData } from '../live';
 import { type ReviewApi, ReviewError } from './api';
 
 /** A question before a recording starts: Florida's "everyone has to agree", or "record this one?" when he starts by hand. */
 export interface RecordPrompt {
-  lead: Pick<Lead, 'id' | 'name' | 'phone' | 'address' | 'lead_type'>;
+  who: Dialed;
   warning: { title: string; body: string } | null;
 }
 
@@ -47,7 +47,7 @@ export interface ReviewDesk {
   refresh(): Promise<void>;
   retry(): Promise<void>;
   chooseFolder(): Promise<void>;
-  startFor(lead: RecordPrompt['lead']): Promise<void>;
+  startFor(who: Dialed): Promise<void>;
   answerPrompt(record: boolean): Promise<void>;
   /** Fetches a call's words into the synced list (after he fixed a line, say). */
   mirror(id: string): Promise<void>;
@@ -83,16 +83,16 @@ const NONE: ReviewDesk = {
 export const ReviewContext = createContext<ReviewDesk>(NONE);
 export const useReview = () => useContext(ReviewContext);
 
-const hintsFor = (d: AppData, leadId: string) => {
-  const lead = d.leads.find((l) => l.id === leadId);
-  return lead ? hearingHints(lead, d.leads, d.facts, myName(d)) : [];
+const hintsFor = (d: AppData, who: string | Dialed) => {
+  const lead: (Omit<Dialed, 'lead_type' | 'phone' | 'scriptId'> & Pick<Lead, 'address'>) | undefined = typeof who === 'string' ? d.leads.find((l) => l.id === who) : who;
+  return lead ? hearingHints({ ...lead, id: lead.id ?? '' }, d.leads, d.facts, myName(d)) : [];
 };
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const say = (e: unknown, fallback: string) => (e instanceof ReviewError ? e.message : fallback);
 /** How often the PC says it is still recording, so the phone's light stays on. */
 const HEARTBEAT_MS = 20_000;
-/** A recording older than this is no longer waiting for the call he logs. */
-const JOIN_WINDOW_MS = 6 * 3_600_000;
+/** A logged call that shows up later than this (from another device, or a big sync) says nothing about the call going on now. */
+const JUST_LOGGED_MS = 3 * 60_000;
 
 interface Inputs {
   api: ReviewApi | null;
@@ -202,31 +202,57 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
     void api.setPolicy(want ?? 'unset').catch(() => {});
   }, [api, link.kind, live.practice, held, recordingChosen, recordingOn]);
 
-  // A finished recording goes onto the call he logged for that person.
+  // A finished recording goes onto the call he logged, and onto the person once they are saved.
   const joined = useRef(new Set<string>());
   useEffect(() => {
     if (!api || !calls) return;
     for (const c of calls) {
-      const lead = c.link?.lead_id;
-      if (!lead || c.link?.attempt_id || c.status === 'recording' || joined.current.has(c.id)) continue;
-      if (Date.now() - new Date(c.started).getTime() > JOIN_WINDOW_MS) continue;
-      const id = attemptFor(data.call_attempts, lead, c.started, c.seconds);
-      if (!id) continue;
-      joined.current.add(c.id);
-      const attempt = data.call_attempts.find((a) => a.id === id)!;
-      live.apply(linkAttempt(id, c.id, c.seconds, { now }));
-      void api.link(c.id, { attempt_id: id, outcome: attempt.outcome }).then(load, () => joined.current.delete(c.id));
+      const j = joinFor(c, data.call_attempts, data.leads, Date.now());
+      if (!j) continue;
+      const { attempt, lead } = j;
+      const key = `${c.id} ${attempt.id} ${lead?.id ?? ''}`;
+      if (joined.current.has(key)) continue;
+      joined.current.add(key);
+      if (j.fresh) live.apply(linkAttempt(attempt.id, c.id, c.seconds, { now }));
+      const script = data.scripts.find((s) => s.id === attempt.script_id);
+      void api
+        .link(c.id, {
+          attempt_id: attempt.id,
+          outcome: attempt.outcome,
+          ...(script ? { script_id: script.id, script_name: script.name } : {}),
+          ...(lead && lead.id !== c.link?.lead_id ? { lead_id: lead.id, lead_name: lead.name, hints: hintsFor(data, lead.id) } : {}),
+          // The one it was on is gone (he took the booking back): only the name he typed is left.
+          ...(!lead && c.link?.lead_id ? { lead_id: '', lead_name: attempt.name ?? '' } : {}),
+          ...(!lead && !c.link?.lead_name && attempt.name ? { lead_name: attempt.name } : {}),
+        })
+        .then(load, () => joined.current.delete(key));
     }
-  }, [api, calls, data.call_attempts, live, now, load]);
+  }, [api, calls, data, live, now, load]);
+
+  // He logged the call being recorded (or took that back): Call Review ends it once they stop talking.
+  const seen = useRef<Map<string, CallAttempt> | null>(null);
+  const recording = Boolean(state?.recording);
+  useEffect(() => {
+    const had = seen.current;
+    const all = new Map(data.call_attempts.filter((a) => !a.hidden_at).map((a) => [a.id, a]));
+    seen.current = all;
+    if (!api || !had || !recording) return;
+    const tell = (why: 'marked' | 'unmarked', a: CallAttempt) => {
+      if (Math.abs(Date.now() - new Date(a.at).getTime()) > JUST_LOGGED_MS) return;
+      void api.endRecording({ why, phone: a.phone ?? data.leads.find((l) => l.id === a.lead_id)?.phone ?? '', lead_id: a.lead_id ?? undefined, outcome: a.outcome }).catch(() => {});
+    };
+    for (const [id, a] of had) if (!all.has(id)) tell('unmarked', a);
+    for (const [id, a] of all) if (!had.has(id)) tell('marked', a);
+  }, [api, data.call_attempts, data.leads, recording]);
 
   const startFor = useCallback(
-    async (lead: RecordPrompt['lead']) => {
+    async (who: Dialed) => {
       if (!api) return;
       if (!wantRef.current.recordingOn) return; // never while his setting is off
       const d = dataRef.current;
-      const script = pickScript({ scripts: d.scripts, steps: d.script_steps }, lead.lead_type);
+      const script = d.scripts.find((s) => s.id === who.scriptId) ?? pickScript({ scripts: d.scripts, steps: d.script_steps }, who.lead_type)?.script;
       try {
-        await api.startRecording({ lead_id: lead.id, lead_name: lead.name, phone: lead.phone ?? '', script_id: script?.script.id, script_name: script?.script.name, watch_hangup: true, hints: hintsFor(d, lead.id) });
+        await api.startRecording({ lead_id: who.id ?? '', lead_name: who.name, phone: who.phone, script_id: script?.id, script_name: script?.name, watch_hangup: true, hints: hintsFor(d, who) });
         setProblem(null);
       } catch (e) {
         setProblem(say(e, 'Recording could not start. The call is still on.'));
@@ -243,16 +269,18 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
       if (!a) return;
       e.preventDefault();
       const phone = decodeURIComponent(a.getAttribute('href')!.slice(4));
-      const digits = normalizePhone(phone);
-      const lead = digits ? dataRef.current.leads.find((l) => !l.archived_at && !l.do_not_call && normalizePhone(l.phone) === digits) : undefined;
+      const who = whoIsDialed(phone, lineStore(dataRef.current.ownerId).get().line, dataRef.current);
+      // Dialing someone else ends the last call's recording, whether or not this one is recorded.
+      const ended = api.endRecording({ why: 'next', phone, lead_id: who?.id ?? undefined }).catch(() => {});
       void (async () => {
         const ok = await api.dial(phone).catch(() => false);
+        await ended;
         if (!ok) return setProblem('Windows could not open Phone Link. Set Phone Link as the app for phone calls, then try again.');
         const want = wantRef.current;
-        if (!lead) return;
-        const plan = planRecording({ on: want.recordingOn, start: want.start }, lead);
-        if (plan.do === 'ask') setPrompt({ lead, warning: plan.warning });
-        else if (plan.do === 'start') await startFor(lead);
+        if (!who) return;
+        const plan = planRecording({ on: want.recordingOn, start: want.start }, who);
+        if (plan.do === 'ask') setPrompt({ who, warning: plan.warning });
+        else if (plan.do === 'start') await startFor(who);
       })();
     };
     document.addEventListener('click', onClick, true);
@@ -289,7 +317,7 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
       answerPrompt: async (record) => {
         const p = prompt;
         setPrompt(null);
-        if (record && p) await startFor(p.lead);
+        if (record && p) await startFor(p.who);
       },
       mirror: async (id) => {
         const c = (await api?.calls())?.find((x) => x.id === id);

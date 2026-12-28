@@ -1,5 +1,5 @@
 import { LEAD_TYPES, type LeadType } from '@fieldbook/core/schema';
-import { addScript, addStep, editStep, fillLine, listScripts, moveStep, removeScript, removeStep, renameScript, type ScriptBook, setScriptType } from '@fieldbook/core/scripts';
+import { addScript, addScripts, addStep, editStep, fillLine, listScripts, moveStep, readScripts, removeScript, removeStep, renameScript, type ScriptBook, setScriptType } from '@fieldbook/core/scripts';
 import { useId, useMemo, useState } from 'react';
 import { Button } from '../components/Button';
 import { useSettings } from '../settings';
@@ -13,7 +13,7 @@ const TYPE_LABEL: Record<LeadType, string> = { referral: 'Referral', pos: 'POS',
  */
 export function ScriptEditor({
   book,
-  onChange,
+  onChange: save,
   now,
   ownerId,
   layout,
@@ -29,7 +29,42 @@ export function ScriptEditor({
   const [sure, setSure] = useState(false);
   const view = views.find((v) => v.script.id === pickId) ?? views[0];
   const nameId = useId();
+  const pasteId = useId();
+  /** What he is pasting. Null: not pasting. */
+  const [pasting, setPasting] = useState<string | null>(null);
+  /** What was just pasted in, and the book from before it. */
+  const [added, setAdded] = useState<{ text: string; was: ScriptBook } | null>(null);
+  /** Any other change ends the Undo, which would take that change back too. */
+  const onChange = (b: ScriptBook) => (setAdded(null), save(b));
+  const found = useMemo(() => (pasting ? readScripts(pasting) : []), [pasting]);
+  const { me } = useSettings();
   const ctx = () => ({ ownerId, now, newId: () => crypto.randomUUID() });
+  const pasteBox =
+    pasting !== null ? (
+      <section className="fb-card fb-stack" aria-label="Paste a script">
+        <label className="fb-field-label" htmlFor={pasteId}>
+          Your script, with a blank line between steps
+        </label>
+        <textarea id={pasteId} className="fb-field" rows={10} value={pasting} placeholder={'# Referral\nFor: referral\n\nIntro: Hi {first}, this is {me}…\n\nSet the time: Is {time1} or {time2} better?'} onChange={(e) => setPasting(e.target.value)} />
+        <div className="fb-muted fb-small">{'Start each script with # and its name. “For: referral”, “For: pos” or “For: reschedule” under the name says who it is for.'}</div>
+        <div className="fb-row">
+          <Button
+            variant="action"
+            disabled={!found.length}
+            onClick={() => {
+              const r = addScripts(book, found, ctx());
+              setAdded({ text: `Added ${found.map((f) => f.name).join(', ')}.`, was: book });
+              save(r.book);
+              setPickId(r.ids[0]!);
+              setPasting(null);
+            }}
+          >
+            {found.length ? `Add ${found.map((f) => `${f.name} (${f.steps.length} step${f.steps.length === 1 ? '' : 's'})`).join(', ')}` : 'Add'}
+          </Button>
+          <Button onClick={() => setPasting(null)}>Cancel</Button>
+        </div>
+      </section>
+    ) : null;
   if (!view) {
     return (
       <div className="fb-stack">
@@ -37,10 +72,11 @@ export function ScriptEditor({
         <Button variant="action" onClick={() => onChange(addScript(book, 'My script', ctx()).book)}>
           Add a script
         </Button>
+        {pasteBox ?? <Button onClick={() => setPasting('')}>Paste a script</Button>}
       </div>
     );
   }
-  const sample = { me: useSettings().me, name: 'Dana Whitfield', sponsor: 'Marcus Lee, brother' };
+  const sample = { me, name: 'Dana Whitfield', sponsor: 'Marcus Lee, brother' };
   return (
     <div className={layout === 'phone' ? 'fb-stack' : 'fb-stack fb-c-editor'}>
       <div className="fb-c-scripts" role="group" aria-label="Scripts">
@@ -60,7 +96,18 @@ export function ScriptEditor({
         >
           + Add
         </button>
+        <button type="button" className="fb-c-pick fb-c-pick--add" aria-expanded={pasting !== null} onClick={() => setPasting(pasting === null ? '' : null)}>
+          Paste a script
+        </button>
       </div>
+
+      {added ? (
+        <p role="status" className="fb-row" style={{ margin: 0 }}>
+          <span>{added.text}</span>
+          <Button onClick={() => (onChange(added.was), setPickId(null))}>Undo</Button>
+        </p>
+      ) : null}
+      {pasteBox}
 
       <div>
         <label className="fb-field-label" htmlFor={nameId}>

@@ -504,3 +504,14 @@
   color: var(--fb-ink);
   font-size: 14px;
 }
+
+/* The phone call, before the knock, and talking a visit in. */
+.fb-f-recap {
+  padding: 8px 10px;
+  background: var(--fb-blue-tint);
+  border-radius: var(--fb-radius-control);
+  overflow-wrap: anywhere;
+}
+.fb-f-talk {
+  margin-bottom: 12px;
+}

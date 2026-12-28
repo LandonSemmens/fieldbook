@@ -420,3 +420,23 @@ He asked for a critique of all of Fieldbook, then "Fix them all".
 - **Settings** went from 24 rows to 18: GroupMe wording, texts, rebuttals and the printed sheet are set on their own pages (`ELSEWHERE` in `settingsList.ts`; Search still opens them).
 - The PC sheet keeps what he typed when it can't be saved; a delete can be undone for a minute after leaving the page; bottom tabs stay on every phone page.
 - Left out on purpose: door numbers per booking and per street. That was a new idea, not a fix.
+
+## Call Review fixes (0.6.1, 2026-12-28)
+
+- **Every call can be recorded**, not only people already saved (`packages/core/src/dialed.ts`). Someone new is known by what is on the call line. The recording joins the call he logs, and the person once they are booked, then or weeks later. Do not call, Do not contact and the Florida question work the same for new numbers.
+- **A quiet stretch no longer ends a call that is still up.** Call Review reads the phone's own "Hands-Free HF" device live from Windows. While it is on, or he is talking, it waits up to two minutes. Not yet seen on a real Phone Link call.
+- **Objections use the live rules** (`rebuttals.ts`, through `grade.ts`), so Review and the line on Calls never disagree. Call Review's own older lists are only in its old window.
+- **Calls are graded on booking a visit**: the steps differ for referrals, policy owners and reschedules, and steps after a yes only count when there was one. The coach question is made in Fieldbook now and says the goal is a visit, not a sale.
+- **Nothing is judged before the words are written out.**
+- **Paste a script** on the Scripts page takes whole scripts. The company's wording is never put in this repo, which is public.
+- **0.6.2**: Paste a script is on the empty Scripts page too, a space at the end of a script's name stays, and any other change ends the paste's Undo.
+- **0.6.3, the iPhone stays connected and never zooms.** The connection drops each time the app leaves the screen. It is picked up again the moment the app is back (`account.ts`), a stuck try starts over after 20 seconds, and it says "Reconnecting" only after 15 seconds without one. "Offline" now means the device has no internet. The sync page says what went wrong. The page can't be zoomed, and typing boxes on a phone are never under 16px, whatever the text size. Not yet seen on his iPhone.
+
+## Coaching and fewer taps (0.7.0, 2026-12-28)
+
+- **One recording per call.** Dialing someone else, or logging the call, ends the recording that is running (`desk.tsx` tells Call Review, `bridge.py` decides). The hands-free signal that is always on no longer starts or holds a recording.
+- **His own Claude coaches the calls.** The connector on the PC has one tool the online one doesn't: `save_coaching` (`packages/connector/src/coach.ts`). `get_calls` with `needs_coaching` lists what is waiting, with how to do it. A scheduled task in the Claude app runs it at night. Nothing about health is saved, and long numbers are taken out of the words before they are sent.
+- **Where it is kept**: `coaching.json` next to the recording, and inside `call_reviews.numbers` for the phone, so the database did not change (`core/src/coaching.ts`). Notes he wrote himself are never written over.
+- **Review opens on one page** (`review/coach.tsx`): one thing to fix, the best and hardest moment, what to put on a page, a winning answer to keep, and which pushback costs visits (`core/src/call-insights.ts`). Voicemails and no answers are hidden until asked for. Talk time and markers are put away.
+- **Claude's reading wins** over the word rules for the booking steps, the pushbacks and what was agreed. The rules still cover calls it hasn't been to.
+- **Calls** has the next person to dial above the line on the PC. **Today** shows the phone call before the knock, reads what he says after a visit (`visit-talk.ts`), and has a text with two open times after No show. **Knock** shows the closest doors when there is time before the next stop. **People** lists who is going cold (`going-cold.ts`).

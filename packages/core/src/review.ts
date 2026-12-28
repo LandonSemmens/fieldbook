@@ -6,9 +6,11 @@
  * Audio never appears in a synced row. The words and details do.
  */
 import { type ChangeSet, type Ctx, emptyChanges } from './booking';
+import { cleanCoaching, type Coaching, coachingOf } from './coaching';
 import { type ISODate, dayShort, formatTime, parseISODate, toISODate, weekday } from './dates';
+import { normalizePhone } from './duplicates';
 import { type RecordingWarning, recordingWarning } from './recording';
-import type { Appointment, CallAttempt, CallReview, CallReviewStatus, Lead } from './schema';
+import type { Appointment, CallReview, CallReviewStatus, Lead } from './schema';
 
 // ------------------------------------------------------------------ what the server sends
 
@@ -52,6 +54,10 @@ export interface CallSummary {
   audio_deleted: boolean;
   link: CallLink | null;
   transcribed: boolean;
+  /** When his Claude last coached it. Empty: not yet. */
+  coached_at?: string;
+  /** His Claude found nobody to coach on it. */
+  junk?: boolean;
   notes?: string;
   snippet?: { t: number; text: string } | null;
 }
@@ -141,6 +147,8 @@ export interface CallDetail {
   analysis: CallAnalysis | null;
   /** Coach notes. */
   review: string;
+  /** What his Claude found, in parts. */
+  coaching?: Coaching | null;
   highlights: Highlight[];
   link: CallLink | null;
   notices: Notice[];
@@ -263,8 +271,10 @@ export function whenText(started: string, now: Date): string {
   return `${dayShort(day)} ${time}`;
 }
 
+/** A number with no name on it yet: 251-555-0110. */
+const penned = (phone: string | undefined) => normalizePhone(phone)?.replace(/^(\d{3})(\d{3})/, '$1-$2-') ?? '';
 export function callName(c: Pick<CallSummary, 'link' | 'contact' | 'title' | 'started'>): string {
-  return c.link?.lead_name || c.contact || c.title || `Call at ${formatTime(c.started.slice(11, 16))}`;
+  return c.link?.lead_name || c.contact || c.title || penned(c.link?.phone) || `Call at ${formatTime(c.started.slice(11, 16))}`;
 }
 
 const OUTCOME_WORDS: Record<string, string> = {
@@ -305,6 +315,19 @@ export function statusText(c: Pick<CallSummary, 'status' | 'transcribed' | 'need
   return null;
 }
 
+/**
+ * A call with nobody to learn from: voicemail, no answer, a wrong number, or no words at all. It stays out of the list
+ * unless he asks. One he kept, marked or wrote notes on is never junk.
+ */
+export function isJunk(c: Pick<CallSummary, 'status' | 'link' | 'outcome' | 'keep' | 'highlights' | 'has_review' | 'words' | 'transcribed' | 'junk'>): boolean {
+  if (c.status !== 'ready' || c.keep || c.highlights > 0) return false;
+  if (c.junk) return true;
+  if (c.has_review) return false;
+  const said = outcomeOf(c).text;
+  if (/^(?:voicemail|no answer|wrong number)$/i.test(said)) return true;
+  return !said && c.transcribed && c.words === 0;
+}
+
 export type CallFilter = 'all' | 'booked' | 'review' | 'unlinked';
 export const CALL_FILTERS: readonly { id: CallFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -329,7 +352,7 @@ export function filterCalls<T extends CallSummary>(calls: readonly T[], filter: 
 /** Under the list heading: "This week · 41 calls · 12 booked". */
 export function listSummary(calls: readonly CallSummary[], now: Date): string {
   const monday = toISODate(new Date(now.getTime() - ((weekday(toISODate(now)) + 6) % 7) * 86_400_000));
-  const week = calls.filter((c) => !c.demo && c.started.slice(0, 10) >= monday);
+  const week = calls.filter((c) => !c.demo && !isJunk(c) && c.started.slice(0, 10) >= monday);
   const booked = week.filter((c) => outcomeOf(c).tone === 'good').length;
   if (!week.length) return calls.length ? `Nothing this week yet · ${calls.length} in all` : 'No calls yet';
   return `This week · ${week.length} call${week.length === 1 ? '' : 's'} · ${booked} booked`;
@@ -529,7 +552,7 @@ export const isUnsure = (line: { text: string; unsure?: Spans }) => pieces(line)
 /** The row that goes to Supabase and the phone. No audio, no file paths, no device names. */
 export function toCallReviewRow(
   c: CallSummary,
-  detail: Pick<CallDetail, 'turns' | 'numbers' | 'review' | 'edited'> | null,
+  detail: Pick<CallDetail, 'turns' | 'numbers' | 'review' | 'edited' | 'coaching'> | null,
   ctx: Pick<Ctx, 'ownerId' | 'now'>,
   existing?: Pick<CallReview, 'id' | 'created_at'>,
 ): CallReview {
@@ -549,7 +572,8 @@ export function toCallReviewRow(
     outcome: outcomeOf(c).text || null,
     script_name: c.link?.script_name || null,
     talk_share: c.talk_share,
-    numbers: detail?.numbers ? JSON.stringify(detail.numbers) : null,
+    // The coaching travels in here, so it needs no column of its own. An app that doesn't know it skips it.
+    numbers: detail?.numbers || detail?.coaching ? JSON.stringify({ ...detail.numbers, ...(detail.coaching ? { coaching: cleanCoaching(detail.coaching) } : {}) }) : null,
     summary: detail?.review?.trim() || null,
     transcript: detail ? JSON.stringify(detail.turns.map<SyncLine>((l) => ({ t: l.t, who: l.who, text: l.text, ...(l.unsure?.length ? { unsure: l.unsure } : {}) }))) : null,
     edited: detail?.edited ? 1 : 0,
@@ -568,7 +592,9 @@ export function linesOf(row: Pick<CallReview, 'transcript'>): SyncLine[] {
 
 export function numbersOf(row: Pick<CallReview, 'numbers'>): CallNumbers | null {
   try {
-    return row.numbers ? (JSON.parse(row.numbers) as CallNumbers) : null;
+    if (!row.numbers) return null;
+    const { coaching: _, ...n } = JSON.parse(row.numbers) as CallNumbers & { coaching?: unknown };
+    return Object.keys(n).length ? (n as CallNumbers) : null;
   } catch {
     return null;
   }
@@ -576,6 +602,7 @@ export function numbersOf(row: Pick<CallReview, 'numbers'>): CallNumbers | null 
 
 /** A synced row shown in the same list as a live call (phone, or a PC with no server). */
 export function summaryOfRow(r: CallReview): CallSummary {
+  const coaching = coachingOf(r);
   return {
     id: r.callreview_call_id,
     started: r.started_at,
@@ -599,35 +626,11 @@ export function summaryOfRow(r: CallReview): CallSummary {
     audio_deleted: true,
     link: r.lead_id || r.lead_name ? { lead_id: r.lead_id ?? undefined, lead_name: r.lead_name ?? undefined, script_name: r.script_name ?? undefined } : null,
     transcribed: Boolean(r.transcript),
+    ...(coaching ? { coached_at: coaching.at ?? '', junk: Boolean(coaching.junk) } : {}),
   };
 }
 
-// ------------------------------------------------------------------ joining a recording to the call he logged
-
-/** How long after he logged a call a recording may still belong to it. */
-const JOIN_WITHIN_MS = 30 * 60_000;
-
-/**
- * The dial a finished recording belongs to: this person's newest one that has no recording yet and was logged
- * within half an hour of the recording's start or end. Null when there is none (a recording started by hand).
- */
-export function attemptFor(
-  attempts: readonly Pick<CallAttempt, 'id' | 'lead_id' | 'at' | 'callreview_call_id' | 'hidden_at'>[],
-  leadId: string,
-  startedIso: string,
-  seconds: number,
-): string | null {
-  const start = new Date(startedIso).getTime();
-  const end = start + seconds * 1000;
-  const near = attempts
-    .filter((a) => a.lead_id === leadId && !a.callreview_call_id && !a.hidden_at)
-    .filter((a) => {
-      const at = new Date(a.at).getTime();
-      return at >= start - JOIN_WITHIN_MS && at <= end + JOIN_WITHIN_MS;
-    })
-    .sort((a, b) => b.at.localeCompare(a.at));
-  return near[0]?.id ?? null;
-}
+// ------------------------------------------------------------------ joining a recording to the call he logged (dialed.ts finds which)
 
 /** Puts the recording on the dial (and its length), so the person's history shows both. */
 export function linkAttempt(attemptId: string, callId: string, seconds: number, ctx: Pick<Ctx, 'now'>): ChangeSet {
@@ -644,12 +647,13 @@ export function recordedLine(seconds: number | null | undefined): string | null 
 // ------------------------------------------------------------------ keeping the synced rows up to date
 
 /** True when a call on this PC is not in Fieldbook yet, or Fieldbook's copy is out of date (so it is worth fetching). */
-export function needsMirror(c: CallSummary, row: Pick<CallReview, 'status' | 'lead_id' | 'lead_name' | 'outcome' | 'script_name' | 'seconds' | 'talk_share' | 'transcript' | 'summary'> | undefined): boolean {
+export function needsMirror(c: CallSummary, row: Pick<CallReview, 'status' | 'lead_id' | 'lead_name' | 'outcome' | 'script_name' | 'seconds' | 'talk_share' | 'transcript' | 'summary'> & Partial<Pick<CallReview, 'numbers'>> | undefined): boolean {
   if (c.demo || c.status === 'queued' || c.status === 'finishing' || c.status === 'needs_finishing') return false;
   if (!row) return true;
   const want = toCallReviewRow(c, null, { ownerId: '', now: new Date(0) });
   if (c.status === 'ready' && c.transcribed && !row.transcript) return true;
   if (c.has_review && !row.summary) return true;
+  if (c.coached_at && !row.numbers?.includes(c.coached_at)) return true;
   return want.status !== row.status || want.lead_id !== row.lead_id || want.lead_name !== row.lead_name || want.outcome !== row.outcome || want.script_name !== row.script_name || want.seconds !== row.seconds || want.talk_share !== row.talk_share;
 }
 
@@ -660,12 +664,12 @@ export function needsMirror(c: CallSummary, row: Pick<CallReview, 'status' | 'le
  */
 export function mirrorRow(
   c: CallSummary,
-  detail: Pick<CallDetail, 'turns' | 'numbers' | 'review' | 'edited'> | null,
+  detail: Pick<CallDetail, 'turns' | 'numbers' | 'review' | 'edited' | 'coaching'> | null,
   existing: CallReview | undefined,
   ctx: Pick<Ctx, 'ownerId' | 'now'>,
 ): CallReview {
   const kept = existing
-    ? { turns: linesOf(existing).map((l, i) => ({ i, t: l.t, end: l.t, who: l.who, text: l.text, unsure: l.unsure })), numbers: numbersOf(existing), review: existing.summary ?? '', edited: existing.edited === 1 }
+    ? { turns: linesOf(existing).map((l, i) => ({ i, t: l.t, end: l.t, who: l.who, text: l.text, unsure: l.unsure })), numbers: numbersOf(existing), coaching: coachingOf(existing), review: existing.summary ?? '', edited: existing.edited === 1 }
     : null;
   const row = toCallReviewRow(c, detail ?? (existing?.transcript ? kept : null), ctx, existing);
   return row;

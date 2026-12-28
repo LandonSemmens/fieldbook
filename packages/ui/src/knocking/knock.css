@@ -282,3 +282,31 @@
     transition: none;
   }
 }
+
+.fb-cold__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--fb-rule);
+}
+.fb-cold__who {
+  text-align: left;
+  min-height: 44px;
+}
+.fb-cold__who {
+  flex: 1;
+  border: 0;
+  text-decoration: none;
+}
+.fb-cold__acts .fb-btn {
+  white-space: nowrap;
+}
+.fb-phone .fb-cold__acts {
+  flex-basis: 100%;
+}
+.fb-desktop .fb-cold {
+  max-width: 640px;
+}

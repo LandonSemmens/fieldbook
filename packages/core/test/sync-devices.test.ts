@@ -22,10 +22,10 @@ let dir: string;
 const devices: { close(): Promise<void> }[] = [];
 
 type Device = Awaited<ReturnType<typeof device>>;
-async function device(name: string, who: Session | null = { sub: ME }) {
+async function device(name: string, who: Session | null = { sub: ME }, patience = 0) {
   const pdb = new PowerSyncDatabase({ schema: AppSchema, database: { dbFilename: `${name}.db`, dbLocation: dir }, logger: { log: () => {} } });
   await pdb.init();
-  const store = await new RowStore(pdb, who!.sub).open();
+  const store = await new RowStore(pdb, who!.sub, patience).open();
   const state = { who };
   const connector = new SupabaseConnector(online.supabase(() => state.who), online.url, { onWait: (r) => store.waits(r) });
   const d = {
@@ -110,6 +110,32 @@ describe('one device', () => {
     await settled(d);
     expect(await onServer('select l.name, l.notes, a.day::text, a.seat from public.leads l join public.appointments a on a.lead_id = l.id')).toEqual([{ name: 'Dana Whitfield', notes: 'Gate code is on the box', day: '2027-01-13', seat: 1 }]);
     await until(() => d.store.status().is === 'saved');
+  });
+
+  it('a short drop is only syncing. Gone for longer is offline, and coming back to the app starts the wait over', async () => {
+    const d = await device('phone', { sub: ME }, 400);
+    expect(d.store.status().is).toBe('syncing');
+    await d.go();
+    await until(() => d.store.status().is === 'saved');
+    const seen: string[] = [];
+    d.store.subscribe(() => seen.push(d.store.status().is));
+    await d.off();
+    await d.store.count();
+    await d.go();
+    await until(() => d.store.status().is === 'saved');
+    expect(seen).not.toContain('offline');
+
+    online.net.trouble = 'no signal';
+    await d.go();
+    await until(() => d.store.status().is === 'offline');
+    expect(d.store.status()).toMatchObject({ signal: true, said: expect.any(String) });
+    d.store.woke();
+    await d.store.count();
+    expect(d.store.status().is).toBe('syncing');
+    await until(() => d.store.status().is === 'offline');
+    online.net.trouble = null;
+    await until(() => d.store.status().is === 'saved');
+    expect(d.store.status().said).toBeNull();
   });
 
   it('a real booking from the rules goes up whole', async () => {

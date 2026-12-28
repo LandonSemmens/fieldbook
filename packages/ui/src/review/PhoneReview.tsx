@@ -3,9 +3,11 @@
  * so there is no player here. Used on the phone (More, Call Review) and on the PC when Call Review isn't running.
  */
 import { isUnsure, callName, clockText, linesOf, numbersOf, outcomeOf, routeCard, summaryOfRow, whenText } from '@fieldbook/core/review';
+import { coachingOf } from '@fieldbook/core/coaching';
 import { useMemo, useState } from 'react';
 import { Button } from '../components/Button';
 import { AgreedOffer } from './AgreedOffer';
+import { CallCoaching, DayPage, SheetOffer } from './coach';
 import type { AppData } from '../data';
 import type { LiveData } from '../live';
 import { GoodToKnow } from './facts';
@@ -34,6 +36,7 @@ export function SyncedCalls({
   if (!row)
     return (
       <div className="fb-rv__phone">
+        {rows.length ? <DayPage data={data} now={now} update={live.update} api={null} onOpen={setOpen} /> : null}
         {note ? <p className="fb-muted fb-small">{note}</p> : null}
         {rows.length === 0 ? (
           <section className="fb-card fb-rv__problem">
@@ -51,6 +54,7 @@ export function SyncedCalls({
   const lead = row.lead_id ? data.leads.find((l) => l.id === row.lead_id) : undefined;
   const lines = linesOf(row).map((l, i) => ({ ...l, i }));
   const s = summaryOfRow(row);
+  const coaching = coachingOf(row);
   const o = outcomeOf(s);
   return (
     <div className="fb-rv__phone fb-rv__phone--detail">
@@ -73,9 +77,10 @@ export function SyncedCalls({
         </p>
       ) : null}
       <AgreedOffer data={data} now={now} update={live.update} row={row} />
-      <TalkShare pct={row.talk_share} />
-      <NumberGrid numbers={numbersOf(row)} />
-      {row.summary ? (
+      <SheetOffer data={data} now={now} update={live.update} row={row} />
+      {coaching ? (
+        <CallCoaching callId={row.callreview_call_id} c={coaching} notes={row.summary ?? ''} api={null} />
+      ) : row.summary ? (
         <section className="fb-rv__side-block">
           <div className="fb-label">Coach notes</div>
           <CoachNotes text={row.summary} />
@@ -83,6 +88,11 @@ export function SyncedCalls({
       ) : null}
       <GoodToKnow lead={lead ? { id: lead.id, name: lead.name } : null} callId={row.callreview_call_id} lines={linesOf(row)} data={data} live={live} />
       <RouteBlock card={routeCard(lead ?? null, data.appointments, now)} />
+      <details className="fb-rv__numbers">
+        <summary className="fb-rv__more">Talk time and speed</summary>
+        <TalkShare pct={row.talk_share} />
+        <NumberGrid numbers={numbersOf(row)} />
+      </details>
       <div className="fb-label">Transcript{row.edited ? ' (fixed by hand)' : ''}</div>
       {lines.some(isUnsure) ? (
         <p className="fb-small" style={{ margin: 0 }}>
