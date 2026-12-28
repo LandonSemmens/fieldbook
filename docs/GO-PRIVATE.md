@@ -31,7 +31,7 @@ What the downloads repo shows to the world: the compiled app, which is the same 
 5. **You:** press **Run workflow** once. Check the new release page in `fieldbook-downloads` has `Fieldbook.ipa`, `bundle.zip` and `bundle.json`.
 6. **Every phone:** install that new `.ipa` through SideStore once. **This step is not optional.** The update address is built into each app, so a phone on an old build keeps looking at the old repo. Until it is reinstalled, it will never see updates from the new one.
 7. **Only now, you:** `fieldbook` > Settings > General > Danger zone > **Change visibility** > Private.
-8. Check on a phone that **More > Sync and account** still says it is up to date, and that SideStore still finds the app.
+8. Check on a phone that **More > Settings > Sync and account** still says it is up to date, and that SideStore still finds the app.
 
 ## Other things to know before it goes private
 

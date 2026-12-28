@@ -3,9 +3,10 @@ import { PrintPage } from '../calls/PrintPage';
 import { ScriptsPage } from '../calls/ScriptsPage';
 import { GroupMePage } from './GroupMePage';
 import { Icon, type IconName } from '../components/icons';
-import { GROUP_WORDS, type GroupId, settingsOf } from '@fieldbook/core/settings';
+import { settingsOf } from '@fieldbook/core/settings';
 import { SheetFrame } from '../sheet/Frame';
 import { SettingsGroupPage, SettingsIndex } from './SettingsPage';
+import { isSettingsPage, PAGE_WORDS, type SettingsPageId } from './settingsList';
 import type { AppData } from '../data';
 import type { DeviceBridge } from '../device';
 import { teamPages } from '../team/pages';
@@ -48,7 +49,7 @@ const WORK = (data: AppData, now: Date, live: LiveData, bridge: SheetBridge): Mo
 const SETTINGS: MoreItem = {
   id: 'settings',
   label: 'Settings',
-  hint: 'Schedule, messages, look, menus and more',
+  hint: 'How Fieldbook works, sign in and backups',
   icon: 'settings',
   // Has its own pages, so More draws it (below).
   render: () => null,
@@ -65,7 +66,6 @@ interface MoreProps {
 }
 
 const TEAM = 'team-rows';
-const PHONE = 'phone-rows';
 
 function moreRows({ data, now, live, bridge, device, hasTeam, phoneItems }: MoreProps) {
   const { work, team, device: own } = teamPages({ data, now, live, device, layout: 'phone', settings: settingsOf(data.settings), hasTeam });
@@ -77,14 +77,13 @@ export function morePages(p: MoreProps): MoreItem[] {
   return [...work, ...team, ...phone, SETTINGS].filter((m) => m.render);
 }
 
-export function PhoneMore({ start = null, ...props }: MoreProps & { /** Opens on this page, or on a group of settings ("set-look"). */ start?: string | null }) {
+export function PhoneMore({ start = null, ...props }: MoreProps & { /** Opens on this page, or on a page of settings ("set-look"). */ start?: string | null }) {
   const { data, now, bridge, live, device } = props;
   const [page, setPage] = useState<string | null>(start?.startsWith('set-') ? 'settings' : start);
-  const [group, setGroup] = useState<GroupId | null>(start?.startsWith('set-') ? (start.slice(4) as GroupId) : null);
+  const [group, setGroup] = useState<SettingsPageId | null>(start?.startsWith('set-') ? (start.slice(4) as SettingsPageId) : null);
   const { work, team, phone } = moreRows(props);
   const open = [...work, ...team, ...phone].find((m) => m.id === page);
-  const inside = team.some((m) => m.id === page) ? TEAM : phone.some((m) => m.id === page) ? PHONE : null;
-  const phoneWord = device.kind === 'web' ? 'This device' : 'This phone';
+  const inside = team.some((m) => m.id === page) ? TEAM : phone.some((m) => m.id === page) ? SETTINGS.id : null;
 
   // Has its own frame: it takes the whole screen.
   if (page === PHOTOS)
@@ -95,30 +94,29 @@ export function PhoneMore({ start = null, ...props }: MoreProps & { /** Opens on
     );
   if (page === 'settings')
     return group ? (
-      <SheetFrame layout="phone" title={GROUP_WORDS[group].title} sub={GROUP_WORDS[group].line} backLabel="Settings" onBack={() => setGroup(null)}>
+      <SheetFrame layout="phone" title={PAGE_WORDS[group].title} sub={PAGE_WORDS[group].line} backLabel="Settings" onBack={() => setGroup(null)}>
         <SettingsGroupPage group={group} data={data} now={now} live={live} layout="phone" />
       </SheetFrame>
     ) : (
       <PhoneScreen title="Settings" sub="Change how Fieldbook works for you" pill={null} onBack={() => setPage(null)} backLabel="More">
-        <SettingsIndex onOpen={setGroup} />
+        <SettingsIndex items={phone} itemsTitle={device.kind === 'web' ? 'You and this device' : 'You and this phone'} onOpen={(id) => (isSettingsPage(id) ? setGroup(id) : setPage(id))} />
       </PhoneScreen>
     );
   if (open?.render)
     return (
-      <PhoneScreen title={open.label} sub={open.sub ?? open.hint} pill={null} onBack={() => setPage(inside)} backLabel={inside === TEAM ? 'Team' : inside === PHONE ? phoneWord : 'More'}>
+      <PhoneScreen title={open.label} sub={open.sub ?? open.hint} pill={null} onBack={() => setPage(inside)} backLabel={inside === TEAM ? 'Team' : inside ? 'Settings' : 'More'}>
         {open.render()}
       </PhoneScreen>
     );
 
-  if (page === TEAM || page === PHONE)
+  if (page === TEAM)
     return (
-      <PhoneScreen title={page === TEAM ? 'Team' : phoneWord} sub={page === TEAM ? 'The people you work with' : 'Sign in, backups and what this phone can do'} pill={null} onBack={() => setPage(null)} backLabel="More">
-        <Group items={page === TEAM ? team : phone} onOpen={setPage} />
+      <PhoneScreen title="Team" sub="The people you work with" pill={null} onBack={() => setPage(null)} backLabel="More">
+        <Group items={team} onOpen={setPage} />
       </PhoneScreen>
     );
   const last: MoreItem[] = [
     ...(team.length ? [{ id: TEAM, label: 'Team', hint: 'The people you work with', icon: 'leads', render: () => null } satisfies MoreItem] : []),
-    { id: PHONE, label: phoneWord, hint: 'Sign in, backups, widgets', icon: 'phone', render: () => null },
     SETTINGS,
   ];
   return (

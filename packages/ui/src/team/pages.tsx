@@ -1,6 +1,6 @@
 /**
- * The Phase 5c pages as rows, so the phone's More tab and the PC's More
- * section show the same ones. Each page loads when it is first opened.
+ * The Phase 5c pages as rows, so the phone and the PC show the same
+ * ones: work and team in More, device in Settings. Each page loads when it is first opened.
  */
 import { confirmList } from '@fieldbook/core/confirm';
 import { addDays, toISODate } from '@fieldbook/core/dates';

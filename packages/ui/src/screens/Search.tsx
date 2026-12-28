@@ -2,7 +2,6 @@
  * One search box for everything: people by name or number, pages, and
  * settings. Ctrl+K (or /) opens it on the PC, the magnifier on the phone.
  */
-import { GROUP_WORDS, GROUPS, type GroupId } from '@fieldbook/core/settings';
 import { createContext, type KeyboardEvent, type ReactNode, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CallLink } from '../calls/CallLink';
 import { findPeople } from '../calls/person';
@@ -10,6 +9,7 @@ import '../calls/simple.css';
 import { Icon, type IconName } from '../components/icons';
 import { type AppData, leadsView } from '../data';
 import './search.css';
+import { PAGE_WORDS, type SettingsPageId } from './settingsList';
 
 export interface SearchPage {
   id: string;
@@ -24,7 +24,7 @@ export interface SearchPage {
 export const SearchContext = createContext<(() => void) | null>(null);
 
 /** The words he may use for a group of settings besides its name. */
-const GROUP_ALSO: Partial<Record<GroupId, string>> = {
+const GROUP_ALSO: Record<SettingsPageId, string> = {
   schedule: 'days hours slots seats booking call clinic',
   messages: 'ottn virt wording template',
   look: 'dark light theme text size color',
@@ -38,11 +38,12 @@ const GROUP_ALSO: Partial<Record<GroupId, string>> = {
   goals: 'scoreboard target',
   outcomes: 'closed no show buttons',
   lists: 'columns numbers stats',
-  reminders: 'notifications alarm check-in',
+  reminders: 'notifications alarm check-in morning',
+  hours: 'early late guard before after',
 };
 
-export function settingsPages(open: (g: GroupId) => void): SearchPage[] {
-  return GROUPS.map((g) => ({ id: `set-${g}`, label: GROUP_WORDS[g].title, words: `settings ${GROUP_ALSO[g] ?? ''} ${GROUP_WORDS[g].line}`, icon: 'settings', open: () => open(g) }));
+export function settingsPages(open: (g: SettingsPageId) => void): SearchPage[] {
+  return (Object.keys(PAGE_WORDS) as SettingsPageId[]).map((g) => ({ id: `set-${g}`, label: PAGE_WORDS[g].title, words: `settings ${GROUP_ALSO[g]} ${PAGE_WORDS[g].line}`, icon: 'settings', open: () => open(g) }));
 }
 
 export function SearchButton({ phone = false }: { phone?: boolean }) {

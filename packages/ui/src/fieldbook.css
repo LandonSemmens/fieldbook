@@ -2330,7 +2330,19 @@ button.fb-line {
   margin: 0;
   max-width: 62ch;
 }
-.fb-settings__index .fb-line:last-child {
+.fb-setlist {
+  columns: 380px;
+  column-gap: 40px;
+}
+.fb-setlist__part {
+  break-inside: avoid;
+  padding-bottom: var(--fb-space-lg);
+}
+.fb-setlist__part > .fb-label {
+  margin: 0;
+  padding: 2px 0;
+}
+.fb-setlist__part > .fb-line:last-child {
   border-bottom: 0;
 }
 .fb-settings__group {

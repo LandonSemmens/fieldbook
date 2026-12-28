@@ -19,7 +19,6 @@ import { OPENS_BY_TIME,
   FORGET_CHOICES,
   type GroupId,
   groupProblem,
-  GROUP_WORDS,
   OUTCOME_NAMES,
   outcomeName,
   type Settings,
@@ -39,6 +38,7 @@ import { AiLine, RebuttalLines } from '../calls/RebuttalEditor';
 import { useReview } from '../review/desk';
 import { DESKTOP_SECTIONS, PHONE_TABS } from '../sections';
 import { useSettings } from '../settings';
+import { hoursOf, PAGE_WORDS, type SettingsPageId } from './settingsList';
 
 export interface GroupProps {
   data: AppData;
@@ -143,7 +143,7 @@ function TextSetting({
 }
 
 /** Asks twice, so a slip of the thumb doesn't throw away a group of settings. */
-function ResetGroup({ group, onReset }: { group: GroupId; onReset: () => void }) {
+function ResetGroup({ group, onReset }: { group: SettingsPageId; onReset: () => void }) {
   const [sure, setSure] = useState(false);
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -163,7 +163,7 @@ function ResetGroup({ group, onReset }: { group: GroupId; onReset: () => void })
         }}
       >
         <Icon name="undo" size={16} />
-        {sure ? 'Tap again to put it back' : `Put back the usual ${GROUP_WORDS[group].title.toLowerCase()}`}
+        {sure ? 'Tap again to put it back' : `Put back the usual ${PAGE_WORDS[group].title.toLowerCase()}`}
       </Button>
       <span className="fb-muted fb-small" role="status">
         {done ? 'Back to the usual.' : 'Everything on this page goes back to how Fieldbook started.'}
@@ -172,7 +172,7 @@ function ResetGroup({ group, onReset }: { group: GroupId; onReset: () => void })
   );
 }
 
-function Group({ group, onReset, children }: { group: GroupId; onReset: () => void; children: ReactNode }) {
+function Group({ group, onReset, children }: { group: SettingsPageId; onReset: () => void; children: ReactNode }) {
   return (
     <div className="fb-settings__group">
       <div className="fb-card" style={{ paddingTop: 0, paddingBottom: 0 }}>
@@ -416,9 +416,8 @@ function MessagesGroup({ data, now, live }: GroupProps) {
 
 function RemindersGroup() {
   const { value, put } = useGroup('reminders');
-  const { reset } = useSettings();
   return (
-    <Group group="reminders" onReset={() => reset('reminders')}>
+    <Group group="reminders" onReset={() => put({ ...DEFAULT_SETTINGS.reminders, ...hoursOf(value) })}>
       <Setting title="How early" hint="A reminder this long before, and one at the time for a virtual. With 0 you only get the one at the time.">
         <Stepper name="minutes before" value={value.minutes} min={0} max={120} step={5} words={(n) => (n === 0 ? 'At the time' : `${n} min before`)} onChange={(n) => put({ minutes: n })} />
       </Setting>
@@ -432,6 +431,19 @@ function RemindersGroup() {
         <SwitchRow label="Show it and remind me" hint={value.briefing ? 'On.' : 'Off. Nothing shows and no reminder comes.'} on={value.briefing} onChange={(briefing) => put({ briefing })} />
         {value.briefing ? <input className="fb-field" type="time" aria-label="Morning briefing time" value={value.briefingAt} onChange={(e) => e.target.value && put({ briefingAt: e.target.value })} /> : null}
       </Setting>
+      <Setting title="1-year check-ins" hint="Someone comes up for a check-in a year after you met. Pick how many days before that day they should already show.">
+        <Stepper name="days early" value={value.checkinDays} min={0} max={60} words={(n) => (n === 0 ? 'On the day' : `${n} ${n === 1 ? 'day' : 'days'} early`)} onChange={(n) => put({ checkinDays: n })} />
+      </Setting>
+    </Group>
+  );
+}
+
+// ---------------------------------------------------------------- Calling hours
+
+function HoursGroup() {
+  const { value, put } = useGroup('reminders');
+  return (
+    <Group group="hours" onReset={() => put(hoursOf(DEFAULT_SETTINGS.reminders))}>
       <Setting title="Calling hours" hint="A call before or after these times asks “Call anyway?” first. At any other time Call just calls.">
         <SwitchRow label="Check before an early or late call" hint={value.guard ? 'On.' : 'Off. Call always just calls.'} on={value.guard} onChange={(guard) => put({ guard })} />
         {value.guard ? (
@@ -441,9 +453,6 @@ function RemindersGroup() {
             <input className="fb-field" type="time" aria-label="Don’t call after" value={value.noCallAfter} onChange={(e) => e.target.value && e.target.value > value.noCallBefore && put({ noCallAfter: e.target.value })} />
           </div>
         ) : null}
-      </Setting>
-      <Setting title="1-year check-ins" hint="Someone comes up for a check-in a year after you met. Pick how many days before that day they should already show.">
-        <Stepper name="days early" value={value.checkinDays} min={0} max={60} words={(n) => (n === 0 ? 'On the day' : `${n} ${n === 1 ? 'day' : 'days'} early`)} onChange={(n) => put({ checkinDays: n })} />
       </Setting>
     </Group>
   );
@@ -971,7 +980,7 @@ function HistoryGroup({ data, now, live }: GroupProps) {
 
 // ---------------------------------------------------------------- the one export
 
-export function SettingsGroup({ group, ...ctx }: GroupProps & { group: GroupId }) {
+export function SettingsGroup({ group, ...ctx }: GroupProps & { group: SettingsPageId }) {
   switch (group) {
     case 'schedule':
       return <ScheduleGroup />;
@@ -979,6 +988,8 @@ export function SettingsGroup({ group, ...ctx }: GroupProps & { group: GroupId }
       return <MessagesGroup {...ctx} />;
     case 'reminders':
       return <RemindersGroup />;
+    case 'hours':
+      return <HoursGroup />;
     case 'look':
       return <LookGroup layout={ctx.layout} />;
     case 'menus':

@@ -110,21 +110,3 @@
 .fb-aipage[hidden] {
   display: none;
 }
-.fb-moreset > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 56px;
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-}
-.fb-moreset > summary::-webkit-details-marker {
-  display: none;
-}
-.fb-moreset > summary svg {
-  transform: rotate(90deg);
-}
-.fb-moreset[open] > summary svg {
-  transform: rotate(-90deg);
-}

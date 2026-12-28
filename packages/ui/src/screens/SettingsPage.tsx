@@ -1,47 +1,61 @@
-import { type GroupId, GROUP_WORDS, GROUPS, DEFAULT_SETTINGS } from '@fieldbook/core/settings';
 import { type ComponentProps, lazy, Suspense } from 'react';
 import { Chip } from '../components/Chip';
-import { Icon } from '../components/icons';
+import { Icon, type IconName } from '../components/icons';
 import { useSettings } from '../settings';
+import type { MoreItem } from './PhoneMore';
+import { PAGE_WORDS, pageChanged, SETTINGS_SECTIONS, type SettingsPageId } from './settingsList';
 
 // The editors are opened now and then, so they load when the first one is opened.
 const Groups = lazy(() => import('./SettingsGroups').then((m) => ({ default: m.SettingsGroup })));
 
-/** The few he comes back to, first. */
-const FIRST: readonly GroupId[] = ['schedule', 'messages', 'driving', 'reminders', 'look'];
-const REST = GROUPS.filter((g) => !FIRST.includes(g));
-
-/** The list of groups: one row each, with a line of what is in it and a mark when it isn't the usual any more. */
-export function SettingsIndex({ onOpen }: { onOpen: (group: GroupId) => void }) {
-  const { settings } = useSettings();
-  const rows = (list: readonly GroupId[]) =>
-      list.map((g) => (
-        <button type="button" key={g} className="fb-line" style={{ minHeight: 64 }} onClick={() => onOpen(g)}>
-          <span className="fb-line__main">
-            <span className="fb-line__name">{GROUP_WORDS[g].title}</span>
-            <span className="fb-muted fb-line__sub">{GROUP_WORDS[g].line}</span>
-          </span>
-          {JSON.stringify(settings[g]) !== JSON.stringify(DEFAULT_SETTINGS[g]) ? <Chip tone="note">Changed</Chip> : null}
-          <span className="fb-muted" style={{ display: 'flex' }}>
-            <Icon name="chevron" />
-          </span>
-        </button>
-      ));
+function Row({ icon, name, hint, changed = false, onOpen }: { icon: IconName; name: string; hint: string; changed?: boolean; onOpen: () => void }) {
   return (
-    <div className="fb-settings__index">
-      {rows(FIRST)}
-      <details className="fb-moreset">
-        <summary>
-          More settings
-          <Icon name="chevron" />
-        </summary>
-        {rows(REST)}
-      </details>
+    <button type="button" className="fb-line" style={{ minHeight: 60 }} onClick={onOpen}>
+      <span className="fb-line__icon">
+        <Icon name={icon} />
+      </span>
+      <span className="fb-line__main">
+        <span className="fb-line__name">{name}</span>
+        <span className="fb-muted fb-line__sub">{hint}</span>
+      </span>
+      {changed ? <Chip tone="note">Changed</Chip> : null}
+      <span className="fb-muted" style={{ display: 'flex' }}>
+        <Icon name="chevron" />
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Everything he can set, on one page under a few headings, with a mark on what
+ * isn't the usual any more. `items` are the pages about him and this device
+ * (sign in, lock, backup, the shell's own), listed last.
+ */
+export function SettingsIndex({ onOpen, items, itemsTitle }: { onOpen: (id: string) => void; items: readonly MoreItem[]; itemsTitle: string }) {
+  const { settings } = useSettings();
+  return (
+    <div className="fb-setlist">
+      {SETTINGS_SECTIONS.map((s) => (
+        <section key={s.title} className="fb-setlist__part">
+          <h2 className="fb-label">{s.title}</h2>
+          {s.rows.map((r) => (
+            <Row key={r.id} icon={r.icon} name={PAGE_WORDS[r.id].title} hint={r.hint} changed={pageChanged(r.id, settings)} onOpen={() => onOpen(r.id)} />
+          ))}
+        </section>
+      ))}
+      <section className="fb-setlist__part">
+        <h2 className="fb-label">{itemsTitle}</h2>
+        {items
+          .filter((m) => m.render)
+          .map((m) => (
+            <Row key={m.id} icon={m.icon} name={m.label} hint={m.hint} onOpen={() => onOpen(m.id)} />
+          ))}
+      </section>
     </div>
   );
 }
 
-/** One group, opened. */
+/** One page, opened. */
 export function SettingsGroupPage(props: ComponentProps<typeof Groups>) {
   return (
     <Suspense fallback={<p className="fb-muted">Opening…</p>}>

@@ -1,7 +1,7 @@
 /**
  * An agent's first minutes: their own copy of the admin's starter pack, their
  * name, then the few settings worth a look on day one. Every step can be
- * skipped, and all of it opens again from More, Getting started.
+ * skipped, and all of it opens again from Settings, Getting started.
  */
 import { needsPack, packRows, readPack } from '@fieldbook/core/starter';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -46,24 +46,24 @@ function usePack({ data, live }: Pick<PageProps, 'data' | 'live'>): 'getting' | 
   return need ? state : 'here';
 }
 
-export function Walkthrough({ inside = false, onDone, ...p }: PageProps & { /** Opened again from More, inside its page. */ inside?: boolean; onDone: () => void }) {
+export function Walkthrough({ inside = false, onDone, ...p }: PageProps & { /** Opened again from Settings, inside its page. */ inside?: boolean; onDone: () => void }) {
   const pack = usePack(p);
   const { lock } = useLock();
   const [at, setAt] = useState(0);
   const top = useRef<HTMLHeadingElement>(null);
-  const group = (g: 'schedule' | 'look' | 'reminders') => <SettingsGroupPage group={g} data={p.data} now={p.now} live={p.live} layout={p.layout} />;
+  const group = (g: 'schedule' | 'look' | 'reminders' | 'hours') => <SettingsGroupPage group={g} data={p.data} now={p.now} live={p.live} layout={p.layout} />;
   const steps: Step[] = [
     { id: 'name', title: 'What do people call you?', body: <NameField data={p.data} live={p.live} onSaved={() => go(1)} /> },
     { id: 'pack', title: 'Your scripts are ready', body: <PackStep state={pack} data={p.data} /> },
     ...(!p.live.practice ? [{ id: 'bring', title: 'Anything to bring back?', body: <div className="fb-team"><BringBack {...p} first /></div> }] : []),
     { id: 'schedule', title: 'When do you see people?', body: group('schedule') },
     { id: 'look', title: 'Make it easy to read', body: group('look') },
-    { id: 'reminders', title: 'What should it remind you about?', body: group('reminders') },
+    { id: 'reminders', title: 'What should it remind you about?', body: <>{group('reminders')}{group('hours')}</> },
     { id: 'ai', title: 'Using your own AI app', body: <AiStep /> },
     {
       id: 'pin',
       title: 'Keep it to yourself',
-      body: lock ? <p>The PIN is on. Change it, or when it locks, in More, Lock and devices.</p> : (
+      body: lock ? <p>The PIN is on. Change it, or when it locks, in Settings, Lock and devices.</p> : (
         <>
           <p>Your clients’ names and numbers are in here. A PIN keeps them private if someone picks up this device.</p>
           <PinForm first />

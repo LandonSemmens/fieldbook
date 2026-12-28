@@ -54,9 +54,9 @@ Search by name, street, apartment or phone. Tap a name to open their page: what 
 
 ## Keeping it safe
 
-- **More > This device > Lock and devices**: set a PIN. While it is locked, nothing about your people shows, not even in notifications.
+- **More > Settings > Lock and devices**: set a PIN. While it is locked, nothing about your people shows, not even in notifications.
 - **Lost a phone?** In the same place, sign it out. It stops working at once, and wipes itself the next time it has a signal.
-- **Backups.** Your own copy is saved on your device. **More > This device > Backup and spreadsheet** saves one now.
+- **Backups.** Your own copy is saved on your device. **More > Settings > Backup and spreadsheet** saves one now.
 
 ## No signal?
 
@@ -64,4 +64,4 @@ Keep going. Everything works with no signal and goes up by itself later. The lit
 
 ## If something looks wrong
 
-Tap **Undo** first. If you can't tell what happened, look at **More > This device > Sync and account**: it says what is waiting and why. Then tell your admin what you were doing and what the screen said.
+Tap **Undo** first. If you can't tell what happened, look at **More > Settings > Sync and account**: it says what is waiting and why. Then tell your admin what you were doing and what the screen said.

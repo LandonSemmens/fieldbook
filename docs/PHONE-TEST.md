@@ -19,7 +19,7 @@ You need the Fieldbook IPA from the GitHub release named **latest**. It exists a
 
 ## 2. Reminder in 1 minute
 
-5. Tap **More > Device tests > Schedule test reminder**. Allow notifications if asked.
+5. Tap **More > Settings > Device tests > Schedule test reminder**. Allow notifications if asked.
 6. Lock the phone right away and wait 1 minute. Did "Fieldbook test reminder" show up on the Lock Screen? With sound?
 7. Do it once more, but swipe Fieldbook away before you lock the phone. Did it still show up?
 
@@ -30,9 +30,9 @@ You need the Fieldbook IPA from the GitHub release named **latest**. It exists a
 
 ## 4. The widgets
 
-The app starts with **Hide names when locked** on, so widgets show times and counts, not people. Turn it off in **More > Widgets and live card** to see names.
+The app starts with **Hide names when locked** on, so widgets show times and counts, not people. Turn it off in **More > Settings > Widgets and live card** to see names.
 
-10. Tap **More > Widgets and live card**. A red box at the top means something is blocked: send a screenshot. Then tap **See all 24 widgets** to see what each one should look like right now.
+10. Tap **More > Settings > Widgets and live card**. A red box at the top means something is blocked: send a screenshot. Then tap **See all 24 widgets** to see what each one should look like right now.
 11. Go to the Home Screen, hold an empty spot, tap **Edit > Add Widget**, and find **Fieldbook**. There should be 8 small, 4 medium and 2 large. Add **Next stop**, **Quick buttons** and **Whole day**. Do they match the pictures in the app?
 12. Tap **Next stop**. Does that stop open? Tap each of the four **Quick buttons**. Closed opens the visit you are in (or your message), Knock opens the next door, New call opens a blank card, Start route starts it and puts up the live card.
 12a. Hold the Lock Screen, tap **Customize**, and add a few under the clock. Then try the one line over the clock.
@@ -75,22 +75,22 @@ The app starts with **Hide names when locked** on, so widgets show times and cou
 
 ## 10. PIN, Face ID and backups
 
-27. In **More > Lock and devices**, set a PIN. Is **Face ID** offered? Turn it on. The first time, iPhone asks if Fieldbook may use it.
+27. In **More > Settings > Lock and devices**, set a PIN. Is **Face ID** offered? Turn it on. The first time, iPhone asks if Fieldbook may use it.
 28. Go to the Home Screen and open the app switcher. The Fieldbook picture should be blank, with no names in it.
 29. Look at your widgets and try the live card again, even with **Hide names when locked** off. With a PIN on they should all show times and counts only: no name, no street, nothing to ask about.
 30. Close Fieldbook, wait past the auto-lock time, and open it. Does Face ID open it? Cancel Face ID once. Does the PIN work?
-31. In **More > Backup and spreadsheet**, tap **Save a copy now**, then **Send a copy somewhere else**. Does the share list open? Then pick another folder in Files and save again. Is the file there?
+31. In **More > Settings > Backup and spreadsheet**, tap **Save a copy now**, then **Send a copy somewhere else**. Does the share list open? Then pick another folder in Files and save again. Is the file there?
 32. Take the PIN off when you're done, if you don't want it yet.
 
 ## 11. Who's calling
 
 This is the one part nobody could check ahead of time: whether iPhone lets an app installed with SideStore name callers.
 
-33. Tap **More > Who's calling** and turn on **Show who's calling**. A red box should say there is one switch to go. If it says the part was left out, stop here and send a screenshot.
+33. Tap **More > Settings > Who's calling** and turn on **Show who's calling**. A red box should say there is one switch to go. If it says the part was left out, stop here and send a screenshot.
 34. Tap **Open iPhone Settings**. Is **Fieldbook** in the list? Turn it on, then come back. The box should turn green and say how many numbers iPhone knows.
 35. Pick someone with a second phone who is **not in your Contacts**. Add them in Fieldbook with that number (**Calls > New person**, then set a callback). Wait a few seconds and have them call you. Does the name show, with **Lead** after it (that is the word iPhone shows for someone who isn't a client yet)? Send a screenshot.
 36. Lock the phone and have them call again. Same name?
-37. Set a PIN in **More > Lock and devices** and have them call. It should say **Fieldbook contact**. Turn on **Names with a PIN on** and try once more: the name should be back.
+37. Set a PIN in **More > Settings > Lock and devices** and have them call. It should say **Fieldbook contact**. Turn on **Names with a PIN on** and try once more: the name should be back.
 38. Turn on **Do not call** on their page and have them call. It should say **Do not call** after the name, and the phone should still ring.
 39. Save them in your Contacts under another name and have them call. Your Contacts name should win. Take them out again.
 40. Turn **Show who's calling** off and have them call. Only the number should show.
@@ -101,7 +101,7 @@ This is the one part nobody could check ahead of time: whether iPhone lets an ap
 
 43. **Today**, early in the morning, before you mark any stop done: the first line says "This morning" with the counts (stops, callbacks, virtuals, forms, check-ins). Mark one stop done: the line goes away.
 44. **More > Settings > Reminders**: turn on **Morning briefing** and pick a time two minutes from now. Lock the phone. Does the notification arrive with counts only, no names?
-45. Same page, **Calling hours**: set "Don't call after" to a time that has already passed. In **Calls**, tap a phone button. It should ask **Call anyway?** with **Call anyway** and **Not now**. Does **Not now** keep the phone from dialing? Put the hours back.
+45. **More > Settings > Calling hours**: set "Don't call after" to a time that has already passed. In **Calls**, tap a phone button. It should ask **Call anyway?** with **Call anyway** and **Not now**. Does **Not now** keep the phone from dialing? Put the hours back.
 46. Open **More**, scroll down, open **Settings**: it starts at the top, not partway down. Tap **Back**: More is where you left it.
 47. **People**: scroll down a long way, open someone, tap **Back**. You are where you were. Tap the People tab again: it jumps to the top.
 48. **Settings > Look**: choose the biggest text. Check **Today**, **Calls**, **Knock** and **People**: no words are cut off with "...", and every button still reads.

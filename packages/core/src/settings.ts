@@ -23,7 +23,7 @@ export type GroupId = (typeof GROUPS)[number];
 export const GROUP_WORDS: Record<GroupId, { title: string; line: string }> = {
   schedule: { title: 'Schedule', line: 'The days you book, your time slots, and how many people share a slot.' },
   messages: { title: 'GroupMe messages', line: 'How the message you copy reads: wording, line order, short words, and ottn.' },
-  reminders: { title: 'Reminders', line: 'The morning line, how early Fieldbook reminds you, and when it checks before a call.' },
+  reminders: { title: 'Reminders', line: 'How early Fieldbook reminds you, what about, and the morning line.' },
   look: { title: 'Look', line: 'Light or dark, text size, the color of buttons, and how tight the lists are.' },
   menus: { title: 'Menus', line: 'Which tabs show, their order, and where Fieldbook opens.' },
   lists: { title: 'Lists and stats', line: 'Which columns and which numbers you see.' },

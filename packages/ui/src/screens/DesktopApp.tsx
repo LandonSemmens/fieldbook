@@ -7,8 +7,8 @@ import { Icon } from '../components/icons';
 import { RecorderPill, type RecorderState, SavedPill } from '../components/RecorderPill';
 import { SideMenu } from '../components/SideMenu';
 import { type Stat, StatsBar } from '../components/StatsBar';
-import { GROUP_WORDS, type GroupId } from '@fieldbook/core/settings';
 import { SettingsGroupPage, SettingsIndex } from './SettingsPage';
+import { isSettingsPage, PAGE_WORDS } from './settingsList';
 import type { AppData } from '../data';
 import { DaySwitch } from '../components/DaySwitch';
 import { DayMap } from '../field/DayMap';
@@ -70,7 +70,7 @@ const SECTION_HINTS: Record<DesktopSection, string> = {
   groupme: 'The messages for your team chat',
   ask: 'Say what to change, and see what AI changed',
   more: '',
-  settings: 'Schedule, messages, look, menus and more',
+  settings: 'How Fieldbook works, sign in and backups',
 };
 
 export interface DesktopAppProps {
@@ -92,7 +92,7 @@ export interface DesktopAppProps {
   device?: DeviceBridge;
   /** The team this agent is on. Left out: no team screens. */
   team?: TeamApi | null;
-  /** The shell's own rows on More. */
+  /** The shell's own rows, last in Settings. */
   moreItems?: readonly MoreItem[];
   /** Call Review on this PC. Left out: the Review page says what it needs, and nothing is recorded. */
   review?: ReviewApi | null;
@@ -143,23 +143,25 @@ function DesktopInner({
   const [knockTry, setKnockTry] = useState(false);
   /** A page inside More, opened from another section. */
   const [inMore, setInMore] = useState<string | null>(null);
-  const pick = useCallback((s: DesktopSection) => (setPerson(null), setInMore(null), setGroup(null), setToCall(null), setSection(s), setVisit((n) => n + 1), setKnockTry(false)), []);
+  const pick = useCallback((s: DesktopSection) => (setPerson(null), setInMore(null), setInSettings(null), setToCall(null), setSection(s), setVisit((n) => n + 1), setKnockTry(false)), []);
   /** Someone he tapped Call on, on another page. */
   const [toCall, setToCall] = useState<string | null>(null);
   const startCall = useCallback((id: string) => (pick('calls'), setToCall(id)), [pick]);
   const openTry = useCallback(() => (pick('knock'), setKnockTry(true)), [pick]);
   const openTexts = useCallback(() => (pick('more'), setInMore(TEXTS_PAGE)), [pick]);
-  const openSync = useCallback(() => (pick('more'), setInMore(SYNC_PAGE)), [pick]);
+  /** A page inside Settings, opened from somewhere else. */
+  const [inSettings, setInSettings] = useState<string | null>(null);
+  const openSettings = useCallback((id: string) => (pick('settings'), setInSettings(id)), [pick]);
+  const openSync = useCallback(() => openSettings(SYNC_PAGE), [openSettings]);
   const openScripts = useCallback(() => pick('scripts'), [pick]);
-  /** A group of settings, opened from Search. */
-  const [group, setGroup] = useState<GroupId | null>(null);
   const openMore = (id: string) => (DESKTOP_SECTIONS.some((s) => s.id === id) ? pick(id as DesktopSection) : (pick('more'), setInMore(id)));
   const pages = (): SearchPage[] => {
     const more = teamPages({ data, now, live, device, layout: 'desktop', settings, hasTeam: team !== null });
     return [
       ...DESKTOP_SECTIONS.map((s) => ({ id: s.id, label: s.label, icon: s.icon, open: () => pick(s.id) })),
-      ...[PRINT, ...more.work, ...more.team, ...more.device, ...moreItems].map((m) => ({ id: m.id, label: m.label, words: m.hint, icon: m.icon, open: () => openMore(m.id) })),
-      ...settingsPages((g) => (pick('settings'), setGroup(g))),
+      ...[PRINT, ...more.work, ...more.team].map((m) => ({ id: m.id, label: m.label, words: m.hint, icon: m.icon, open: () => openMore(m.id) })),
+      ...[...more.device, ...moreItems].map((m) => ({ id: m.id, label: m.label, words: m.hint, icon: m.icon, open: () => openSettings(m.id) })),
+      ...settingsPages(openSettings),
     ];
   };
   return (
@@ -188,8 +190,8 @@ function DesktopInner({
         {person ? null : section === 'scripts' ? <Scripts data={data} now={now} update={live.update} /> : null}
         {person ? null : section === 'groupme' ? <GroupMe data={data} now={now} /> : null}
         {person ? null : section === 'ask' ? <Ask data={data} now={now} live={live} bridge={sheetBridge} /> : null}
-        {person ? null : section === 'more' ? <More key={visit} data={data} now={now} live={live} device={device} hasTeam={team !== null} items={moreItems} start={inMore} menu={sections} onSection={pick} /> : null}
-        {person ? null : section === 'settings' ? <Settings key={visit} data={data} now={now} live={live} start={group} /> : null}
+        {person ? null : section === 'more' ? <More key={visit} data={data} now={now} live={live} device={device} hasTeam={team !== null} start={inMore} menu={sections} onSection={pick} /> : null}
+        {person ? null : section === 'settings' ? <Settings key={visit} data={data} now={now} live={live} device={device} hasTeam={team !== null} items={moreItems} start={inSettings} /> : null}
       </div>
     </div>
     </SearchHost>
@@ -334,15 +336,14 @@ function GroupMe({ data, now }: { data: AppData; now: Date }) {
   );
 }
 
-function More({ data, now, live, device, hasTeam, items, start, menu, onSection }: { menu: readonly { id: string }[]; onSection: (s: DesktopSection) => void; data: AppData; now: Date; live: LiveData; device: DeviceBridge; hasTeam: boolean; items: readonly MoreItem[]; start: string | null }) {
+function More({ data, now, live, device, hasTeam, start, menu, onSection }: { menu: readonly { id: string }[]; onSection: (s: DesktopSection) => void; data: AppData; now: Date; live: LiveData; device: DeviceBridge; hasTeam: boolean; start: string | null }) {
   const { settings } = useSettings();
   const [page, setPage] = useState<string | null>(start);
   const more = teamPages({ data, now, live, device, layout: 'desktop', settings, hasTeam });
-  const pc = [...more.device, ...items];
   // Sections he doesn't keep in the menu are rows here, so nothing is ever out of reach.
   const kept = DESKTOP_SECTIONS.filter((s) => s.id !== 'more' && !menu.some((m) => m.id === s.id)).map((s): MoreItem => ({ id: s.id, label: s.label, hint: SECTION_HINTS[s.id], icon: s.icon, render: () => null }));
   const print: MoreItem = { ...PRINT, render: () => <PrintPage data={data} now={now} layout="desktop" /> };
-  const open = [print, ...more.work, ...more.team, ...pc].find((m) => m.id === page);
+  const open = [print, ...more.work, ...more.team].find((m) => m.id === page);
   const go = (id: string) => (kept.some((k) => k.id === id) ? onSection(id as DesktopSection) : setPage(id));
   if (open?.render)
     return (
@@ -354,29 +355,35 @@ function More({ data, now, live, device, hasTeam, items, start, menu, onSection 
     <>
       <Header section="more" now={now} />
       <main className="fb-desktop__content fb-morecols">
-        <Group label="Work" items={[...kept.filter((k) => k.id !== 'settings'), print, ...more.work]} onOpen={go} />
+        <Group label="Work" items={[...kept.filter((k) => k.id !== 'settings'), print, ...more.work, ...kept.filter((k) => k.id === 'settings')]} onOpen={go} />
         {more.team.length ? <Group label="Team" items={more.team} onOpen={go} /> : null}
-        <Group label={device.kind === 'web' ? 'This device' : 'This PC'} items={[...kept.filter((k) => k.id === 'settings'), ...pc]} onOpen={go} />
       </main>
     </>
   );
 }
 
-function Settings({ data, now, live, start }: { data: AppData; now: Date; live: LiveData; start: GroupId | null }) {
-  const [group, setGroup] = useState<GroupId | null>(start);
-  if (group)
+function Settings({ data, now, live, device, hasTeam, items, start }: { data: AppData; now: Date; live: LiveData; device: DeviceBridge; hasTeam: boolean; items: readonly MoreItem[]; start: string | null }) {
+  const { settings } = useSettings();
+  const [page, setPage] = useState<string | null>(start);
+  const own = [...teamPages({ data, now, live, device, layout: 'desktop', settings, hasTeam }).device, ...items];
+  const open = own.find((m) => m.id === page);
+  if (page && isSettingsPage(page))
     return (
-      <SheetFrame layout="desktop" title={GROUP_WORDS[group].title} sub={GROUP_WORDS[group].line} backLabel="Settings" onBack={() => setGroup(null)}>
-        <SettingsGroupPage group={group} data={data} now={now} live={live} layout="desktop" />
+      <SheetFrame layout="desktop" title={PAGE_WORDS[page].title} sub={PAGE_WORDS[page].line} backLabel="Settings" onBack={() => setPage(null)}>
+        <SettingsGroupPage group={page} data={data} now={now} live={live} layout="desktop" />
+      </SheetFrame>
+    );
+  if (open?.render)
+    return (
+      <SheetFrame layout="desktop" title={open.label} sub={open.sub ?? open.hint} backLabel="Settings" onBack={() => setPage(null)}>
+        {open.render()}
       </SheetFrame>
     );
   return (
     <>
       <Header section="settings" now={now} />
-      <main className="fb-desktop__content fb-wide fb-wide--index">
-        <section className="fb-card" style={{ padding: '0 16px' }}>
-          <SettingsIndex onOpen={setGroup} />
-        </section>
+      <main className="fb-desktop__content fb-wide">
+        <SettingsIndex items={own} itemsTitle={device.kind === 'web' ? 'You and this device' : 'You and this PC'} onOpen={setPage} />
       </main>
     </>
   );
