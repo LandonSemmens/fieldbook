@@ -33,7 +33,7 @@ Calls is your day sheet. You type right on it, like the paper.
 3. **They said** has what to say when they push back. **Call ended** has the same five endings.
 4. Tap someone on the sheet to fix them, **Move** them or **Take off the sheet**.
 
-Whatever you do says what happened, with **Undo** right there. Nobody goes on a day without a time that was picked.
+Whatever you do says what happened, with **Undo** right there. On the PC, the **X** on a row asks first: **Take off** or **Keep**. Nobody goes on a day without a time that was picked.
 
 If the clock says it's early or late, Fieldbook asks "Call anyway?" before it dials. Say **Not now** and it doesn't. You can change those hours in **More > Settings > Calling hours**.
 

@@ -443,7 +443,7 @@ He asked for a critique of all of Fieldbook, then "Fix them all".
 
 ## The redesign (asked for 2026-12-30)
 
-**Built 2026-12-30 as 0.8.0, local only.** Landon went through every part one by one, approved the drawings (`design/redesign/index.html`) and said to build it. No paid Apple developer account.
+**Built 2026-12-30 as 0.8.0, and put online the same night on his yes** (database, sync rules, functions, website, iPhone update). Landon went through every part one by one, approved the drawings (`design/redesign/index.html`) and said to build it. No paid Apple developer account.
 
 **Not live yet, needs his OK:** the online part (`20261236000000_texts.sql`, the sync rules, the `texts` function), the web version and the iPhone build. Until the online part is up, texts still open one at a time, marks stay on the device, and the First draft date box is off. **Not tested:** the Shortcut on his iPhone.
 
