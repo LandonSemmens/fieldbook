@@ -2,8 +2,7 @@
  * The Phase 5c pages as rows, so the phone and the PC show the same
  * ones: work and team in More, device in Settings. Each page loads when it is first opened.
  */
-import { confirmList } from '@fieldbook/core/confirm';
-import { addDays, toISODate } from '@fieldbook/core/dates';
+import { textsReady as countTexts } from '@fieldbook/core/texts';
 import type { Settings } from '@fieldbook/core/settings';
 import { type ComponentType, lazy, type ReactNode, Suspense } from 'react';
 import { type AppData, myName } from '../data';
@@ -39,12 +38,8 @@ const sync = page(() => import('../online/SyncPage'));
 const you = page(() => import('./YouPage'));
 const start = page(() => import('./Walkthrough').then((m) => ({ default: m.WalkthroughAgain })));
 
-/** How many texts are waiting for tomorrow, or null when he has them off. */
-export function textsReady(data: AppData, settings: Settings, now: Date): number | null {
-  if (!settings.confirm.on) return null;
-  const today = toISODate(now);
-  return confirmList(data.appointments, data.leads, settings.confirm, myName(data), today, addDays(today, 1)).ready.length;
-}
+/** How many texts are ready to send right now, or null when he has them all off. */
+export const textsReady = (data: AppData, settings: Settings, now: Date): number | null => countTexts(data, settings.confirm, myName(data), data.ownerId, now);
 
 export const TEXTS_PAGE = 'texts';
 
@@ -54,12 +49,12 @@ export function teamPages(p: PageProps & { settings: Settings; hasTeam: boolean 
   const item = (id: string, icon: MoreItem['icon'], label: string, hint: string, sub: string, render: (p: PageProps) => ReactNode): MoreItem => ({ id, icon, label, hint, sub, render: () => render(p) });
   return {
     work: [
-      item(TEXTS_PAGE, 'send', 'Texts for tomorrow', ready === null ? 'Off' : ready ? `${ready} ready to send` : 'No visits to confirm', 'Opens your own Messages app with the words filled in. You press send.', (q) => (
-        <WithChoices label="Change what it says" group="confirm" data={q.data} now={q.now} live={q.live} layout={q.layout}>
+      item(TEXTS_PAGE, 'send', 'Texts', ready === null ? 'Off' : ready ? `${ready} ready to send` : 'Reminders, thank yous and first drafts', 'Written and ready. They go from your own number.', (q) => (
+        <WithChoices label="Change the texts" group="confirm" data={q.data} now={q.now} live={q.live} layout={q.layout}>
           {texts(q)}
         </WithChoices>
       )),
-      item('best', 'clock', 'Best times', 'Which days and times end in a sale', 'What happened at your visits over the last year', best),
+      ...(p.settings.goals.best ? [item('best', 'clock', 'Best times', 'Which days and times end in a sale', 'What happened at your visits over the last year', best)] : []),
     ],
     team: p.hasTeam
       ? [

@@ -186,14 +186,6 @@
   flex: 1;
   min-width: 0;
 }
-.fb-leads__sort {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.fb-leads__sort .fb-filter {
-  min-height: 40px;
-}
 .fb-dupe {
   display: flex;
   flex-direction: column;
@@ -283,30 +275,99 @@
   }
 }
 
-.fb-cold__row {
+/* ------------------------------------------------------------------ people, by where they stand */
+.fb-groups__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fb-groups__chips .fb-filter {
+  min-height: 40px;
+}
+.fb-phone .fb-groups__chips .fb-filter {
+  min-height: var(--fb-target);
+}
+.fb-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.fb-groups__title {
+  margin: 0 0 6px;
+  font-size: var(--fb-size-18);
+}
+.fb-groups__title .fb-mono {
+  font-weight: 500;
+}
+.fb-groups__rows {
+  border: 1px solid var(--fb-rule);
+  border-radius: var(--fb-radius-card);
+  background: var(--fb-surface);
+}
+.fb-groups__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-  padding: 8px 0;
+  gap: 4px 12px;
+  padding: 4px 12px;
+}
+.fb-groups__row + .fb-groups__row {
   border-top: 1px solid var(--fb-rule);
 }
-.fb-cold__who {
-  text-align: left;
-  min-height: 44px;
-}
-.fb-cold__who {
+.fb-groups__who {
   flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 0;
   border: 0;
-  text-decoration: none;
+  background: transparent;
+  color: var(--fb-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.fb-cold__acts .fb-btn {
+.fb-groups__who:hover .fb-line__name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fb-groups__who:focus-visible {
+  outline: 2px solid var(--fb-blue);
+  outline-offset: 2px;
+}
+.fb-groups__why,
+.fb-groups__sub {
+  display: block;
+  font-size: calc(14px * var(--fb-text));
+}
+.fb-groups__acts {
+  display: flex;
+  gap: 8px;
+}
+.fb-groups__acts .fb-btn {
   white-space: nowrap;
 }
-.fb-phone .fb-cold__acts {
+.fb-groups--phone .fb-groups__acts {
+  order: 1;
   flex-basis: 100%;
+  padding-bottom: 8px;
 }
-.fb-desktop .fb-cold {
-  max-width: 640px;
+.fb-groups--phone .fb-groups__acts .fb-btn {
+  flex: 1;
+}
+/* On the PC the name and the reason sit side by side, so a whole group reads down in columns. */
+.fb-groups--desktop {
+  max-width: 1080px;
+}
+.fb-groups--desktop .fb-groups__who {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+}
+.fb-groups--desktop .fb-groups__row > .fb-groups__sub {
+  flex: 0 1 34%;
+}
+.fb-groups__all {
+  margin-top: 6px;
 }

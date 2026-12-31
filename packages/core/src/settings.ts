@@ -14,10 +14,10 @@ import type { CallingHours } from './open-on';
 import { isHHMM, toMinutes } from './dates';
 import { DEFAULT_REBUTTALS, REBUTTAL_KINDS, type RebuttalKind, type RebuttalSettings } from './rebuttals';
 import type { ReminderOptions } from './reminders';
-import type { Setting, VisitOutcome } from './schema';
+import { type Setting, TEXT_STYLES, type TextStyle, type VisitOutcome } from './schema';
 import { MOST_SEATS, type Schedule, scheduleProblem, type SlotRange } from './slots';
 
-export const GROUPS = ['schedule', 'messages', 'reminders', 'look', 'menus', 'lists', 'outcomes', 'driving', 'printed', 'confirm', 'goals', 'recording', 'rebuttals', 'history'] as const;
+export const GROUPS = ['schedule', 'messages', 'reminders', 'look', 'menus', 'lists', 'outcomes', 'driving', 'printed', 'confirm', 'goals', 'recording', 'rebuttals', 'history', 'callScreen'] as const;
 export type GroupId = (typeof GROUPS)[number];
 
 export const GROUP_WORDS: Record<GroupId, { title: string; line: string }> = {
@@ -30,11 +30,12 @@ export const GROUP_WORDS: Record<GroupId, { title: string; line: string }> = {
   outcomes: { title: 'Outcomes', line: 'The buttons for how a visit went: rename them, hide them, or add your own.' },
   driving: { title: 'Driving', line: 'Which map app Directions opens, where your day starts, and time between stops.' },
   printed: { title: 'Printed sheet', line: 'Your name and “Your why” on the sheet, and the blank rows in each slot.' },
-  confirm: { title: 'Texts for tomorrow', line: 'The text you send the evening before a visit: what it says, or no texts at all.' },
-  goals: { title: 'Weekly goals', line: 'What to aim for each week: booked, presentations, referrals, dials and signed. Only you see them.' },
-  recording: { title: 'Call recording', line: 'Off to start. What to know about asking people first.' },
+  confirm: { title: 'Texts', line: 'Reminders, thank yous and first drafts: which ones, when they are ready, and what they say.' },
+  goals: { title: 'Goals and numbers', line: 'What to aim for each week, and which numbers show. Only you see them.' },
+  recording: { title: 'Call recording', line: 'It records when you press Record. What to know about asking people first.' },
   rebuttals: { title: 'Rebuttals', line: 'What to say when someone pushes back on a call, and the AI line.' },
   history: { title: 'Numbers you called', line: 'How long Fieldbook remembers people who never booked, and clearing one number.' },
+  callScreen: { title: 'Call screen', line: 'What shows around the day sheet while you call.' },
 };
 
 // ---------------------------------------------------------------- the shape
@@ -53,6 +54,8 @@ export interface MessageSettings {
   /** The short words that stand in for {virt} and {ottn}. */
   virtWord: string;
   ottnWord: string;
+  /** The GroupMe page, in More. Off: the message is still there to copy after a visit. */
+  page: boolean;
 }
 export interface ReminderSettings {
   minutes: number;
@@ -71,12 +74,16 @@ export interface ReminderSettings {
 }
 export const TEXT_SIZES = ['small', 'normal', 'large', 'larger'] as const;
 export const DENSITIES = ['roomy', 'compact'] as const;
+/** paper: the usual. navy is dark whatever the light or dark choice is. */
+export const STYLES = ['paper', 'clean', 'navy', 'sun'] as const;
+export type LookStyle = (typeof STYLES)[number];
 export const ACCENTS = ['blue', 'teal', 'purple', 'graphite'] as const;
 /** Light or dark is kept on each device (theme.ts): the phone in the sun and the PC at night can differ. */
 export interface LookSettings {
   textSize: (typeof TEXT_SIZES)[number];
   accent: (typeof ACCENTS)[number];
   density: (typeof DENSITIES)[number];
+  style: LookStyle;
 }
 /** "Opens first" when the app picks: by his calling hours and the visits near now (open-on.ts). */
 export const OPENS_BY_TIME = 'auto';
@@ -124,10 +131,27 @@ export interface PrintedSettings {
   blankRows: number;
 }
 
+export const TEXT_BODIES = ['reschedule', 'confirm', 'remind', 'thanks', 'draftSoon', 'draftDay'] as const;
+export type TextBody = (typeof TEXT_BODIES)[number];
+/** The texts he sends (texts.ts). Saved under "confirm", the name it had when there was only one. */
 export interface ConfirmSettings {
+  /** The reminder the evening before a visit. */
   on: boolean;
-  /** With {first} {me} {day} {time} {address} (confirm.ts). */
-  body: string;
+  /** The reminder the morning of it. */
+  dayOf: boolean;
+  thanks: boolean;
+  draft: boolean;
+  /** What each reminder asks for, until he changes one person's. */
+  before: TextStyle;
+  of: TextStyle;
+  /** How many days ahead the first draft text goes. 0: only on the day. */
+  draftDays: number;
+  morningAt: string;
+  eveningAt: string;
+  /** Tell him when they are ready. */
+  alerts: boolean;
+  /** With {first} {me} {visit} {when} {day} {time} {address} (confirm.ts). */
+  words: Record<TextBody, string>;
 }
 export interface GoalSettings {
   on: boolean;
@@ -138,18 +162,24 @@ export interface GoalSettings {
   met: number;
   refs: number;
   signed: number;
+  /** The day's numbers at the top of each page. */
+  numbers: boolean;
+  /** The Best times page, in More. */
+  best: boolean;
 }
-/** It is never on until the agent turns it on. `start`: when it begins once it is on. */
+/**
+ * A call is recorded when he presses Record for that call, and at no other time, unless he turns this on. Call Review
+ * is told the same, so it doesn't start one by itself either.
+ */
 export interface RecordingSettings {
-  on: boolean;
-  /**
-   * He has set the switch himself. Until then Fieldbook says nothing about recording to Call Review, which keeps
-   * doing what it was set to do (it may already record his calls by itself). Reset puts it back to untouched.
-   */
-  chosen: boolean;
-  /** call: when he taps Call in Fieldbook. hand: only when he presses Record. */
-  start: 'call' | 'hand';
+  /** Every call he starts in Fieldbook, by itself. */
+  auto: boolean;
 }
+
+/** What is around the day sheet on the Calls page. */
+export const CALL_PIECES = ['pushback', 'record', 'script', 'list'] as const;
+export type CallPiece = (typeof CALL_PIECES)[number];
+export type CallScreenSettings = Record<CallPiece, boolean>;
 
 /** The private call history (called-before.ts). Only you ever see it. */
 export interface HistorySettings {
@@ -176,16 +206,21 @@ export interface Settings {
   recording: RecordingSettings;
   rebuttals: RebuttalSettings;
   history: HistorySettings;
+  callScreen: CallScreenSettings;
 }
+
+/** What the reminder said before there were three kinds. */
+const OLD_BODY = 'Hi {first}, this is {me}. Just confirming our visit {day} at {time}, {address}. See you then!';
+const REMINDER = 'Hi {first}, it’s {me}. A reminder about our {visit} {when} at {address}.';
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 /** Exactly what the app did before settings existed. */
 export const DEFAULT_SETTINGS: Settings = {
   schedule: { days: [1, 2, 3, 4, 5, 6], weekday: [{ start: '12:00', end: '15:00' }, ...[15, 16, 17, 18, 19, 20].map((h) => ({ start: `${h}:00`, end: `${h + 1}:00` }))], weekend: [8, 9, 10, 11, 12, 13, 14, 15].map((h) => ({ start: `${String(h).padStart(2, '0')}:00`, end: `${String(h + 1).padStart(2, '0')}:00` })), seats: 3, visitMinutes: 45 },
-  messages: { ottn: 'ask', virtWord: 'virt', ottnWord: 'ottn' },
+  messages: { ottn: 'ask', virtWord: 'virt', ottnWord: 'ottn', page: false },
   reminders: { minutes: 10, virtuals: true, callbacks: true, visits: true, checkinDays: 0, briefing: true, briefingAt: '07:30', guard: true, noCallBefore: '08:00', noCallAfter: '21:00' },
-  look: { textSize: 'normal', accent: 'blue', density: 'roomy' },
+  look: { textSize: 'normal', accent: 'blue', density: 'roomy', style: 'paper' },
   menus: {
     phoneOrder: [...PHONE_TAB_IDS],
     phoneHidden: [],
@@ -200,12 +235,32 @@ export const DEFAULT_SETTINGS: Settings = {
   outcomes: { names: {}, hidden: [], extra: [] },
   driving: { mapApp: 'google', startAddress: '', startLat: null, startLng: null, extraMinutes: 0 },
   printed: { name: '', why: '', blankRows: 2 },
-  confirm: { on: true, body: 'Hi {first}, this is {me}. Just confirming our visit {day} at {time}, {address}. See you then!' },
+  confirm: {
+    on: true,
+    dayOf: true,
+    thanks: true,
+    draft: true,
+    before: 'confirm',
+    of: 'remind',
+    draftDays: 3,
+    morningAt: '08:00',
+    eveningAt: '20:30',
+    alerts: true,
+    words: {
+      reschedule: `${REMINDER} If that time doesn’t work anymore, text me back and we’ll find a better one.`,
+      confirm: `${REMINDER} Text me back YES if that still works for you.`,
+      remind: `${REMINDER} See you then!`,
+      thanks: 'Hi {first}, it’s {me}. Thank you for having me over today. If you ever need anything, this is my number.',
+      draftSoon: 'Hi {first}, it’s {me}. A quick heads up that your first payment comes out {day}.',
+      draftDay: 'Hi {first}, it’s {me}. Just letting you know your first payment comes out today. Text me if you have any questions.',
+    },
+  },
   // The week the training asks for. 0 leaves one out.
-  goals: { on: true, dials: 0, booked: 8, met: 10, refs: 50, signed: 0 },
-  recording: { on: false, chosen: false, start: 'call' },
+  goals: { on: true, dials: 0, booked: 8, met: 10, refs: 50, signed: 0, numbers: true, best: true },
+  recording: { auto: false },
   rebuttals: DEFAULT_REBUTTALS,
   history: { forgetMonths: 12, released: {} },
+  callScreen: { pushback: true, record: true, script: false, list: true },
 };
 // The schedule's defaults live in slots.ts too. Settings must equal them.
 export const defaultsOf = (group: GroupId): Settings[GroupId] => clone(DEFAULT_SETTINGS[group]);
@@ -263,7 +318,7 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
       const w = text(v, 20, fallback).trim().split(/\s+/)[0] ?? '';
       return /^[\w+.-]{1,20}$/.test(w) ? w : fallback;
     };
-    return { ottn: oneOf(o.ottn, ['ask', 'always', 'never'], d.ottn), virtWord: word(o.virtWord, d.virtWord), ottnWord: word(o.ottnWord, d.ottnWord) };
+    return { ottn: oneOf(o.ottn, ['ask', 'always', 'never'], d.ottn), virtWord: word(o.virtWord, d.virtWord), ottnWord: word(o.ottnWord, d.ottnWord), page: bool(o.page, d.page) };
   },
   reminders(raw) {
     const d = DEFAULT_SETTINGS.reminders;
@@ -287,7 +342,7 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
   look(raw) {
     const d = DEFAULT_SETTINGS.look;
     const o = isObj(raw) ? raw : {};
-    return { textSize: oneOf(o.textSize, TEXT_SIZES, d.textSize), accent: oneOf(o.accent, ACCENTS, d.accent), density: oneOf(o.density, DENSITIES, d.density) };
+    return { textSize: oneOf(o.textSize, TEXT_SIZES, d.textSize), accent: oneOf(o.accent, ACCENTS, d.accent), density: oneOf(o.density, DENSITIES, d.density), style: oneOf(o.style, STYLES, d.style) };
   },
   menus(raw) {
     const d = DEFAULT_SETTINGS.menus;
@@ -358,18 +413,29 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
   confirm(raw) {
     const d = DEFAULT_SETTINGS.confirm;
     const o = isObj(raw) ? raw : {};
-    const body = text(o.body, 400, d.body);
-    return { on: bool(o.on, d.on), body: body.trim() ? body : d.body };
+    const said = isObj(o.words) ? o.words : {};
+    // His own wording from when there was one text becomes the one that asks them to confirm.
+    const old = typeof o.body === 'string' && o.body.trim() && o.body !== OLD_BODY ? o.body : null;
+    const words = Object.fromEntries(
+      TEXT_BODIES.map((k) => {
+        const w = text(said[k] ?? (k === 'confirm' ? old : null), 400, d.words[k]);
+        return [k, w.trim() ? w : d.words[k]];
+      }),
+    ) as Record<TextBody, string>;
+    return {
+      on: bool(o.on, d.on), dayOf: bool(o.dayOf, d.dayOf), thanks: bool(o.thanks, d.thanks), draft: bool(o.draft, d.draft),
+      before: oneOf(o.before, TEXT_STYLES, d.before), of: oneOf(o.of, TEXT_STYLES, d.of),
+      draftDays: int(o.draftDays, 0, 14, d.draftDays), morningAt: clockText(o.morningAt, d.morningAt), eveningAt: clockText(o.eveningAt, d.eveningAt), alerts: bool(o.alerts, d.alerts), words,
+    };
   },
   goals(raw) {
     const d = DEFAULT_SETTINGS.goals;
     const o = isObj(raw) ? raw : {};
-    return { on: bool(o.on, d.on), dials: int(o.dials, 0, 2000, d.dials), booked: int(o.booked, 0, 300, d.booked), met: int(o.met, 0, 300, d.met), refs: int(o.refs, 0, 1000, d.refs), signed: int(o.signed, 0, 200, d.signed) };
+    return { on: bool(o.on, d.on), dials: int(o.dials, 0, 2000, d.dials), booked: int(o.booked, 0, 300, d.booked), met: int(o.met, 0, 300, d.met), refs: int(o.refs, 0, 1000, d.refs), signed: int(o.signed, 0, 200, d.signed), numbers: bool(o.numbers, d.numbers), best: bool(o.best, d.best) };
   },
   recording(raw) {
-    const o = isObj(raw) ? raw : {};
-    const on = bool(o.on, false);
-    return { on, chosen: on || bool(o.chosen, false), start: o.start === 'hand' ? 'hand' : 'call' };
+    // The switch from before ("on") doesn't count: he asked for recording to start only when he presses it (2026-12-30).
+    return { auto: bool(isObj(raw) ? raw.auto : null, false) };
   },
   rebuttals(raw) {
     const o = isObj(raw) ? raw : {};
@@ -392,6 +458,10 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
     const released: Record<string, string> = {};
     if (isObj(o.released)) for (const [k, v] of Object.entries(o.released)) if (/^\d{10}$/.test(k) && typeof v === 'string' && v.length <= 40) released[k] = v;
     return { forgetMonths: typeof o.forgetMonths === 'number' && (FORGET_CHOICES as readonly number[]).includes(o.forgetMonths) ? o.forgetMonths : d.forgetMonths, released };
+  },
+  callScreen(raw) {
+    const o = isObj(raw) ? raw : {};
+    return Object.fromEntries(CALL_PIECES.map((p) => [p, bool(o[p], DEFAULT_SETTINGS.callScreen[p])])) as CallScreenSettings;
   },
 };
 const OUTCOME_IDS: readonly VisitOutcome[] = ['closed', 'no_show', 'thinking', 'reschedule', 'cod_signed', 'opai_signed'];

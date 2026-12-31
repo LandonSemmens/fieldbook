@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyChanges, revertChanges } from '../src/apply';
 import type { ExistingStops } from '../src/appointments';
 import { type Ctx, RuleError } from '../src/booking';
-import { aim, BLANK_LINE, bookingsAhead, type CallLine, cellText, editCell, finishLine, type Landing, lineEmpty, lineFor, liveSheet, openTimes, penPhone, readSponsor, readWhen, takeOff, whenText } from '../src/call-line';
+import { aim, BLANK_LINE, bookingsAhead, type CallLine, cellText, editCell, finishLine, type Landing, lineEmpty, lineFor, liveSheet, openTimes, penPhone, readSponsor, readWhen, takeOff, timeText, whenOn, whenText } from '../src/call-line';
 import { sheetRows } from '../src/printsheet';
 import type { Appointment, Lead } from '../src/schema';
 import { buildSeed } from '../src/seed';
@@ -84,6 +84,24 @@ const seeded = () => {
   const existing = (d = data): ExistingStops => ({ appointments: d.appointments, callbacks: d.callbacks, routeDays: d.route_days, routeStops: d.route_stops, calls: d.call_attempts });
   return { data, existing };
 };
+
+describe('the row he picked', () => {
+  const slot = slotsForDay(THU)[4]!;
+  it('is kept with its whole date, so another day in front can’t move it', () => {
+    for (const active of [TUE, THU, SAT]) {
+      expect(readWhen(whenOn(THU, slot), { ...w, active })).toMatchObject({ kind: 'when', day: THU, slot: slot.start, time: null });
+      expect(readWhen(whenOn(THU, slot, '18:15'), { ...w, active })).toMatchObject({ day: THU, time: '18:15' });
+    }
+  });
+  it('shows in the box as only the time', () => {
+    expect(timeText(THU, slot, '18:15')).toMatch(/^6:15/);
+    expect(timeText(THU, slot)).not.toMatch(/thu|\//i);
+  });
+  it('a year he types is that year, and a day that isn’t real is said', () => {
+    expect(at('1/14/28 5:30')).toEqual(['2028-01-14', '17:30']);
+    expect(readWhen('2/30/27 5', w)).toMatchObject({ kind: 'part' });
+  });
+});
 
 describe('where the line lands', () => {
   it('Time first, then a time in the notes', () => {

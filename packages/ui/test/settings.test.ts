@@ -22,12 +22,12 @@ describe('the menus', () => {
   });
   it('are short until he changes them', () => {
     expect(phoneTabs(DEFAULT_SETTINGS.menus).map((t) => t.id)).toEqual(PHONE_TABS.map((t) => t.id));
-    expect(desktopSections(DEFAULT_SETTINGS.menus).map((s) => s.id)).toEqual(['calls', 'field', 'knock', 'leads', 'review', 'more']);
+    expect(desktopSections(DEFAULT_SETTINGS).map((s) => s.id)).toEqual(['calls', 'field', 'knock', 'leads', 'review', 'more']);
   });
   it('follow his order and hiding, More last, Settings never hidden', () => {
     const m = resolveSettings(JSON.stringify({ menus: { phoneOrder: ['leads', 'calls'], phoneHidden: ['knock'], desktopOrder: ['settings', 'calls'], desktopHidden: ['review', 'more', 'settings'] } })).menus;
     expect(phoneTabs(m).map((t) => t.id)).toEqual(['leads', 'calls', 'field', 'more']);
-    const pc = desktopSections(m).map((s) => s.id);
+    const pc = desktopSections({ menus: m, messages: { ...DEFAULT_SETTINGS.messages, page: true } }).map((s) => s.id);
     expect(pc.slice(0, 2)).toEqual(['settings', 'calls']);
     expect(pc).not.toContain('review');
     expect(pc).toContain('settings');

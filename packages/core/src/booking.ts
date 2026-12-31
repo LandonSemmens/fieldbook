@@ -39,10 +39,12 @@ import type {
   NewRouteStop,
   NewSale,
   NewVisit,
+  NewTextRow,
   RouteDay,
   RouteStop,
   Sale,
   SourceDoc,
+  TextRow,
   NewSourceDoc,
   Visit,
   VisitOutcome,
@@ -97,6 +99,7 @@ export interface ChangeSet {
     facts: NewFact[];
     source_docs: NewSourceDoc[];
     ai_changes: NewAiChange[];
+    texts: NewTextRow[];
   };
   update: {
     leads: Patch<Lead>[];
@@ -112,6 +115,7 @@ export interface ChangeSet {
     route_days: Patch<RouteDay>[];
     route_stops: Patch<RouteStop>[];
     ai_changes: Patch<AiChange>[];
+    texts: Patch<TextRow>[];
   };
 }
 
@@ -131,6 +135,7 @@ export function emptyChanges(): ChangeSet {
       facts: [],
       source_docs: [],
       ai_changes: [],
+      texts: [],
     },
     update: {
       leads: [],
@@ -146,6 +151,7 @@ export function emptyChanges(): ChangeSet {
       route_days: [],
       route_stops: [],
       ai_changes: [],
+      texts: [],
     },
   };
 }
@@ -445,6 +451,8 @@ export interface SaleInput {
   /** The referrals were written on paper. */
   paper?: boolean;
   bb?: number | null;
+  /** The day their first payment comes out. */
+  draftOn?: ISODate | null;
   /** The group message as he left it. */
   message?: string | null;
 }
@@ -489,6 +497,10 @@ export function saleCounts(sale: SaleInput): Partial<Sale> {
     out.bb = sale.bb;
   }
   if (sale.paper !== undefined) out.paper = sale.paper ? 1 : 0;
+  if (sale.draftOn !== undefined) {
+    if (sale.draftOn && !isISODate(sale.draftOn)) throw new RuleError('That isn’t a day. Pick the first draft date again.');
+    out.draft_on = sale.draftOn || null;
+  }
   if (sale.message !== undefined) out.message = sale.message?.trim() || null;
   return out;
 }

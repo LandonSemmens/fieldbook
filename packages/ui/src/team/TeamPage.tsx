@@ -69,7 +69,7 @@ export default function TeamPage({ data, now, live }: PageProps) {
           </tbody>
         </table>
         {goals.on && back === '0' ? <p style={{ margin: 0 }}>{paceWords(paceOf(data.call_attempts, data.sales, goals, now, settings.schedule.days, week5.booked - mine.booked))}</p> : null}
-        <p className="fb-muted fb-small">{goals.on ? 'Your goals. Only you see them. Change them in Settings, Weekly goals.' : 'Want a goal for the week? Turn it on in Settings, Weekly goals.'}</p>
+        <p className="fb-muted fb-small">{goals.on ? 'Your goals. Only you see them. Change them in Settings, Goals and numbers.' : 'Want a goal for the week? Turn it on in Settings, Goals and numbers.'}</p>
       </section>
       <section className="fb-team__part" aria-label="Scoreboard">
         <h2>Scoreboard</h2>

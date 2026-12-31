@@ -8,7 +8,7 @@ import { addDays, type ISODate, toISODate } from './dates';
 
 export const BACKUP_TABLES = [
   'leads', 'call_attempts', 'callbacks', 'appointments', 'visits', 'route_days', 'route_stops', 'places', 'doors', 'sales', 'facts',
-  'scripts', 'script_steps', 'message_templates', 'settings', 'ai_changes', 'call_reviews',
+  'scripts', 'script_steps', 'message_templates', 'settings', 'ai_changes', 'call_reviews', 'texts',
 ] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 type Row = { id: string; owner_id: string; updated_at: string } & Record<string, unknown>;

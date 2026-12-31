@@ -1,7 +1,6 @@
 /** Who to call: callbacks, virtual calls and 1-year check-ins, one tap to put them on the line. */
 import { parseTimestamp } from '@fieldbook/core/dates';
 import { memo, useMemo } from 'react';
-import { Button } from '../components/Button';
 import { Icon } from '../components/icons';
 import { ShowMoreButton, useShown } from '../components/ShowMore';
 import { type AppData, callsView, leadsView } from '../data';
@@ -91,31 +90,6 @@ export function nextToDial(groups: readonly CallGroup[], data: Pick<AppData, 'ca
   return null;
 }
 const JUST_TRIED_MS = 60 * 60_000;
-
-export function NextCall({ r, title }: { r: ToCall; title: string }) {
-  return (
-    <section className="fb-next" aria-label="Next call">
-      <button type="button" className="fb-next__who" onClick={r.open}>
-        <span className="fb-muted">
-          {title}
-          {r.when ? <span className={r.late ? 'fb-mono fb-next__late' : 'fb-mono'}> {r.when}</span> : null}
-        </span>
-        <b>{r.name}</b>
-        {r.sub ? <span className="fb-muted">{r.sub}</span> : null}
-      </button>
-      {r.phone ? (
-        <a className="fb-btn fb-btn--action fb-next__call" href={`tel:${r.phone}`} onClick={r.open}>
-          <Icon name="calls" />
-          Call {r.name.split(' ')[0]}
-        </a>
-      ) : (
-        <Button variant="action" className="fb-next__call" onClick={r.open}>
-          Open
-        </Button>
-      )}
-    </section>
-  );
-}
 
 export function CallLists({ groups, only = false }: { groups: readonly CallGroup[]; /** Say nothing about a list with nobody on it. */ only?: boolean }) {
   return (

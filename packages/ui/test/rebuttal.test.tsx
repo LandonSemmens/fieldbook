@@ -70,7 +70,7 @@ it('asked to stop: no pitch, nothing sent, and one click marks it', async () => 
   await calls();
   await waitFor(() => expect(card()?.textContent).toContain('take you off my list'));
   await userEvent.click(screen.getByRole('button', { name: 'Mark do not call' }));
-  expect((screen.getByRole('textbox', { name: 'Notes' }) as HTMLInputElement).value).toBe('DNC');
+  expect(screen.getByRole('region', { name: 'On the line' }).textContent).toContain('Notes: DNC');
   expect(clicks).toBe(1);
   expect(line).not.toHaveBeenCalled();
 });
@@ -99,16 +99,19 @@ it('says so when this Call Review can’t listen, and a tap still works', async 
   expect(card()?.textContent).toContain('you don’t have to buy anything');
 });
 
-it('keeps the Calls page as it was when nobody is on the line', async () => {
+it('is always there on the PC, unless he turned it off', async () => {
   render(<DesktopApp initial={seed} fixedNow={now} />);
   await calls();
+  expect(screen.getByText('They said:')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'What shows here' }));
+  await userEvent.click(screen.getByRole('switch', { name: 'Pushback buttons' }));
   expect(screen.queryByText('They said:')).toBeNull();
 });
 
 it('is one tap on the phone', async () => {
   render(<PhoneApp initial={seed} fixedNow={now} />);
   await calls();
-  await userEvent.click(screen.getByRole('button', { name: 'New person' }));
+  await userEvent.click(screen.getByRole('button', { name: 'They said' }));
   clicks = 0;
   await userEvent.click(screen.getByRole('button', { name: 'No time' }));
   expect(clicks).toBe(1);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyChanges, emptyTables, revertChanges } from '../src/apply';
 import type { Ctx } from '../src/booking';
-import { duplicatePairs, leadMatches, mergeLeads, notSamePairs, notTheSame, sentBy, sentPeople, sortLeads } from '../src/people';
+import { duplicatePairs, leadMatches, mergeLeads, notSamePairs, notTheSame, sentBy, sentPeople } from '../src/people';
 import type { Lead } from '../src/schema';
 
 const ctx: Ctx = { ownerId: 'me', now: new Date('2027-01-14T21:00:00.000Z'), newId: () => 'x' };
@@ -28,15 +28,6 @@ describe('finding people', () => {
   });
   it('matches the person who sent them by their card', () => {
     expect(leadMatches(lead('k', { name: 'Kid', sponsor_lead_id: 'j' }), 'joyce', { name: 'Joyce Kern' })).toBe(true);
-  });
-});
-
-describe('putting people in order', () => {
-  const rows = [lead('b', { name: 'Bo', last_met_at: '2027-01-02T00:00:00.000Z', created_at: '2027-01-03T00:00:00.000Z' }), lead('a', { name: 'Al', last_met_at: null, created_at: '2027-01-05T00:00:00.000Z' }), lead('c', { name: 'Cy', last_met_at: '2027-01-09T00:00:00.000Z', created_at: '2027-01-04T00:00:00.000Z' })];
-  it('A to Z, most recently met first with the never-met last, and newest cards first', () => {
-    expect(sortLeads(rows, 'name').map((r) => r.name)).toEqual(['Al', 'Bo', 'Cy']);
-    expect(sortLeads(rows, 'met').map((r) => r.name)).toEqual(['Cy', 'Bo', 'Al']);
-    expect(sortLeads(rows, 'added').map((r) => r.name)).toEqual(['Al', 'Cy', 'Bo']);
   });
 });
 

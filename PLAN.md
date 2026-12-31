@@ -440,3 +440,30 @@ He asked for a critique of all of Fieldbook, then "Fix them all".
 - **Review opens on one page** (`review/coach.tsx`): one thing to fix, the best and hardest moment, what to put on a page, a winning answer to keep, and which pushback costs visits (`core/src/call-insights.ts`). Voicemails and no answers are hidden until asked for. Talk time and markers are put away.
 - **Claude's reading wins** over the word rules for the booking steps, the pushbacks and what was agreed. The rules still cover calls it hasn't been to.
 - **Calls** has the next person to dial above the line on the PC. **Today** shows the phone call before the knock, reads what he says after a visit (`visit-talk.ts`), and has a text with two open times after No show. **Knock** shows the closest doors when there is time before the next stop. **People** lists who is going cold (`going-cold.ts`).
+
+## The redesign (asked for 2026-12-30)
+
+**Built 2026-12-30 as 0.8.0, local only.** Landon went through every part one by one, approved the drawings (`design/redesign/index.html`) and said to build it. No paid Apple developer account.
+
+**Not live yet, needs his OK:** the online part (`20261236000000_texts.sql`, the sync rules, the `texts` function), the web version and the iPhone build. Until the online part is up, texts still open one at a time, marks stay on the device, and the First draft date box is off. **Not tested:** the Shortcut on his iPhone.
+
+**Changes**
+- **Calls**: he types right on the day sheet. The line on top goes away. Around the sheet, on by default: the pushback buttons and Record. Off by default: the call list beside the sheet, and the script. Each has a switch in Settings. The call list opens from a button.
+- **Recording** starts only when he presses Record on that call. This becomes the default, and Call Review must not record by itself either.
+- **Phone sheet**: a row is too wide to type on, so tapping one opens it big enough to fill in.
+- **Call scripts**: laid out so they are easy to read. The wording does not change.
+- **People**: grouped by where they stand: Booked, Thinking, Closed, Going cold. 1 year stays.
+- **Person page**: adds their texts and the first draft date.
+- **Closed**: adds a First draft date box. The counts stay as they are.
+- **GroupMe**: the page is hidden. The message is copied right after a visit.
+- **Goals, stats, Best times**: the same, each can be turned off in Settings.
+- **Look**: today's look stays the default, with extra styles to pick from in Settings.
+
+**Texts**
+- Reminder the day before and the day of: Reschedule, Confirm or Just remind. A usual one for each in Settings, changed per person before it goes.
+- Thank you: an evening alert (8:30 pm to begin with) opens a list of everyone closed that day.
+- First draft: a few days before (3 to begin with) and the day of.
+- An alert when texts are ready. No texts for Do not call or Do not contact.
+- Sending: one tap each in Messages. A Shortcut sends the ones he approved, from his own number. It gets the list from the online side through a private link he can replace, only the approved ones, and marks them sent so none goes twice. This works inside LiveContainer.
+
+**The same**: Today, Knock, the after-visit buttons, Call Review, Ask AI, day sheet photos, Print, Team. For every agent.

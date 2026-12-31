@@ -7,7 +7,7 @@ import { addForm } from '@fieldbook/core/forms';
 import { cancelCallback, editAppointment, editCallback, editFact, editPerson, personPatch, setCallbackFor, setOffList } from '@fieldbook/core/person-edit';
 import { cancelAppointment } from '@fieldbook/core/appointments';
 import { bringBackPerson, canDelete, deletePerson } from '@fieldbook/core/person-delete';
-import { FACT_KINDS, LEAD_TYPES, type Appointment, type Callback, type Fact, type FactKind, type Lead, type LeadType } from '@fieldbook/core/schema';
+import { FACT_KINDS, LEAD_TYPES, type Appointment, type Callback, type Fact, type FactKind, type Lead, type LeadType, type TextKind } from '@fieldbook/core/schema';
 import { undoFact } from '@fieldbook/core/facts';
 import { type ReactNode, useId, useMemo, useState } from 'react';
 import { Button } from '../components/Button';
@@ -22,7 +22,17 @@ import { bookingLine, callbackLine, FACT_KIND_WORDS, personPage, type PersonPage
 import { setGone, useGone } from '../personUndo';
 import { SheetFrame } from '../sheet/Frame';
 import { directionsUrl } from '@fieldbook/core/settings';
+import { smsLink } from '@fieldbook/core/confirm';
+import { editSale } from '@fieldbook/core/sales';
+import { textsForPerson } from '@fieldbook/core/texts';
+import { addDays } from '@fieldbook/core/dates';
+import { normalizePhone } from '@fieldbook/core/duplicates';
+import { myName } from '../data';
+import { WEB_DEVICE } from '../device';
+import { DraftDate } from '../field/DraftDate';
 import { useSettings } from '../settings';
+import { useTextRows, useTextWork } from '../texts/marks';
+import { STATE_CHIP, TextCard } from '../texts/TextCard';
 
 /** Opens someone's page from anywhere a name is shown. Left as nothing where no page can open. */
 export type OpenPerson = (leadId: string) => void;
@@ -76,7 +86,7 @@ export function PersonPage({
 }: {
   data: AppData;
   now: Date;
-  live: Pick<LiveData, 'apply' | 'update'>;
+  live: Pick<LiveData, 'apply' | 'update' | 'practice' | 'now'>;
   leadId: string;
   layout: 'phone' | 'desktop';
   backLabel: string;
@@ -91,6 +101,7 @@ export function PersonPage({
   const gone = useGone();
   const deleted = gone?.id === leadId ? gone : null;
   const today = toISODate(now);
+  const { synced: textsOn } = useTextWork(data, live);
   const ctx = () => makeCtx(data, now);
   const existing = () => ({ appointments: data.appointments, callbacks: data.callbacks, routeDays: data.route_days, routeStops: data.route_stops });
 
@@ -110,6 +121,7 @@ export function PersonPage({
       </SheetFrame>
     );
   const { lead } = view;
+  const sale = data.sales.filter((s) => s.lead_id === lead.id && s.kind === 'new').sort((a, b) => b.at.localeCompare(a.at))[0];
   const reach = lead.do_not_contact ? null : lead.phone;
   const sub = [lead.phone, lead.address].filter(Boolean).join(' · ') || 'No phone or address yet';
   const done = (label: string, make: () => ChangeSet) => {
@@ -215,6 +227,13 @@ export function PersonPage({
           {view.bookings.length + view.callbacks.length === 0 && editing?.kind !== 'callback' ? <p className="fb-muted fb-person__none">Nothing booked, and no callback.</p> : null}
         </Section>
 
+        <Texts data={data} now={now} live={live} lead={lead} phone={layout === 'phone'} />
+        {sale ? (
+          <Section title="First draft">
+            <DraftDate value={sale.draft_on} ready={textsOn} onChange={(draftOn) => save('the first draft date', () => editSale(sale, { draftOn }, ctx()))} />
+          </Section>
+        ) : null}
+
         <Section title="Good to know" action={<Button onClick={() => (clear(), setEditing({ kind: 'fact', id: 'new' }))}>Add</Button>}>
           {editing?.kind === 'fact' && editing.id === 'new' ? (
             <FactForm
@@ -319,6 +338,47 @@ export function PersonPage({
         ) : null}
       </div>
     </SheetFrame>
+  );
+}
+
+const TEXT_NAMES: Record<TextKind, string> = { day_before: 'Day before reminder', day_of: 'Day of reminder', thanks: 'Thank you', draft_soon: 'First draft coming up', draft_day: 'First draft today' };
+
+/** Every text about them, soonest first. One opens to change it or send it now. */
+function Texts({ data: all, now, live, lead, phone }: { data: AppData; now: Date; live: Pick<LiveData, 'apply' | 'practice' | 'now'>; lead: Lead; phone: boolean }) {
+  const { settings, me } = useSettings();
+  const data = useTextRows(all);
+  const work = useTextWork(all, live);
+  const [open, setOpen] = useState<string | null>(null);
+  const today = toISODate(now);
+  const list = useMemo(() => textsForPerson(lead.id, data, settings.confirm, myName(data), data.ownerId, now), [lead.id, data, settings.confirm, now]);
+  const number = normalizePhone(lead.phone ?? '');
+  const can = number && !lead.do_not_call && !lead.do_not_contact;
+  const day = (on: ISODate) => (on === today ? 'Today' : on === addDays(today, 1) ? 'Tomorrow' : formatDay(on));
+  return (
+    <Section
+      title="Texts"
+      action={
+        can ? (
+          <a className="fb-btn" href={smsLink(number, `Hi ${lead.name.trim().split(/\s+/)[0]}, it’s ${me.trim().split(/\s+/)[0] ?? ''}. `)}>
+            Write one
+          </a>
+        ) : null
+      }
+    >
+      {list.ready.map((t) =>
+        open === t.id ? (
+          <TextCard key={t.id} t={t} work={work} ctx={() => makeCtx(all, live.now())} device={phone ? { ...WEB_DEVICE, kind: 'iphone' } : WEB_DEVICE} heading={TEXT_NAMES[t.kind]} when={day(t.on)} />
+        ) : (
+          <button key={t.id} type="button" className="fb-line" onClick={() => setOpen(t.id)}>
+            <span className="fb-line__main">
+              <span className="fb-person__title">{TEXT_NAMES[t.kind]}</span>
+            </span>
+            {t.state === 'ready' ? <span className="fb-muted">{day(t.on)}</span> : <Chip tone={STATE_CHIP[t.state]!.tone}>{STATE_CHIP[t.state]!.words}</Chip>}
+          </button>
+        ),
+      )}
+      {list.ready.length ? null : <p className="fb-muted fb-person__none">{can ? 'None coming up. Reminders show here once they’re booked, and first draft texts once they have a date.' : list.skipped[0] ? `${list.skipped[0].why}, so they get no texts.` : lead.do_not_contact ? 'Do not contact, so they get no texts.' : lead.do_not_call ? 'Do not call, so they get no texts.' : 'No phone number, so they get no texts.'}</p>}
+    </Section>
   );
 }
 

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fieldbook redesign</title>
+<link rel="stylesheet" href="../../node_modules/@fontsource/ibm-plex-sans/latin-400.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/ibm-plex-sans/latin-500.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/ibm-plex-sans/latin-600.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/ibm-plex-sans/latin-700.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/ibm-plex-mono/latin-400.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/ibm-plex-mono/latin-600.css">
+<style>
+/* Tokens from design/DESIGN.md. The other styles only swap these. */
+:root{--paper:#F7F5F0;--surface:#fff;--ink:#1C2230;--on-ink:#fff;--muted:#5E6573;--blue:#2F4FB3;--act:#2F4FB3;--blue-deep:#1F3A8C;--blue-tint:#E9EEFB;--red:#B83A2B;--red-deep:#8F2A1E;--red-tint:#FBECE9;--green:#2B774B;--green-deep:#1F5C39;--green-tint:#EAF4EE;--sand:#EFECE4;--rule:#E3DFD5;--edge:#8C8678}
+[data-style=clean]{--paper:#F3F4F6;--sand:#E8EAEE;--rule:#DDE0E6;--edge:#7F8694;--ink:#14171F;--muted:#565D6B;--blue:#0B66C3;--act:#0B66C3;--blue-deep:#084B91;--blue-tint:#E3F0FC}
+[data-style=navy]{--paper:#111A2E;--surface:#1A2540;--ink:#EEF2FB;--on-ink:#111A2E;--muted:#A9B4CC;--blue:#9DB9FF;--act:#4467D8;--blue-deep:#BFD1FF;--blue-tint:#263660;--red:#FF9C8E;--red-deep:#FFB4A8;--red-tint:#47262B;--green:#82D3A0;--green-deep:#9FE0B7;--green-tint:#1C3D35;--sand:#25324F;--rule:#2D3A59;--edge:#7F8DAE}
+[data-style=sun]{--paper:#fff;--sand:#EDEDED;--rule:#9A9A9A;--edge:#000;--ink:#000;--muted:#333;--blue:#0033A8;--act:#0033A8;--blue-deep:#00247A;--blue-tint:#DCE6FF;--red:#A31200;--red-deep:#7A0D00;--red-tint:#FFE3DE;--green:#005C2B;--green-deep:#00451F;--green-tint:#D9F2E3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#DAD6CB;color:#1C2230;font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #2F4FB3;outline-offset:2px}
+::selection{background:#C9D6FA;color:#1C2230}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}.small{font-size:13px}h1,h2,h3,p{margin:0}
+/* the frame around the drawings */
+.top{background:#1C2230;color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;position:sticky;top:0;z-index:5}
+.top h1{font-size:18px}.top nav{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.top nav button{background:none;border:0;color:#D5D9E4;min-height:40px;padding:0 12px;border-radius:6px;font-weight:600}
+.top nav button[aria-current=true]{background:#fff;color:#1C2230}
+.top :focus-visible{outline-color:#fff}
+.top select{background:#fff;color:#1C2230;border:0;border-radius:6px;min-height:40px;padding:0 10px;font-weight:600}
+.view{display:none;padding:24px;max-width:1500px;margin:auto}.view.on{display:block}
+.say{max-width:70ch;margin-bottom:18px;font-size:16px}.say b{display:block;font-size:22px;letter-spacing:-.01em;margin-bottom:4px}
+.pair{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.scrollx{overflow-x:auto}
+/* shared parts */
+.app{background:var(--paper);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:6px;background:var(--surface);color:var(--ink);font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--sand)}.btn.act{background:var(--act);border-color:var(--act);color:#fff}.btn.act:hover{filter:brightness(1.08)}
+.btn.ink,.btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.link{background:none;border:0;color:var(--blue);font-weight:600;min-height:44px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--edge)}.rec .dot{background:var(--red)}
+.chip{display:inline-block;padding:2px 8px;border-radius:4px;background:var(--sand);font-size:13px;font-weight:600}
+.chip.g{background:var(--green-tint);color:var(--green-deep)}.chip.b{background:var(--blue-tint);color:var(--blue-deep)}.chip.r{background:var(--red-tint);color:var(--red-deep)}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:10px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-weight:600}
+.switch input{appearance:none;width:52px;height:32px;border-radius:99px;background:var(--edge);position:relative;margin:0;flex:none;cursor:pointer}
+.switch input::after{content:'';position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s ease-out}
+.switch input:checked{background:#2B774B}.switch input:checked::after{left:23px}
+/* PC */
+.pc{width:1400px;min-height:820px;display:grid;grid-template-columns:84px minmax(0,1fr);border:1px solid #8C8678;border-radius:10px;overflow:hidden;position:relative}
+.menu{background:var(--surface);border-right:1px solid var(--rule);padding:14px 8px;display:flex;flex-direction:column;gap:6px}
+.menu span{height:52px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--muted)}.menu .on{background:var(--ink);color:var(--on-ink)}
+.main{padding:16px 24px 24px;display:flex;flex-direction:column;gap:12px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gap{flex:1}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px}.who .name{font-size:18px;font-weight:700}
+.push{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.line{background:var(--blue-tint);color:var(--blue-deep);border-radius:8px;padding:12px 16px;font-size:18px;line-height:1.45;max-width:82ch;display:flex;gap:16px;justify-content:space-between;align-items:flex-start}
+[hidden]{display:none!important}
+.sheet{background:#fff;color:#111;border:1px solid #D6D1C4;border-radius:8px;padding:14px 16px 16px}
+.shead{display:flex;justify-content:space-between;align-items:end;margin-bottom:8px;font:13px Arial,sans-serif}.shead .y{font:700 17px Georgia,serif}
+.shead .y span{font:14px Arial;border-bottom:1.5px solid #111;padding:0 60px 1px 4px}
+.sheet table{width:100%;border-collapse:collapse;table-layout:fixed}
+.sheet th,.sheet td{border:1.5px solid #111;text-align:left;padding:0;height:36px}
+.sheet th{font:700 17px Georgia,serif;padding:0 9px}
+.sheet td.t{font:700 15px Georgia,serif;padding:0 0 0 9px}.t div{display:flex;align-items:center;gap:6px}.t input{width:58px!important;font-size:13px!important;padding:0 4px!important}
+.sheet td input{width:100%;height:35px;border:0;background:transparent;color:#111;font:14px Arial,sans-serif;padding:0 9px;outline-offset:-3px}
+.sheet td input::placeholder{color:#666}
+.sheet td:nth-child(2) input{font-weight:700}
+.sheet tr.live td{background:#E9EEFB}.sheet tr.saved td{background:#EAF4EE}.sheet tbody tr:hover td{background:#F7F5F0}.sheet tbody tr.live:hover td{background:#E9EEFB}
+.drawer{position:absolute;top:0;bottom:0;left:84px;width:330px;background:var(--surface);border-right:1px solid var(--edge);padding:16px;z-index:2;overflow:auto;box-shadow:12px 0 28px rgba(28,34,48,.16)}
+.drawer h2,.pop h2{font-size:18px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 4px;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left}
+button.row:hover{background:var(--sand)}.row b{display:block}
+.pop{position:absolute;right:24px;top:70px;width:320px;padding:16px;z-index:2;border-color:var(--edge);box-shadow:0 12px 28px rgba(28,34,48,.16)}
+/* phone */
+.phone{width:390px;flex:none}.phone h3{font-size:16px;margin-bottom:8px}
+.ph{height:800px;border:1px solid #8C8678;border-radius:34px;overflow:hidden;display:flex;flex-direction:column;font-size:16px}
+.body{flex:1;overflow:auto;padding:24px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.body>*{flex:none}.body h2{font-size:22px;letter-spacing:-.01em}.foot{padding:10px 16px;display:flex;gap:8px;background:var(--paper);border-top:1px solid var(--rule)}.foot .btn{flex:1;min-height:48px;padding:0 8px}
+.tabs{display:flex;background:var(--surface);border-top:1px solid var(--rule);padding:6px 6px 18px}.tabs span{flex:1;height:44px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--muted)}.tabs .on{background:var(--ink);color:var(--on-ink)}
+.slot{display:grid;grid-template-columns:84px 1fr auto;gap:8px;align-items:center;min-height:52px;width:100%;padding:6px 12px;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left}
+.slot:last-child{border:0}.slot b,.slot span{display:block}
+.open{background:var(--blue-tint);padding:12px;border-bottom:1px solid var(--rule);display:grid;gap:8px}
+.f{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:8px}.f input,.date{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--surface);color:var(--ink);padding:0 10px;font-size:16px;width:100%}
+.txt{padding:12px 14px;border-bottom:1px solid var(--rule);display:grid;gap:8px}.txt:last-child{border:0}.txt.off{opacity:.55}
+.txt header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.seg{display:flex;border:1px solid var(--edge);border-radius:6px;overflow:hidden}.seg button{flex:1;border:0;background:var(--surface);color:var(--ink);min-height:44px;font-weight:600;font-size:14px;padding:0 6px}.seg button+button{border-left:1px solid var(--edge)}.seg [aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+.group{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}.group h3{font-size:17px;margin:0}
+.count{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 14px;border-bottom:1px solid var(--rule);font-weight:600}
+.count:last-child{border:0}.count .mono{font-size:18px}.step{display:flex;align-items:center;gap:6px}.step .btn{width:44px;padding:0}
+/* scripts */
+.read{display:grid;grid-template-columns:210px minmax(0,1fr);gap:36px;padding:8px 0}
+.names{display:grid;gap:4px;align-content:start}.names .btn{justify-content:flex-start;border-color:transparent;background:none}.names .btn[aria-pressed=true]{background:var(--ink)}
+.steps{list-style:none;margin:0;padding:0;max-width:760px}.steps li{padding:18px 0;border-bottom:1px solid var(--rule)}.steps li:first-child{padding-top:4px}
+.steps h3{font-size:15px;color:var(--muted);font-weight:600;margin-bottom:4px}.steps p{font-size:22px;line-height:1.45;text-wrap:pretty}
+mark{background:var(--blue-tint);color:var(--blue-deep);border-radius:4px;padding:0 4px}
+.qa{display:grid;grid-template-columns:170px minmax(0,1fr);gap:4px 20px;max-width:900px}.qa dt{font-weight:700;padding:14px 0;font-size:16px}.qa dd{margin:0;padding:14px 0;font-size:18px;border-bottom:1px solid var(--rule)}
+.phone .steps p{font-size:20px}.styles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;max-width:940px}
+.style{padding:16px;border:1px solid var(--edge);border-radius:10px;background:var(--paper);color:var(--ink);text-align:left;display:grid;gap:10px}.style[aria-pressed=true]{outline:3px solid #2F4FB3;outline-offset:3px}
+.style i{display:block;height:40px;border-radius:6px;background:var(--surface);border:1px solid var(--rule)}.style u{display:block;height:28px;border-radius:6px;background:var(--act)}
+@media(max-width:700px){.view{padding:16px}.top{position:static;padding:12px 16px}.phone{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><h1>Fieldbook redesign</h1><nav aria-label="Drawings" id="nav"></nav><label>Style <select id="style"><option value="paper">Paper (today)</option><option value="clean">Clean</option><option value="navy">Navy</option><option value="sun">Bright sun</option></select></label></div>
+
+<section class="view" id="v-calls">
+  <p class="say"><b>Type right on the sheet</b>Click any row and write, like your paper one. Try it. For someone on your call list, open the list, pick them, then click the time they want.</p>
+  <div class="scrollx"><div class="app pc">
+    <div class="menu"><span class="on">Calls</span><span>Today</span><span>Knock</span><span>People</span><span>Review</span><span>More</span></div>
+    <div class="main">
+      <div class="bar">
+        <button class="btn" id="listBtn" aria-expanded="false">Call list <span class="mono">4</span></button>
+        <button class="btn" aria-pressed="true">Thu, Dec 31</button><button class="btn" aria-pressed="false">Sat, Jan 2</button><button class="btn">Other day</button>
+        <span class="gap"></span>
+        <button class="btn" id="gear" aria-expanded="false">What shows here</button><button class="btn">Print</button>
+        <button class="btn" id="rec" aria-pressed="false"><span class="dot"></span><span id="recT">Record</span></button>
+      </div>
+      <div class="who"><span id="who" role="status"><span class="muted">Click a row and start typing.</span></span><span class="gap"></span><span class="muted">Call ended:</span>
+        <span class="bar" id="ends" style="gap:6px"></span></div>
+      <div class="line" id="script" hidden><span>Is <mark>5:30</mark> or <mark>7:00</mark> better for you?</span><button class="link" style="min-height:26px">Next</button></div>
+      <div class="push" id="push" role="group" aria-label="They said"><span class="muted">They said:</span></div>
+      <div class="line" id="ans" role="status" hidden></div>
+      <div class="sheet"><div class="shead"><div>Appointments for<br><b>Thursday, Dec 31, 2026</b></div><div class="y">Your why: <span>Be there for my family</span></div><div style="text-align:right"><b>Your name</b><br>Made Dec 30, 2026</div></div>
+        <table><colgroup><col style="width:14%"><col style="width:16%"><col style="width:19%"><col style="width:13.5%"><col style="width:15%"><col></colgroup><thead><tr><th>Time<th>Name<th>Address<th>Phone<th>Sponsor<th>Notes</tr></thead><tbody id="rows"></tbody></table></div>
+    </div>
+    <aside class="drawer" id="drawer" aria-label="Call list" hidden><div class="bar"><h2>Call list</h2><span class="gap"></span><button class="link" id="closeList">Close</button></div><div id="people"></div></aside>
+    <div class="card pop" id="pop" hidden><h2>What shows here</h2>
+      <label class="switch">Pushback buttons<input type="checkbox" checked data-show="push"></label>
+      <label class="switch">Record button<input type="checkbox" checked data-show="rec"></label>
+      <label class="switch">Script<input type="checkbox" data-show="script"></label>
+      <label class="switch">Call list button<input type="checkbox" checked data-show="listBtn"></label>
+      <p class="muted small">Also in Settings, under Calls.</p></div>
+  </div></div>
+</section>
+
+<section class="view" id="v-phone">
+  <p class="say"><b>The sheet on your phone</b>The whole day in a list. Tap a time and it opens up big enough to type in. The other rows stay where they are.</p>
+  <div class="pair"><div class="phone"><div class="app ph"><div class="body"><div class="bar"><h2>Thu, Dec 31</h2><span class="gap"></span><button class="btn">Sat</button><button class="btn">Other</button></div><div class="card" id="slots" style="overflow:hidden"></div></div>
+    <div class="foot"><button class="btn">Call list <span class="mono">4</span></button><button class="btn">They said</button><button class="btn"><span class="dot"></span>Record</button></div><div class="tabs"><span>Today</span><span class="on">Calls</span><span>Knock</span><span>People</span><span>More</span></div></div></div></div>
+</section>
+
+<section class="view" id="v-texts">
+  <p class="say"><b>Texts ready to send</b>An alert opens this page. Take anyone off, or change what kind of reminder they get. Then approve them all, or send them one at a time.</p>
+  <div class="pair"><div class="phone"><h3>Evening</h3><div class="app ph"><div class="body"><h2>Texts for tonight</h2><div id="night"></div></div><div class="foot"><button class="btn act" id="all"></button></div></div></div>
+  <div class="phone"><h3>Morning</h3><div class="app ph"><div class="body"><h2>Texts for this morning</h2><div id="morn"></div></div><div class="foot"><button class="btn act" id="all2"></button></div></div></div></div>
+</section>
+
+<section class="view" id="v-closed">
+  <p class="say"><b>Closed, and their page</b>The counts are the same as now. The only new box is when their first draft comes out. Their page shows every text and when it goes.</p>
+  <div class="pair"><div class="phone"><h3>After a visit</h3><div class="app ph"><div class="body"><div><h2>Andrea Fuller</h2><span class="muted"><span class="mono">4:00</span>, 908 Magnolia Ct</span></div><div class="card" id="counts"></div>
+    <div class="card" style="padding:14px;display:grid;gap:8px"><label for="draft" style="font-weight:700">First draft date</label><input class="date mono" type="date" id="draft" value="2027-01-08"><span class="muted small" id="draftSay" role="status"></span></div>
+    <div class="bar"><button class="btn" style="flex:1">No show</button><button class="btn" style="flex:1">Thinking</button><button class="btn" style="flex:1">More</button></div></div><div class="foot"><button class="btn act">Closed: copy and open GroupMe</button></div></div></div>
+  <div class="phone"><h3>A person’s page</h3><div class="app ph"><div class="body"><div><h2>Andrea Fuller</h2><span class="muted">908 Magnolia Ct<br><span class="mono">251-555-0131</span></span></div><div class="bar"><span class="chip g">Closed Dec 30</span><span class="chip">Referred by Kevin Shaw</span></div>
+    <div class="group"><h3>Texts</h3><button class="link">Add one</button></div><div class="card" id="ptexts"></div>
+    <div class="group"><h3>First draft</h3><button class="link">Change</button></div><div class="card count"><span>Friday, Jan 8</span></div>
+    <div class="group"><h3>Good to know</h3><button class="link">Add</button></div><div class="card count"><span>Two boys who play baseball</span></div></div><div class="tabs"><span>Today</span><span>Calls</span><span>Knock</span><span class="on">People</span><span>More</span></div></div></div></div>
+</section>
+
+<section class="view" id="v-people">
+  <p class="say"><b>People by where they stand</b>Tap a group to see only those people. Search still finds anyone.</p>
+  <div class="pair"><div class="phone"><div class="app ph"><div class="body"><h2>People</h2><input class="date" type="search" aria-label="Find someone" placeholder="Name, street or phone"><div class="bar" id="gchips" style="gap:6px"></div><div id="groups" style="display:grid;gap:8px"></div></div><div class="tabs"><span>Today</span><span>Calls</span><span>Knock</span><span class="on">People</span><span>More</span></div></div></div></div>
+</section>
+
+<section class="view" id="v-scripts">
+  <p class="say"><b>Scripts you can read at a glance</b>Same words. The page is for reading now, with big lines and the names and times filled in. Edit opens the boxes you have today.</p>
+  <div class="scrollx"><div class="app pc" style="min-height:0"><div class="menu"><span>Calls</span><span>Today</span><span>Knock</span><span>People</span><span>Review</span><span class="on">More</span></div><div class="main"><div class="bar"><h2 style="font-size:22px">Call scripts</h2><span class="gap"></span><button class="btn">Paste a script</button><button class="btn">Edit</button></div>
+    <div class="read"><div class="names" id="names" role="group" aria-label="Scripts"></div><div><ol class="steps" id="steps"></ol><dl class="qa" id="qa"></dl></div></div></div></div></div>
+</section>
+
+<section class="view" id="v-styles">
+  <p class="say"><b>Styles to pick from</b>Paper stays the usual one. Pick another and look at the other drawings in it. The day sheet stays black on white in all of them.</p>
+  <div class="styles" id="styles"></div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i),h=(s,...v)=>s.reduce((a,x,i)=>a+x+(v[i]??''),'');
+const V=[['calls','Calls on the PC'],['phone','Calls on the phone'],['texts','Texts'],['closed','Closed and their page'],['people','People'],['scripts','Scripts'],['styles','Styles']];
+$('nav').innerHTML=V.map(([i,n])=>h`<button data-v="${i}">${n}</button>`).join('');
+const show=()=>{const v=V.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):'calls';if(v==='phone')setTimeout(()=>{const o=document.querySelector('#slots .open'),b=o?.closest('.body');if(b)b.scrollTop=o.offsetTop-b.offsetTop-120});document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v))};
+$('nav').onclick=e=>{const v=e.target.dataset.v;if(v){location.hash=v;scrollTo(0,0)}};addEventListener('hashchange',show);show();
+
+/* PC sheet */
+const S=[['12pm-3pm','12:30','Maria Lopez','15 Cedar Point Rd','251-555-0116','','white fence'],['12pm-3pm'],['3pm-4pm','3:00','Kevin Shaw','604 Brookhaven Way','251-555-0117','Pos',''],['3pm-4pm','3:30','Theo Marsh','410 Laurel Ln','251-555-0118','Kevin Shaw',''],['4pm-5pm'],['4pm-5pm'],['5pm-6pm','5:00','Tasha Reed','2290 Pine Hill Dr','251-555-0121','','gray Toyota'],['5pm-6pm'],['6pm-7pm','6:15','Hollis Webb','2215 Hollow Bend Rd','251-555-0120','Dad',''],['6pm-7pm'],['7pm-8pm'],['7pm-8pm'],['8pm-9pm','8:00','Erin Cole','4420 Fox Hollow Rd','251-555-0125','',''],['8pm-9pm']];
+const C=['time','name','address','phone','sponsor','notes'];
+$('rows').innerHTML=S.map(r=>h`<tr><td class="t"><div>${r[0]}<input aria-label="${r[0]} exact time" value="${r[1]||''}" placeholder="time"></div></td>${C.slice(1).map((c,i)=>h`<td><input aria-label="${r[0]} ${c}" value="${r[i+2]||''}"></td>`).join('')}</tr>`).join('');
+const P=[['Dana Whitfield','2207 Hollow Bend Rd','251-555-0110','Marcus Lee, brother','Called 3 times. Last: voicemail','4:00',''],['Terrence Boyd','31 Orchard St','251-555-0112','Gina Boyd','Called once','6:30',''],['Keisha Monroe','77 Fern Ct','251-555-0113','','Called 2 times','Mon','Late'],['Marissa Tate','9 Birch Ln','251-555-0114','','Not called yet','Fri','']];
+$('people').innerHTML=P.map((p,i)=>h`<button class="row" data-p="${i}"><span><b>${p[0]}</b><span class="muted small">${p[4]}</span></span>${p[6]?'<span class="chip r">Late</span>':h`<span class="mono muted">${p[5]}</span>`}</button>`).join('');
+let held=null,cur=null,made=null;
+const say=x=>$('who').innerHTML=x,idle='<span class="muted">Click a row and start typing.</span>';
+const ends=['No answer','Voicemail','Call back','Not interested','Wrong number'];
+$('ends').innerHTML=ends.map(e=>h`<button class="btn" disabled>${e}</button>`).join('');
+const arm=on=>$('ends').querySelectorAll('button').forEach(b=>b.disabled=!on);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const mark=tr=>{document.querySelectorAll('#rows .live').forEach(x=>x.classList.remove('live'));if(tr){tr.classList.remove('saved');tr.classList.add('live')}};
+$('listBtn').onclick=()=>{$('drawer').hidden=!$('drawer').hidden;$('listBtn').setAttribute('aria-expanded',!$('drawer').hidden)};
+$('closeList').onclick=()=>$('listBtn').onclick();
+$('people').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;held=P[b.dataset.p];$('listBtn').onclick();say(h`<span class="name">${held[0]}</span> <span class="mono">${held[2]}</span> <span class="muted">${held[4]}. Click the time they want.</span>`);arm(true)};
+$('rows').addEventListener('focusin',e=>{const tr=e.target.closest('tr'),f=[...tr.querySelectorAll('input')];cur=tr;
+  if(!f[1].value){made=tr;if(held){f[1].value=held[0];f[2].value=held[1];f[3].value=held[2];f[4].value=held[3];held=null;f[0].focus();say(h`<span class="name">${esc(f[1].value)}</span> <span class="muted">is on Thursday, ${tr.cells[0].innerText.trim()}. Type the exact time if there is one.</span>`)}arm(true)}
+  else if(tr!==made){made=null;arm(false);say(h`<span class="muted">Fixing ${esc(f[1].value)}. It saves as you type.</span>`)}
+  mark(tr)});
+$('rows').addEventListener('input',()=>{const n=cur.querySelectorAll('input')[1].value;if(cur===made)say(n?h`<span class="name">${esc(n)}</span> <span class="muted">Enter when you’re done. It saves as you type.</span>`:idle)});
+$('rows').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const n=cur.querySelectorAll('input')[1].value;e.target.blur();mark(null);if(n){cur.classList.add('saved');say(h`<span class="chip g">On the sheet</span> <b>${esc(n)}</b>, Thursday ${cur.cells[0].innerText.trim()}`)}arm(false);made=null});
+$('ends').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=held?held[0]:made?made.querySelectorAll('input')[1].value:'';if(made)made.querySelectorAll('input').forEach(i=>i.value='');mark(null);say(h`<b>${esc(n)||'That call'}</b>: ${b.textContent}. Off the sheet, and the call is saved.`);held=made=null;arm(false)};
+const R={'No time':'I get it, everybody’s busy. That’s why I keep it quick. Would Thursday at 5:30 or 7:00 be better?','Money':'I hear you, and you don’t have to buy anything. I just want to go over your no-cost benefits and answer your questions. Would Thursday at 5:30 or 7:00 be better?','Not interested':'That’s okay, you still get the no-cost benefits. It doesn’t take long, and most people like how short it is. Would Thursday at 5:30 or 7:00 be better?','Think about it':'Sure, and there’s nothing to decide on the phone. I’ll show you how it works so you have something to think about. Would Thursday at 5:30 or 7:00 be better?','Ask spouse':'Perfect, I’d rather talk to both of you anyway, so you can both ask questions. What time are you both usually home?','Has insurance':'That’s good, I’m glad you have something. I’m not asking you to drop it. I’ll go over what you have and set up your no-cost benefits. Would Thursday at 5:30 or 7:00 be better?'};
+$('push').insertAdjacentHTML('beforeend',Object.keys(R).map(k=>h`<button class="btn" aria-pressed="false" data-r="${k}">${k}</button>`).join('')+'<button class="link">More</button>');
+$('push').onclick=e=>{const k=e.target.dataset.r;if(!k)return;const on=e.target.getAttribute('aria-pressed')==='true';$('push').querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b===e.target&&!on));$('ans').hidden=on;$('ans').textContent=R[k]};
+let tick=0,t=null;$('rec').onclick=()=>{const on=!t;clearInterval(t);t=null;tick=0;$('rec').classList.toggle('rec',on);$('recT').textContent=on?'Recording 0:00. Stop':'Record';if(on)t=setInterval(()=>{tick++;$('recT').textContent=`Recording ${Math.floor(tick/60)}:${String(tick%60).padStart(2,'0')}. Stop`},1000)};
+$('gear').onclick=()=>{$('pop').hidden=!$('pop').hidden;$('gear').setAttribute('aria-expanded',!$('pop').hidden)};
+$('pop').onchange=e=>{$(e.target.dataset.show).hidden=!e.target.checked;if(e.target.dataset.show==='push')$('ans').hidden=true};
+
+/* phone sheet */
+let at=7;const slots=()=>$('slots').innerHTML=S.map((r,i)=>i===at?h`<div class="open"><b>${r[0]}</b>${['Time','Name','Address','Phone','Sponsor','Notes'].map((l,j)=>h`<label class="f"><span class="muted">${l}</span><input value="${r[j+1]||''}" ${l==='Phone'?'type="tel"':''} data-c="${j+1}"></label>`).join('')}<div class="bar"><button class="btn act" style="flex:1" data-done>Done</button><button class="btn" data-done>Call ended</button></div></div>`:h`<button class="slot" data-i="${i}"><span class="mono small">${r[1]||r[0]}</span><span>${r[2]?h`<b>${esc(r[2])}</b><span class="muted small">${esc(r[3]||'')}</span>`:'<span class="muted">Open</span>'}</span></button>`).join('');
+slots();$('slots').onclick=e=>{const b=e.target.closest('[data-i]');if(b)at=+b.dataset.i;else if('done' in e.target.dataset)at=-1;else return;slots();if(at>=0)$('slots').querySelector('.open').scrollIntoView({block:'nearest'})};$('slots').oninput=e=>S[at][e.target.dataset.c]=e.target.value;
+
+/* texts */
+const kinds={r:['Reschedule','If that time doesn’t work anymore, text me back and we’ll find a better one.'],c:['Confirm','Text me back YES if that still works for you.'],j:['Just remind','See you then!']};
+const rem=(n,w,a)=>k=>`Hi ${n}, it’s Sam. A reminder about our visit ${w} at ${a}. ${kinds[k][1]}`;
+const T={night:[['Thank yous','Closed today',[['Andrea Fuller',()=>'Hi Andrea, it’s Sam. Thank you for having me over today. If you ever need anything, this is my number.'],['Luis Ortega',()=>'Hi Luis, it’s Sam. Thank you for having me over today. If you ever need anything, this is my number.']]],['Reminders','Tomorrow’s visits',[['Maria Lopez',rem('Maria','tomorrow at 12:30','15 Cedar Point Rd'),'c'],['Tasha Reed',rem('Tasha','tomorrow at 5:00','2290 Pine Hill Dr'),'r']]]],
+morn:[['Reminders','Today’s visits',[['Maria Lopez',rem('Maria','today at 12:30','15 Cedar Point Rd'),'j'],['Tasha Reed',rem('Tasha','today at 5:00','2290 Pine Hill Dr'),'j']]],['First draft in 3 days','Comes out Sunday, Jan 3',[['Nora Finch',()=>'Hi Nora, it’s Sam. A quick heads up that your first payment comes out Sunday, Jan 3.']]],['First draft today','',[['Brandon Kell',()=>'Hi Brandon, it’s Sam. Just letting you know your first payment comes out today. Text me if you have any questions.']]]]};
+for(const g of Object.values(T).flat())g[2]=g[2].map(([n,w,k])=>({n,w,k,on:true}));
+const texts=(id,btn)=>{const all=T[id].flatMap(g=>g[2]);$(id).innerHTML=T[id].map((g,gi)=>h`<div class="group" style="margin:4px 0 8px"><h3>${g[0]}</h3><span class="muted small">${g[1]}</span></div><div class="card" style="margin-bottom:14px">${g[2].map((x,i)=>h`<div class="txt ${x.on?'':'off'}"><header><b>${x.n}</b><button class="link" data-g="${gi}" data-i="${i}" data-a="on">${x.on?'Take off':'Put back'}</button></header>${x.k&&x.on?h`<div class="seg" role="group" aria-label="Kind of reminder">${Object.entries(kinds).map(([k,v])=>h`<button aria-pressed="${x.k===k}" data-g="${gi}" data-i="${i}" data-a="${k}">${v[0]}</button>`).join('')}</div>`:''}<p>${x.w(x.k)}</p>${x.on?'<div><button class="btn">Send this one</button></div>':''}</div>`).join('')}</div>`).join('');const n=all.filter(x=>x.on).length;$(btn).textContent=n?`Approve ${n===1?'1 text':`all ${n}`}`:'Nothing to send';$(btn).disabled=!n};
+for(const [id,btn] of [['night','all'],['morn','all2']]){texts(id,btn);$(id).onclick=e=>{const d=e.target.dataset;if(!d.a)return;const x=T[id][d.g][2][d.i];if(d.a==='on')x.on=!x.on;else x.k=d.a;texts(id,btn)};$(btn).onclick=()=>{$(btn).textContent='Approved. Your phone sends them';$(btn).disabled=true}}
+
+/* closed */
+const N=[['Accidental death policy',1],['Discount card',1],['Will kit',0],['Referrals',5]];
+const cnt=()=>$('counts').innerHTML=N.map(([n,v],i)=>h`<div class="count"><span>${n}</span><span class="step"><button class="btn" aria-label="One less ${n}" data-i="${i}" data-d="-1">−</button><span class="mono" style="width:28px;text-align:center">${v}</span><button class="btn" aria-label="One more ${n}" data-i="${i}" data-d="1">+</button></span></div>`).join('')+'<div class="count"><span>Sale (bb)</span><span class="mono">13.15</span></div>';
+cnt();$('counts').onclick=e=>{const d=e.target.dataset;if(d.d){N[d.i][1]=Math.max(0,N[d.i][1]+ +d.d);cnt()}};
+const day=d=>d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+const draft=()=>{const v=$('draft').value;if(!v)return $('draftSay').textContent='No date yet, so no first draft texts. You can add it later on their page.';const d=new Date(v+'T12:00'),b=new Date(d);b.setDate(b.getDate()-3);$('draftSay').textContent=`Texts get ready ${day(b)} and ${day(d)}.`};
+$('draft').oninput=draft;draft();
+$('ptexts').innerHTML=[['Reminder, day before','Sent Dec 29'],['Reminder, day of','Sent Dec 30'],['Thank you','Ready tonight'],['First draft, 3 days before','Tue, Jan 5'],['First draft, day of','Fri, Jan 8']].map(([a,b])=>h`<div class="count"><span>${a}</span><span class="muted small" style="font-weight:400">${b}</span></div>`).join('');
+
+/* people */
+const G=[['Booked',9,[['Tasha Reed','Tomorrow, 5:00'],['Maria Lopez','Tomorrow, 12:30'],['Hollis Webb','Tomorrow, 6:15']]],['Thinking',4,[['Terrence Boyd','Call back tonight, 6:30'],['Erin Cole','Call back Saturday']]],['Closed',31,[['Andrea Fuller','Today'],['Luis Ortega','Today'],['Nora Finch','First draft Sunday']]],['Going cold',6,[['Keisha Monroe','Met Nov 18, nothing set'],['Brandon Kell','Met Nov 24, nothing set']]],['1 year',3,[['Marissa Tate','A year on Jan 6']]]];
+let g='All';const ppl=()=>{$('gchips').innerHTML=['All',...G.map(x=>x[0])].map(n=>h`<button class="btn" style="padding:0 11px" aria-pressed="${n===g}" data-n="${n}">${n}</button>`).join('');$('groups').innerHTML=G.filter(x=>g==='All'||x[0]===g).map(x=>h`<div class="group"><h3>${x[0]} <span class="mono muted">${x[1]}</span></h3></div><div class="card" style="padding:0 12px">${x[2].map(p=>h`<button class="row"><span><b>${p[0]}</b><span class="muted small">${p[1]}</span></span><span style="color:var(--blue);font-weight:600">Open</span></button>`).join('')}${x[1]>x[2].length?h`<button class="link">Show all ${x[1]}</button>`:''}</div>`).join('')};
+ppl();$('gchips').onclick=e=>{if(e.target.dataset.n){g=e.target.dataset.n;ppl()}};
+
+/* scripts: the wording is what the app has now (seed.ts, rebuttals.ts) */
+const m=x=>`<mark>${x}</mark>`;
+const B={Referral:[['Intro',`Hi ${m('Dana')}, this is ${m('Sam')}. ${m('Marcus Lee')} asked me to give you a call.`],['Why I’m calling','They wanted to make sure you heard about the same coverage they looked at.'],['Set the time',`Is ${m('5:30')} or ${m('7:00')} better for you?`],['Confirm','Let me read your address back to you.']],POS:[['Intro',`Hi, this is ${m('Sam')}. I’m the agent checking in on your policy.`],['Review','I just need about 20 minutes to go over what you have.'],['Set the time','Would this week or next work better?'],['Confirm','I’ll see you then. Who else should be there?']],Callback:[['Intro',`Hi, it’s ${m('Sam')}. You asked me to call back today.`],['Set the time','Do evenings work better for you?'],['Confirm','Perfect, I’ll put you down.']],Reschedule:[['Intro',`Hi, it’s ${m('Sam')}. I missed you last time, no problem.`],['Set the time','What’s a better day this week?'],['Confirm','Got it. Same address?']]};
+let sc='Referral';const scr=()=>{$('names').innerHTML=[...Object.keys(B),'When they push back'].map(k=>h`<button class="btn" aria-pressed="${k===sc}" data-k="${k}">${k}</button>`).join('');$('steps').innerHTML=(B[sc]||[]).map(([a,b])=>h`<li><h3>${a}</h3><p>${b}</p></li>`).join('');$('qa').innerHTML=B[sc]?'':Object.entries(R).map(([a,b])=>h`<dt>${a}</dt><dd>${b}</dd>`).join('')};
+scr();$('names').onclick=e=>{if(e.target.dataset.k){sc=e.target.dataset.k;scr()}};
+
+/* styles */
+const Y=[['paper','Paper','The usual one'],['clean','Clean','Cool white and gray'],['navy','Navy','Dark blue, easy at night'],['sun','Bright sun','Strongest contrast for outside']];
+const set=s=>{document.documentElement.dataset.style='';document.querySelectorAll('.app').forEach(a=>a.dataset.style=s);$('style').value=s;$('styles').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.style===s))};
+$('styles').innerHTML=Y.map(([i,n,d])=>h`<button class="style" data-style="${i}"><b>${n}</b><span class="muted small">${d}</span><i></i><u></u></button>`).join('');
+$('styles').onclick=e=>{const b=e.target.closest('button');if(b)set(b.dataset.style)};$('style').onchange=e=>set(e.target.value);set('paper');
+}
+</script>
+</body>
+</html>

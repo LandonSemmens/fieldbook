@@ -4,6 +4,7 @@
  * generic. Real prospect data never goes in this file or anywhere in git.
  */
 import { type AiEntry, touchOf, type TouchTable } from './ai-changes';
+import { textId, visitStamp } from './texts';
 import { demoCallFacts, demoCallRows, demoCalls } from './demo-calls';
 import { normalizePhone } from './duplicates';
 import { doorAddress, knockResultOf } from './knock';
@@ -28,6 +29,7 @@ import type {
   RouteDay,
   RouteStop,
   Sale,
+  TextRow,
   Script,
   ScriptStep,
   SourceDoc,
@@ -119,6 +121,8 @@ export interface SeedData {
   facts: Fact[];
   /** Made-up recorded calls (words only: audio never syncs). The real ones come from the PC (review.ts). */
   call_reviews: CallReview[];
+  /** What he did with the texts he sends (texts.ts). */
+  texts: TextRow[];
   places: Place[];
   doors: Door[];
   message_templates: MessageTemplate[];
@@ -413,7 +417,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
   /** A future booking always has a seat: the nearest time that day's sheet offers. */
   const book = (who: number, day: ISODate, time: HHMM, kind: Appointment['kind'] = 'visit', length = 45) =>
     put(who, day, slotForTime(day, time) ? time : slotsForDay(day)[0]!.start, kind, 'booked', length);
-  const visit = (a: Appointment, outcome: Visit['outcome'], sale?: Partial<Pick<Sale, 'adp' | 'dc' | 'wk' | 'refs' | 'bb'>>) => {
+  const visit = (a: Appointment, outcome: Visit['outcome'], sale?: Partial<Pick<Sale, 'adp' | 'dc' | 'wk' | 'refs' | 'bb' | 'draft_on'>>) => {
     const at = new Date(`${a.day}T${a.exact_time}:00`).toISOString();
     const met = outcome !== 'no_show';
     const id = seedId(9, visits.length + 1);
@@ -434,6 +438,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
         virtual: a.kind === 'virtual' ? 1 : 0,
         paper: 0,
         message: null,
+        draft_on: null,
         hidden_at: null,
         ...sale,
       });
@@ -474,8 +479,8 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
 
   // Clients. Ruth and Calvin are at a year; Bev and Hector are inside the next 30 days.
   const yearBefore = (d: ISODate) => (d.endsWith('-02-29') ? `${Number(d.slice(0, 4)) - 1}-02-28` : `${Number(d.slice(0, 4)) - 1}${d.slice(4)}`);
-  visit(put(P.andrea, addDays(today, -40), '16:00', 'visit', 'done'), 'closed', { adp: 1, dc: 1, refs: 2, bb: 8.5 });
-  visit(put(P.rita, addDays(today, -8), '15:00', 'visit', 'done'), 'closed', { adp: 1, wk: 1, refs: 3, bb: 11.4 });
+  visit(put(P.andrea, addDays(today, -40), '16:00', 'visit', 'done'), 'closed', { adp: 1, dc: 1, refs: 2, bb: 8.5, draft_on: today });
+  visit(put(P.rita, addDays(today, -8), '15:00', 'visit', 'done'), 'closed', { adp: 1, wk: 1, refs: 3, bb: 11.4, draft_on: addDays(today, 3) });
   visit(put(P.ruth, yearBefore(addDays(today, -2)), '15:00', 'visit', 'done'), 'closed', { adp: 1, wk: 1, refs: 3, bb: 9.75 });
   visit(put(P.calvin, yearBefore(today), '17:00', 'visit', 'done'), 'closed', { adp: 2, dc: 1, bb: 14.2 });
   visit(put(P.bev, yearBefore(addDays(today, 4)), '18:00', 'virtual', 'done'), 'closed', { adp: 1, bb: 7.9 });
@@ -486,7 +491,16 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
   // Doors that booked, and one he sat down with this afternoon.
   book(P.theo, boardDays[0], '15:30');
   book(P.pia, boardDays[1], '15:00');
-  visit(put(P.roy, today, '14:10', 'visit', 'done'), 'closed', { adp: 2, dc: 1, wk: 1, refs: 6, bb: 8.5 });
+  visit(put(P.roy, today, '14:10', 'visit', 'done'), 'closed', { adp: 2, dc: 1, wk: 1, refs: 6, bb: 8.5, draft_on: addDays(today, 10) });
+  // His phone sent Andrea's reminder this morning. The rest are waiting for him.
+  const andrea = todaysVisits[0]!;
+  const texts: TextRow[] = [
+    {
+      ...base(textId(ownerId, 'day_of', andrea.id, visitStamp(andrea))),
+      kind: 'day_of', lead_id: andrea.lead_id, about_id: andrea.id, stamp: visitStamp(andrea), style: 'remind', phone: leads[P.andrea]!.phone, body: null, expires_at: null, opened_at: null, off_at: null,
+      approved_at: new Date(`${today}T08:02:00`).toISOString(), handed_at: new Date(`${today}T08:03:00`).toISOString(), sent_at: new Date(`${today}T08:03:05`).toISOString(),
+    },
+  ];
 
   const place = (n: number, p: Partial<Place> & Pick<Place, 'kind' | 'name'>): Place => ({
     ...base(seedId(11, n)),
@@ -630,6 +644,7 @@ export function buildSeed(today: ISODate, ownerId: string = DEMO_OWNER_ID): Seed
     sales,
     facts: [...facts, ...demoCallFacts(demoRun, leads, ownerId, new Date(`${today}T12:00:00`))],
     call_reviews: demoCallRows(demoRun, ownerId, new Date(`${today}T12:00:00`)),
+    texts,
     places,
     doors,
     message_templates: [],

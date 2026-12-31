@@ -94,7 +94,7 @@ export function ReviewPage(props: Props) {
           </p>
         </div>
       ) : calls.length === 0 ? (
-        <Empty recordingOn={desk.recordingOn} onImport={() => setImporting(true)} />
+        <Empty auto={desk.auto} onImport={() => setImporting(true)} />
       ) : (
         <div className="fb-rv__grid">
           <CallList
@@ -126,7 +126,7 @@ export function ReviewPage(props: Props) {
 
 // ------------------------------------------------------------------ nothing yet
 
-function Empty({ recordingOn, onImport }: { recordingOn: boolean; onImport: () => void }) {
+function Empty({ auto, onImport }: { auto: boolean; onImport: () => void }) {
   return (
     <div className="fb-rv__center">
       <section className="fb-card fb-rv__problem">
@@ -134,9 +134,9 @@ function Empty({ recordingOn, onImport }: { recordingOn: boolean; onImport: () =
           No calls recorded yet
         </h2>
         <p style={{ margin: 0, maxWidth: '62ch' }}>
-          {recordingOn
+          {auto
             ? 'Call someone from Fieldbook and the call is recorded, then written out here. Fieldbook warns you first when someone looks to be in Florida. The Recording light stays on the whole time.'
-            : 'Recording is off, and nothing is recorded while it is off. To record your calls, turn on “Record my calls” in Settings, under Call recording.'}
+            : 'Press Record on the Calls page while you are on a call, and it is written out here. Nothing is recorded until you do.'}
         </p>
         <div className="fb-row">
           <Button onClick={onImport}>Bring over old follow-ups</Button>

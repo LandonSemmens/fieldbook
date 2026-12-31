@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { useSettings } from '../settings';
 
 export interface Stat {
   label: string;
@@ -7,9 +8,10 @@ export interface Stat {
   good?: boolean;
 }
 
-/** Three numbers in the header. Text with numbers, no charts. */
+/** Three numbers in the header. Text with numbers, no charts. He can turn them off in Settings, Goals. */
 export const StatsBar = memo(function StatsBar({ stats, layout }: { stats: readonly Stat[]; layout: 'desktop' | 'phone' }) {
-  if (stats.length === 0) return null;
+  const { numbers } = useSettings().settings.goals;
+  if (stats.length === 0 || !numbers) return null;
   return (
     <div className={layout === 'phone' ? 'fb-stats fb-stats--phone' : 'fb-stats'} role="group" aria-label="Today so far">
       {stats.map((s) => (

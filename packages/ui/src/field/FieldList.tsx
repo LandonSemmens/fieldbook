@@ -25,7 +25,7 @@ interface Props {
   view: FieldView;
   data: AppData;
   now: Date;
-  live: Pick<LiveData, 'apply' | 'update' | 'now'>;
+  live: Pick<LiveData, 'apply' | 'update' | 'now' | 'practice'>;
   /** `day` only when it isn't the day shown. */
   onStop: (stopId: string, day?: ISODate, move?: boolean) => void;
 }

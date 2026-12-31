@@ -5,7 +5,7 @@
  */
 import { type ChangeSet, type Ctx, emptyChanges, RuleError } from './booking';
 import { findDuplicatePairs, normalizeAddress, normalizePhone, pairKey } from './duplicates';
-import type { Appointment, CallAttempt, Callback, Door, Fact, Lead, RouteStop, Sale, Visit } from './schema';
+import type { Appointment, CallAttempt, Callback, Door, Fact, Lead, RouteStop, Sale, TextRow, Visit } from './schema';
 
 type Findable = Pick<Lead, 'id' | 'name' | 'phone' | 'address' | 'sponsor_text' | 'sponsor_lead_id' | 'spot_it'>;
 
@@ -37,17 +37,6 @@ export function leadMatches(lead: Findable, query: string, sponsor?: { name: str
   if (phone && digits(lead.phone ?? '').includes(phone)) return true;
   const have = words(`${lead.name} ${lead.address ?? ''} ${lead.sponsor_text ?? ''} ${sponsor?.name ?? ''} ${lead.spot_it ?? ''}`).split(' ');
   return parts.every((p) => have.some((h) => h.startsWith(p)));
-}
-
-export type LeadSort = 'name' | 'met' | 'added';
-
-/** A to Z, or the people he met most recently first, or the newest cards first. Ties go A to Z. */
-export function sortLeads<T extends Pick<Lead, 'name' | 'last_met_at' | 'created_at'>>(rows: readonly T[], by: LeadSort): T[] {
-  const byName = (a: T, b: T) => a.name.localeCompare(b.name);
-  const sorted = [...rows];
-  if (by === 'name') return sorted.sort(byName);
-  if (by === 'met') return sorted.sort((a, b) => (a.last_met_at && b.last_met_at ? b.last_met_at.localeCompare(a.last_met_at) : a.last_met_at ? -1 : b.last_met_at ? 1 : 0) || byName(a, b));
-  return sorted.sort((a, b) => b.created_at.localeCompare(a.created_at) || byName(a, b));
 }
 
 /** The "not the same person" pairs on his cards, as the set the duplicate finder skips. */
@@ -99,6 +88,7 @@ export interface MergeRows {
   facts: readonly Fact[];
   doors: readonly Door[];
   route_stops: readonly RouteStop[];
+  texts?: readonly TextRow[];
 }
 
 /**
@@ -140,6 +130,7 @@ export function mergeLeads(keep: Lead, drop: Lead, rows: MergeRows, ctx: Ctx): C
   move(rows.facts, changes.update.facts);
   move(rows.doors, changes.update.doors);
   move(rows.route_stops, changes.update.route_stops);
+  move(rows.texts ?? [], changes.update.texts);
   // People he drop sent are now sent by keep.
   for (const l of rows.leads) if (l.sponsor_lead_id === drop.id && l.id !== keep.id) changes.update.leads.push({ id: l.id, patch: { sponsor_lead_id: keep.id, updated_at: iso } });
   return changes;

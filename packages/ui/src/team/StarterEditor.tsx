@@ -90,7 +90,7 @@ export function StarterEditor({ data, now, live, layout, api, onDone }: PageProp
         ]}
       />
       <SettingsProvider data={draft} live={pseudo}>
-        {tab === 'scripts' ? <ScriptsPage data={draft} now={now} update={update} layout={layout} /> : <SettingsGroupPage group={tab} data={draft} now={now} live={pseudo} layout={layout} />}
+        {tab === 'scripts' ? <ScriptsPage data={draft} now={now} update={update} layout={layout} startEditing /> : <SettingsGroupPage group={tab} data={draft} now={now} live={pseudo} layout={layout} />}
       </SettingsProvider>
     </div>
   );

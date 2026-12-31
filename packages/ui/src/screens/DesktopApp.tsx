@@ -19,7 +19,7 @@ import { FieldContext, type FieldServices, NO_SERVICES } from '../field/services
 import { driveStat } from '../field';
 import { useFieldPages } from '../field/useFieldPages';
 import { type LiveData, useLiveData } from '../live';
-import { DESKTOP_SECTIONS, firstSection, type DesktopSection, desktopSections } from '../sections';
+import { allSections, DESKTOP_SECTIONS, firstSection, type DesktopSection, desktopSections } from '../sections';
 import { settingsOf } from '@fieldbook/core/settings';
 import { CallGuard } from '../calls/CallGuard';
 import { LookEffects, SettingsProvider } from '../settings';
@@ -132,10 +132,13 @@ function DesktopInner({
   useEffect(() => (locked ? undefined : connect?.(live)), [connect, live, locked]);
   const settings = settingsOf(data.settings);
   // Call Review: the real Recording light, and the joining of calls and recordings.
-  const desk = useReviewDesk({ api: review, data, live, now, recordingOn: settings.recording.on, recordingChosen: settings.recording.chosen, start: settings.recording.start });
+  const desk = useReviewDesk({ api: review, data, live, now, auto: settings.recording.auto });
   const recorder = recorderOverride ?? desk.light;
-  const sections = useMemo(() => desktopSections(settings.menus), [settings.menus]);
-  const [section, setSection] = useState<DesktopSection>(() => firstSection(settings.menus, data.appointments, now, 'desktop') as DesktopSection);
+  const sections = useMemo(() => desktopSections(settings), [settings.menus, settings.messages]);
+  const [section, setSection] = useState<DesktopSection>(() => {
+    const first = firstSection(settings.menus, data.appointments, now, 'desktop') as DesktopSection;
+    return allSections(settings).some((s) => s.id === first) ? first : 'calls';
+  });
   /** Someone's page, open over the section it was opened from. */
   const [person, setPerson] = useState<string | null>(null);
   /** Picking a section goes to its front page, even from a page inside it. Calls keeps the call he is on. */
@@ -159,7 +162,7 @@ function DesktopInner({
   const pages = (): SearchPage[] => {
     const more = teamPages({ data, now, live, device, layout: 'desktop', settings, hasTeam: team !== null });
     return [
-      ...DESKTOP_SECTIONS.map((s) => ({ id: s.id, label: s.label, icon: s.icon, open: () => pick(s.id) })),
+      ...allSections(settings).map((s) => ({ id: s.id, label: s.label, icon: s.icon, open: () => pick(s.id) })),
       ...[PRINT, ...more.work, ...more.team].map((m) => ({ id: m.id, label: m.label, words: m.hint, icon: m.icon, open: () => openMore(m.id) })),
       ...[...more.device, ...moreItems].map((m) => ({ id: m.id, label: m.label, words: m.hint, icon: m.icon, open: () => openSettings(m.id) })),
       ...settingsPages(openSettings),
@@ -183,7 +186,7 @@ function DesktopInner({
       <SideMenu active={sections.some((s) => s.id === section) ? section : 'more'} onSelect={pick} sections={sections} />
       <div className="fb-desktop__main">
         {person ? <PersonPage data={data} now={now} live={live} leadId={person} layout="desktop" backLabel={DESKTOP_SECTIONS.find((s) => s.id === section)!.label} onBack={() => setPerson(null)} onOpen={setPerson} /> : null}
-        {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} update={live.update} onPerson={setPerson} onScripts={openScripts} startLead={toCall} top={(middle, stats) => <Header section="calls" now={now} stats={stats} middle={middle} pill={<RecorderPill state={recorder} layout="desktop" />} />} /> : null}
+        {person ? null : section === 'calls' ? <DesktopCalls data={data} now={now} update={live.update} onPerson={setPerson} onScripts={openScripts} startLead={toCall} top={(middle, stats) => <Header section="calls" now={now} stats={stats} middle={middle} />} /> : null}
         {person ? null : section === 'field' ? <Field key={visit} data={data} now={now} bridge={sheetBridge} live={live} onOpen={setPerson} onTexts={openTexts} onTry={openTry} /> : null}
         {person ? null : section === 'knock' ? <Knock key={visit} data={data} now={now} live={live} onOpen={setPerson} start={knockTry ? 'try' : undefined} /> : null}
         {person ? null : section === 'leads' ? <Leads data={data} now={now} live={live} onOpen={setPerson} /> : null}
@@ -344,7 +347,7 @@ function More({ data, now, live, device, hasTeam, start, menu, onSection }: { me
   const [page, setPage] = useState<string | null>(start);
   const more = teamPages({ data, now, live, device, layout: 'desktop', settings, hasTeam });
   // Sections he doesn't keep in the menu are rows here, so nothing is ever out of reach.
-  const kept = DESKTOP_SECTIONS.filter((s) => s.id !== 'more' && !menu.some((m) => m.id === s.id)).map((s): MoreItem => ({ id: s.id, label: s.label, hint: SECTION_HINTS[s.id], icon: s.icon, render: () => null }));
+  const kept = allSections(settings).filter((s) => s.id !== 'more' && !menu.some((m) => m.id === s.id)).map((s): MoreItem => ({ id: s.id, label: s.label, hint: SECTION_HINTS[s.id], icon: s.icon, render: () => null }));
   const print: MoreItem = { ...PRINT, render: () => <WithChoices label="Blank rows and more" group="printed" data={data} now={now} live={live} layout="desktop"><PrintPage data={data} now={now} layout="desktop" /></WithChoices> };
   const open = [print, ...more.work, ...more.team].find((m) => m.id === page);
   const go = (id: string) => (kept.some((k) => k.id === id) ? onSection(id as DesktopSection) : setPage(id));

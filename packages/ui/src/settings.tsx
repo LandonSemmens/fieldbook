@@ -17,6 +17,7 @@ import type { Schedule } from '@fieldbook/core/slots';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo } from 'react';
 import { type AppData, makeCtx, myName } from './data';
 import type { LiveData } from './live';
+import { setStyle } from './theme';
 
 export interface SettingsApi {
   settings: Settings;
@@ -72,6 +73,7 @@ export function LookEffects() {
     put('data-text', look.textSize, DEFAULT_SETTINGS.look.textSize);
     put('data-accent', look.accent, DEFAULT_SETTINGS.look.accent);
     put('data-density', look.density, DEFAULT_SETTINGS.look.density);
+    setStyle(look.style);
   }, [look]);
   return null;
 }

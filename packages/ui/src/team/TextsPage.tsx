@@ -1,79 +1,127 @@
-import { confirmList } from '@fieldbook/core/confirm';
-import { formatDay, toISODate } from '@fieldbook/core/dates';
+import { toISODate } from '@fieldbook/core/dates';
+import type { TextKind } from '@fieldbook/core/schema';
+import { approveTexts, type SkippedText, type TextList, textsFor, unapproveTexts, waiting } from '@fieldbook/core/texts';
 import { useState } from 'react';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
-import { SwitchRow } from '../components/Switch';
-import { myName } from '../data';
-import { copyText } from '../screens/OtherMessages';
+import { makeCtx, myName } from '../data';
 import { useSettings } from '../settings';
+import { useTextRows, useTextWork } from '../texts/marks';
+import { RUN_SHORTCUT, ShortcutSetup } from '../texts/Shortcut';
+import { TextCard } from '../texts/TextCard';
+import { useTeam } from './context';
 import type { PageProps } from './pages';
 
-const KEY = 'fieldbook.texts.opened';
-const openedFor = (day: string): string[] => {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { day?: string; ids?: string[] };
-    return v.day === day ? (v.ids ?? []) : [];
-  } catch {
-    return [];
-  }
-};
+const TITLES: Record<TextKind, string> = { thanks: 'Thank yous', day_before: 'Tomorrow’s visits', day_of: 'Today’s visits', draft_day: 'First draft today', draft_soon: 'First draft coming up' };
+const ORDER: readonly TextKind[] = ['thanks', 'day_before', 'day_of', 'draft_day', 'draft_soon'];
 
-/** Tomorrow's visits, a text ready for each. He sends them, one tap at a time. */
-export default function TextsPage({ data, now, device }: PageProps) {
-  const { settings, save } = useSettings();
-  const list = confirmList(data.appointments, data.leads, settings.confirm, myName(data), toISODate(now));
-  const [opened, setOpened] = useState(() => openedFor(list.day));
-  const [said, setSaid] = useState<{ id: string; text: string } | null>(null);
-  const mark = (id: string) => {
-    const ids = [...new Set([...opened, id])];
-    setOpened(ids);
-    localStorage.setItem(KEY, JSON.stringify({ day: list.day, ids }));
-  };
+/** Everyone who gets a text today, each one written. He sends them one tap at a time, or approves them all for his phone. */
+export default function TextsPage({ data: all, now, live, device }: PageProps) {
+  const { settings } = useSettings();
+  const s = settings.confirm;
+  const data = useTextRows(all);
+  const work = useTextWork(all, live);
+  const { api } = useTeam();
+  const [setup, setSetup] = useState(false);
+  const ctx = () => makeCtx(all, live.now());
+  const { evening, morning } = textsFor(toISODate(now), data, s, myName(data), data.ownerId, now);
+  const halves = [
+    { title: 'For this morning', list: morning },
+    { title: 'For tonight', list: evening },
+  ];
+  // What he needs next is on top.
+  if (now.getHours() >= 14) halves.reverse();
+  const ready = halves.flatMap((h) => waiting(h.list));
+  const approved = halves.flatMap((h) => h.list.ready.filter((t) => t.state === 'approved'));
+  const off = !s.on && !s.dayOf && !s.thanks && !s.draft;
+  const nobody = halves.every((h) => !h.list.ready.length && !h.list.skipped.length);
+  const linked = Boolean(work.online?.linkMade);
+
+  if (setup && api && work.online)
+    return (
+      <div className="fb-stack">
+        <div>
+          <Button onClick={() => setSetup(false)}>Back to the texts</Button>
+        </div>
+        <ShortcutSetup api={api} online={work.online} onOnline={work.setOnline} />
+      </div>
+    );
   return (
-    <div className="fb-team">
-      <SwitchRow label="Texts for tomorrow" hint={settings.confirm.on ? 'On. Change the words at the bottom of this page.' : 'Off. No texts are made.'} on={settings.confirm.on} onChange={(on) => save('confirm', { ...settings.confirm, on })} />
-      {settings.confirm.on ? (
-        <section className="fb-team__part" aria-label={`Visits on ${formatDay(list.day)}`}>
-          <h2>{formatDay(list.day)}</h2>
-          {list.ready.length === 0 && list.skipped.length === 0 ? <p className="fb-muted">Nobody is booked tomorrow. When someone is, their text shows here.</p> : null}
-          {list.ready.map((t) => (
-            <div key={t.appointmentId} className="fb-team__row">
-              <div className="fb-team__top">
-                <span className="fb-team__name">{t.name}</span>
-                <span className="fb-mono">
-                  {t.time}
-                  {t.virtual ? ' virtual' : ''}
-                </span>
-              </div>
-              <p className="fb-team__box">{t.text}</p>
-              <div className="fb-team__buttons">
-                <a className="fb-btn fb-btn--action" href={t.link} onClick={() => mark(t.appointmentId)}>
-                  Open in Messages
+    <div className="fb-texts">
+      {off ? <p className="fb-muted">Every text is turned off. Turn one on below, under Change the texts.</p> : null}
+      {!off && nobody ? <p className="fb-muted">No texts today. They show up here for tomorrow’s visits, today’s visits, anyone you closed today, and first drafts.</p> : null}
+      {halves.map(({ title, list }) => (list.ready.length || list.skipped.length ? <Half key={title} title={title} list={list} card={(t) => <TextCard key={t.id} t={t} work={work} ctx={ctx} device={device} />} /> : null))}
+
+      {ready.length || approved.length ? (
+        <div className="fb-texts__foot">
+          {approved.length ? (
+            <>
+              <p role="status" style={{ margin: 0, flex: 1 }}>
+                <b>{approved.length === 1 ? '1 text is approved.' : `${approved.length} texts are approved.`}</b> {device.kind === 'iphone' ? 'Send them now with your Shortcut.' : 'Run your Fieldbook texts Shortcut on your iPhone to send them.'}
+              </p>
+              <Button onClick={() => work.save(unapproveTexts(approved, ctx()))}>Take it back</Button>
+              {device.kind === 'iphone' ? (
+                <a className="fb-btn fb-btn--action" href={RUN_SHORTCUT}>
+                  Send now
                 </a>
-                <Button onClick={() => void copyText(t.text).then((ok) => setSaid({ id: t.appointmentId, text: ok ? 'Copied.' : 'Couldn’t copy. Select the words above and copy them.' }))}>Copy</Button>
-                {opened.includes(t.appointmentId) ? <Chip tone="note">Opened</Chip> : null}
-              </div>
-              <span className="fb-muted fb-small" role="status">
-                {said?.id === t.appointmentId ? said.text : ''}
-              </span>
-            </div>
-          ))}
-          {list.skipped.map((s) => (
-            <div key={s.leadId} className="fb-team__row">
-              <div className="fb-team__top">
-                <span className="fb-team__name">{s.name}</span>
-                <Chip tone={s.why === 'No phone number' ? 'note' : 'late'}>{s.why}</Chip>
-              </div>
-              <span className="fb-muted">No text is made for them.</span>
-            </div>
-          ))}
-          <p className="fb-muted fb-small">
-            “Opened” means you opened the text, not that it was sent. Fieldbook can’t see your messages.
-            {device.kind === 'windows' ? ' On a PC, Open in Messages needs Phone Link. Copy works anywhere.' : ''}
-          </p>
-        </section>
+              ) : null}
+            </>
+          ) : linked ? (
+            <Button variant="action" block onClick={() => work.save(approveTexts(ready, ctx()))}>
+              {ready.length === 1 ? 'Approve it' : `Approve all ${ready.length}`}
+            </Button>
+          ) : work.online ? (
+            <Button block onClick={() => setSetup(true)}>
+              Send them all at once: set it up
+            </Button>
+          ) : (
+            <p className="fb-muted fb-small" style={{ margin: 0 }}>Sending them all at once turns on after Fieldbook’s online part is updated. One at a time works now.</p>
+          )}
+        </div>
       ) : null}
+      <p className="fb-muted fb-small" style={{ margin: 0 }}>
+        “Opened” means the text opened in Messages. Fieldbook can’t see if you pressed send.
+        {device.kind === 'windows' ? ' On a PC, Send this one needs Phone Link.' : ''}
+        {linked ? (
+          <>
+            {' '}
+            <button type="button" className="fb-linkbtn" onClick={() => setSetup(true)}>
+              Your iPhone Shortcut
+            </button>
+          </>
+        ) : null}
+      </p>
     </div>
   );
 }
+
+function Half({ title, list, card }: { title: string; list: TextList; card: (t: TextList['ready'][number]) => React.ReactNode }) {
+  return (
+    <section className="fb-texts__half" aria-label={title}>
+      <h2>{title}</h2>
+      {ORDER.map((kind) => {
+        const texts = list.ready.filter((t) => t.kind === kind);
+        const none = list.skipped.filter((t) => t.kind === kind);
+        return texts.length || none.length ? (
+          <div key={kind}>
+            <h3>{TITLES[kind]}</h3>
+            {texts.map(card)}
+            {none.map((k) => (
+              <Skipped key={k.leadId} s={k} />
+            ))}
+          </div>
+        ) : null;
+      })}
+    </section>
+  );
+}
+
+const Skipped = ({ s }: { s: SkippedText }) => (
+  <div className="fb-text">
+    <div className="fb-text__top">
+      <span className="fb-text__name">{s.name}</span>
+      <Chip tone={s.why === 'No phone number' ? 'note' : 'late'}>{s.why}</Chip>
+      <span className="fb-muted">No text</span>
+    </div>
+  </div>
+);

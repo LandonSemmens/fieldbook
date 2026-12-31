@@ -64,8 +64,8 @@ export interface ScriptWho {
   day?: string;
 }
 
-/** Fills {me}, {first}, {name}, {sponsor}, {time1}, {time2}, {day}. A missing value reads as a plain word, never a gap. */
-export function fillLine(line: string, who: ScriptWho): string {
+/** The line cut where a word was filled in, so a page can mark those words. A missing value reads as a plain word, never a gap. */
+export function fillParts(line: string, who: ScriptWho): { text: string; filled: boolean }[] {
   const first = who.name?.trim().split(/\s+/)[0];
   const sponsorFirst = who.sponsor?.trim().split(',')[0]?.trim();
   const map: Record<string, string> = {
@@ -77,12 +77,21 @@ export function fillLine(line: string, who: ScriptWho): string {
     time2: who.time2 ?? '7:00',
     day: who.day ?? 'tomorrow',
   };
-  return line.replace(/\{(me|first|name|sponsor|time1|time2|day)\}/g, (_, k: string, at: number) => {
-    const word = map[k]!;
+  const out: { text: string; filled: boolean }[] = [];
+  let from = 0;
+  for (const m of line.matchAll(/\{(me|first|name|sponsor|time1|time2|day)\}/g)) {
+    if (m.index > from) out.push({ text: line.slice(from, m.index), filled: false });
+    const word = map[m[1]!]!;
     // "a friend of yours" starting a sentence gets its capital.
-    return /(^|[.!?]\s+)$/.test(line.slice(0, at)) ? word.charAt(0).toUpperCase() + word.slice(1) : word;
-  });
+    out.push({ text: /(^|[.!?]\s+)$/.test(line.slice(0, m.index)) ? word.charAt(0).toUpperCase() + word.slice(1) : word, filled: true });
+    from = m.index + m[0].length;
+  }
+  if (from < line.length) out.push({ text: line.slice(from), filled: false });
+  return out;
 }
+
+/** Fills {me}, {first}, {name}, {sponsor}, {time1}, {time2}, {day}. */
+export const fillLine = (line: string, who: ScriptWho): string => fillParts(line, who).map((p) => p.text).join('');
 
 export function leadWho(lead: Pick<Lead, 'name' | 'sponsor_text'> | null | undefined): ScriptWho {
   return { name: lead?.name ?? null, sponsor: lead?.sponsor_text ?? null };

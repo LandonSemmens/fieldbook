@@ -55,6 +55,9 @@ const SETTINGS: MoreItem = {
   render: () => null,
 };
 
+/** The GroupMe page shows only when he turned it on (Settings, GroupMe messages). A widget can still open it. */
+const listed = (data: AppData) => (m: MoreItem) => m.id !== 'groupme' || settingsOf(data.settings).messages.page;
+
 interface MoreProps {
   data: AppData;
   now: Date;
@@ -74,7 +77,7 @@ function moreRows({ data, now, live, bridge, device, hasTeam, phoneItems }: More
 /** Everything in More, for Search. */
 export function morePages(p: MoreProps): MoreItem[] {
   const { work, team, phone } = moreRows(p);
-  return [...work, ...team, ...phone, SETTINGS].filter((m) => m.render);
+  return [...work, ...team, ...phone, SETTINGS].filter((m) => m.render && listed(p.data)(m));
 }
 
 export function PhoneMore({ start = null, ...props }: MoreProps & { /** Opens on this page, or on a page of settings ("set-look"). */ start?: string | null }) {
@@ -121,7 +124,7 @@ export function PhoneMore({ start = null, ...props }: MoreProps & { /** Opens on
   ];
   return (
     <PhoneScreen title="More" sub="Everything else">
-      <Group items={[...work, ...last]} onOpen={setPage} />
+      <Group items={[...work, ...last].filter(listed(data))} onOpen={setPage} />
     </PhoneScreen>
   );
 }

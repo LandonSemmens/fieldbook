@@ -1,7 +1,6 @@
 /*
- * The line and the live sheet (Phase 6e). Tokens only, like the rest.
- * The line's boxes have the sheet's own widths (PrintSheet's COLS), so what he
- * types sits right above the column it lands in.
+ * Calls: the sheet he writes on, what is around it, and the phone's day list.
+ * Tokens only, like the rest.
  */
 
 /* ------------------------------------------------------------------ search, in every header */
@@ -72,16 +71,10 @@
   overflow: hidden;
 }
 .fb-desk {
+  position: relative;
   flex: 1;
   display: flex;
   min-height: 0;
-}
-.fb-desk__list {
-  flex: 0 0 250px;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 12px 10px 20px;
-  border-right: 1px solid var(--fb-rule);
 }
 .fb-desk__main {
   flex: 1;
@@ -102,6 +95,48 @@
 .fb-desk__sheets > * {
   flex: 1 1 0;
   min-width: 0;
+}
+/* Over the sheet for a moment: the call list on the left, what shows here under its button. */
+.fb-desk__drawer,
+.fb-desk__pop {
+  position: absolute;
+  z-index: 4;
+  overflow-y: auto;
+  background: var(--fb-surface);
+  outline: none;
+}
+.fb-desk__drawer {
+  inset: 0 auto 0 0;
+  width: 330px;
+  padding: 12px 10px 20px;
+  border-right: 1px solid var(--fb-edge);
+  box-shadow: var(--fb-sheet-shadow);
+}
+.fb-desk__pop {
+  top: 54px;
+  right: 20px;
+  width: 340px;
+  max-height: calc(100% - 66px);
+  padding: 12px 16px;
+  border: 1px solid var(--fb-edge);
+  border-radius: var(--fb-radius-card);
+  box-shadow: var(--fb-sheet-shadow);
+}
+.fb-desk__overtop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fb-desk__overtop h2 {
+  margin: 0;
+  font-size: var(--fb-size-18);
+}
+.fb-desk__pop .fb-desk__overtop {
+  margin-bottom: 10px;
+}
+.fb-desk__drawer .fb-desk__overtop {
+  padding: 0 8px 8px;
 }
 
 .fb-who {
@@ -174,7 +209,7 @@ section:first-child > .fb-listhead {
   color: var(--fb-muted);
 }
 
-/* ------------------------------------------------------------------ the line */
+/* ------------------------------------------------------------------ who he is on with, and how a call ends */
 
 .fb-l {
   flex: 0 0 auto;
@@ -182,57 +217,12 @@ section:first-child > .fb-listhead {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 20px 10px;
-  outline: none;
-}
-.fb-l__boxes {
-  display: grid;
-  grid-template-columns: 12fr 16.5fr 18.5fr 14.5fr 15fr 23.5fr;
-  border: 1px solid var(--fb-edge);
-  border-radius: var(--fb-radius-control);
-  background: var(--fb-surface);
-}
-.fb-l__box {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 5px 8px 4px;
-  cursor: text;
-}
-.fb-l__box + .fb-l__box {
-  border-left: 1px solid var(--fb-line);
-}
-.fb-l__box:first-child {
-  border-radius: 5px 0 0 5px;
-}
-.fb-l__box:last-child {
-  border-radius: 0 5px 5px 0;
-}
-.fb-l__box:focus-within {
-  background: var(--fb-blue-tint);
-  box-shadow: inset 0 0 0 2px var(--fb-blue);
+  padding: 0 20px 8px;
 }
 .fb-l__label {
   font-size: var(--fb-size-12);
   font-weight: 600;
   color: var(--fb-muted);
-}
-.fb-l__box input {
-  width: 100%;
-  min-width: 0;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--fb-ink);
-  font-size: var(--fb-size-16);
-  font-weight: 500;
-}
-.fb-l__box input::placeholder {
-  color: var(--fb-muted);
-  font-weight: 400;
-  opacity: 1;
 }
 .fb-l__row {
   display: flex;
@@ -256,6 +246,30 @@ section:first-child > .fb-listhead {
 }
 .fb-desktop .fb-l__who .fb-l__link {
   min-height: 22px;
+}
+.fb-l__name {
+  font-size: var(--fb-size-18);
+}
+.fb-l__as {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.fb-l__cb {
+  width: 92px;
+  min-height: 32px;
+  padding: 0 8px;
+}
+.fb-l__gap {
+  flex: 1;
+}
+/* What to say: the script and the pushback buttons, over the sheet. */
+.fb-l__help {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 20px 12px;
 }
 .fb-l__picks {
   display: inline-flex;
@@ -421,17 +435,15 @@ a.fb-l__link:not(.fb-btn) {
 }
 /* While it listens, the room for a card is already there: the sheet never moves under his hand. */
 .fb-desktop .fb-sayarea--live {
-  min-height: 176px;
-  justify-content: space-between;
+  min-height: 150px;
 }
 .fb-reb {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 8px 12px;
-  border: 1px solid var(--fb-edge);
+  padding: 8px 14px 10px;
   border-radius: var(--fb-radius-card);
-  background: var(--fb-surface);
+  background: var(--fb-blue-tint);
 }
 .fb-reb__top {
   display: flex;
@@ -472,6 +484,7 @@ a.fb-l__link:not(.fb-btn) {
 }
 .fb-reb__line {
   margin: 0;
+  color: var(--fb-blue-deep);
   max-width: 90ch;
   font-size: var(--fb-size-18);
   line-height: 1.35;
@@ -595,6 +608,7 @@ a.fb-l__link:not(.fb-btn) {
 /* ------------------------------------------------------------------ the sheet, live */
 
 .fb-live {
+  container-type: inline-size;
   padding: 14px 16px 16px;
   border: 1px solid var(--fb-line);
   border-radius: 2px;
@@ -678,6 +692,13 @@ a.fb-l__link:not(.fb-btn) {
   outline: 2px solid var(--fb-blue);
   outline-offset: -3px;
 }
+/* A small window, or two days side by side: the slot still fits its box. */
+@container (max-width: 960px) {
+  .fb-live__table td.fb-c-pagetime {
+    padding-inline: 5px;
+    font-size: calc(13.5px * var(--fb-text));
+  }
+}
 .fb-live .fb-live__table td.fb-c-pagephone {
   white-space: normal;
 }
@@ -689,7 +710,6 @@ a.fb-l__link:not(.fb-btn) {
 }
 .fb-live__row--line td {
   background: var(--fb-blue-tint);
-  cursor: pointer;
 }
 .fb-live__row--fresh td {
   background: var(--fb-green-tint);
@@ -699,12 +719,6 @@ a.fb-l__link:not(.fb-btn) {
   color: var(--fb-booked-green);
   font-size: 12px;
   font-weight: 400;
-}
-.fb-live__press {
-  display: block;
-  color: var(--fb-blue-deep);
-  font-size: 12px;
-  font-weight: 700;
 }
 .fb-live__more {
   position: absolute;
@@ -745,6 +759,43 @@ a.fb-l__link:not(.fb-btn) {
   background: var(--fb-surface);
   color: inherit;
   font: inherit;
+}
+/* The row he writes on: the boxes are the paper's own cells, with no lines of their own. */
+.fb-live__in {
+  display: block;
+  width: calc(100% + 10px);
+  min-width: 0;
+  min-height: 32px;
+  margin: 0 -5px;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: 2px;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.fb-live__in::placeholder {
+  color: var(--fb-muted);
+  opacity: 1;
+}
+.fb-live__in:focus {
+  box-shadow: 0 0 0 2px var(--fb-blue);
+  background: var(--fb-surface);
+}
+.fb-live__when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.fb-live__when .fb-live__in {
+  flex: 1 1 52px;
+  width: 52px;
+  margin: 0;
+  font-family: var(--fb-font-sheet-body);
+  font-size: calc(13px * var(--fb-text));
+  font-weight: 400;
 }
 .fb-live__tools {
   display: flex;
@@ -810,144 +861,126 @@ a.fb-l__link:not(.fb-btn) {
   cursor: pointer;
 }
 
-/* The sheet on the phone (PhoneSheet.tsx): each time, then who is in it. */
-.fb-ps__time {
-  margin-bottom: 10px;
+/* The day on the phone (PhoneSheet.tsx): one line for each row of the paper. The open one is big enough to write in. */
+.fb-ps {
+  border: 1px solid var(--fb-rule);
+  border-radius: var(--fb-radius-card);
+  background: var(--fb-surface);
+  overflow: hidden;
+}
+.fb-ps__row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fb-ps > * {
+  border-bottom: 1px solid var(--fb-rule);
+}
+.fb-ps > :last-child {
+  border-bottom: 0;
+}
+.fb-ps__at {
+  font-size: var(--fb-size-13);
+}
+.fb-ps__near {
+  display: block;
+  color: var(--fb-booked-green);
+  font-size: var(--fb-size-13);
+}
+.fb-ps__here {
+  color: var(--fb-blue-deep);
+  font-weight: 600;
+}
+.fb-ps__who {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.fb-ps__who > .fb-muted {
+  font-size: calc(14px * var(--fb-text));
+}
+.fb-ps__one {
+  scroll-margin: 90px;
+}
+.fb-ps__one > .fb-btn,
+.fb-ps__one > .fb-l__link {
+  margin: 0 12px 8px;
+}
+.fb-ps__one[data-fresh] {
+  background: var(--fb-green-tint);
+}
+.fb-ps__one[data-moving] {
+  background: var(--fb-blue-tint);
+}
+.fb-ps__write,
+.fb-ps__fix {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+.fb-ps__write {
+  background: var(--fb-blue-tint);
+}
+.fb-ps__fix {
+  padding-top: 0;
 }
 .fb-ps__head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  border-top: 1px solid var(--fb-line);
-}
-.fb-ps__head h2 {
-  margin: 0;
-  font-size: var(--fb-size-18);
-  font-weight: 700;
-  white-space: nowrap;
-}
-.fb-ps__head > :last-child:not(h2) {
-  margin-left: auto;
-}
-.fb-ps__near {
-  min-width: 0;
-  color: var(--fb-booked-green);
-  font-size: var(--fb-size-13);
-}
-.fb-ps__one {
-  margin-bottom: 8px;
-  padding: 6px 8px 12px 14px;
-  border: 1px solid var(--fb-line);
-  border-radius: var(--fb-radius-card);
-  background: var(--fb-surface);
-  scroll-margin: 90px;
-}
-.fb-ps__one[data-line] {
-  border-color: var(--fb-blue);
-  background: var(--fb-blue-tint);
-}
-.fb-ps__one[data-fresh] {
-  border-color: var(--fb-green-line);
-  background: var(--fb-green-tint);
-}
-.fb-ps__one[data-moving] {
-  border: 2px dashed var(--fb-blue);
-}
-.fb-ps__top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.fb-ps__who {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--fb-target);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-.fb-ps__name {
-  font-size: var(--fb-size-18);
-  font-weight: 700;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-.fb-ps__exact {
-  margin-right: 8px;
-  color: var(--fb-blue-deep);
-}
-.fb-ps__unsaved {
-  color: var(--fb-blue-deep);
-  font-size: var(--fb-size-13);
-}
-.fb-ps__details {
-  display: grid;
-  gap: 2px;
-  padding-right: 6px;
-  font-size: var(--fb-size-16);
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.fb-ps__details [data-part='notes'] {
-  color: var(--fb-muted);
-}
-.fb-ps__btn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: var(--fb-target);
-  min-height: var(--fb-target);
-  padding: 0 12px;
-  border: 1px solid var(--fb-edge);
-  border-radius: var(--fb-radius-control);
-  background: var(--fb-surface);
-  color: var(--fb-ink);
-  font: inherit;
-  font-weight: 600;
-}
-.fb-ps__btn--x {
-  padding: 0;
-}
-.fb-ps__btn--add {
-  border-color: transparent;
-  background: none;
-  color: var(--fb-blue-deep);
-}
-.fb-ps__btn--main {
-  border-color: var(--fb-blue-fill);
-  background: var(--fb-blue-fill);
-  color: var(--fb-on-fill);
-}
-.fb-ps__fix {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  padding: 6px 6px 0 0;
+  justify-content: space-between;
+  gap: 12px;
 }
 .fb-ps__box {
-  min-width: 0;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
 }
-.fb-ps__box .fb-field {
-  width: 100%;
+.fb-ps__box .fb-l__problem {
+  grid-column: 2;
 }
-.fb-ps__box[data-wide],
-.fb-ps__fix > .fb-row {
-  grid-column: 1 / -1;
+.fb-ps__write .fb-l__problem {
+  margin: 0;
 }
-.fb-ps__fix .fb-btn {
-  flex: 1 1 auto;
+.fb-ps__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+.fb-ps .fb-row .fb-btn {
   padding-inline: 8px;
   white-space: nowrap;
 }
+.fb-ps__ends {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.fb-ps__ends .fb-btn {
+  padding-inline: 6px;
+}
+.fb-held {
+  font-size: var(--fb-size-18);
+}
+.fb-callfoot,
+.fb-phone__bar > .fb-rec {
+  flex: 1;
+  min-height: 48px;
+  padding-inline: 8px;
+}
+
 /* What he just did stays in sight while he scrolls the day, with its Undo. */
 .fb-ps__say {
   position: sticky;
@@ -989,25 +1022,6 @@ a.fb-l__link:not(.fb-btn) {
 
 /* ------------------------------------------------------------------ the phone */
 
-.fb-times {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.fb-times__day {
-  margin: 4px 0 0;
-  font-size: var(--fb-size-16);
-  font-weight: 700;
-}
-.fb-times__head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-}
-.fb-times__head .fb-seg {
-  flex: 0 1 200px;
-}
 .fb-times__grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1031,15 +1045,6 @@ a.fb-l__link:not(.fb-btn) {
   line-height: 1.2;
   cursor: pointer;
 }
-.fb-times__time[data-near] {
-  border-color: var(--fb-booked-green);
-  background: var(--fb-green-tint);
-}
-.fb-times__time span {
-  color: var(--fb-green-deep);
-  font-size: var(--fb-size-12);
-  font-weight: 500;
-}
 .fb-times__time:active {
   background: var(--fb-ink);
   color: var(--fb-surface);
@@ -1052,29 +1057,6 @@ a.fb-l__link:not(.fb-btn) {
   border: 1px solid var(--fb-edge);
   border-radius: var(--fb-radius-panel);
   background: var(--fb-surface);
-}
-.fb-next__who {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: calc(14px * var(--fb-text));
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.fb-next__who b {
-  font-size: var(--fb-size-22);
-  line-height: 1.2;
-}
-.fb-next__late {
-  color: var(--fb-red);
-  font-weight: 600;
-}
-.fb-next__call {
-  min-height: 52px;
-  font-size: var(--fb-size-16);
 }
 .fb-phone .fb-listhead {
   margin: 14px 0 2px;
@@ -1097,28 +1079,6 @@ a.fb-l__link:not(.fb-btn) {
 .fb-phone .fb-who__call {
   flex: 0 0 48px;
 }
-.fb-callname {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--fb-target);
-  padding: 2px 0;
-  border: 0;
-  border-bottom: 1px solid var(--fb-edge);
-  border-radius: 0;
-  outline: none;
-  background: transparent;
-  color: var(--fb-ink);
-  font-size: var(--fb-size-22);
-  font-weight: 700;
-}
-.fb-callname:focus {
-  border-bottom-color: var(--fb-blue);
-  box-shadow: 0 1px 0 var(--fb-blue);
-}
-.fb-callname::placeholder {
-  color: var(--fb-muted);
-  opacity: 1;
-}
 .fb-callwho {
   display: flex;
   flex-wrap: wrap;
@@ -1128,34 +1088,6 @@ a.fb-l__link:not(.fb-btn) {
 }
 .fb-callwho:empty {
   display: none;
-}
-.fb-callboxes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.fb-callbox > span {
-  display: block;
-  margin-bottom: 2px;
-  font-size: var(--fb-size-13);
-  font-weight: 600;
-  color: var(--fb-muted);
-}
-.fb-callbox--address,
-.fb-callbox--notes {
-  grid-column: 1 / -1;
-}
-.fb-callbar {
-  flex-wrap: wrap;
-}
-.fb-callbar .fb-btn {
-  flex: 1 1 0;
-  padding: 0 6px;
-}
-.fb-callbar .fb-l__problem {
-  flex: 1 0 100%;
-  margin: 0;
-  font-size: var(--fb-size-16);
 }
 .fb-cbsheet {
   z-index: 5;
@@ -1234,29 +1166,4 @@ a.fb-l__link:not(.fb-btn) {
 :root[data-text='large'] .fb-phone__row > div:first-of-type,
 :root[data-text='larger'] .fb-phone__row > div:first-of-type {
   min-width: 11ch !important;
-}
-
-/* On the PC the next person is one row above the line. */
-.fb-next--row {
-  margin: 12px 18px 0;
-}
-.fb-next--row .fb-next {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px 8px 14px;
-}
-.fb-next--row .fb-next__who {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 12px;
-  min-width: 0;
-}
-.fb-next--row .fb-next__who b {
-  font-size: var(--fb-size-16);
-}
-.fb-next--row .fb-next__call {
-  min-height: 40px;
-  flex: none;
 }

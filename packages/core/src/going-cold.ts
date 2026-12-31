@@ -15,6 +15,7 @@ const MOST = 8;
 export function goingCold(
   d: { leads: readonly Lead[]; appointments: readonly Pick<Appointment, 'lead_id' | 'status' | 'day'>[]; callbacks: readonly Pick<Callback, 'lead_id' | 'status'>[]; sales: readonly Sale[]; call_attempts: readonly Pick<CallAttempt, 'lead_id' | 'at' | 'outcome' | 'hidden_at'>[] },
   today: ISODate,
+  most = MOST,
 ): ColdLead[] {
   const set = new Set<string>();
   for (const a of d.appointments) if (a.status === 'booked' && a.day >= today) set.add(a.lead_id);
@@ -31,5 +32,5 @@ export function goingCold(
       return [{ lead, met }];
     })
     .sort((a, b) => b.met.localeCompare(a.met))
-    .slice(0, MOST);
+    .slice(0, most);
 }

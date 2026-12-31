@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 /**
- * What Fieldbook tells Call Review about recording. Call Review may already record his calls by itself, so
- * Fieldbook says nothing until the agent has set the switch, never with practice people, and takes back anything
- * left over that this agent didn't choose.
+ * What Fieldbook tells Call Review about recording: never by itself, until he turns that on. Pressing Record allows the
+ * one call, and the "no" goes back when it ends. Nothing is said with practice people.
  */
 import { buildSeed } from '@fieldbook/core/seed';
 import type { BridgeState } from '@fieldbook/core/review';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { AppData } from '../src/data';
 import type { LiveData } from '../src/live';
@@ -20,13 +19,19 @@ const now = new Date(`${DAY}T10:00:00`);
 /** A Call Review that holds one policy, the way the real one does. */
 function callReview(held: 'on' | 'off' | null) {
   const told: string[] = [];
-  const me = { held };
+  const me = { held, recording: null as object | null };
   const state = (): BridgeState =>
-    ({ recording: null, policy: me.held, last_saved: { id: null, auto: false, discarded: false, at: 0 }, alerts: [], job: { call: null, progress: 0, error: null, queued: [] }, model: { name: '', cached: null, downloading: false, error: '' }, autostart: { enabled: true } }) as BridgeState;
+    ({ recording: me.recording, policy: me.held, last_saved: { id: null, auto: false, discarded: false, at: 0 }, alerts: [], job: { call: null, progress: 0, error: null, queued: [] }, model: { name: '', cached: null, downloading: false, error: '' }, autostart: { enabled: true } }) as BridgeState;
   const api = {
     kind: 'shell',
     snapshot: async () => ({ link: { kind: 'ready' }, state: state() }),
+    ensure: async () => ({ link: { kind: 'ready' }, state: state() }),
     calls: async () => [],
+    startRecording: async () => {
+      if (me.held !== 'on') throw new Error('refused');
+      me.recording = { id: 'r1', active: true, lead_id: '', lead_name: '' };
+    },
+    stopRecording: async () => void (me.recording = null),
     setPolicy: async (p: 'on' | 'off' | 'unset') => {
       told.push(p);
       me.held = p === 'unset' ? null : p;
@@ -35,49 +40,48 @@ function callReview(held: 'on' | 'off' | null) {
   return { api, told, me };
 }
 
-const desk = (api: ReviewApi, o: { practice?: boolean; chosen?: boolean; on?: boolean }) =>
-  renderHook(() => useReviewDesk({ api, data, live: { practice: !!o.practice, update() {} } as unknown as LiveData, now, recordingOn: !!o.on, recordingChosen: !!o.chosen, start: 'call' }));
+const desk = (api: ReviewApi, o: { practice?: boolean; auto?: boolean } = {}) =>
+  renderHook(() => useReviewDesk({ api, data, live: { practice: !!o.practice, update() {} } as unknown as LiveData, now, auto: !!o.auto }));
 const settle = () => new Promise((r) => setTimeout(r, 150));
 
 describe('telling Call Review about recording', () => {
-  it('says nothing with practice people, whatever the setting', async () => {
-    const cr = callReview('off');
-    desk(cr.api, { practice: true, chosen: true, on: true });
-    await settle();
-    expect(cr.told).toEqual([]);
-    expect(cr.me.held).toBe('off');
-  });
-
-  it('says nothing while the switch is untouched and Call Review holds nothing', async () => {
+  it('says nothing with practice people, and Record there records nothing', async () => {
     const cr = callReview(null);
-    desk(cr.api, {});
+    const h = desk(cr.api, { practice: true, auto: true });
+    await settle();
+    await act(() => h.result.current.record());
+    expect(cr.told).toEqual([]);
+    expect(cr.me.recording).toBeNull();
+    expect(h.result.current.problem).toMatch(/practice people/);
+  });
+
+  it('says off from the start, so nothing records by itself, and only once', async () => {
+    const cr = callReview(null);
+    const h = desk(cr.api);
+    await waitFor(() => expect(cr.told).toEqual(['off']));
+    h.rerender();
+    await settle();
+    expect(cr.told).toEqual(['off']);
+  });
+
+  it('Record allows this one call, and the off comes back when it stops', async () => {
+    const cr = callReview('off');
+    const h = desk(cr.api);
     await settle();
     expect(cr.told).toEqual([]);
-  });
-
-  it('says on or off once he has chosen, and only once', async () => {
-    const on = callReview(null);
-    const a = desk(on.api, { chosen: true, on: true });
-    await waitFor(() => expect(on.told).toEqual(['on']));
-    a.rerender();
+    await act(() => h.result.current.record());
+    expect(cr.me).toMatchObject({ held: 'on', recording: { id: 'r1' } });
+    expect(h.result.current.light.recording).toBe(true);
     await settle();
-    expect(on.told).toEqual(['on']);
-    const off = callReview(null);
-    desk(off.api, { chosen: true, on: false });
-    await waitFor(() => expect(off.told).toEqual(['off']));
+    expect(cr.me.held).toBe('on');
+    await act(() => h.result.current.stop());
+    expect(cr.me.recording).toBeNull();
+    await waitFor(() => expect(cr.me.held).toBe('off'), { timeout: 4000 });
   });
 
-  it('takes back a policy that this agent did not choose (the last agent’s, or after a reset)', async () => {
+  it('says on while every call is to be recorded', async () => {
     const cr = callReview('off');
-    desk(cr.api, {});
-    await waitFor(() => expect(cr.told).toEqual(['unset']));
-    expect(cr.me.held).toBeNull();
-  });
-
-  it('leaves a policy alone when it is the one he chose', async () => {
-    const cr = callReview('off');
-    desk(cr.api, { chosen: true, on: false });
-    await settle();
-    expect(cr.told).toEqual([]);
+    desk(cr.api, { auto: true });
+    await waitFor(() => expect(cr.told).toEqual(['on']));
   });
 });

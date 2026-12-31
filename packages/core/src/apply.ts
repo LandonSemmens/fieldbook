@@ -20,6 +20,7 @@ import {
   type Sale,
   type SourceDoc,
   syncedTables,
+  type TextRow,
   type Visit,
 } from './schema';
 
@@ -40,6 +41,8 @@ export interface Tables {
   ai_changes: readonly AiChange[];
   /** Calls Call Review recorded on the PC (details and words only). Written by the PC, not by rules. */
   call_reviews: readonly CallReview[];
+  /** What he did with the texts he sends (texts.ts). */
+  texts: readonly TextRow[];
 }
 export type TableName = keyof Tables;
 
@@ -58,6 +61,7 @@ export const emptyTables = (): Tables => ({
   source_docs: [],
   ai_changes: [],
   call_reviews: [],
+  texts: [],
 });
 
 /** Fields a rule left out get their default, or empty, the way the database stores them. */

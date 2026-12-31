@@ -231,3 +231,133 @@
 .fb-welcome--inside .fb-welcome__bar {
   padding: 12px 0;
 }
+
+/* ------------------------------------------------------------------ texts */
+
+.fb-linkbtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fb-blue-deep);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.fb-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+}
+.fb-texts__half h2 {
+  margin: 0;
+  font-size: var(--fb-size-18);
+}
+.fb-texts__half h3 {
+  margin: 14px 0 0;
+  font-size: var(--fb-size-13);
+  color: var(--fb-muted);
+}
+.fb-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--fb-rule);
+}
+.fb-text__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  min-height: 28px;
+}
+.fb-text__name {
+  font-size: var(--fb-size-16);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fb-text__off {
+  min-height: 28px;
+  margin-left: auto;
+}
+.fb-phone .fb-text__off {
+  min-height: var(--fb-target);
+}
+.fb-text__body {
+  margin: 0;
+  max-width: 62ch;
+  font-size: var(--fb-size-16);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.fb-text[data-state='sent'] .fb-text__body {
+  color: var(--fb-muted);
+}
+.fb-text__note {
+  margin: 0;
+  color: var(--fb-amber-ink);
+  font-weight: 500;
+}
+.fb-text__do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fb-texts__foot {
+  position: sticky;
+  /* Down over the page's own bottom edge, so no words show under the button. */
+  bottom: -16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 0 16px;
+  border-top: 1px solid var(--fb-line);
+  background: var(--fb-paper);
+}
+.fb-text__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding-left: 22px;
+  line-height: 1.45;
+}
+.fb-draftdate {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 14px;
+}
+.fb-draftdate label {
+  font-weight: 600;
+}
+.fb-draftdate > span {
+  grid-column: 1 / -1;
+}
+.fb-person__section .fb-draftdate {
+  padding: 0 0 10px;
+  border: 0;
+}
+
+/* The Record button: a red dot, then the light itself while it records. */
+.fb-rec {
+  gap: 8px;
+}
+.fb-rec__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--fb-red);
+}
+.fb-rec--on {
+  border-color: var(--fb-red);
+  background: var(--fb-red-tint);
+  color: var(--fb-red-deep);
+}

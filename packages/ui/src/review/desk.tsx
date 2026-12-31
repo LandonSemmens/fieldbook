@@ -1,8 +1,8 @@
 /**
  * Call Review as the rest of the app sees it: is it there, is it recording, what calls does it hold, and the
- * joining of Calls and Review (a tap on a phone number dials, recording starts when his setting says it may, and a
- * finished recording is put on the call he logged). One of these per Windows app. It does nothing when the app has no
- * way to reach Call Review.
+ * joining of Calls and Review (a tap on a phone number dials, his Record button records that call, and a finished recording is put on
+ * the call he logged). Nothing is recorded by itself unless he turned that on, and Call Review is told the same. One of
+ * these per Windows app. It does nothing when the app has no way to reach Call Review.
  */
 import {
   type BridgeState,
@@ -14,6 +14,7 @@ import {
   mirrorRow,
   needsMirror,
   planRecording,
+  pressRecord,
   withRow,
 } from '@fieldbook/core/review';
 import { type Dialed, joinFor, whoIsDialed } from '@fieldbook/core/dialed';
@@ -26,10 +27,10 @@ import { type AppData, myName } from '../data';
 import type { LiveData } from '../live';
 import { type ReviewApi, ReviewError } from './api';
 
-/** A question before a recording starts: Florida's "everyone has to agree", or "record this one?" when he starts by hand. */
+/** The question before a recording starts in Florida: everyone has to agree. */
 export interface RecordPrompt {
   who: Dialed;
-  warning: { title: string; body: string } | null;
+  warning: { title: string; body: string };
 }
 
 export interface ReviewDesk {
@@ -39,15 +40,17 @@ export interface ReviewDesk {
   /** The calls on this PC, newest first. Null until the first answer. */
   calls: CallSummary[] | null;
   light: Light;
-  /** Fieldbook's own switch for recording. */
-  recordingOn: boolean;
+  /** Every call he starts in Fieldbook is recorded by itself. */
+  auto: boolean;
   prompt: RecordPrompt | null;
   /** The last thing that went wrong, in words. */
   problem: string | null;
   refresh(): Promise<void>;
   retry(): Promise<void>;
   chooseFolder(): Promise<void>;
-  startFor(who: Dialed): Promise<void>;
+  /** His Record button: starts it for whoever he is calling, after asking when it has to. */
+  record(): Promise<void>;
+  stop(): Promise<void>;
   answerPrompt(record: boolean): Promise<void>;
   /** Fetches a call's words into the synced list (after he fixed a line, say). */
   mirror(id: string): Promise<void>;
@@ -65,13 +68,14 @@ const NONE: ReviewDesk = {
   state: null,
   calls: null,
   light: { recording: false },
-  recordingOn: false,
+  auto: false,
   prompt: null,
   problem: null,
   refresh: async () => {},
   retry: async () => {},
   chooseFolder: async () => {},
-  startFor: async () => {},
+  record: async () => {},
+  stop: async () => {},
   answerPrompt: async () => {},
   mirror: async () => {},
   hints: () => [],
@@ -99,18 +103,18 @@ interface Inputs {
   data: AppData;
   live: LiveData;
   now: Date;
-  recordingOn: boolean;
-  /** He has set the recording switch himself. Only then does Fieldbook tell Call Review anything about it. */
-  recordingChosen: boolean;
-  start: 'call' | 'hand';
+  /** Settings, Call recording: record every call he starts here. */
+  auto: boolean;
 }
 
-export function useReviewDesk({ api, data, live, now, recordingOn, recordingChosen, start }: Inputs): ReviewDesk {
+export function useReviewDesk({ api, data, live, now, auto }: Inputs): ReviewDesk {
   const [link, setLink] = useState<Link>(api ? { kind: 'checking' } : { kind: 'not-windows' });
   const [state, setState] = useState<BridgeState | null>(null);
   const [calls, setCalls] = useState<CallSummary[] | null>(null);
   const [prompt, setPrompt] = useState<RecordPrompt | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  /** He pressed Record, and Call Review hasn't said it is recording yet. */
+  const [armed, setArmed] = useState(false);
 
   // What the loop below needs without restarting every time data changes.
   const dataRef = useRef(data);
@@ -119,8 +123,10 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
   nowRef.current = now;
   const liveRef = useRef(live);
   liveRef.current = live;
-  const wantRef = useRef({ recordingOn, start });
-  wantRef.current = { recordingOn, start };
+  const autoRef = useRef(auto);
+  autoRef.current = auto;
+  /** Practice people never reach the real recorder. */
+  const pretend = api?.kind === 'shell' && live.practice;
 
   /** Calls he deleted: a list that was already on its way must not put them back. */
   const gone = useRef(new Set<string>());
@@ -191,16 +197,21 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
     };
   }, [api, load, mirrorOne]);
 
-  // His own switch is passed along, but only once he has set it himself, and never with practice people. Until
-  // then Call Review keeps doing what it was set to do (it may record his calls by itself). If a policy is left
-  // there that he didn't choose (another agent's, or one he reset), it is taken back.
+  // Call Review may record by itself only while he wants that here: never, unless he turned it on, or for the one call
+  // he pressed Record on, until that recording ends. Nothing is said while practice people are up.
   const held = state ? (state.policy ?? null) : undefined;
+  const mayRecord = auto || armed || Boolean(state?.recording);
+  useEffect(() => {
+    if (!armed) return;
+    if (state?.recording) return setArmed(false);
+    const t = setTimeout(() => setArmed(false), 15_000);
+    return () => clearTimeout(t);
+  }, [armed, state?.recording]);
   useEffect(() => {
     if (!api || link.kind !== 'ready' || live.practice || held === undefined) return;
-    const want = recordingChosen ? (recordingOn ? 'on' : 'off') : null;
-    if (want === held) return;
-    void api.setPolicy(want ?? 'unset').catch(() => {});
-  }, [api, link.kind, live.practice, held, recordingChosen, recordingOn]);
+    const want = mayRecord ? 'on' : 'off';
+    if (want !== held) void api.setPolicy(want).catch(() => {});
+  }, [api, link.kind, live.practice, held, mayRecord]);
 
   // A finished recording goes onto the call he logged, and onto the person once they are saved.
   const joined = useRef(new Set<string>());
@@ -248,20 +259,44 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
   const startFor = useCallback(
     async (who: Dialed) => {
       if (!api) return;
-      if (!wantRef.current.recordingOn) return; // never while his setting is off
+      if (pretend) return setProblem('These are practice people, so nothing is recorded. Recording works with your own list.');
       const d = dataRef.current;
       const script = d.scripts.find((s) => s.id === who.scriptId) ?? pickScript({ scripts: d.scripts, steps: d.script_steps }, who.lead_type)?.script;
+      setArmed(true);
       try {
+        const s = await api.ensure();
+        setLink(s.link);
+        if (s.link.kind !== 'ready') throw new ReviewError('Call Review isn’t running on this PC, so this call isn’t being recorded. Open Review to see why.');
+        await api.setPolicy('on');
         await api.startRecording({ lead_id: who.id ?? '', lead_name: who.name, phone: who.phone, script_id: script?.id, script_name: script?.name, watch_hangup: true, hints: hintsFor(d, who) });
         setProblem(null);
+        setState((await api.snapshot()).state);
       } catch (e) {
+        setArmed(false);
         setProblem(say(e, 'Recording could not start. The call is still on.'));
       }
     },
-    [api],
+    [api, pretend],
   );
 
-  // Tapping a phone number anywhere: open Phone Link, and ask or start recording as his setting says.
+  const record = useCallback(async () => {
+    const { line } = lineStore(dataRef.current.ownerId).get();
+    const who = whoIsDialed(line.phone, line, dataRef.current) ?? { id: line.leadId, name: line.name.trim(), phone: line.phone.trim(), address: line.address.trim() || null, sponsor_text: line.sponsor.trim() || null, sponsor_lead_id: null, lead_type: 'referral' as const, scriptId: line.scriptId };
+    const plan = pressRecord(who);
+    if (plan.do === 'ask') setPrompt({ who, warning: plan.warning });
+    else await startFor(who);
+  }, [startFor]);
+  const stop = useCallback(async () => {
+    if (!api) return;
+    try {
+      await api.stopRecording();
+      setState((await api.snapshot()).state);
+    } catch (e) {
+      setProblem(say(e, 'It didn’t stop. Press Stop again.'));
+    }
+  }, [api]);
+
+  // Tapping a phone number anywhere: open Phone Link. It records only if he turned that on for every call.
   useEffect(() => {
     if (!api) return;
     const onClick = (e: MouseEvent) => {
@@ -276,16 +311,15 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
         const ok = await api.dial(phone).catch(() => false);
         await ended;
         if (!ok) return setProblem('Windows could not open Phone Link. Set Phone Link as the app for phone calls, then try again.');
-        const want = wantRef.current;
-        if (!who) return;
-        const plan = planRecording({ on: want.recordingOn, start: want.start }, who);
+        if (!who || pretend) return;
+        const plan = planRecording(autoRef.current, who);
         if (plan.do === 'ask') setPrompt({ who, warning: plan.warning });
         else if (plan.do === 'start') await startFor(who);
       })();
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
-  }, [api, startFor]);
+  }, [api, startFor, pretend]);
 
   const retry = useCallback(async () => {
     if (!api) return;
@@ -303,7 +337,7 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
       state,
       calls,
       light: lightFromState(state),
-      recordingOn,
+      auto,
       prompt,
       problem,
       refresh: async () => void (await load()),
@@ -313,7 +347,8 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
         if (r && !r.ok && r.why) setProblem(r.why);
         else await retry();
       },
-      startFor,
+      record,
+      stop,
       answerPrompt: async (record) => {
         const p = prompt;
         setPrompt(null);
@@ -339,7 +374,7 @@ export function useReviewDesk({ api, data, live, now, recordingOn, recordingChos
       },
       clearProblem: () => setProblem(null),
     }),
-    [api, link, state, calls, recordingOn, prompt, problem, load, retry, startFor, mirrorOne],
+    [api, link, state, calls, auto, prompt, problem, load, retry, record, stop, startFor, mirrorOne],
   );
 }
 

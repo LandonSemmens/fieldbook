@@ -17,21 +17,29 @@ export function ScriptEditor({
   now,
   ownerId,
   layout,
+  startOn = null,
+  startPasting = false,
+  onPick,
 }: {
   book: ScriptBook;
   onChange: (b: ScriptBook) => void;
   now: Date;
   ownerId: string;
   layout: 'desktop' | 'phone';
+  startOn?: string | null;
+  startPasting?: boolean;
+  /** So the page he reads opens on the script he was editing. */
+  onPick?: (id: string) => void;
 }) {
   const views = useMemo(() => listScripts(book), [book]);
-  const [pickId, setPickId] = useState<string | null>(null);
+  const [pickId, setPick] = useState<string | null>(startOn);
+  const setPickId = (id: string | null) => (setPick(id), id && onPick?.(id));
   const [sure, setSure] = useState(false);
   const view = views.find((v) => v.script.id === pickId) ?? views[0];
   const nameId = useId();
   const pasteId = useId();
   /** What he is pasting. Null: not pasting. */
-  const [pasting, setPasting] = useState<string | null>(null);
+  const [pasting, setPasting] = useState<string | null>(startPasting ? '' : null);
   /** What was just pasted in, and the book from before it. */
   const [added, setAdded] = useState<{ text: string; was: ScriptBook } | null>(null);
   /** Any other change ends the Undo, which would take that change back too. */

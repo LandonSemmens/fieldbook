@@ -4,16 +4,22 @@
  * Something that has to be right as a whole (the time slots) saves with its own button.
  * "Put back the usual" is at the bottom of every group and asks twice.
  */
-import { fillConfirm } from '@fieldbook/core/confirm';
-import { formatTime, fromMinutes, toISODate, toMinutes } from '@fieldbook/core/dates';
+import { fillText } from '@fieldbook/core/confirm';
+import { STYLE_NAMES } from '@fieldbook/core/texts';
+import { addDays, formatTime, fromMinutes, toISODate, toMinutes } from '@fieldbook/core/dates';
 import { RECORDING_RULES } from '@fieldbook/core/recording';
 import { applyChanges, revertChanges } from '@fieldbook/core/apply';
 import { clearNumber, rememberedNumbers } from '@fieldbook/core/called-before';
 import { SureButton } from '../components/Sure';
 import { buildMessage, checkTemplate, DEFAULT_TEMPLATES, MESSAGE_FIELDS, templateFor } from '@fieldbook/core/messages';
 import { emptyChanges, RuleError } from '@fieldbook/core/booking';
-import { VISIT_OUTCOMES, type VisitOutcome } from '@fieldbook/core/schema';
-import { OPENS_BY_TIME,
+import { TEXT_STYLES, VISIT_OUTCOMES, type VisitOutcome } from '@fieldbook/core/schema';
+import {
+  CALL_PIECES,
+  type CallPiece,
+  type LookStyle,
+  OPENS_BY_TIME,
+  type TextBody,
   DEFAULT_SETTINGS,
   type ExtraOutcome,
   FORGET_CHOICES,
@@ -35,7 +41,6 @@ import { setTheme, useTheme } from '../theme';
 import { type AppData, makeCtx } from '../data';
 import type { LiveData } from '../live';
 import { AiLine, RebuttalLines } from '../calls/RebuttalEditor';
-import { useReview } from '../review/desk';
 import { DESKTOP_SECTIONS, PHONE_TABS } from '../sections';
 import { useSettings } from '../settings';
 import { hoursOf, PAGE_WORDS, type SettingsPageId } from './settingsList';
@@ -366,6 +371,9 @@ function MessagesGroup({ data, now, live }: GroupProps) {
         live.update((d) => ({ ...d, message_templates: [] }));
       }}
     >
+      <Setting title="GroupMe page" hint="The message to copy always comes up right after a visit. The page has the other messages too.">
+        <SwitchRow label="Show the GroupMe page" hint={value.page ? 'On' : 'Off'} on={value.page} onChange={(page) => put({ page })} />
+      </Setting>
       <Setting title="ottn on the message" hint="ottn is added on its own line. Pick whether you want to be asked each time.">
         <Segments
           label="ottn"
@@ -460,13 +468,23 @@ function HoursGroup() {
 
 // ---------------------------------------------------------------- Look
 
+const STYLE_CHOICES: { id: LookStyle; label: string }[] = [
+  { id: 'paper', label: 'Paper' },
+  { id: 'clean', label: 'Clean' },
+  { id: 'navy', label: 'Navy' },
+  { id: 'sun', label: 'Bright sun' },
+];
+
 function LookGroup({ layout }: { layout: 'phone' | 'desktop' }) {
   const { value, put } = useGroup('look');
   const { reset } = useSettings();
   const theme = useTheme();
   return (
     <Group group="look" onReset={() => reset('look')}>
-      <Setting title="Light or dark" hint={`Light is easier to read in the sun. Printed sheets are always black on white. This is kept on this ${layout === 'phone' ? 'phone' : 'PC'} only.`}>
+      <Setting title="Style" hint="Paper is the usual one. Clean and Bright sun show while the app is light.">
+        <Choices label="Style" value={value.style} onChange={(style) => put({ style })} options={STYLE_CHOICES} />
+      </Setting>
+      <Setting title="Light or dark" hint={`${value.style === 'navy' ? 'Navy is always dark, so this waits until you pick another style. ' : ''}Light is easier to read in the sun. Printed sheets are always black on white. This is kept on this ${layout === 'phone' ? 'phone' : 'PC'} only.`}>
         <Segments
           label="Light or dark"
           value={theme}
@@ -530,6 +548,8 @@ interface MenuList {
   names: ReadonlyMap<string, string>;
   /** Never hidden. */
   always?: string;
+  /** Not in the list: its own switch is off. */
+  without?: string;
   onOrder: (order: string[]) => void;
   onHidden: (hidden: string[]) => void;
   onFirst: (first: string) => void;
@@ -538,17 +558,16 @@ interface MenuList {
 function MenuEditor({ m }: { m: MenuList }) {
   const id = useId();
   const move = (i: number, by: -1 | 1) => {
-    const next = [...m.order];
-    const j = i + by;
-    if (j < 0 || j >= next.length) return;
-    [next[i], next[j]] = [next[j]!, next[i]!];
-    m.onOrder(next);
+    const [a, b] = [rows[i], rows[i + by]];
+    if (!a || !b) return;
+    m.onOrder(m.order.map((x) => (x === a ? b : x === b ? a : x)));
   };
-  const shown = m.order.filter((x) => !m.hidden.includes(x));
+  const rows = m.order.filter((x) => x !== m.without);
+  const shown = rows.filter((x) => !m.hidden.includes(x));
   return (
     <Setting title={m.title} hint={m.hint}>
       <div>
-        {m.order.map((tab, i) => {
+        {rows.map((tab, i) => {
           const off = m.hidden.includes(tab);
           const name = m.names.get(tab) ?? tab;
           return (
@@ -557,7 +576,7 @@ function MenuEditor({ m }: { m: MenuList }) {
               <Button className="fb-btn--square" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => move(i, -1)}>
                 <span style={{ display: 'flex', transform: 'rotate(90deg)' }}><Icon name="back" strokeWidth={2} /></span>
               </Button>
-              <Button className="fb-btn--square" aria-label={`Move ${name} down`} disabled={i === m.order.length - 1} onClick={() => move(i, 1)}>
+              <Button className="fb-btn--square" aria-label={`Move ${name} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
                 <span style={{ display: 'flex', transform: 'rotate(-90deg)' }}><Icon name="back" strokeWidth={2} /></span>
               </Button>
               {tab === m.always ? (
@@ -603,7 +622,7 @@ const DESKTOP_NAMES = new Map<string, string>(DESKTOP_SECTIONS.map((s) => [s.id,
 
 function MenusGroup() {
   const { value, put } = useGroup('menus');
-  const { reset } = useSettings();
+  const { reset, settings } = useSettings();
   return (
     <Group group="menus" onReset={() => reset('menus')}>
       <MenuEditor
@@ -627,6 +646,7 @@ function MenusGroup() {
           hidden: value.desktopHidden,
           first: value.desktopFirst,
           names: DESKTOP_NAMES,
+          without: settings.messages.page ? undefined : 'groupme',
           // One of the two has to stay, to get back here.
           always: value.desktopHidden.includes('more') ? 'settings' : value.desktopHidden.includes('settings') ? 'more' : undefined,
           onOrder: (desktopOrder) => put({ desktopOrder }),
@@ -660,9 +680,9 @@ function MenusGroup() {
 // ---------------------------------------------------------------- Lists and stats
 
 const COLUMN_WORDS: [string, string, string][] = [
-  ['phone', 'Phone number', 'In the people table on the PC, and the 1 year table.'],
-  ['where', 'Where', 'The address or note under a name (phone and PC).'],
-  ['status', 'Status', 'The Booked, Met, Client mark (phone and PC).'],
+  ['phone', 'Phone number', 'In your people list on the PC.'],
+  ['where', 'Where', 'Their address (phone and PC).'],
+  ['status', 'Why they are in that group', 'Like “Tomorrow, 5:00” or “Met Nov 18, nothing set” (phone and PC).'],
   ['has', 'What they have', 'In the 1 year table on the PC.'],
   ['ask', 'Ask about', 'In the 1 year table on the PC.'],
 ];
@@ -821,24 +841,64 @@ function PrintedGroup() {
   );
 }
 
-// ---------------------------------------------------------------- Texts for tomorrow
+// ---------------------------------------------------------------- Texts
 
-function ConfirmGroup({ data, now }: GroupProps) {
+const BODY_WORDS: Record<TextBody, { title: string; sample: 'before' | 'thanks' | 'draft' }> = {
+  reschedule: { title: 'Reminder: can reschedule', sample: 'before' },
+  confirm: { title: 'Reminder: asks them to confirm', sample: 'before' },
+  remind: { title: 'Reminder: just reminds', sample: 'before' },
+  thanks: { title: 'Thank you', sample: 'thanks' },
+  draftSoon: { title: 'First draft coming up', sample: 'draft' },
+  draftDay: { title: 'First draft today', sample: 'draft' },
+};
+const REMINDER_KINDS = TEXT_STYLES.map((id) => ({ id, label: STYLE_NAMES[id] }));
+
+function ConfirmGroup({ now }: GroupProps) {
   const { value, put } = useGroup('confirm');
   const { reset, me } = useSettings();
-  const next = data.appointments.find((a) => a.status === 'booked' && a.day >= toISODate(now));
-  const lead = data.leads.find((l) => l.id === next?.lead_id);
+  const today = toISODate(now);
+  const sample = { name: 'Dana Whitfield', me, day: addDays(today, 1), relative: 'tomorrow', time: '5:30 pm', address: '14 Elm St', virtual: false };
+  const show = (b: TextBody) => {
+    const draft = BODY_WORDS[b].sample === 'draft';
+    return fillText(value.words[b], draft ? { ...sample, day: b === 'draftDay' ? today : addDays(today, value.draftDays), relative: b === 'draftDay' ? 'today' : `in ${value.draftDays} days` } : sample);
+  };
   return (
     <Group group="confirm" onReset={() => reset('confirm')}>
-      <Setting title="Texts for tomorrow" hint="A text for each of tomorrow’s visits, ready to send from your own Messages app. You send it. Fieldbook never does. People marked Do not call or Do not contact get none.">
-        <SwitchRow label="Make them" hint={value.on ? 'On' : 'Off'} on={value.on} onChange={(on) => put({ on })} />
+      <Setting title="The day before a visit" hint="People marked Do not call or Do not contact never get a text.">
+        <SwitchRow label="Remind them" hint="In the evening" on={value.on} onChange={(on) => put({ on })} />
+        {value.on ? <Segments label="The usual one, the day before" options={REMINDER_KINDS} value={value.before} onChange={(before) => put({ before })} /> : null}
       </Setting>
-      <Setting title="What it says" hint="Use {first}, {me}, {day}, {time} and {address}. A virtual says “by phone” for the address.">
-        <TextSetting label="Text" value={value.body} onCommit={(v) => put({ body: v })} multiline rows={4} max={400} />
-        <p className="fb-settings__hint">
-          Shows as: {fillConfirm(value.body, { name: lead?.name ?? 'Dana Whitfield', me, day: next?.day ?? toISODate(now), time: formatTime(next?.exact_time ?? next?.slot ?? '17:30'), address: next?.address ?? lead?.address ?? '14 Elm St', virtual: next?.kind === 'virtual' })}
-        </p>
+      <Setting title="The day of a visit">
+        <SwitchRow label="Remind them" hint="In the morning" on={value.dayOf} onChange={(dayOf) => put({ dayOf })} />
+        {value.dayOf ? <Segments label="The usual one, the day of" options={REMINDER_KINDS} value={value.of} onChange={(of) => put({ of })} /> : null}
       </Setting>
+      <Setting title="After you close them">
+        <SwitchRow label="Thank them that night" hint="Everyone you closed that day" on={value.thanks} onChange={(thanks) => put({ thanks })} />
+        <SwitchRow label="Tell them about the first draft" hint="When you put in the date" on={value.draft} onChange={(draft) => put({ draft })} />
+        {value.draft ? <Stepper name="days ahead" value={value.draftDays} min={0} max={14} words={(n) => (n === 0 ? 'Only on the day' : `${n} ${n === 1 ? 'day' : 'days'} before, and on the day`)} onChange={(draftDays) => put({ draftDays })} /> : null}
+      </Setting>
+      <Setting title="Tell you when they’re ready">
+        <SwitchRow label="Alerts" hint="One in the evening and one in the morning, only when there are texts" on={value.alerts} onChange={(alerts) => put({ alerts })} />
+        {value.alerts ? (
+          <div className="fb-row">
+            <label>
+              <span className="fb-field-label">Evening</span>
+              <input type="time" className="fb-field" value={value.eveningAt} onChange={(e) => e.target.value && put({ eveningAt: e.target.value })} />
+            </label>
+            <label>
+              <span className="fb-field-label">Morning</span>
+              <input type="time" className="fb-field" value={value.morningAt} onChange={(e) => e.target.value && put({ morningAt: e.target.value })} />
+            </label>
+          </div>
+        ) : null}
+      </Setting>
+      {(Object.keys(BODY_WORDS) as TextBody[]).map((b) => (
+        <Setting key={b} title={BODY_WORDS[b].title}>
+          <TextSetting label={BODY_WORDS[b].title} value={value.words[b]} onCommit={(v) => put({ words: { ...value.words, [b]: v } })} multiline rows={3} max={400} />
+          <p className="fb-settings__hint">Shows as: {show(b)}</p>
+        </Setting>
+      ))}
+      <p className="fb-settings__hint" style={{ paddingBottom: 12 }}>You can use {'{first}'}, {'{me}'}, {'{visit}'}, {'{when}'}, {'{day}'}, {'{time}'} and {'{address}'}. On a virtual, {'{visit}'} says call and the address is left out.</p>
     </Group>
   );
 }
@@ -850,6 +910,10 @@ function GoalsGroup() {
   const { reset } = useSettings();
   return (
     <Group group="goals" onReset={() => reset('goals')}>
+      <Setting title="What shows">
+        <SwitchRow label="Your numbers on each page" hint="Dials, talked and booked today" on={value.numbers} onChange={(numbers) => put({ numbers })} />
+        <SwitchRow label="Best times" hint="A page under More: which days and times end in a sale" on={value.best} onChange={(best) => put({ best })} />
+      </Setting>
       <Setting title="Weekly goals" hint="Monday to Sunday. What is left shows at the bottom of Today, and on Numbers and goals. Only you see them, not your admin or your team. Set one to 0 to leave it out.">
         <SwitchRow label="Have goals" hint={value.on ? 'On' : 'Off'} on={value.on} onChange={(on) => put({ on })} />
       </Setting>
@@ -876,38 +940,47 @@ function GoalsGroup() {
   );
 }
 
+// ---------------------------------------------------------------- Call screen
+
+export const PIECE_WORDS: Record<CallPiece, { label: string; hint: string }> = {
+  pushback: { label: 'Pushback buttons', hint: 'One tap for what to say when they push back' },
+  record: { label: 'Record button', hint: 'On your PC. Nothing is recorded until you press it' },
+  script: { label: 'Your script', hint: 'One line at a time, above the sheet' },
+  list: { label: 'Call list button', hint: 'Who to call next' },
+};
+
+/** The same switches here and under "What shows here" on Calls. */
+export function CallPieces() {
+  const { value, put } = useGroup('callScreen');
+  return CALL_PIECES.map((p) => <SwitchRow key={p} label={PIECE_WORDS[p].label} hint={PIECE_WORDS[p].hint} on={value[p]} onChange={(on) => put({ [p]: on })} />);
+}
+
+function CallScreenGroup() {
+  const { reset } = useSettings();
+  return (
+    <Group group="callScreen" onReset={() => reset('callScreen')}>
+      <Setting title="Around the day sheet" hint="The sheet is always there. Pick what goes with it. On the PC these are also under What shows here, on Calls.">
+        <CallPieces />
+      </Setting>
+    </Group>
+  );
+}
+
 // ---------------------------------------------------------------- Call recording
 
 function RecordingGroup() {
   const { value, put } = useGroup('recording');
   const { reset } = useSettings();
-  const byItself = useReview().state?.autostart?.enabled === true;
-  // Say plainly what Call Review is doing: nothing is sent to it until he picks, and an off stops it too.
-  const hint = value.on
-    ? 'On. Fieldbook warns you first when someone looks to be in Florida.'
-    : value.chosen
-      ? 'Off. Fieldbook will not record, and Call Review will not record by itself either. Reset below gives that back to Call Review.'
-      : byItself
-        ? 'Not set. Call Review is set to record your calls by itself, and Fieldbook is not changing that until you pick here.'
-        : 'Not set. Fieldbook is not telling Call Review anything yet. Fieldbook will not record until you turn this on.';
   return (
     <Group group="recording" onReset={() => reset('recording')}>
-      <Setting title="Call recording" hint="Your PC records with Call Review. Recording only ever happens on the Windows PC, and Fieldbook only records while this is on. A new account starts with it not set.">
-        <SwitchRow label="Record my calls" hint={hint} on={value.on} onChange={(on) => put({ on, chosen: true })} />
+      <Setting title="Recording" hint="Press Record on Calls to record that one call. It happens on your Windows PC, with Call Review.">
+        <SwitchRow
+          label="Record every call by itself"
+          hint={value.auto ? 'On. Every call you start in Fieldbook is recorded.' : 'Off. Nothing is recorded until you press Record, and Call Review won’t start one by itself.'}
+          on={value.auto}
+          onChange={(auto) => put({ auto })}
+        />
       </Setting>
-      {value.on ? (
-        <Setting title="When to start" hint="Either way you see the Recording light, and you can stop at any time.">
-          <Segments
-            label="When recording starts"
-            options={[
-              { id: 'call', label: 'When I tap Call' },
-              { id: 'hand', label: 'Only when I say' },
-            ]}
-            value={value.start}
-            onChange={(start) => put({ start })}
-          />
-        </Setting>
-      ) : null}
       <Setting title="Ask first">
         <p className="fb-settings__hint">{RECORDING_RULES}</p>
         <p className="fb-settings__hint">A recording is never hidden. The Recording light stays on the whole time.</p>
@@ -1012,6 +1085,8 @@ export function SettingsGroup({ group, ...ctx }: GroupProps & { group: SettingsP
       return <ConfirmGroup {...ctx} />;
     case 'goals':
       return <GoalsGroup />;
+    case 'callScreen':
+      return <CallScreenGroup />;
     case 'recording':
       return <RecordingGroup />;
     case 'rebuttals':

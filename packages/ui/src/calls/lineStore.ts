@@ -5,7 +5,7 @@
  * and its Undo live here too, so changing sections never loses the way back.
  * Signing out clears it with the rest of the device (online/erase.ts).
  */
-import { BLANK_LINE, type CallLine, lineEmpty } from '@fieldbook/core/call-line';
+import { BLANK_LINE, type CallLine, type Landing, lineEmpty } from '@fieldbook/core/call-line';
 import type { ISODate } from '@fieldbook/core/dates';
 
 export interface Notice {
@@ -30,10 +30,12 @@ export interface LineState {
   active: ISODate | null;
   /** A day he picked or typed besides the next two. */
   extra: ISODate | null;
-  /** Someone new was started with nothing typed yet (the phone's blank call screen). */
-  open: boolean;
   /** The booking he is moving on the sheet, waiting for its new time. */
   moving: string | null;
+  /** The row he is writing on. A time that makes no sense yet doesn't take him off it. */
+  row: Landing | null;
+  /** What is in the Time box while he is in it. It counts once he leaves the box. */
+  typing: string | null;
 }
 
 export interface LineStore {
@@ -61,7 +63,7 @@ function read(ownerId: string): CallLine {
 }
 
 function make(ownerId: string): LineStore {
-  let state: LineState = { line: read(ownerId), notice: null, problem: null, active: null, extra: null, open: false, moving: null };
+  let state: LineState = { line: read(ownerId), notice: null, problem: null, active: null, extra: null, moving: null, row: null, typing: null };
   const heard = new Set<() => void>();
   return {
     get: () => state,

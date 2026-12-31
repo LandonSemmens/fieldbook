@@ -1,124 +1,117 @@
 /**
- * The line he types on during a call, and what goes with it: who has the
- * number, the one thing to say, and the five ways a call ends without a time.
+ * What goes with the sheet during a call: who has the number, the one thing to
+ * say, and the five ways a call ends without a time.
  */
-import { type LineField, LINE_FIELDS } from '@fieldbook/core/call-line';
+import { dayName, type LineField } from '@fieldbook/core/call-line';
 import type { Known } from '@fieldbook/core/called-before';
 import { callbackDayChoices } from '@fieldbook/core/calls';
 import { formatDay, formatTime, parseTimestamp, toISODate } from '@fieldbook/core/dates';
 import { normalizePhone } from '@fieldbook/core/duplicates';
 import { recordingWarning } from '@fieldbook/core/recording';
+import { slotOfBooking } from '@fieldbook/core/slots';
 import { OUTCOME_KEYS, type OutcomeKey } from '@fieldbook/core/tries';
-import { type KeyboardEvent, type RefObject, useEffect, useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { Icon } from '../components/icons';
+import { Segments } from '../components/Segments';
 import type { AppData } from '../data';
 import { useSettings } from '../settings';
 import { TeamDncNote } from '../team/context';
 import { findPeople } from './person';
+import { askForNotifications } from './reminders';
 import './simple.css';
 import { RebuttalButtons, RebuttalCard } from './Rebuttal';
 import type { Desk } from './useLine';
 import { useRebuttal } from './useRebuttal';
 
 export const FIELD_NAMES: Record<LineField, string> = { time: 'Time', name: 'Name', address: 'Address', phone: 'Phone', sponsor: 'Sponsor', notes: 'Notes' };
-/** The keys under "No time?", in the words he says. */
+/** The ways a call ends without a time, in the words he says. */
 export const outcomeLabel = (k: OutcomeKey) => (k.outcome === 'callback' ? 'Call back' : k.label);
 
-// ------------------------------------------------------------------ the six boxes (PC)
+// ------------------------------------------------------------------ over the sheet (PC)
 
-export function LineBar({ desk, data, boxes, pressing, onScripts, onPerson }: { desk: Desk; data: AppData; boxes: RefObject<HTMLDivElement | null>; /** A key 1 to 5 that is about to count. */ pressing: string | null; onScripts: () => void; onPerson: (leadId: string) => void }) {
-  const id = useId();
-  const { line, person } = desk;
+/**
+ * One line that says who he is on with and what to do next, and the ways a call
+ * ends without a time. He writes on the sheet itself (LiveSheet.tsx).
+ */
+export function CallStatus({ desk, data, pressing, fixing, next, onPerson }: { desk: Desk; data: AppData; /** A key 1 to 5 that is about to count. */ pressing: string | null; /** Someone already on the sheet has a box open. */ fixing: string | null; /** Shown while nobody is on the line. */ next?: ReactNode; onPerson: (leadId: string) => void }) {
+  const { line, person, target, to, nobody, schedule } = desk;
+  const slot = to ? `${dayName(to.day)}, ${slotOfBooking(to.day, to.slot, schedule).printLabel}` : '';
   const calling = line.mode === 'callback';
-  // "Call back" asks for a day, and the Time box is where it goes.
-  useEffect(() => {
-    if (calling) focusBox(boxes.current, 'time');
-  }, [calling, boxes]);
-  const keys = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement)) return;
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      desk.enter();
-      return;
-    }
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      if (calling) desk.put({ mode: 'book', time: '' });
-      else e.target.blur();
-      return;
-    }
-    // Alt with 1 to 5 ends the call without leaving the box.
-    const k = e.altKey && !e.ctrlKey ? OUTCOME_KEYS.find((o) => o.key === e.key || e.code === `Digit${o.key}`) : undefined;
-    if (k) {
-      e.preventDefault();
-      if (!person.doNotCall) desk.outcome(k);
-      return;
-    }
-    // Past Notes there is only the time left to fill in.
-    if (e.key === 'Tab' && !e.shiftKey && e.target.name === 'notes' && !line.time.trim()) {
-      e.preventDefault();
-      focusBox(boxes.current, 'time');
-    }
-  };
   return (
     <section className="fb-l" aria-label="On the line">
-      <div className="fb-l__boxes" ref={boxes} onKeyDown={keys}>
-        {LINE_FIELDS.map((f) => (
-          <label key={f} className={`fb-l__box fb-l__box--${f}`} htmlFor={`${id}-${f}`}>
-            <span className="fb-l__label">{f === 'time' && calling ? 'Call back' : FIELD_NAMES[f]}</span>
-            <input
-              id={`${id}-${f}`}
-              name={f}
-              value={line[f]}
-              placeholder={f === 'time' ? (calling ? 'mon 4' : 'fri 5:30') : undefined}
-              onChange={(e) => desk.set(f, e.target.value)}
-              onBlur={f === 'phone' ? desk.tidyPhone : undefined}
-              autoComplete="off"
-              autoCapitalize={f === 'name' || f === 'address' ? 'words' : 'none'}
-              spellCheck={false}
-              aria-describedby={f === 'time' ? `${id}-say` : undefined}
-            />
-          </label>
-        ))}
-      </div>
       <div className="fb-l__row">
-        <div className="fb-l__who" id={`${id}-say`}>
+        <div className="fb-l__who">
           {desk.problem ? (
             <span className="fb-l__problem" role="alert">
               {desk.problem}
             </span>
-          ) : desk.empty ? (
-            <span className="fb-muted">Type while you talk. Enter puts them on the sheet.</span>
-          ) : desk.target.kind === 'say' && line.time.trim() ? (
-            <span>{desk.target.say}</span>
-          ) : (
-            <Who desk={desk} data={data} onPerson={onPerson} />
-          )}
-          {!desk.empty && (desk.problem || (desk.target.kind === 'say' && line.time.trim())) ? (
-            <button type="button" className="fb-l__link fb-l__link--quiet" onClick={desk.clear}>
-              Clear
-            </button>
           ) : null}
+          {nobody ? (
+            desk.problem ? null : fixing ? (
+              <span className="fb-muted">Fixing {fixing}. It saves when you leave the box.</span>
+            ) : to ? (
+              <span className="fb-muted">{slot}. Start typing.</span>
+            ) : (
+              <>
+                <span className="fb-muted">Click a row and start typing.</span>
+                {next}
+              </>
+            )
+          ) : (
+            <>
+              <b className="fb-l__name">{line.name.trim() || line.phone.trim() || 'No name yet'}</b>
+              {to ? null : line.phone.trim() ? <span className="fb-mono">{line.phone}</span> : null}
+              {to || !line.notes.trim() ? null : <span>Notes: {line.notes}</span>}
+              <Who desk={desk} data={data} onPerson={onPerson} />
+              {calling || desk.problem ? null : (
+                <span className="fb-muted">{target.kind === 'callback' ? `Enter saves the callback, ${formatDay(target.day)}${target.time ? ` ${formatTime(target.time)}` : ''}.` : target.kind === 'now' ? 'Enter starts the virtual now.' : target.kind === 'say' ? target.say : to ? `${slot}. Enter when you’re done.` : 'Click the time they want.'}</span>
+              )}
+            </>
+          )}
         </div>
-        {calling ? <CallBackDays desk={desk} /> : <Outcomes desk={desk} pressing={pressing} />}
+        {nobody ? null : <VisitOrVirtual desk={desk} />}
+        {calling ? <CallBackDays desk={desk} /> : <Outcomes desk={desk} off={nobody || person.doNotCall} pressing={pressing} />}
       </div>
       <Warnings desk={desk} />
-      <Say desk={desk} onScripts={onScripts} />
     </section>
   );
 }
 
-export function focusBox(root: HTMLElement | null, field: LineField) {
-  const box = root?.querySelector<HTMLInputElement>(`input[name="${field}"]`);
-  box?.focus();
-  box?.setSelectionRange(box.value.length, box.value.length);
+/** A visit, unless he says it is a virtual. Typing "Virtual" for the address does the same. */
+export function VisitOrVirtual({ desk }: { desk: Desk }) {
+  const { as } = desk.line;
+  return (
+    <span className="fb-l__as">
+      <Segments
+        label="Visit or virtual"
+        value={as}
+        onChange={(as) => (desk.put({ as }), as === 'virtual' && askForNotifications())}
+        options={[
+          { id: 'visit', label: 'Visit' },
+          { id: 'virtual', label: 'Virtual' },
+        ]}
+      />
+      {as === 'virtual' ? (
+        <button type="button" className="fb-l__link" onClick={() => (desk.typeTime('now'), desk.enter())}>
+          Start it now
+        </button>
+      ) : null}
+    </span>
+  );
 }
 
-function Outcomes({ desk, pressing }: { desk: Desk; pressing: string | null }) {
-  const off = desk.empty || desk.person.doNotCall;
+/** Puts the keyboard in one of the boxes of the row he is writing on. */
+export function focusBox(root: Element | null | undefined, field: LineField) {
+  const box = root?.querySelector<HTMLInputElement>(`input[name="${field}"]`);
+  box?.focus();
+  if (field === 'time') box?.select();
+  else box?.setSelectionRange(box.value.length, box.value.length);
+}
+
+function Outcomes({ desk, off, pressing }: { desk: Desk; off: boolean; pressing: string | null }) {
   return (
-    <div className="fb-l__keys" role="group" aria-label="No time?">
-      <span className="fb-muted">No time?</span>
+    <div className="fb-l__keys" role="group" aria-label="Call ended">
+      <span className="fb-muted">Call ended:</span>
       {OUTCOME_KEYS.map((k) => (
         <button key={k.key} type="button" className="fb-l__key" disabled={off} data-pressing={pressing === k.key || undefined} onClick={() => desk.outcome(k)}>
           <kbd>{k.key}</kbd>
@@ -129,25 +122,35 @@ function Outcomes({ desk, pressing }: { desk: Desk; pressing: string | null }) {
   );
 }
 
-/** Which day to call back: one tap on a day, or type it in the box ("mon 4"). */
+/** Which day to call back: one press on a day, or type it ("mon 4"). */
 function CallBackDays({ desk }: { desk: Desk }) {
-  const { target } = desk;
+  const [text, setText] = useState('');
+  const typed = desk.readCallback(text);
+  const close = () => desk.put({ mode: 'book' });
   return (
-    <div className="fb-l__keys" role="group" aria-label="Call back which day?">
+    <form className="fb-l__keys" role="group" aria-label="Call back which day?" onKeyDown={(e) => e.key === 'Escape' && close()} onSubmit={(e) => (e.preventDefault(), typed.kind === 'callback' && desk.callBack(typed.day, typed.time))}>
+      <span className="fb-muted">Call back:</span>
       {callbackDayChoices(desk.today, 5).map((d) => (
         <button key={d.date} type="button" className="fb-l__key" onClick={() => desk.callBack(d.date, null)}>
           {d.label}
         </button>
       ))}
-      {desk.line.callbackId && target.kind === 'callback' ? (
-        <button type="button" className="fb-l__key" onClick={() => desk.cbMove(target.day, target.time)}>
+      <input className="fb-field fb-l__cb" aria-label="Day and time to call back" placeholder="mon 4" autoFocus autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
+      {typed.kind === 'callback' ? (
+        <button type="submit" className="fb-l__key">
+          {formatDay(typed.day).split(',')[0]}
+          {typed.time ? ` ${formatTime(typed.time)}` : ''}
+        </button>
+      ) : null}
+      {desk.line.callbackId && typed.kind === 'callback' ? (
+        <button type="button" className="fb-l__key" onClick={() => desk.cbMove(typed.day, typed.time)}>
           Move it, no call made
         </button>
       ) : null}
-      <button type="button" className="fb-l__key fb-l__key--quiet" onClick={() => desk.put({ mode: 'book', time: '' })}>
+      <button type="button" className="fb-l__key fb-l__key--quiet" onClick={close}>
         Cancel
       </button>
-    </div>
+    </form>
   );
 }
 
@@ -257,10 +260,10 @@ function PickKnown({ p, desk }: { p: Known; desk: Desk }) {
   );
 }
 
-/** The team's do-not-call list, and Florida when recording is on. Nothing shows until there is something to say. */
+/** The team's do-not-call list, and Florida when every call is recorded. Nothing shows until there is something to say. */
 export function Warnings({ desk }: { desk: Desk }) {
   const { line, person } = desk;
-  const w = recordingWarning(useSettings().settings.recording.on, { phone: line.phone, address: line.address });
+  const w = recordingWarning(useSettings().settings.recording.auto, { phone: line.phone, address: line.address });
   return (
     <div className="fb-l__warn">
       {person.doNotCall ? null : <TeamDncNote phone={line.phone.trim() || null} />}
@@ -276,21 +279,19 @@ export function Warnings({ desk }: { desk: Desk }) {
 
 // ------------------------------------------------------------------ what to say
 
-/** What to say: the script, and the line for when they push back. That one takes the script's place while it is up. */
-export function Say(props: { desk: Desk; onScripts: () => void; phone?: boolean }) {
-  const r = useRebuttal(props.desk);
-  const on = props.phone || !props.desk.empty || r.ear !== null;
-  if (!on) return <Script {...props} />;
+/** They said: one tap, and the line for it is right under the buttons. */
+export function Pushback({ desk }: { desk: Desk }) {
+  const r = useRebuttal(desk);
   return (
     <div className={`fb-sayarea${r.ear === 'listening' ? ' fb-sayarea--live' : ''}`}>
-      {r.card ? <RebuttalCard r={r} desk={props.desk} /> : <Script {...props} />}
       <RebuttalButtons r={r} />
+      <RebuttalCard r={r} desk={desk} />
     </div>
   );
 }
 
 /** One line to say, and Next. The name of the script opens the rest. */
-function Script({ desk, onScripts, phone = false }: { desk: Desk; onScripts: () => void; phone?: boolean }) {
+export function Script({ desk, onScripts, phone = false }: { desk: Desk; onScripts: () => void; phone?: boolean }) {
   const [open, setOpen] = useState(false);
   const { script, step, say, scripts, autoScriptId } = desk;
   const listId = useId();

@@ -63,7 +63,7 @@ export function RebuttalButtons({ r }: { r: Rebuttal }) {
           {USUAL[k].label}
         </button>
       ))}
-      <button type="button" className="fb-l__link fb-l__link--quiet" aria-expanded={all} onClick={() => setAll((a) => !a)}>
+      <button type="button" className="fb-l__link fb-l__link--quiet" aria-expanded={all} aria-label={all ? 'Fewer answers' : 'More answers'} onClick={() => setAll((a) => !a)}>
         {all ? 'Fewer' : 'More'}
       </button>
       {r.ear ? <span className="fb-muted fb-small fb-reb__ear">{EAR[r.ear]}</span> : null}

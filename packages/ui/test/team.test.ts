@@ -59,7 +59,7 @@ describe('who the agent is', () => {
   });
   it('no texts are counted when they are off', () => {
     expect(textsReady(data, settingsOf([]), NOW)).toBeGreaterThan(0);
-    expect(textsReady(data, { ...DEFAULT_SETTINGS, confirm: { ...DEFAULT_SETTINGS.confirm, on: false } }, NOW)).toBeNull();
+    expect(textsReady(data, { ...DEFAULT_SETTINGS, confirm: { ...DEFAULT_SETTINGS.confirm, on: false, dayOf: false, thanks: false, draft: false } }, NOW)).toBeNull();
   });
 });
 

@@ -1,30 +1,25 @@
-import type { LeadSort } from '@fieldbook/core/people';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { CallLink } from '../calls/CallLink';
 import { Chip } from '../components/Chip';
-import { ShowMoreButton, useShown } from '../components/ShowMore';
 import { Icon } from '../components/icons';
-import { Segments } from '../components/Segments';
-import { type AppData, type CheckinCard, type LeadsView, leadsView } from '../data';
-import { BookPerson, cardMatches, Duplicates, filterLeads, GoingCold, HiddenPeople, SortChips, YearButtons } from '../knocking/LeadsPieces';
+import { type AppData, type CheckinCard, type LeadsView, leadsView, peopleView } from '../data';
+import { BookPerson, cardMatches, Duplicates, HiddenPeople, YearButtons } from '../knocking/LeadsPieces';
+import { type Group, GroupChips, PeopleGroups } from '../knocking/PeopleGroups';
 import { KnockStatus } from '../knocking/Status';
 import { useKnockWork } from '../knocking/work';
 import type { LiveData } from '../live';
-import { useSettings } from '../settings';
 import { PhoneScreen } from './PhoneScreen';
 
-type Show = 'all' | 'clients' | 'year';
-
 export function PhoneLeads({ data, now, live, onOpen, startOn = 'all' }: { data: AppData; now: Date; live: Pick<LiveData, 'apply' | 'update'>; onOpen: (leadId: string) => void; startOn?: 'all' | 'year' }) {
-  const [show, setShow] = useState<Show>(startOn);
+  const [show, setShow] = useState<Group>(startOn);
   const [find, setFind] = useState('');
-  const [sort, setSort] = useState<LeadSort>('name');
   /** Someone being booked from the 1-year list. */
   const [booking, setBooking] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const query = useDeferredValue(find);
   const view = useMemo(() => leadsView(data, now), [data, now]);
+  const people = useMemo(() => peopleView(data, now), [data, now]);
   const work = useKnockWork(data, now, live);
+  const pick = (g: Group) => (setShow(g), setSaid(null), work.clear());
 
   const lead = booking ? data.leads.find((l) => l.id === booking) : undefined;
   if (lead)
@@ -45,23 +40,14 @@ export function PhoneLeads({ data, now, live, onOpen, startOn = 'all' }: { data:
     );
 
   return (
-    <PhoneScreen title="People" sub="Booked, met, signed">
+    <PhoneScreen title="People" sub="By where they stand">
       <label className="fb-leads__find">
         <span className="fb-line__icon" aria-hidden="true">
           <Icon name="leads" />
         </span>
         <input type="search" className="fb-field" aria-label="Find someone" placeholder="Name, street, apartment or phone" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} />
       </label>
-      <Segments
-        label="Show"
-        value={show}
-        onChange={(s) => (setShow(s), setSaid(null), work.clear())}
-        options={[
-          { id: 'all', label: 'All' },
-          { id: 'clients', label: 'Clients' },
-          { id: 'year', label: `1 year (${view.due.length})` },
-        ]}
-      />
+      <GroupChips view={people} value={show} onChange={pick} />
       {said ? (
         <div className="fb-said" role="status">
           {said}
@@ -71,44 +57,13 @@ export function PhoneLeads({ data, now, live, onOpen, startOn = 'all' }: { data:
         <OneYear view={view} query={query} data={data} now={now} work={work} onBook={setBooking} onOpen={onOpen} />
       ) : (
         <>
-          {show === 'all' && !query.trim() ? <GoingCold data={data} now={now} work={work} onBook={setBooking} onOpen={onOpen} /> : null}
-          <SortChips value={sort} onChange={setSort} />
+          <PeopleGroups view={people} group={show} query={query} data={data} now={now} work={work} layout="phone" onGroup={pick} onBook={setBooking} onOpen={onOpen} />
           {show === 'all' && !query.trim() ? <Duplicates data={data} now={now} work={work} /> : null}
-          <People view={view} clientsOnly={show === 'clients'} query={query} sort={sort} onOpen={onOpen} />
           {show === 'all' && !query.trim() ? <HiddenPeople rows={view.hidden} data={data} now={now} work={work} onOpen={onOpen} /> : null}
           <KnockStatus work={work} />
         </>
       )}
     </PhoneScreen>
-  );
-}
-
-function People({ view, clientsOnly, query, sort, onOpen }: { view: LeadsView; clientsOnly: boolean; query: string; sort: LeadSort; onOpen: (leadId: string) => void }) {
-  const { leadColumns } = useSettings().settings.lists;
-  const found = useMemo(() => filterLeads(view.all, query, clientsOnly, sort), [view.all, query, clientsOnly, sort]);
-  const { shown: rows, more, showMore } = useShown(found, `${query}|${clientsOnly}|${sort}`);
-  if (found.length === 0) return <p className="fb-muted">{query.trim() ? 'Nobody matches that.' : clientsOnly ? 'No clients yet.' : 'Nobody yet. People you book, meet or sign show up here.'}</p>;
-  return (
-    <div>
-      {rows.map((p) => (
-        <div className="fb-callrow" key={p.id}>
-        <button type="button" className="fb-line" style={{ minHeight: 62 }} onClick={() => onOpen(p.id)} aria-label={`Open ${p.name}`}>
-          <span className="fb-line__main">
-            <span className="fb-line__name">{p.name}</span>
-            <span className="fb-muted fb-line__sub">
-              {p.doNotCall ? <b className="fb-late">Do not call</b> : null}
-              {p.doNotCall && p.sub && leadColumns.includes('where') ? ' · ' : null}
-              {leadColumns.includes('where') ? p.sub : null}
-              {p.sentBy ? `${p.sub && leadColumns.includes('where') ? ' · ' : ''}from ${p.sentBy}` : null}
-            </span>
-          </span>
-          {leadColumns.includes('status') ? <Chip tone={p.tone}>{p.state}</Chip> : null}
-        </button>
-        {p.phone && !p.doNotCall && !p.lead.do_not_contact ? <CallLink leadId={p.id} name={p.name} phone={p.phone} /> : <span className="fb-who__call" />}
-        </div>
-      ))}
-      <ShowMoreButton more={more} onMore={showMore} what="more people" />
-    </div>
   );
 }
 

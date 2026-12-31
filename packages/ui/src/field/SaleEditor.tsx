@@ -11,6 +11,7 @@ import { type Schedule, slotForAnyTime } from '@fieldbook/core/slots';
 import { useState } from 'react';
 import { Button } from '../components/Button';
 import { useSchedule, useSettings } from '../settings';
+import { DraftDate } from './DraftDate';
 import { type Counts, MessageBox, SaleCounts } from './SalePieces';
 import type { StopWork } from './useStopWork';
 
@@ -42,7 +43,7 @@ export function OttnButton({ on, word, onChange }: { on: boolean; word: string; 
   );
 }
 
-export function SaleEditor({ sale, appointment, templates, work, ctx }: { sale: Sale; appointment: Appointment; templates: readonly MessageTemplate[]; work: StopWork; ctx: () => Ctx }) {
+export function SaleEditor({ sale, appointment, templates, work, ctx, draftReady }: { draftReady: boolean; sale: Sale; appointment: Appointment; templates: readonly MessageTemplate[]; work: StopWork; ctx: () => Ctx }) {
   const { settings } = useSettings();
   const schedule = useSchedule();
   const kind = sale.kind as keyof typeof OUTCOME;
@@ -67,6 +68,7 @@ export function SaleEditor({ sale, appointment, templates, work, ctx }: { sale: 
   return (
     <>
       <SaleCounts counts={now} paper={now.paper} bb={bb} onCounts={put} onPaper={(paper) => put({ paper })} onBb={typeBb} only={kind === 'new' ? undefined : 'bb'} />
+      {kind === 'new' ? <DraftDate value={sale.draft_on} ready={draftReady} onChange={(draftOn) => work.save(null, () => editSale(sale, { draftOn }, ctx()))} /> : null}
       {asks ? <OttnButton on={ottn} word={word} onChange={(on) => (setPick(on), put({}, on))} /> : null}
       <MessageBox
         text={text}

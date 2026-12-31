@@ -43,6 +43,8 @@ export const BLANK_LINE: CallLine = { time: '', name: '', address: '', phone: ''
 
 /** Nothing worth keeping is on it. */
 export const lineEmpty = (l: CallLine): boolean => !l.leadId && LINE_FIELDS.every((f) => !l[f].trim());
+/** A row was picked, but nobody is on it yet. */
+export const nobodyYet = (l: CallLine): boolean => lineEmpty({ ...l, time: '' });
 
 /** Someone he already has, written out on the line. Their own notes stay on their page; this box is for this call. */
 export function lineFor(lead: Pick<Lead, 'id' | 'name' | 'address' | 'phone' | 'sponsor_text' | 'possible'>, extra: Partial<CallLine> = {}): CallLine {
@@ -123,8 +125,9 @@ export function readWhen(text: string, w: WhenInput): When {
   let m: RegExpExecArray | null;
   if (take(/\b(today|tonight)\b/)) day = today;
   else if (take(/\b(tomorrow|tmrw|tmw|tom)\b/)) day = addDays(today, 1);
-  else if ((m = take(/\b(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?\b/))) {
-    day = monthDay(Number(m[1]), Number(m[2]), today);
+  else if ((m = take(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/))) {
+    const exact = m[3] ? `${m[3].padStart(4, '20')}-${pad(Number(m[1]))}-${pad(Number(m[2]))}` : null;
+    day = exact ? (isISODate(exact) ? exact : null) : monthDay(Number(m[1]), Number(m[2]), today);
     if (!day) return { kind: 'part', day: null, say: `${m[0]} isn't a day.` };
   } else if ((m = take(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2})(?:st|nd|rd|th)?\b(?!:)/))) {
     day = monthDay(MONTHS.indexOf(m[1]!) + 1, Number(m[2]), today);
@@ -190,6 +193,11 @@ export function whenText(day: ISODate, slot: { start: HHMM; end: HHMM }, exact?:
   const from = clockFor(Number(say(slot.start).split(':')[0]), Number(slot.start.slice(3)), undefined, weekday(day)) === slot.start;
   return from ? `${d} ${say(slot.start)}-${say(slot.end)}` : `${d} ${formatTime(slot.start)}-${formatTime(slot.end)}`;
 }
+
+/** The same with the whole date, so it means that one day and no other: '1/9/27 5-6'. For what is kept, not what he reads. */
+export const whenOn = (day: ISODate, slot: { start: HHMM; end: HHMM }, exact?: HHMM | null): string => `${Number(day.slice(5, 7))}/${Number(day.slice(8))}/${day.slice(2, 4)} ${timeText(day, slot, exact)}`;
+/** A time the way he writes it in the box, with no day: '5:30', or '5-6' for a slot. */
+export const timeText = (day: ISODate, slot: { start: HHMM; end: HHMM }, exact?: HHMM | null): string => whenText(day, slot, exact).split(' ').slice(1).join(' ');
 
 // ------------------------------------------------------------------ where they land
 
@@ -403,7 +411,7 @@ function editNotes(a: Appointment, lead: Lead, text: string): { lead: { spotIt?:
 export function cellText(a: Appointment, lead: Lead, field: LineField): string {
   switch (field) {
     case 'time':
-      return a.exact_time ? whenText(a.day, { start: a.exact_time, end: a.exact_time }, a.exact_time).split(' ').slice(1).join(' ') : '';
+      return a.exact_time ? timeText(a.day, { start: a.exact_time, end: a.exact_time }, a.exact_time) : '';
     case 'name':
       return lead.name;
     case 'address':

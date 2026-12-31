@@ -8,8 +8,9 @@
  * Contrast for both is measured in test/contrast.test.ts.
  */
 
-/* The light set. .fb-print is the printed day sheet: always black on white, whatever the app is set to. */
+/* The light set. .fb-print is the printed day sheet: always black on white, whatever the app is set to. In Navy the sheet he types on stays paper too. */
 :root,
+:root[data-style='navy'] .fb-live,
 .fb-print {
   /* Colors */
   --fb-paper: #f7f5f0;
@@ -65,7 +66,7 @@
  */
 @media screen {
   /* The sheet he types on is a screen, so it goes dark too. The page that prints, and its preview, stay white. */
-  :root[data-theme='dark'] .fb-live,
+  :root[data-theme='dark']:not([data-style='navy']) .fb-live,
   :root[data-theme='dark'] {
     --fb-paper: #1b1916;
     --fb-surface: #27241f;
@@ -100,7 +101,11 @@
     --fb-sheet-shadow: 0 -6px 24px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
   }
-  :root[data-theme='dark'] .fb-live {
+  :root[data-style='navy'] .fb-live {
+    color: var(--fb-ink);
+    background: var(--fb-surface);
+  }
+  :root[data-theme='dark']:not([data-style='navy']) .fb-live {
     --fb-print-ink: var(--fb-edge);
     color: var(--fb-ink);
     background: var(--fb-surface);
@@ -164,6 +169,70 @@
 :root[data-text='small'] { --fb-text: 0.92; }
 :root[data-text='large'] { --fb-text: 1.12; }
 :root[data-text='larger'] { --fb-text: 1.25; }
+
+/* Settings, Look: the other styles. Before the accents, so his color wins. Paper is the set above. */
+:root:not([data-theme='dark'])[data-style='clean'] {
+  --fb-paper: #f3f4f6;
+  --fb-ink: #14171f;
+  --fb-muted: #565d6b;
+  --fb-blue: #0b66c3;
+  --fb-blue-deep: #084b91;
+  --fb-blue-tint: #e3f0fc;
+  --fb-blue-fill: #0b66c3;
+  --fb-sand: #e8eaee;
+  --fb-rule: #dde0e6;
+  --fb-line: #cdd1d9;
+  --fb-edge: #7f8694;
+  --fb-focus-ring: 0 0 0 3px rgba(11, 102, 195, 0.22);
+}
+:root:not([data-theme='dark'])[data-style='sun'] {
+  --fb-paper: #ffffff;
+  --fb-ink: #000000;
+  --fb-muted: #333333;
+  --fb-blue: #0033a8;
+  --fb-blue-deep: #00247a;
+  --fb-blue-tint: #dce6ff;
+  --fb-blue-fill: #0033a8;
+  --fb-red: #a31200;
+  --fb-red-deep: #7a0d00;
+  --fb-red-tint: #ffe3de;
+  --fb-booked-green: #005c2b;
+  --fb-green-deep: #00451f;
+  --fb-green-tint: #d9f2e3;
+  --fb-green-line: #4f9a6d;
+  --fb-green-fill: #005c2b;
+  --fb-amber: #8a5c00;
+  --fb-amber-ink: #523600;
+  --fb-sand: #ededed;
+  --fb-rule: #9a9a9a;
+  --fb-line: #7a7a7a;
+  --fb-edge: #000000;
+  --fb-focus-ring: 0 0 0 3px rgba(0, 51, 168, 0.35);
+}
+@media screen {
+  :root[data-theme='dark'][data-style='navy'] {
+    --fb-paper: #111a2e;
+    --fb-surface: #1a2540;
+    --fb-ink: #eef2fb;
+    --fb-muted: #a9b4cc;
+    --fb-blue: #9db9ff;
+    --fb-blue-deep: #bfd1ff;
+    --fb-blue-tint: #263660;
+    --fb-blue-fill: #4467d8;
+    --fb-red: #ff9c8e;
+    --fb-red-deep: #ffb4a8;
+    --fb-red-tint: #47262b;
+    --fb-booked-green: #82d3a0;
+    --fb-green-deep: #9fe0b7;
+    --fb-green-tint: #1c3d35;
+    --fb-green-line: #35614f;
+    --fb-sand: #25324f;
+    --fb-rule: #2d3a59;
+    --fb-line: #3b4a6e;
+    --fb-edge: #7f8dae;
+    --fb-map-land: #1b2338;
+  }
+}
 
 :root:not([data-theme='dark'])[data-accent='teal'] {
   --fb-blue: #0b6a6a;

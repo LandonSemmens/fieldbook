@@ -21,7 +21,6 @@ it.each([true, false])('people on the sheet: %s', async (people) => {
   render(<PhoneApp initial={people ? seed : { ...seed, appointments: [], route_stops: [] }} fixedNow={new Date(`${DAY}T14:20:00`)} />);
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Calls' }));
-  await user.click(screen.getByRole('button', { name: 'The sheet' }));
   await user.click(screen.getByRole('button', { name: /Print or share/ }));
   expect(window.print).not.toHaveBeenCalled();
   expect(given).toHaveLength(1);

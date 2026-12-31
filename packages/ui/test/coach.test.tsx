@@ -86,12 +86,12 @@ describe('Calls on the PC', () => {
   it('has the next person to dial, and moves on once he is marked', async () => {
     render(<DesktopApp initial={initial} fixedNow={now} />);
     await tap('Calls');
-    const card = () => region('Next call');
-    const first = card().textContent!;
-    await user.click(within(card()).getByRole('link', { name: /^Call / }));
-    expect(screen.queryByRole('region', { name: 'Next call' })).toBeNull(); // on the line now
+    const next = () => screen.getByRole('button', { name: /^Next: / });
+    const first = next().textContent!;
+    await user.click(next());
+    expect(screen.queryByRole('button', { name: /^Next: / })).toBeNull(); // on the line now
     await user.keyboard('1');
-    await waitFor(() => expect(card().textContent).not.toBe(first));
+    await waitFor(() => expect(next().textContent).not.toBe(first));
   });
 });
 
@@ -125,7 +125,7 @@ describe('the phone', () => {
     render(<PhoneApp initial={cold} fixedNow={now} />);
     await tap('People');
     const row = () => screen.queryByRole('region', { name: 'Going cold' })?.querySelector('[aria-label="Open Tasha Reed"]')?.closest('.fb-cold__row') as HTMLElement | null;
-    expect(row()?.textContent).toContain('Met Sun, Dec 20');
+    expect(row()?.textContent).toContain('Met Dec 20, nothing set');
     await user.click(within(row()!).getByRole('button', { name: 'Call tomorrow' }));
     expect(row() ?? null).toBeNull();
   });

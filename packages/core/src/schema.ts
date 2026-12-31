@@ -65,6 +65,10 @@ export const CHANGE_ASSISTANTS = ['claude', 'gemini', 'chatgpt', 'claude_code', 
 export const AI_CHANGE_KINDS = ['change', 'nothing'] as const;
 /** transcribing: Call Review is still working on the words. recording: the PC is recording it right now. */
 export const CALL_REVIEW_STATUSES = ['recording', 'transcribing', 'ready', 'needs_transcript'] as const;
+/** The texts he sends: the day before a visit, the day of, the night he closed someone, and around the first draft (texts.ts). */
+export const TEXT_KINDS = ['day_before', 'day_of', 'thanks', 'draft_soon', 'draft_day'] as const;
+/** What a reminder asks for: move it, say yes, or nothing. */
+export const TEXT_STYLES = ['reschedule', 'confirm', 'remind'] as const;
 export const PLANNERS = ['rough', 'ors'] as const;
 export const STOP_STATUSES = ['planned', 'done', 'skipped'] as const;
 
@@ -336,6 +340,8 @@ export const sales = sqliteTable('sales', {
   /** The group message as he left it. Copied by him, never sent by the app. */
   message: text('message'),
   virtual: flag('virtual'),
+  /** The day their first payment comes out. He types it on Closed, or later on their page. Empty: no first draft texts. */
+  draft_on: text('draft_on'),
   /** An AI change that was undone. Hidden everywhere, never deleted (ai-changes.ts visible()). */
   hidden_at: text('hidden_at'),
 });
@@ -460,6 +466,34 @@ export const call_reviews = sqliteTable('call_reviews', {
   edited: flag('edited'),
 });
 
+/**
+ * What he did with one text: changed its kind, took it off, opened it, or approved it for his phone to send.
+ * There is no row until he does something. Its id is worked out from what it is about (texts.ts), so two devices
+ * always mean the same one. The words are kept only once it is approved.
+ */
+export const texts = sqliteTable('texts', {
+  ...owned(),
+  kind: text('kind', { enum: TEXT_KINDS }).notNull(),
+  lead_id: text('lead_id').notNull(),
+  /** The booking or the sale it is about. */
+  about_id: text('about_id').notNull(),
+  /** The booking's day and time, or the draft date, when the text was made. If that has changed, it isn't sent. */
+  stamp: text('stamp').notNull(),
+  style: text('style', { enum: TEXT_STYLES }),
+  phone: text('phone'),
+  body: text('body'),
+  /** Not sent after this. */
+  expires_at: text('expires_at'),
+  approved_at: text('approved_at'),
+  /** His iPhone Shortcut picked it up. Never handed out twice. */
+  handed_at: text('handed_at'),
+  /** The Shortcut said it went out. */
+  sent_at: text('sent_at'),
+  /** He opened it in Messages himself. Fieldbook can't see whether he pressed send. */
+  opened_at: text('opened_at'),
+  off_at: text('off_at'),
+});
+
 /** Every table PowerSync keeps on the device, by table name. */
 export const syncedTables = {
   leads,
@@ -483,6 +517,7 @@ export const syncedTables = {
   ai_apps,
   profiles,
   call_reviews,
+  texts,
 };
 
 export type Lead = typeof leads.$inferSelect;
@@ -520,6 +555,10 @@ export type AiApp = typeof ai_apps.$inferSelect;
 export type Profile = typeof profiles.$inferSelect;
 export type CallReview = typeof call_reviews.$inferSelect;
 export type NewCallReview = typeof call_reviews.$inferInsert;
+export type TextRow = typeof texts.$inferSelect;
+export type NewTextRow = typeof texts.$inferInsert;
+export type TextKind = (typeof TEXT_KINDS)[number];
+export type TextStyle = (typeof TEXT_STYLES)[number];
 export type CallReviewStatus = (typeof CALL_REVIEW_STATUSES)[number];
 export type Role = (typeof ROLES)[number];
 export type Assistant = (typeof ASSISTANTS)[number];

@@ -6,6 +6,7 @@ import type { AppData } from '../data';
 import { nightlyBackup } from '../device';
 import { useSettings } from '../settings';
 import { TeamProvider, useTeam } from './context';
+import { useTextRows, useTextsKeeper } from '../texts/marks';
 import { type PageProps, textsReady } from './pages';
 import './team.css';
 
@@ -26,6 +27,7 @@ function Gate({ children, ...p }: PageProps & { children: ReactNode }) {
   const { live, device } = p;
   const place = device.backups;
   // Made-up people are never written to his disk by themselves.
+  useTextsKeeper(api, p.data, live);
   const nightly = place !== null && api !== null && !api.demo;
   useEffect(() => {
     if (!nightly) return;
@@ -53,10 +55,11 @@ function Gate({ children, ...p }: PageProps & { children: ReactNode }) {
   return children;
 }
 
-/** From 4 pm, while there are texts to send for tomorrow. */
-export function TextsLine({ data, now, onOpen }: { data: AppData; now: Date; onOpen: () => void }) {
+/** While there are texts to send: this morning's, and from 4 pm the thank yous and tomorrow's. */
+export function TextsLine({ data: all, now, onOpen }: { data: AppData; now: Date; onOpen: () => void }) {
   const { settings } = useSettings();
-  const ready = now.getHours() >= 16 ? textsReady(data, settings, now) : null;
+  const data = useTextRows(all);
+  const ready = textsReady(data, settings, now);
   if (!ready) return null;
   return (
     <button type="button" className="fb-line" onClick={onOpen}>
@@ -65,9 +68,9 @@ export function TextsLine({ data, now, onOpen }: { data: AppData; now: Date; onO
       </span>
       <span className="fb-line__main">
         <span className="fb-line__name">
-          {ready} {ready === 1 ? 'text' : 'texts'} ready for tomorrow
+          {ready} {ready === 1 ? 'text' : 'texts'} ready to send
         </span>
-        <span className="fb-muted fb-line__sub">Confirm the visits before the day starts</span>
+        <span className="fb-muted fb-line__sub">{now.getHours() >= 16 ? 'Thank yous and tomorrow’s visits' : 'Today’s visits and first drafts'}</span>
       </span>
       <span className="fb-muted" style={{ display: 'flex' }}>
         <Icon name="chevron" />

@@ -13,9 +13,9 @@ import { DesktopApp } from '../src/screens/DesktopApp';
 const DAY = '2026-12-24';
 const now = new Date(`${DAY}T16:30:00`);
 const seed = buildSeed(DAY) as unknown as AppData;
-const withRecording = (start: 'call' | 'hand' = 'call'): AppData => ({
+const withRecording = (): AppData => ({
   ...seed,
-  settings: saveGroup(seed.settings, 'recording', { ...DEFAULT_SETTINGS.recording, on: true, chosen: true, start }, { ownerId: seed.ownerId, now, newId: () => crypto.randomUUID() }).rows,
+  settings: saveGroup(seed.settings, 'recording', { ...DEFAULT_SETTINGS.recording, auto: true }, { ownerId: seed.ownerId, now, newId: () => crypto.randomUUID() }).rows,
 });
 
 beforeEach(() => {

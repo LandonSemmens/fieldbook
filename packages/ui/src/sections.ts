@@ -1,5 +1,5 @@
 import { openOn } from '@fieldbook/core/open-on';
-import { type MenuSettings, OPENS_BY_TIME } from '@fieldbook/core/settings';
+import { type MenuSettings, OPENS_BY_TIME, type Settings } from '@fieldbook/core/settings';
 import type { IconName } from './components/icons';
 
 /** Every section of the PC. Six are in the left menu to begin with; the rest are in More, and he can change that. */
@@ -28,6 +28,9 @@ export const PHONE_TABS = [
 export type DesktopSection = (typeof DESKTOP_SECTIONS)[number]['id'];
 export type PhoneTab = (typeof PHONE_TABS)[number]['id'];
 
+/** The GroupMe page is off to begin with: the message is copied right after a visit (Settings, GroupMe messages). */
+export const allSections = ({ messages }: Pick<Settings, 'messages'>): readonly (typeof DESKTOP_SECTIONS)[number][] => DESKTOP_SECTIONS.filter((s) => s.id !== 'groupme' || messages.page);
+
 const MORE = PHONE_TABS.find((t) => t.id === 'more')!;
 
 /** The phone's tabs as he set them: his order, hidden ones left out, More always last (Settings is in it). */
@@ -37,8 +40,9 @@ export function phoneTabs(menus: MenuSettings): readonly (typeof PHONE_TABS)[num
 }
 
 /** The PC's menu as he set it. What he leaves out is a row on More. */
-export function desktopSections(menus: MenuSettings): readonly (typeof DESKTOP_SECTIONS)[number][] {
-  return menus.desktopOrder.filter((id) => !menus.desktopHidden.includes(id)).flatMap((id) => DESKTOP_SECTIONS.find((s) => s.id === id) ?? []);
+export function desktopSections({ menus, messages }: Pick<Settings, 'menus' | 'messages'>): readonly (typeof DESKTOP_SECTIONS)[number][] {
+  const all = allSections({ messages });
+  return menus.desktopOrder.filter((id) => !menus.desktopHidden.includes(id)).flatMap((id) => all.find((s) => s.id === id) ?? []);
 }
 
 /** Where the app opens: the page he chose, or the one for right now. */

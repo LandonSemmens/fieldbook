@@ -23,17 +23,19 @@ import {
   lineEmpty,
   lineFor,
   liveSheet,
+  nobodyYet,
   offerTimes,
   openTimes,
   penPhone,
   peopleOn,
   shownDays,
   takeOff,
-  whenText,
+  timeText,
+  whenOn,
 } from '@fieldbook/core/call-line';
 import { calledBefore, type CalledBefore, hasHistory } from '@fieldbook/core/called-before';
 import { finishCallback, moveCallback, nearHints } from '@fieldbook/core/calls';
-import { fillConfirm, smsLink } from '@fieldbook/core/confirm';
+import { fillText, smsLink } from '@fieldbook/core/confirm';
 import { addDays, dayShort, formatDay, formatTime, type HHMM, type ISODate, toISODate, toMinutes } from '@fieldbook/core/dates';
 import { normalizePhone } from '@fieldbook/core/duplicates';
 import { penTime, type SheetLine } from '@fieldbook/core/printsheet';
@@ -73,7 +75,7 @@ function textFor(data: AppData, a: Pick<Appointment, 'lead_id' | 'day'> & Partia
   const phone = normalizePhone(lead?.phone ?? '');
   if (!lead || !phone || !confirm.on || lead.do_not_call || lead.do_not_contact) return {};
   const time = a.exact_time ?? a.slot;
-  return { link: { label, href: smsLink(phone, fillConfirm(confirm.body, { name: lead.name, me: myName(data), day: a.day, time: time ? formatTime(time) : null, address: a.address ?? lead.address ?? null, virtual: a.kind === 'virtual' })) } };
+  return { link: { label, href: smsLink(phone, fillText(confirm.words.confirm, { name: lead.name, me: myName(data), day: a.day, relative: formatDay(a.day), time: time ? formatTime(time) : null, address: a.address ?? lead.address ?? null, virtual: a.kind === 'virtual' })) } };
 }
 
 /**
@@ -112,9 +114,12 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
   at.current = { data, now, today, days, active, schedule, update };
   const where = useCallback(() => ({ now: at.current.now, shown: at.current.days, active: at.current.active, schedule: at.current.schedule }), []);
 
-  const target: Aim = useMemo(() => aim(line, data.appointments, { now, shown: days, active, schedule }), [line, data.appointments, now, days, active, schedule]);
-  const to: Landing | null = target.kind === 'land' ? target : null;
+  /** Where Enter would put them. Asking for a callback day doesn't move them. */
+  const target: Aim = useMemo(() => aim({ ...line, mode: 'book' }, data.appointments, { now, shown: days, active, schedule }), [line, data.appointments, now, days, active, schedule]);
+  const kept = state.row && state.row.day >= today && line.time.trim() ? state.row : null;
+  const to: Landing | null = target.kind === 'land' ? target : kept;
   const empty = lineEmpty(line);
+  const nobody = nobodyYet(line);
 
   const { name, phone, address, sponsor, leadId } = line;
   const person = useMemo(() => personOf(data, leadId, { name, phone, address, sponsor }), [data, leadId, name, phone, address, sponsor]);
@@ -131,7 +136,7 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
     (patch: Partial<CallLine>) => {
       const line = { ...store.get().line, ...patch };
       // The clock on a call starts with the first thing he puts on the line.
-      line.startedAt = lineEmpty(line) ? null : (line.startedAt ?? Date.now());
+      line.startedAt = nobodyYet(line) ? null : (line.startedAt ?? Date.now());
       store.set({ line, problem: null });
     },
     [store],
@@ -153,26 +158,47 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
       const patch: Partial<CallLine> = { [field]: value };
       if (field === 'phone' && !was.leadId) Object.assign(patch, whoHas(value, was, at.current.data));
       put(patch);
-      if (field !== 'time' && field !== 'notes') return;
-      const a = aim(store.get().line, at.current.data.appointments, where());
+      if (field !== 'notes') return;
+      const a = aim({ ...store.get().line, mode: 'book' }, at.current.data.appointments, where());
       if ((a.kind === 'land' || a.kind === 'say') && a.day) showDay(a.day);
     },
     [store, put, where, showDay],
   );
 
+  /** The Time box, letter by letter. Nothing moves until he leaves it. */
+  const typeTime = useCallback((typing: string) => store.set({ typing, problem: null }), [store]);
+  /** He left the Time box: they go to the time he typed. Nothing in it is the whole slot. */
+  const keepTime = useCallback(() => {
+    const { typing, row } = store.get();
+    if (typing === null) return;
+    const { data, schedule, active } = at.current;
+    const slotOf = (l: Landing) => slotOfBooking(l.day, l.slot, schedule);
+    const time = typing.trim() || (row ? whenOn(row.day, slotOf(row)) : '');
+    const a = aim({ ...store.get().line, time, mode: 'book' }, data.appointments, { ...where(), active: row?.day ?? active });
+    store.set({ typing: null });
+    if (a.kind !== 'land') return put({ time });
+    // Kept with its date: another day in front must not move them.
+    put({ time: whenOn(a.day, slotOf(a), a.exact) });
+    store.set({ row: a });
+    showDay(a.day);
+  }, [store, put, where, showDay]);
+
   // ---- who is on the line
+  /** Set below: it needs what saves a line. */
+  const settle = useRef<() => boolean>(() => true);
   /** Puts someone on the line. What was on it can be put back. */
   const load = useCallback(
-    (line: CallLine, open = false) => {
+    (line: CallLine) => {
       const was = store.get().line;
       const had = was.leadId ? at.current.data.leads.find((l) => l.id === was.leadId) : undefined;
       const base = had ? lineFor(had) : BLANK_LINE;
-      const typed = LINE_FIELDS.some((f) => was[f].trim() !== base[f].trim());
-      const back = () => store.set({ line: was, notice: null, problem: null, open: true });
+      const typed = !nobodyYet(was) && LINE_FIELDS.some((f) => f !== 'time' && was[f].trim() !== base[f].trim());
+      const back = () => store.set({ line: was, notice: null, problem: null });
       store.set({
-        line: lineEmpty(line) ? line : { ...line, startedAt: Date.now() },
+        line: nobodyYet(line) ? line : { ...line, startedAt: Date.now() },
         problem: null,
-        open,
+        typing: null,
+        ...(line.time.trim() ? {} : { row: null }),
         ...(typed ? { notice: { text: `${was.name.trim() || was.phone.trim() || 'What you typed'} is set aside.`, undoLabel: 'Put it back', undo: back } } : {}),
       });
     },
@@ -180,20 +206,22 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
   );
   const startLead = useCallback(
     (id: string, extra: Partial<CallLine> = {}) => {
+      const { line } = store.get();
+      // Picked from a list, not who the number belongs to: whoever is written on a row is done, and a row he picked first is for this one.
+      if (extra.time === undefined && line.leadId !== id && !settle.current()) return;
       const lead = at.current.data.leads.find((l) => l.id === id);
-      if (lead) load(lineFor(lead, extra), true);
+      if (lead) load(lineFor(lead, { ...(nobodyYet(line) ? { time: line.time } : {}), ...extra }));
     },
-    [load],
+    [store, load],
   );
   const startCallback = useCallback((row: Pick<CallRow, 'id' | 'leadId'>) => startLead(row.leadId, { callbackId: row.id }), [startLead]);
-  const startNew = useCallback((extra: Partial<CallLine> = {}) => load({ ...BLANK_LINE, ...extra }, true), [load]);
   const clear = useCallback(() => load(BLANK_LINE), [load]);
   /** The app filled in someone he already has, and it isn't them. The number stays, and this call starts fresh. */
   const notThem = useCallback(() => {
     const { line } = store.get();
     const number = normalizePhone(line.phone);
     if (!number) return;
-    const back = () => store.set({ line, notice: null, problem: null, open: true });
+    const back = () => store.set({ line, notice: null, problem: null });
     const forGood = () => {
       const { update, now } = at.current;
       const { released } = settingsOf(at.current.data.settings).history;
@@ -204,7 +232,6 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
     store.set({
       line: { ...BLANK_LINE, phone: line.phone, time: line.time, notes: line.notes, fresh: number, startedAt: line.startedAt },
       problem: null,
-      open: true,
       notice: { text: 'Someone new on this number.', undo: back, more: { label: 'Every time from now on', run: forGood } },
     });
   }, [store]);
@@ -221,9 +248,9 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
         at.current.data = revertChanges(at.current.data, changes, was);
         update((d) => revertChanges(d, changes, was));
         // What he typed comes back with it, unless he is already on the next one.
-        store.set({ notice: null, problem: null, ...(back && lineEmpty(store.get().line) ? { line: back, open: true } : {}) });
+        store.set({ notice: null, problem: null, ...(back && lineEmpty(store.get().line) ? { line: back } : {}) });
       };
-      store.set({ problem: null, moving: null, notice: { ...notice, undo }, ...(back ? { line: BLANK_LINE, open: false } : {}) });
+      store.set({ problem: null, moving: null, notice: { ...notice, undo }, ...(back ? { line: BLANK_LINE, row: null, typing: null } : {}) });
     },
     [store],
   );
@@ -276,28 +303,49 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
 
   /** Enter: they go where the Time box says. */
   const enter = useCallback((): boolean => {
+    keepTime();
     const { line } = store.get();
-    if (lineEmpty(line)) return false;
+    // The slot he picked is not a day to call back: that has its own box.
+    if (nobodyYet(line) || line.mode === 'callback') return false;
     const a = aim(line, at.current.data.appointments, where());
     if (a.kind === 'land') return finish({ kind: 'book', to: a });
     if (a.kind === 'callback') return finish({ kind: 'callback', day: a.day, time: a.time });
     if (a.kind === 'now') return finish({ kind: 'now' });
-    store.set({ problem: a.kind === 'say' ? a.say : 'What time? Type it like fri 5:30.' });
+    store.set({ problem: a.kind === 'say' ? a.say : 'What time? Pick a time on the sheet.' });
     return false;
-  }, [store, where, finish]);
+  }, [store, where, finish, keepTime]);
 
-  const bookAt = useCallback((to: Landing) => finish({ kind: 'book', to }), [finish]);
+  /**
+   * He is going to another row, or on to somebody else. Like on paper, what he
+   * wrote stays: they go on the sheet now. False when it can't be saved, and
+   * then he stays where he is and reads why.
+   */
+  settle.current = () => {
+    keepTime();
+    const { line, row } = store.get();
+    if (nobodyYet(line)) {
+      if (row || line.time) store.set({ line: BLANK_LINE, row: null, problem: null });
+      return true;
+    }
+    return line.name.trim() && line.time.trim() ? enter() : true;
+  };
+  const leaveRow = useCallback(() => settle.current(), []);
+
   const callBack = useCallback((day: ISODate, time: HHMM | null) => finish({ kind: 'callback', day, time }), [finish]);
 
-  /** Keys 1 to 5. Callback turns the Time box into the day to call, unless he already typed one. */
+  /** What he typed for a callback: "mon 4", or a day alone. */
+  const readCallback = useCallback((text: string): Aim => aim({ ...BLANK_LINE, time: text, mode: 'callback' }, at.current.data.appointments, where()), [where]);
+  /** Keys 1 to 5. Call back asks which day, unless he already wrote one ("cb mon 4"). The time of the row he is on is not one. */
   const outcome = useCallback(
     (key: OutcomeKey): boolean => {
       const { line } = store.get();
-      if (lineEmpty(line)) return false;
+      if (nobodyYet(line)) return false;
       if (key.outcome !== 'callback') return finish({ kind: 'outcome', outcome: key.outcome }, key);
-      const typed = aim({ ...line, mode: 'callback' }, at.current.data.appointments, where());
+      const wrote = (store.get().typing ?? line.time).trim();
+      const typed = aim({ ...line, time: /^(cb|c\/b|call ?back)\b/i.test(wrote) ? wrote : '', mode: 'book' }, at.current.data.appointments, where());
+      if (typed.kind === 'callback') put({ time: '' });
       if (typed.kind === 'callback') return finish({ kind: 'callback', day: typed.day, time: typed.time });
-      put({ mode: 'callback', time: '' });
+      put({ mode: 'callback' });
       return false;
     },
     [store, finish, put, where],
@@ -323,18 +371,29 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
   );
 
   // ---- the sheet
-  /** A blank row was tapped. With a name on the line they go there; without one the line waits for it. True when it saved. */
-  const tapRow = useCallback(
+  const startRow = useCallback(
     (day: ISODate, slot: HHMM): boolean => {
-      const { line } = store.get();
-      const a = aim(line, at.current.data.appointments, where());
-      const same = a.kind === 'land' && a.day === day && a.slot === slot;
-      put({ mode: 'book', ...(same ? {} : { time: whenText(day, slotOfBooking(day, slot, at.current.schedule)) }) });
+      const { data, schedule } = at.current;
+      const seat = firstOpenSeat(day, slot, data.appointments, schedule);
+      if (seat === null) return store.set({ problem: 'That time is full. Pick another.' }), false;
+      put({ mode: 'book', time: whenOn(day, slotOfBooking(day, slot, schedule)) });
+      store.set({ row: { day, slot, seat, exact: null }, moving: null });
       showDay(day);
-      return line.name.trim() ? enter() : false;
+      return true;
     },
-    [store, put, where, showDay, enter],
+    [store, put, showDay],
   );
+  /** The first open row of the day in front, or of the next day with one. */
+  const startFirst = useCallback((): boolean => {
+    const { data, now, active, days, schedule } = at.current;
+    for (const day of [active, ...days]) {
+      const [first] = openTimes(day, data.appointments, new Map(), now, schedule);
+      if (first) return startRow(day, first.slot);
+    }
+    return false;
+  }, [startRow]);
+  /** A blank row was picked: he writes there now. Someone from the call list goes on it. False when the row he was on can't be saved yet. */
+  const pickRow = useCallback((day: ISODate, slot: HHMM): boolean => settle.current() && startRow(day, slot), [startRow]);
   /** Fixes one box. Gives back what is wrong, or null. */
   const fix = useCallback(
     (appointmentId: string, field: LineField, text: string): string | null => {
@@ -433,11 +492,15 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
   const chooseScript = useCallback((id: string | null) => put({ scriptId: id, step: 0 }), [put]);
   const setStep = useCallback((n: number) => put({ step: n }), [put]);
 
+  /** What the Time box says: the exact time, or his own words while they aren't one. */
+  const time = state.typing ?? (to?.exact && target.kind === 'land' ? timeText(to.day, { start: to.exact, end: to.exact }, to.exact) : target.kind === 'land' ? '' : line.time);
+
   return {
     line,
+    time,
     empty,
-    /** The phone's call screen is up: something is on the line, or he started a blank one. */
-    active: !empty || state.open,
+    /** Nobody to end a call with: nothing is written, or only a row was picked. */
+    nobody,
     notice,
     problem,
     person,
@@ -456,20 +519,23 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
     sheetOf,
     showDay,
     set,
+    typeTime,
+    keepTime,
     put,
     tidyPhone,
     startCallback,
     startLead,
-    startNew,
     clear,
     notThem,
     enter,
-    bookAt,
     callBack,
     outcome,
     cbDone,
     cbMove,
-    tapRow,
+    pickRow,
+    startFirst,
+    leaveRow,
+    readCallback,
     fix,
     off,
     moving,

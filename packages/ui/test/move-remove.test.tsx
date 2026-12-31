@@ -31,18 +31,21 @@ const text = () => document.body.textContent!;
 const buttons = (name: RegExp) => screen.queryAllByRole('button', { name });
 const tap = (name: string | RegExp, i = 0) => user.click(screen.getAllByRole('button', { name })[i]!);
 const nameOf = (b: HTMLElement) => b.getAttribute('aria-label')!.replace(/^(Move|Remove) /, '').replace(/ from the sheet$/, '');
+/** On the phone, Move and Remove are inside the row: one tap opens it. */
+const openRow = (kind: 'pc' | 'phone', who = '') => (kind === 'phone' ? tap(new RegExp(`${who}: fix or open$`)) : undefined);
+const rows = () => buttons(/: fix or open$/).length;
 
 async function sheet(kind: 'pc' | 'phone') {
   render(kind === 'pc' ? <DesktopApp initial={initial} fixedNow={now} /> : <PhoneApp initial={initial} fixedNow={now} />);
   await user.click(screen.getByRole('button', { name: 'Calls' }));
-  if (kind === 'phone') await tap('The sheet');
 }
 
 describe.each(['pc', 'phone'] as const)('the sheet: %s', (kind) => {
-  it('Remove takes them off in one tap, and Undo puts them back', async () => {
+  it('Remove takes them off, and Undo puts them back', async () => {
     await sheet(kind);
+    await openRow(kind);
     const who = nameOf(buttons(/^Remove .* from the sheet$/)[0]!);
-    const same = () => buttons(new RegExp(`^Remove ${who} from the sheet$`)).length;
+    const same = () => (kind === 'phone' ? rows() : buttons(new RegExp(`^Remove ${who} from the sheet$`)).length);
     const was = same();
     await tap(`Remove ${who} from the sheet`);
     expect(same()).toBe(was - 1);
@@ -50,8 +53,9 @@ describe.each(['pc', 'phone'] as const)('the sheet: %s', (kind) => {
     await tap(/^Undo/);
     expect(same()).toBe(was);
   });
-  it('Move, then a time: two taps. Undo puts them back', async () => {
+  it('Move, then a time. Undo puts them back', async () => {
     await sheet(kind);
+    await openRow(kind);
     const who = nameOf(buttons(/^Move [A-Z]/)[0]!);
     await tap(`Move ${who}`);
     expect(text()).toMatch(new RegExp(`Moving ${who.split(' ')[0]}`));
@@ -60,10 +64,12 @@ describe.each(['pc', 'phone'] as const)('the sheet: %s', (kind) => {
     expect(buttons(/^Move to /)).toHaveLength(0);
     await tap(/^Undo/);
     expect(text()).not.toMatch(/ moved to /);
+    await openRow(kind, who);
     expect(buttons(new RegExp(`^Move ${who}$`)).length).toBeGreaterThan(0);
   });
   it('Cancel lets go of them', async () => {
     await sheet(kind);
+    await openRow(kind);
     await tap(/^Move [A-Z]/);
     await tap('Cancel');
     expect(buttons(/^Move to /)).toHaveLength(0);
@@ -73,10 +79,10 @@ describe.each(['pc', 'phone'] as const)('the sheet: %s', (kind) => {
 
 it('the PC: someone typed but not saved can be added or cleared from their row', async () => {
   await sheet('pc');
-  await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Rosa Whitmore');
+  await user.keyboard('Rosa Whitmore');
   await user.type(screen.getByRole('textbox', { name: 'Time' }), '5:30');
   await tap('Clear Rosa Whitmore, not saved yet');
-  expect((screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement).value).toBe('');
+  expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
   await tap('Put it back');
   await tap('Add Rosa Whitmore');
   expect(text()).toMatch(/Rosa is on .*sheet/);
@@ -101,11 +107,11 @@ it('booking someone who is already on a sheet moves them, unless he keeps both',
   const who = nameOf(buttons(/^Remove .* from the sheet$/)[0]!);
   const on = () => buttons(new RegExp(`^Remove ${who} from the sheet$`)).length;
   expect(on()).toBe(1);
-  await user.type(screen.getByRole('textbox', { name: 'Name' }), who);
+  await user.keyboard(who);
   const suggested = within(document.querySelector<HTMLElement>('.fb-l')!).getByRole('button', { name: who });
   await user.click(suggested);
   expect(text()).toMatch(/Booked /);
-  await user.type(screen.getByRole('textbox', { name: 'Time' }), '7{Enter}');
+  await user.type(screen.getByRole('textbox', { name: 'Time' }), 'fri 7{Enter}');
   expect(text()).toMatch(/instead of/);
   expect(on()).toBe(1);
   await tap('Keep both times');

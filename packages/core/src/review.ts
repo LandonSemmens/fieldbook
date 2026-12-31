@@ -682,18 +682,14 @@ export function withRow(rows: readonly CallReview[], row: CallReview): CallRevie
 
 // ------------------------------------------------------------------ when a recording may start
 
-export type RecordPlan = { do: 'nothing' } | { do: 'start' } | { do: 'ask'; warning: RecordingWarning | null };
+export type RecordPlan = { do: 'nothing' } | { do: 'start' } | { do: 'ask'; warning: RecordingWarning };
 
-/**
- * What to do about recording once he has tapped a number. Never records while his setting is off. In a Florida-looking
- * case it asks first (everyone on the call has to agree). When he has chosen to start by hand it asks, never assumes.
- */
-export function planRecording(
-  setting: { on: boolean; start: 'call' | 'hand' },
-  who: { phone?: string | null; address?: string | null; do_not_call?: number | boolean | null } | null | undefined,
-): RecordPlan {
-  if (!setting.on || !who || who.do_not_call) return { do: 'nothing' };
-  const warning = recordingWarning(true, who);
-  if (warning || setting.start === 'hand') return { do: 'ask', warning };
-  return { do: 'start' };
+type Callee = { phone?: string | null; address?: string | null; do_not_call?: number | boolean | null };
+
+/** He pressed Record. In a Florida-looking case it asks first: everyone on the call has to agree. */
+export function pressRecord(who: Callee | null | undefined): Exclude<RecordPlan, { do: 'nothing' }> {
+  const warning = recordingWarning(true, who ?? {});
+  return warning ? { do: 'ask', warning } : { do: 'start' };
 }
+/** He tapped a number. Nothing is recorded because of that, unless he has turned on recording every call. */
+export const planRecording = (auto: boolean, who: Callee | null | undefined): RecordPlan => (!auto || !who || who.do_not_call ? { do: 'nothing' } : pressRecord(who));

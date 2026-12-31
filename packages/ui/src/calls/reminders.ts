@@ -7,10 +7,12 @@
  */
 import { briefingPlan } from '@fieldbook/core/briefing';
 import { type ReminderDevice, reminderPlan, syncReminders } from '@fieldbook/core/reminders';
+import { textsPlan } from '@fieldbook/core/texts';
 import { reminderOptions, settingsOf } from '@fieldbook/core/settings';
 import { useEffect, useMemo } from 'react';
 import type { AppData } from '../data';
 import { useLock } from '../lock';
+import { useTextRows } from '../texts/marks';
 
 /**
  * Timers and Notification, for a browser or the Windows app. They only fire while
@@ -62,13 +64,15 @@ export function useVirtualReminders(data: AppData, now: Date, device: ReminderDe
   const leadsById = useMemo(() => new Map(data.leads.map((l) => [l.id, l])), [data.leads]);
   const settings = settingsOf(data.settings);
   const hideNames = useLock().lock !== null;
+  const texts = useTextRows(data);
   const plan = useMemo(
     () => [
       ...reminderPlan(data.appointments, leadsById, now, undefined, { ...reminderOptions(settings, data.callbacks), hideNames }),
       // Counts only, so it is the same with a PIN on.
       ...briefingPlan(data.appointments, data.callbacks, data.leads, now, { on: settings.reminders.briefing, at: settings.reminders.briefingAt, checkinDays: settings.reminders.checkinDays }),
+      ...textsPlan(texts, settings.confirm, now),
     ],
-    [data.appointments, data.callbacks, data.leads, leadsById, now, settings, hideNames],
+    [data.appointments, data.callbacks, data.leads, leadsById, now, settings, hideNames, texts],
   );
   // Only the keys matter: the clock ticking does not change what should be waiting.
   const keys = plan.map((p) => p.key).join('|');

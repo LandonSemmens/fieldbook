@@ -225,7 +225,7 @@ export class AccountController {
   /** The team, with an ear on the answer: it is how a device hears it was signed out or its owner taken off the team. */
   private watchedTeam(): TeamApi {
     if (this.team) return this.team;
-    const api = supabaseTeam(this.supabase);
+    const api = supabaseTeam(this.supabase, this.config.supabaseUrl);
     return (this.team = { ...api, me: async () => this.heard(await api.me()) });
   }
   private heard(me: MyTeam): MyTeam {

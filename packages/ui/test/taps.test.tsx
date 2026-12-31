@@ -55,8 +55,9 @@ describe('on the PC', () => {
   it('books someone new with Enter alone, and Undo takes them off', async () => {
     pc();
     await go('Calls');
-    await user.type(document.querySelector('[data-field="time"]') ?? screen.getByRole('textbox', { name: 'Time' }), 'fri 5:30');
-    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Rosa Whitmore');
+    // Nothing is clicked: the first letter starts a row.
+    await user.keyboard('Rosa Whitmore');
+    await user.type(screen.getByRole('textbox', { name: 'Time' }), 'fri 5:30');
     await user.type(screen.getByRole('textbox', { name: 'Address' }), '12 Elm St');
     await user.type(screen.getByRole('textbox', { name: 'Phone' }), '2515550177');
     clicks = 0;
@@ -69,17 +70,18 @@ describe('on the PC', () => {
   it('sets a callback in 2 and logs no answer in 1', async () => {
     pc();
     await go('Calls');
-    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Rosa Whitmore');
+    await user.keyboard('Rosa Whitmore');
     clicks = 0;
     await tap(/callback|call back/i, screen.getAllByRole('button', { name: /callback|call back/i }).findIndex((b) => b.closest('.fb-l')));
     await tap(/^Mon/, 0);
     expect(clicks).toBeLessThanOrEqual(2);
     expect(text()).toMatch(/Rosa back/);
-    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Jon Pratt');
+    await user.keyboard('Jon Pratt');
     clicks = 0;
     await tap(/no answer/i);
     expect(clicks).toBe(1);
-    expect((screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement).value).toBe('');
+    expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+    expect(text()).toMatch(/Jon: no answer/);
   });
   it('prints in 1', async () => {
     pc();
@@ -91,7 +93,7 @@ describe('on the PC', () => {
   it('a half-filled line is there after another page, and after closing the app', async () => {
     const first = pc();
     await go('Calls');
-    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Rosa Whitmore');
+    await user.keyboard('Rosa Whitmore');
     await go('People');
     await go('Calls');
     expect((screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement).value).toBe('Rosa Whitmore');
@@ -104,27 +106,37 @@ describe('on the PC', () => {
 });
 
 describe('on the phone', () => {
-  it('books someone new in 2: New person, then the time', async () => {
+  it('books someone new in 2: the time, then Done', async () => {
     phone();
     await go('Calls');
-    await tap('New person');
+    await tap(/^Open, /);
     await user.keyboard('Rosa Whitmore');
-    await tap(/ at 5 pm/);
+    await tap('Done');
     expect(clicks).toBe(2);
     expect(text()).toMatch(/Rosa is on .* sheet/);
     // The next person is up, with Call.
-    expect(document.querySelector('.fb-next__call')).not.toBeNull();
+    expect(document.querySelector('.fb-nextrow a')).not.toBeNull();
+  });
+  it('books someone from the call list in 4: the list, them, the time, Done', async () => {
+    phone();
+    await go('Calls');
+    await tap(/^Call list/);
+    await user.click(document.querySelector('.fb-who__open')!);
+    await tap(/^Open, /);
+    await tap('Done');
+    expect(clicks).toBe(4);
+    expect(text()).toMatch(/ is on .* sheet/);
   });
   it('sets a callback in 2, no answer in 1, and calls the next person in 1', async () => {
     phone();
     await go('Calls');
-    await user.click(document.querySelector('.fb-next__call')!);
+    await user.click(document.querySelector('.fb-nextrow a')!);
     expect(clicks).toBe(1);
-    expect(document.querySelector('.fb-callname')).not.toBeNull();
+    expect(screen.getByRole('region', { name: 'On the line' })).toBeTruthy();
     clicks = 0;
     await tap('No answer');
     expect(clicks).toBe(1);
-    await user.click(document.querySelector('.fb-next__call')!);
+    await user.click(document.querySelector('.fb-nextrow a')!);
     clicks = 0;
     await tap('Call back');
     await tap('Tomorrow');
@@ -151,14 +163,12 @@ describe('on the phone', () => {
     await tap(/Undo/);
     expect((screen.getByRole('textbox', { name: /Sale/ }) as HTMLInputElement).value).toBe('42');
   });
-  it('prints the sheet in 1 from its page', async () => {
+  it('prints the sheet in 1', async () => {
     phone();
     await go('Calls');
-    await tap('The sheet');
-    clicks = 0;
     await tap(/Print/);
     expect(clicks).toBe(1);
-    expect(window.print).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(window.print).toHaveBeenCalledTimes(1));
   });
   it('marks a house not home and is at the next one in 1', async () => {
     phone();

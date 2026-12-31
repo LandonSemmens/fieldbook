@@ -39,6 +39,7 @@ Do the steps from top to bottom. The order matters: skipping ahead can let a str
    12. `20261233000000_knock_history.sql` (each knock on a door is remembered, doors and apartments can be taken off the list, and "not the same person" is remembered)
    13. `20261234000000_called_before.sql` (every number you call is remembered, also people who never booked; private to you)
    14. `20261235000000_team_where.sql` (the admin's team switches and starter pack save on Supabase)
+   15. `20261236000000_texts.sql` (texts to send: which are approved and which went, first draft dates, and the private link for the iPhone Shortcut)
 4. New query: paste `backend/setup/powersync_role.sql`, replace `CHANGE_ME` with a second long password (keep it in your password manager too), and **Run**. Don't save that change in the project folder.
 5. **Authentication > Auth Hooks**. Add the **Before User Created** hook, type **Postgres**, schema `public`, function `hook_only_invited`. Turn it on.
 6. **Authentication > Sign In / Providers**: turn **on** "Allow new users to sign up". This is safe because of steps 3 and 5: an email that wasn't invited is refused, and the database refuses it a second time even if the hook is ever off.
@@ -166,13 +167,22 @@ An AI app only ever sees the clients of the person who let it in. It can't touch
 
 Without this, the day shows "rough" drive times worked out from distance, and everything else works. To turn real times on (free, no card), follow `docs/FIELD-SETUP.md`: it is one free key from openrouteservice and one more function in Supabase, named `route`.
 
+## 9b. Sending texts all at once (optional)
+
+Without this, each text is one tap in Messages, and everything else works. To let an iPhone Shortcut send the ones you approved, from your own number and free:
+
+1. Run `20261236000000_texts.sql` and update the sync rules (part 10, steps 1 and 2).
+2. **Edge Functions > Deploy a new function > Via Editor**. Name it exactly `texts`. Paste all of `backend/supabase/functions/texts/index.ts` and press **Deploy function**.
+3. Turn **off** "Verify JWT" for it. A Shortcut can't sign in. The long private link each agent makes is what lets it in, it only gives out texts they approved, and a new link ends the old one.
+4. In Fieldbook: **More > Texts > Send them all at once: set it up**. It gives you the link and the steps for the Shortcut. Try it on your own number first.
+
 ## 10. When Claude gives you a new version
 
 Each time a new version comes with changes under `backend/`, do these three things, in this order, and skip the ones the message doesn't mention:
 
 1. **New migration files** (a file in `backend/supabase/migrations` with a number higher than the last one you ran): run them in SQL Editor, in number order, once each. Add them to the list in part 1.
 2. **Sync rules** changed (`backend/powersync/sync-rules.yaml`): in PowerSync, replace the rules with the new file, press **Validate**, then **Deploy**.
-3. **Functions changed** (`backend/supabase/functions/fieldbook/index.ts` or `route/index.ts`): in Supabase, open **Edge Functions**, open the function, paste the whole new file over the old one and **Deploy**. "Verify JWT" must stay **off** for both.
+3. **Functions changed** (`fieldbook/index.ts`, `route/index.ts` or `texts/index.ts` in `backend/supabase/functions`): in Supabase, open **Edge Functions**, open the function, paste the whole new file over the old one and **Deploy**. "Verify JWT" must stay **off** for all of them.
 
 Then put up the new web version (part 6). The iPhone app updates itself when only the screens changed: it downloads the new version while open and switches the next time it is opened (More > This device > App updates shows where it is). A new `.ipa` is needed only when Claude says the phone part changed.
 

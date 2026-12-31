@@ -368,3 +368,13 @@ it('many thousands of rows: a restore goes up in parts, and another device opens
   expect(again.rows('call_attempts')).toHaveLength(9000);
   expect(performance.now() - start).toBeLessThan(process.env['CI'] ? 20_000 : 4000);
 }, 180_000);
+
+it('a sale with no first draft date says nothing about one, so an account that isn’t updated yet still takes it', async () => {
+  const d = await device('draft', { sub: ME });
+  const sale = { id: uid(9), owner_id: ME, created_at: T0, updated_at: T0, lead_id: LEAD, kind: 'new', adp: 1, dc: 0, wk: 0, refs: 0, bb: null, draft_on: null } as unknown as Row;
+  await d.store.write(put({ sales: [sale] } as unknown as RowChanges['insert']));
+  const tx = await until(() => d.pdb.getNextCrudTransaction()).then(() => d.pdb.getNextCrudTransaction());
+  const sent = tx!.crud.find((c) => c.table === 'sales')!;
+  expect(sent.opData).toMatchObject({ adp: 1, kind: 'new' });
+  expect(Object.keys(sent.opData!)).not.toContain('draft_on');
+});

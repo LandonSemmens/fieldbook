@@ -7,6 +7,7 @@ import { addDays, type ISODate } from './dates';
 import type { Lead, Profile } from './schema';
 import { buildSeed, DEMO_OWNER_ID, type SeedData } from './seed';
 import { packFrom, type StarterPack } from './starter';
+import type { TextsOnline } from './texts';
 import type { AdminTeam, Device, MyTeam, TeamAgent, TeamApi, TeamNumbers, Warning } from './team';
 
 export const DEMO_VIEWS = ['admin', 'agent', 'new'] as const;
@@ -40,11 +41,11 @@ export function demoData(view: DemoView, today: ISODate): SeedData {
   if (view === 'new')
     return {
       ...mine, leads: [], callbacks: [], appointments: [], call_attempts: [], route_days: [], route_stops: [], scripts: [], script_steps: [], visits: [], sales: [], facts: [], places: [], doors: [],
-      message_templates: [], settings: [], source_docs: [], ai_changes: [], call_reviews: [],
+      message_templates: [], settings: [], source_docs: [], ai_changes: [], call_reviews: [], texts: [],
     };
   const leads: Lead[] = seed.leads.map((l, i) => ({ ...l, name: otherName(i), sponsor_text: l.sponsor_text ? `${otherName(i + 7)}, a friend` : null, notes: null, spot_it: null }));
   const names = new Map(leads.map((l) => [l.id, l.name]));
-  return { ...mine, leads, doors: seed.doors.map((d) => ({ ...d, name: d.lead_id ? (names.get(d.lead_id) ?? null) : null })), facts: [], ai_changes: [], call_reviews: [] };
+  return { ...mine, leads, doors: seed.doors.map((d) => ({ ...d, name: d.lead_id ? (names.get(d.lead_id) ?? null) : null })), facts: [], ai_changes: [], call_reviews: [], texts: [] };
 }
 
 const pause = () => new Promise<void>((r) => setTimeout(r, 150));
@@ -77,6 +78,7 @@ export function demoTeam(view: DemoView, today: ISODate, now: () => Date = () =>
     { id: 'dev-2', since: day(-12), seen: day(-1, '18:40'), kind: 'iPhone', thisOne: false },
     { id: 'dev-3', since: day(-40), seen: day(-25, '10:05'), kind: 'Windows PC, in a browser', thisOne: false },
   ];
+  let texts: TextsOnline = { linkMade: day(-6), linkUsed: day(0, '08:03') };
   const said = (what: string) => void team.log.unshift({ at: now().toISOString(), what });
   const find = (id: string) => team.agents.find((a) => a.id === id)!;
   const boss = () => {
@@ -107,6 +109,18 @@ export function demoTeam(view: DemoView, today: ISODate, now: () => Date = () =>
     signOutOthers: async () => {
       await pause();
       devices = devices.filter((d) => d.thisOne);
+    },
+    texts: {
+      state: () => wait(texts),
+      newLink: async () => {
+        await pause();
+        texts = { linkMade: now().toISOString(), linkUsed: null };
+        return `https://example.com/functions/v1/texts?k=${'made-up-link-'.repeat(4)}`;
+      },
+      linkOff: async () => {
+        await pause();
+        texts = { linkMade: null, linkUsed: null };
+      },
     },
     admin: {
       team: async () => (boss(), wait(team)),

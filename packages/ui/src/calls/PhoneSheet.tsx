@@ -1,179 +1,233 @@
 /**
- * The day sheet on the phone. The same day, times and people as the paper, but
- * set for a narrow screen: each time is a heading, the people booked then are
- * under it with everything about them in sight, and nothing runs off the side.
- * What prints is still the paper (PrintSheet.tsx).
+ * The day sheet on the phone: the same day, times and people as the paper, one
+ * line each. A tap opens the row big enough to write in, with the paper's six
+ * boxes. What prints is still the paper (PrintSheet.tsx).
  */
 import { cellText, LINE_FIELDS, LINE_ID, type LineField } from '@fieldbook/core/call-line';
-import type { ISODate } from '@fieldbook/core/dates';
+import type { HHMM, ISODate } from '@fieldbook/core/dates';
 import type { SheetLine } from '@fieldbook/core/printsheet';
+import { normalizePhone } from '@fieldbook/core/duplicates';
+import { OUTCOME_KEYS } from '@fieldbook/core/tries';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Icon } from '../components/icons';
 import type { AppData } from '../data';
 import { CallLink } from './CallLink';
-import { FIELD_NAMES } from './Line';
+import { FIELD_NAMES, focusBox, outcomeLabel, VisitOrVirtual, Warnings, Who } from './Line';
 import './simple.css';
 import type { Desk } from './useLine';
 
-export function PhoneSheet({ day, desk, data, onNeedsName, onSaved, onPerson }: { day: ISODate; desk: Desk; data: AppData; /** Add was tapped with no name on the line yet. */ onNeedsName: () => void; onSaved: () => void; onPerson: (leadId: string) => void }) {
-  const { sheetOf, hints, leadsById, tapRow, enter, fix, off, clear, schedule, notice, moving, startMove, stopMove, place, line } = desk;
+export function PhoneSheet({ day, desk, data, onPerson }: { day: ISODate; desk: Desk; data: AppData; onPerson: (leadId: string) => void }) {
+  const { sheetOf, hints, leadsById, pickRow, leaveRow, fix, off, schedule, notice, moving, startMove, stopMove, place } = desk;
   const near = hints.get(day);
   const [open, setOpen] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const lines = useMemo(() => sheetOf(day), [sheetOf, day]);
-  /** The times in order, each with who is in it. */
-  const times = useMemo(() => {
-    const out: { slot: SheetLine['slot']; words: string; people: SheetLine[] }[] = [];
-    for (const l of lines) {
-      if (out.at(-1)?.slot.key !== l.slot.key) out.push({ slot: l.slot, words: l.row.time, people: [] });
-      if (l.id) out.at(-1)!.people.push(l);
-    }
-    return out;
-  }, [lines]);
   const apptOf = useMemo(() => new Map(data.appointments.map((a) => [a.id, a])), [data.appointments]);
+  /** How many are in each time, not counting the one being moved. */
+  const taken = useMemo(() => {
+    const n = new Map<HHMM, number>();
+    for (const l of lines) if (l.id && l.id !== moving && l.id !== LINE_ID) n.set(l.slot.key, (n.get(l.slot.key) ?? 0) + 1);
+    return n;
+  }, [lines, moving]);
 
   useEffect(() => setOpen(null), [day, moving]);
-  // Whoever he just added or moved is in sight, and so is where the one on the line would go.
+  // Whoever he just added or moved is in sight, and so is the row he is writing on.
   const show = lines.some((l) => l.id === LINE_ID) ? LINE_ID : notice?.appointmentId;
   useEffect(() => {
     if (show) list.current?.querySelector(`[data-id="${show}"]`)?.scrollIntoView?.({ block: 'nearest' });
   }, [show, day]);
 
-  const who = line.name.trim().split(/\s+/)[0] ?? '';
+  /** Someone from the call list only needs the time. Someone new starts with the name, keyboard up. */
+  const waiting = !desk.nobody && !desk.to;
+  const write = (slot: HHMM) => {
+    setOpen(null);
+    let ok = false;
+    // The box is there while his tap still counts, or the iPhone keeps its keyboard down.
+    flushSync(() => void (ok = pickRow(day, slot)));
+    if (ok && !waiting) focusBox(list.current, 'name');
+  };
+
   return (
     <div className="fb-ps" ref={list}>
-      {times.map(({ slot, words, people }) => {
-        const taken = people.filter((l) => l.id !== moving && l.id !== LINE_ID).length;
-        const room = taken < schedule.seats;
-        const hint = room ? near?.get(slot.key) : undefined;
-        const onLine = people.some((l) => l.id === LINE_ID);
-        const mine = moving !== null && people.some((l) => l.id === moving);
+      {lines.map((l, r) => {
+        const { slot, row } = l;
+        if (l.id === LINE_ID) return <WriteCard key={LINE_ID} l={l} desk={desk} data={data} onPerson={onPerson} />;
+        const first = r === 0 || lines[r - 1]!.slot.key !== slot.key;
+        const lastOfSlot = lines[r + 1]?.slot.key !== slot.key;
+        const room = (taken.get(slot.key) ?? 0) < schedule.seats;
+        if (!l.id) {
+          const firstBlank = first || lines[r - 1]!.id !== null;
+          const hint = firstBlank ? near?.get(slot.key) : undefined;
+          if (moving && !(firstBlank && room)) return null;
+          return (
+            <button key={`${slot.key}-${l.nth}`} type="button" className="fb-ps__row" aria-label={moving ? `Move to ${row.time}` : `Open, ${row.time}`} onClick={() => (moving ? place(day, slot.key) : write(slot.key))}>
+              <span className="fb-mono fb-ps__at">{row.time}</span>
+              <span className={moving ? 'fb-ps__here' : 'fb-muted'}>
+                {moving ? 'Move here' : 'Open'}
+                {hint ? <span className="fb-ps__near">{hint.minutes} min from {hint.who}</span> : null}
+              </span>
+            </button>
+          );
+        }
+        const id = l.id;
+        const a = apptOf.get(id);
+        const lead = a && leadsById.get(a.lead_id);
+        const name = row.name.trim() || 'No name yet';
+        const opened = open === id && !!a && !!lead;
         return (
-          <section key={slot.key} className="fb-ps__time" aria-label={words}>
-            <div className="fb-ps__head">
-              <h2>{words}</h2>
-              {hint ? (
-                <span className="fb-ps__near">
-                  {hint.minutes} min from {hint.who}
-                </span>
-              ) : null}
-              {!room ? (
-                <span className="fb-muted">Full</span>
-              ) : moving ? (
-                mine ? null : (
-                  <button type="button" className="fb-ps__btn fb-ps__btn--main" aria-label={`Move to ${words}`} onClick={() => place(day, slot.key)}>
-                    Move here
+          <div key={id} data-id={id} className="fb-ps__one" data-fresh={notice?.appointmentId === id || undefined} data-moving={moving === id || undefined}>
+            <button type="button" className="fb-ps__row" disabled={moving !== null} aria-expanded={opened} aria-label={`${row.exact || row.time}, ${name}: fix or open`} onClick={() => (opened ? setOpen(null) : leaveRow() && setOpen(id))}>
+              <span className="fb-mono fb-ps__at">{row.exact || row.time}</span>
+              <span className="fb-ps__who">
+                <b>{name}</b>
+                {opened ? null : <span className="fb-muted">{[row.addr, row.notes].filter((x) => x?.trim()).join(' · ')}</span>}
+              </span>
+            </button>
+            {moving === id ? (
+              <button type="button" className="fb-btn" onClick={stopMove}>
+                Cancel
+              </button>
+            ) : null}
+            {opened ? (
+              <div className="fb-ps__fix">
+                {LINE_FIELDS.map((f) => (
+                  <FixBox key={f} field={f} at={row.time} text={cellText(a, lead, f)} onSave={(t) => fix(id, f, t)} />
+                ))}
+                <div className="fb-row">
+                  <button type="button" className="fb-btn fb-btn--action" onClick={() => setOpen(null)}>
+                    Done
                   </button>
-                )
-              ) : onLine ? null : (
-                <button type="button" className="fb-ps__btn fb-ps__btn--add" aria-label={who ? `Put ${who} at ${words}` : `Add someone at ${words}`} onClick={() => (tapRow(day, slot.key) ? onSaved() : onNeedsName())}>
-                  {who ? (
-                    `Put ${who} here`
-                  ) : (
-                    <>
-                      <Icon name="plus" size={16} strokeWidth={2.2} />
-                      Add
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-            {people.map((l) => {
-              const id = l.id!;
-              const a = apptOf.get(id);
-              const lead = a && leadsById.get(a.lead_id);
-              const name = l.row.name.trim() || 'No name yet';
-              const unsaved = id === LINE_ID;
-              const opened = open === id && !!a && !!lead;
-              const about = (
-                <>
-                  <span className="fb-ps__name">
-                    {l.row.exact ? <span className="fb-ps__exact">{l.row.exact}</span> : null}
-                    {name}
-                  </span>
-                  {unsaved ? <span className="fb-ps__unsaved">Not on the sheet yet</span> : null}
-                </>
-              );
-              const details = [
-                ['addr', l.row.addr],
-                ['phone', l.row.phone],
-                ['sponsor', l.row.sponsor && `Sponsor: ${l.row.sponsor}`],
-                ['notes', l.row.notes],
-              ].filter(([, v]) => v?.trim()) as [string, string][];
-              return (
-                <div key={id} data-id={id} className="fb-ps__one" data-line={unsaved || undefined} data-fresh={(!unsaved && notice?.appointmentId === id) || undefined} data-moving={moving === id || undefined}>
-                  <div className="fb-ps__top">
-                    {unsaved || moving ? (
-                      <span className="fb-ps__who">{about}</span>
-                    ) : (
-                      <button type="button" className="fb-ps__who" aria-expanded={opened} aria-label={`${name}: fix or open`} onClick={() => setOpen(opened ? null : id)}>
-                        {about}
-                      </button>
-                    )}
-                    {moving === id ? (
-                      <button type="button" className="fb-ps__btn" onClick={stopMove}>
-                        Cancel
-                      </button>
-                    ) : moving ? null : unsaved ? (
-                      <>
-                        <button type="button" className="fb-ps__btn fb-ps__btn--main" aria-label={`Add ${name}`} onClick={() => enter() && onSaved()}>
-                          Add
-                        </button>
-                        <button type="button" className="fb-ps__btn fb-ps__btn--x" aria-label={`Clear ${name}, not saved yet`} onClick={clear}>
-                          <Icon name="close" size={18} />
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button type="button" className="fb-ps__btn" aria-label={`Move ${name}`} onClick={() => startMove(id)}>
-                          Move
-                        </button>
-                        <button type="button" className="fb-ps__btn fb-ps__btn--x" aria-label={`Remove ${name} from the sheet`} onClick={() => off(id)}>
-                          <Icon name="close" size={18} />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                  {opened ? (
-                    <div className="fb-ps__fix">
-                      {LINE_FIELDS.map((f) => (
-                        <FixBox key={f} field={f} text={cellText(a, lead, f)} onSave={(t) => fix(id, f, t)} />
-                      ))}
-                      <div className="fb-row">
-                        {lead.phone && !lead.do_not_call && !lead.do_not_contact ? (
-                          <CallLink leadId={lead.id} name={lead.name} phone={lead.phone} className="fb-btn">
-                            Call
-                          </CallLink>
-                        ) : null}
-                        <button type="button" className="fb-btn" onClick={() => onPerson(lead.id)}>
-                          Their page
-                        </button>
-                        <button type="button" className="fb-btn fb-btn--action" onClick={() => setOpen(null)}>
-                          Done
-                        </button>
-                      </div>
-                    </div>
-                  ) : details.length ? (
-                    <div className="fb-ps__details">
-                      {details.map(([k, v]) => (
-                        <span key={k} data-part={k}>
-                          {v}
-                        </span>
-                      ))}
-                    </div>
+                  {lead.phone && !lead.do_not_call && !lead.do_not_contact ? (
+                    <CallLink leadId={lead.id} name={lead.name} phone={lead.phone} className="fb-btn">
+                      Call
+                    </CallLink>
                   ) : null}
+                  <button type="button" className="fb-btn" aria-label={`Move ${name}`} onClick={() => startMove(id)}>
+                    Move
+                  </button>
                 </div>
-              );
-            })}
-          </section>
+                <div className="fb-ps__links">
+                  <button type="button" className="fb-l__link" onClick={() => onPerson(lead.id)}>
+                    Their page
+                  </button>
+                  <button type="button" className="fb-l__link" aria-label={`Remove ${name} from the sheet`} onClick={() => off(id)}>
+                    Take off the sheet
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            {!moving && lastOfSlot && room && l.nth + 1 >= 2 ? (
+              <button type="button" className="fb-l__link" onClick={() => write(slot.key)}>
+                One more at {row.time}
+              </button>
+            ) : null}
+          </div>
         );
       })}
     </div>
   );
 }
 
+/** The row he is writing on. Done puts them on the sheet; Call ended is for when there is no time. */
+function WriteCard({ l, desk, data, onPerson }: { l: SheetLine; desk: Desk; data: AppData; onPerson: (leadId: string) => void }) {
+  const { line, problem, nobody, target } = desk;
+  return (
+    <form
+      data-id={LINE_ID}
+      className="fb-ps__one fb-ps__write"
+      aria-label={`Writing on ${l.row.time}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        desk.enter();
+      }}
+    >
+      <div className="fb-ps__head">
+        <b className="fb-mono">{l.row.time}</b>
+        <button type="button" className="fb-l__link" onClick={desk.clear}>
+          {nobody ? 'Close' : 'Clear'}
+        </button>
+      </div>
+      {LINE_FIELDS.map((f) => (
+        <label key={f} className="fb-ps__box">
+          <span className="fb-muted">{FIELD_NAMES[f]}</span>
+          <input
+            name={f}
+            className="fb-field"
+            value={f === 'time' ? desk.time : line[f]}
+            type={f === 'phone' ? 'tel' : 'text'}
+            placeholder={f === 'time' ? halfPast(l.row.time) : undefined}
+            autoComplete="off"
+            autoCapitalize={f === 'name' || f === 'address' ? 'words' : 'none'}
+            enterKeyHint="done"
+            onChange={(e) => (f === 'time' ? desk.typeTime(e.target.value) : desk.set(f, e.target.value))}
+            onBlur={f === 'time' ? desk.keepTime : f === 'phone' ? desk.tidyPhone : undefined}
+          />
+        </label>
+      ))}
+      {nobody ? null : (
+        <div className="fb-callwho">
+          <Who desk={desk} data={data} />
+          {line.leadId ? (
+            <button type="button" className="fb-l__link" onClick={() => onPerson(line.leadId!)}>
+              Their page
+            </button>
+          ) : null}
+        </div>
+      )}
+      <Warnings desk={desk} />
+      {nobody ? null : <VisitOrVirtual desk={desk} />}
+      {problem || target.kind === 'say' ? (
+        <p className="fb-l__problem" role="alert">
+          {problem ?? (target.kind === 'say' ? target.say : '')}
+        </p>
+      ) : null}
+      <EndButtons desk={desk} done />
+    </form>
+  );
+}
+
+/** Done, and the five ways a call ends without a time behind one button. For someone with no row yet they are right there. */
+export function EndButtons({ desk, done = false }: { desk: Desk; done?: boolean }) {
+  const [ended, setEnded] = useState(false);
+  const off = desk.nobody || desk.person.doNotCall;
+  const phone = normalizePhone(desk.line.phone);
+  const canCall = phone && !desk.person.doNotCall && !desk.before?.stop;
+  return (
+    <>
+      {done ? (
+        <div className="fb-row">
+          <button type="submit" className="fb-btn fb-btn--action" disabled={desk.nobody}>
+            Done
+          </button>
+          {canCall ? (
+            <a className="fb-btn" href={`tel:${phone}`} aria-label={`Call ${desk.line.name.trim() || 'them'}`}>
+              Call
+            </a>
+          ) : null}
+          <button type="button" className="fb-btn" disabled={off} aria-expanded={ended && !off} onClick={() => setEnded(!ended)}>
+            Call ended
+          </button>
+        </div>
+      ) : null}
+      {(ended || !done) && !off ? (
+        <div className="fb-ps__ends" role="group" aria-label="Call ended">
+          {OUTCOME_KEYS.map((k) => (
+            <button key={k.key} type="button" className="fb-btn" onClick={() => desk.outcome(k)}>
+              {outcomeLabel(k)}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** An exact time in this row, to show how to write one: 4pm-5pm gives 4:30. */
+const halfPast = (slot: string) => `${/\d+/.exec(slot)?.[0] ?? 5}:30`;
+
 /** One thing about them. Leaving the box saves it; what can't be saved says why and stays as typed. */
-function FixBox({ field, text, onSave }: { field: LineField; text: string; onSave: (t: string) => string | null }) {
+function FixBox({ field, text, at, onSave }: { field: LineField; text: string; /** The row's slot, 4pm-5pm. */ at: string; onSave: (t: string) => string | null }) {
   const [typed, setTyped] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const keep = () => {
@@ -183,13 +237,13 @@ function FixBox({ field, text, onSave }: { field: LineField; text: string; onSav
     if (!problem) setTyped(null);
   };
   return (
-    <label className="fb-ps__box" data-wide={field === 'address' || field === 'notes' || undefined}>
-      <span className="fb-field-label">{FIELD_NAMES[field]}</span>
+    <label className="fb-ps__box">
+      <span className="fb-muted">{FIELD_NAMES[field]}</span>
       <input
         className="fb-field"
         value={typed ?? text}
         type={field === 'phone' ? 'tel' : 'text'}
-        placeholder={field === 'time' ? '5:30' : undefined}
+        placeholder={field === 'time' ? halfPast(at) : undefined}
         autoComplete="off"
         autoCapitalize={field === 'name' || field === 'address' ? 'words' : 'none'}
         enterKeyHint="done"

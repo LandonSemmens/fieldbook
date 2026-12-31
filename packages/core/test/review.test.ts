@@ -4,7 +4,7 @@ import { applyChanges, emptyTables } from '../src/apply';
 import { demoCallFacts, demoCallRows, demoCalls } from '../src/demo-calls';
 import { goodToKnowQuestion, foundSummary, parseFoundFacts, saveFoundFacts } from '../src/found-facts';
 import {
-  type BridgeState, CALL_FILTERS, callName, clockText, coachParts, filterCalls, isUnsure, lightFromRows, lightFromState, linesOf, linkAttempt, listSummary, mirrorRow, needsMirror, numberCards, outcomeOf, pieces, planRecording, problemOf, routeCard, scriptCheck, statusText, summaryOfRow, toCallReviewRow, whenText, withRow,
+  type BridgeState, CALL_FILTERS, callName, clockText, coachParts, filterCalls, isUnsure, lightFromRows, lightFromState, linesOf, linkAttempt, listSummary, mirrorRow, needsMirror, numberCards, outcomeOf, pieces, planRecording, pressRecord, problemOf, routeCard, scriptCheck, statusText, summaryOfRow, toCallReviewRow, whenText, withRow,
 } from '../src/review';
 import { importedIds, previewImport, runImport, undoImport } from '../src/review-import';
 import { undoFact } from '../src/facts';
@@ -241,23 +241,25 @@ describe('bringing over his old follow-ups and contacts', () => {
 describe('when recording may start', () => {
   const fl = { phone: '850-555-0142', address: null };
   const al = { phone: '251-555-0142', address: '2207 Hollow Bend Rd' };
-  it('never while his setting is off, whoever it is', () => {
-    expect(planRecording({ on: false, start: 'call' }, al)).toEqual({ do: 'nothing' });
-    expect(planRecording({ on: false, start: 'hand' }, fl)).toEqual({ do: 'nothing' });
+  it('never because he tapped a number, until he turns on recording every call', () => {
+    expect(planRecording(false, al)).toEqual({ do: 'nothing' });
+    expect(planRecording(false, fl)).toEqual({ do: 'nothing' });
+    expect(planRecording(true, al)).toEqual({ do: 'start' });
   });
-  it('starts by itself when he taps Call, and he has said so, and there is no reason to ask', () => {
-    expect(planRecording({ on: true, start: 'call' }, al)).toEqual({ do: 'start' });
+  it('when he presses Record, for anyone, or before there is anyone', () => {
+    expect(pressRecord(al)).toEqual({ do: 'start' });
+    expect(pressRecord(null)).toEqual({ do: 'start' });
   });
-  it('in Florida it asks first, with the warning, even when set to start on Call', () => {
-    const p = planRecording({ on: true, start: 'call' }, fl);
+  it('in Florida it asks first, with the warning, either way', () => {
+    expect(pressRecord(fl).do).toBe('ask');
+    const p = planRecording(true, fl);
     expect(p.do).toBe('ask');
     expect(p.do === 'ask' && p.warning?.title).toMatch(/Florida/);
-    expect(planRecording({ on: true, start: 'call' }, { phone: null, address: '12 Pier Rd, Destin, FL 32541' }).do).toBe('ask');
+    expect(planRecording(true, { phone: null, address: '12 Pier Rd, Destin, FL 32541' }).do).toBe('ask');
   });
-  it('when he starts by hand it asks, and a do-not-call person is never recorded', () => {
-    expect(planRecording({ on: true, start: 'hand' }, al)).toEqual({ do: 'ask', warning: null });
-    expect(planRecording({ on: true, start: 'call' }, { ...al, do_not_call: 1 })).toEqual({ do: 'nothing' });
-    expect(planRecording({ on: true, start: 'call' }, null)).toEqual({ do: 'nothing' });
+  it('a do-not-call person is never recorded by itself', () => {
+    expect(planRecording(true, { ...al, do_not_call: 1 })).toEqual({ do: 'nothing' });
+    expect(planRecording(true, null)).toEqual({ do: 'nothing' });
   });
 });
 

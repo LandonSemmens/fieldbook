@@ -7,7 +7,7 @@ import { RuleError } from './booking';
 import type { TableRows } from './sync/rows';
 
 type Row = { id: string } & Record<string, unknown>;
-const THEIRS = ['call_attempts', 'appointments', 'callbacks', 'visits', 'route_stops', 'sales', 'facts'] as const;
+const THEIRS = ['call_attempts', 'appointments', 'callbacks', 'visits', 'route_stops', 'sales', 'facts', 'texts'] as const;
 /** Links that let go, by the table they are in. */
 const LINKS = { leads: ['sponsor_lead_id'], doors: ['lead_id'], call_reviews: ['lead_id'], route_days: ['heading_id'], route_stops: ['appointment_id'], callbacks: ['appointment_id'], visits: ['appointment_id'], appointments: ['rescheduled_from'] } as const;
 

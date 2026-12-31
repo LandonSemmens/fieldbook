@@ -185,7 +185,7 @@ const personIn = (ops: readonly UploadOp[]): string | null => {
 const NOUN: Record<string, string> = {
   leads: 'their details', call_attempts: 'a call', callbacks: 'a callback', appointments: 'a visit', visits: 'a visit’s result', sales: 'a sale', facts: 'something good to know',
   places: 'a place you knock', doors: 'a door', scripts: 'a script', script_steps: 'a script', message_templates: 'a GroupMe message', settings: 'your settings', profiles: 'your name or choices',
-  source_docs: 'a day sheet', route_days: 'a route', route_stops: 'a route', day_sheets: 'a printed sheet', ai_changes: 'an AI change', ai_apps: 'an AI app',
+  source_docs: 'a day sheet', route_days: 'a route', route_stops: 'a route', day_sheets: 'a printed sheet', ai_changes: 'an AI change', ai_apps: 'an AI app', texts: 'a text to send',
 };
 
 async function refusedWords(tx: Reader, ops: readonly UploadOp[], fault: Fault): Promise<string> {

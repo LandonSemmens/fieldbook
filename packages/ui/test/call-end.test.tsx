@@ -17,9 +17,9 @@ it('says when he dials someone, logs the call, and takes that back', async () =>
   const told: object[] = [];
   const started: object[] = [];
   const state = { recording: { id: 'x', lead_id: '', lead_name: 'Dana' }, policy: 'on', last_saved: { id: null, at: 0 }, alerts: [], job: { call: null, queued: [] } } as unknown as BridgeState;
-  const api = { kind: 'shell', snapshot: async () => ({ link: { kind: 'ready' }, state }), calls: async () => [], setPolicy: async () => {}, dial: async () => true, startRecording: async (p: object) => void started.push(p), endRecording: async (p: object) => void told.push(p) } as unknown as ReviewApi;
+  const api = { kind: 'shell', snapshot: async () => ({ link: { kind: 'ready' }, state }), calls: async () => [], setPolicy: async () => {}, ensure: async () => ({ link: { kind: 'ready' }, state }), dial: async () => true, startRecording: async (p: object) => void started.push(p), endRecording: async (p: object) => void told.push(p) } as unknown as ReviewApi;
   const live = { practice: false, update() {}, apply() {} } as unknown as LiveData;
-  const hook = renderHook(({ data }: { data: AppData }) => useReviewDesk({ api, data, live, now, recordingOn: true, recordingChosen: true, start: 'call' }), { initialProps: { data: seed } });
+  const hook = renderHook(({ data }: { data: AppData }) => useReviewDesk({ api, data, live, now, auto: true }), { initialProps: { data: seed } });
   await waitFor(() => expect(hook.result.current.light.recording).toBe(true));
   expect(told).toEqual([]); // the calls that were there already say nothing
 

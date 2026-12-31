@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { backupDue, backupName, backupsToDrop, backupText, planRestore, readBackup, restore } from '../src/backup';
 import { bestTimes } from '../src/best-times';
-import { confirmList } from '../src/confirm';
 import { addDays } from '../src/dates';
 import { demoData, demoTeam } from '../src/demo-team';
 import { cell, peopleCsv } from '../src/export';
@@ -70,19 +69,6 @@ describe('the starter pack', () => {
 
 const lead = (id: string, more: Partial<Lead> = {}): Lead => ({ ...buildSeed(TODAY).leads[0]!, id, name: `Pat ${id}`, phone: '251-555-0110', address: '9 Elm St', do_not_call: 0, do_not_contact: 0, archived_at: null, ...more });
 const appt = (id: string, lead_id: string, more: Partial<Appointment> = {}): Appointment => ({ ...buildSeed(TODAY).appointments[0]!, id, lead_id, day: '2026-12-23', slot: '17:00', seat: 1, exact_time: '17:30', kind: 'visit', status: 'booked', address: null, ...more });
-
-describe('texts for tomorrow', () => {
-  it('one per person, in time order, with their own words, and none for do not call or do not contact', () => {
-    const leads = [lead('a'), lead('b', { do_not_call: 1 }), lead('c', { do_not_contact: 1 }), lead('d', { phone: null }), lead('e')];
-    const appts = [appt('1', 'a'), appt('2', 'b'), appt('3', 'c'), appt('4', 'd'), appt('5', 'e', { exact_time: '15:00' }), appt('6', 'a', { exact_time: '20:00' }), appt('7', 'a', { day: '2026-12-24' }), appt('8', 'e', { status: 'cancelled', exact_time: '12:00' })];
-    const list = confirmList(appts, leads, { on: true, body: 'Hi {first}, {me} here. {day} {time} at {address}?' }, 'Nia Brooks', TODAY);
-    expect(list.day).toBe('2026-12-23');
-    expect(list.ready.map((r) => r.appointmentId)).toEqual(['5', '1']);
-    expect(list.ready[1]!.text).toBe('Hi Pat, Nia here. Wed, Dec 23 5:30 pm at 9 Elm St?');
-    expect(list.ready[1]!.link).toBe(`sms:2515550110?&body=${encodeURIComponent(list.ready[1]!.text)}`);
-    expect(list.skipped.map((s) => s.why)).toEqual(['Do not call', 'Do not contact', 'No phone number']);
-  });
-});
 
 describe('best times', () => {
   const many = (count: number, day: string, time: string, outcome: Visit['outcome'], from: number) =>
@@ -186,7 +172,7 @@ describe('the PIN', () => {
 
 describe('recording', () => {
   it('starts off, and warns for a Florida number or address once it is on', () => {
-    expect(DEFAULT_SETTINGS.recording.on).toBe(false);
+    expect(DEFAULT_SETTINGS.recording.auto).toBe(false);
     expect(isFloridaNumber('(850) 555-0123')).toBe(true);
     expect(isFloridaNumber('251-555-0123')).toBe(false);
     expect(recordingWarning(false, { phone: '850-555-0123' })).toBeNull();

@@ -44,7 +44,7 @@ export function SettingsIndex({ onOpen, items, itemsTitle }: { onOpen: (id: stri
           ))}
         </section>
       ))}
-      <p className="fb-muted fb-small">Your GroupMe wording, texts, rebuttals and printed sheet are set on their own pages: GroupMe, Texts for tomorrow, Call scripts and Print another day.</p>
+      <p className="fb-muted fb-small">Your texts, rebuttals and printed sheet are set on their own pages: Texts, Call scripts and Print another day.</p>
       <section className="fb-setlist__part">
         <h2 className="fb-label">{itemsTitle}</h2>
         {items

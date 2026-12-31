@@ -2,6 +2,8 @@
  * What the screens read: rows from this device's own database when signed in,
  * or the made-up seed when no account is set up (same shapes).
  */
+import { canCall } from '@fieldbook/core/calls';
+import { type Standing, type StandingRow, STANDINGS, standings } from '@fieldbook/core/standing';
 import type { Tables } from '@fieldbook/core/apply';
 import type { Ctx } from '@fieldbook/core/booking';
 import { callableCallbacks, callbackList, type DueState } from '@fieldbook/core/callbacks';
@@ -210,6 +212,36 @@ export interface CheckinCard {
   isToday: boolean;
   lead: Lead;
 }
+export interface PersonRow {
+  id: string;
+  name: string;
+  phone: string | null;
+  /** May he call them: a number, and no Do not call or Do not contact. */
+  callable: boolean;
+  doNotCall: boolean;
+  why: string;
+  where: string;
+  sentBy: string | null;
+  lead: Lead;
+}
+/** Everyone by where they stand (standing.ts), ready to draw. */
+export function peopleView(data: AppData, now: Date): Record<Standing, PersonRow[]> {
+  const byId = new Map(data.leads.map((l) => [l.id, l]));
+  const groups = standings(data, now, settingsOf(data.settings).reminders.checkinDays);
+  const row = ({ lead: l, why }: StandingRow): PersonRow => ({
+    id: l.id,
+    name: l.name,
+    phone: l.phone,
+    callable: Boolean(l.phone && canCall(l)),
+    doNotCall: Boolean(l.do_not_call),
+    why,
+    where: l.address ?? '',
+    sentBy: sentBy(l, byId)?.name ?? null,
+    lead: l,
+  });
+  return Object.fromEntries(STANDINGS.map((g) => [g, groups[g].map(row)])) as Record<Standing, PersonRow[]>;
+}
+
 export interface LeadsView {
   all: LeadRow[];
   /** People he took off the list, A to Z. */

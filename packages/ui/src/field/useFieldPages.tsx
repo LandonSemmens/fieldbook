@@ -30,7 +30,7 @@ export interface FieldPages {
 }
 
 /** `startStop`: a stop to open on, for a tap on a widget. */
-export function useFieldPages({ data, now, live, layout, onPerson, startStop = null }: { data: AppData; now: Date; live: Pick<LiveData, 'apply' | 'update' | 'now'>; layout: 'phone' | 'desktop'; onPerson: (leadId: string) => void; startStop?: { id: string; day: ISODate } | null }): FieldPages {
+export function useFieldPages({ data, now, live, layout, onPerson, startStop = null }: { data: AppData; now: Date; live: Pick<LiveData, 'apply' | 'update' | 'now' | 'practice'>; layout: 'phone' | 'desktop'; onPerson: (leadId: string) => void; startStop?: { id: string; day: ISODate } | null }): FieldPages {
   const today = toISODate(now);
   /** Null is today, so it follows the clock past midnight. */
   const [picked, setPicked] = useState<ISODate | null>(null);

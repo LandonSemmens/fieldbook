@@ -27,6 +27,8 @@ import { GoButton } from './GoButton';
 import { existingOf, useDayPlan, useKeepDay } from './keep';
 import { type Move, Reschedule } from './Reschedule';
 import { messageFor, OttnButton, SaleEditor } from './SaleEditor';
+import { useTextsReady } from '../texts/marks';
+import { DraftDate } from './DraftDate';
 import { SaleCounts } from './SalePieces';
 import { useDraft } from './useDraft';
 import { droveOff } from '../widgets/signs';
@@ -74,7 +76,7 @@ function useChoices(kind: Appointment['kind']): Choice[] {
 export interface StopPageProps {
   data: AppData;
   now: Date;
-  live: Pick<LiveData, 'apply' | 'update' | 'now'>;
+  live: Pick<LiveData, 'apply' | 'update' | 'now' | 'practice'>;
   /** The day whose list it was opened from. */
   day: ISODate;
   stopId: string;
@@ -117,6 +119,7 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
   const choices = useChoices(a.kind);
   const [moving, setMoving] = useState(startMoving);
   const { draft, put: keepDraft } = useDraft(a.id);
+  const draftReady = useTextsReady(live);
   const [copied, setCopied] = useState<CopyResult | null>(null);
   const { copy } = useGroupMeCopy();
   const schedule = useSchedule();
@@ -161,10 +164,11 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
     const name = label ?? choices.find((c) => c.outcome === outcome)?.label ?? outcomeName(settings.outcomes, outcome);
     const bb = Number.parseFloat(draft.bb);
     const counts = { adp: draft.adp, dc: draft.dc, wk: draft.wk, refs: draft.refs, paper: draft.paper, bb: Number.isFinite(bb) ? bb : null };
+    const draftOn = outcome === 'closed' && draftReady && draft.draftOn ? { draftOn: draft.draftOn } : {};
     const { ottn: when } = settings.messages;
     const ottn = when === 'ask' ? draft.ottn : when === 'always';
     const message = outcome === 'closed' ? buildMessage({ ...messageFor(outcome, a, settings, schedule, ottn), ...counts }, templateFor(outcome, data.message_templates)) : null;
-    const sale = message === null ? {} : { ...counts, message };
+    const sale = message === null ? {} : { ...counts, ...draftOn, message };
     if (!work.save(name, () => recordVisit({ lead, appointment: a, outcome, label, doorId: door?.id ?? null, ...talked(), ...(signed ? { sale } : {}) }, existingOf(data), ctx()))) return;
     setAsking(null);
     inline?.marked();
@@ -275,6 +279,7 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
             {closed ? (
               <div className="fb-f-close">
                 <SaleCounts counts={draft} paper={draft.paper} bb={draft.bb} onCounts={putDraft} onPaper={(paper) => putDraft({ paper })} onBb={(bb) => putDraft({ bb })} />
+                <DraftDate value={draft.draftOn || null} ready={draftReady} onChange={(day) => putDraft({ draftOn: day ?? '' })} />
                 <div className="fb-row">
                   {settings.messages.ottn === 'ask' ? <OttnButton on={draft.ottn} word={settings.messages.ottnWord} onChange={(ottn) => putDraft({ ottn })} /> : null}
                   <Button variant={stop?.state === 'ahead' ? 'secondary' : 'action'} style={{ flex: 1, minHeight: 52 }} onClick={() => pick(closed)}>
@@ -334,7 +339,7 @@ function Stop({ data, now, live, day, layout, backLabel, onBack, onPerson, onSto
         ) : null}
 
         {said ? <VisitNote key={visit.id} visit={visit} draft={draft.note} onDraft={(note) => keepDraft({ note })} work={work} ctx={ctx} /> : null}
-        {sale ? <SaleEditor sale={sale} appointment={a} templates={data.message_templates} work={work} ctx={ctx} /> : null}
+        {sale ? <SaleEditor draftReady={draftReady} sale={sale} appointment={a} templates={data.message_templates} work={work} ctx={ctx} /> : null}
         {said && !sale ? <After data={data} now={now} a={a} lead={lead} outcome={visit.outcome} label={visit.label} work={work} /> : null}
         {over ? (
           <Button onClick={() => onPerson(lead.id)}>

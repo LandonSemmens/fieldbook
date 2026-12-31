@@ -9,7 +9,7 @@ import type { LiveData } from '../live';
 import { TextsLine } from '../team/Gate';
 import { PhoneScreen } from './PhoneScreen';
 
-export function PhoneField({ data, now, live, onOpen, onTexts, onTry, startStop }: { data: AppData; now: Date; live: Pick<LiveData, 'apply' | 'update' | 'now'>; onOpen: (leadId: string) => void; onTexts?: () => void; onTry?: () => void; startStop?: { id: string; day: string } | null }) {
+export function PhoneField({ data, now, live, onOpen, onTexts, onTry, startStop }: { data: AppData; now: Date; live: Pick<LiveData, 'apply' | 'update' | 'now' | 'practice'>; onOpen: (leadId: string) => void; onTexts?: () => void; onTry?: () => void; startStop?: { id: string; day: string } | null }) {
   const f = useFieldPages({ data, now, live, layout: 'phone', onPerson: onOpen, startStop });
   const { view, day } = f;
   const [marked, setMarked] = useMarked(day);

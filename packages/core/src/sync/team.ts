@@ -5,7 +5,7 @@ import { type AdminTeam, deviceKind, type MyTeam, type TeamApi, type TeamNumbers
 
 const SWITCH: Record<TeamSwitch, string> = { sharedDnc: 'shared_dnc', doubleKnock: 'double_knock', scoreboard: 'scoreboard' };
 
-export function supabaseTeam(supabase: SupabaseClient): TeamApi {
+export function supabaseTeam(supabase: SupabaseClient, address = ''): TeamApi {
   async function ask<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
     const { data, error } = await supabase.rpc(fn, args);
     if (!error) return data as T;
@@ -45,6 +45,20 @@ export function supabaseTeam(supabase: SupabaseClient): TeamApi {
     async signOutOthers() {
       const { error } = await supabase.auth.signOut({ scope: 'others' });
       if (error) throw new Error('That didn’t go through, so the other devices are still signed in. Try again.');
+    },
+    texts: {
+      async state() {
+        const { data, error } = await supabase.rpc('texts_link');
+        if (error) {
+          // Not there yet: the online part hasn't been updated. Anything else is the network.
+          if (/^(PGRST202|42883)$/.test(error.code ?? '')) return null;
+          throw new Error(error.message);
+        }
+        const r = data as { made: string | null; used: string | null };
+        return { linkMade: r.made, linkUsed: r.used };
+      },
+      newLink: async () => `${address.replace(/\/$/, '')}/functions/v1/texts?k=${await ask<string>('texts_link_new')}`,
+      linkOff: () => ask('texts_link_off'),
     },
     admin: {
       async team() {

@@ -4,9 +4,9 @@ import { setOffList } from '@fieldbook/core/person-edit';
 import { buildSeed } from '@fieldbook/core/seed';
 import { knockWeek, tryAgainList } from '@fieldbook/core/knock';
 import { describe, expect, it } from 'vitest';
-import { type AppData, leadsView, makeCtx } from '../src/data';
+import { type AppData, leadsView, makeCtx, peopleView } from '../src/data';
 import { personPage } from '../src/person';
-import { cardMatches, filterLeads } from '../src/knocking/LeadsPieces';
+import { cardMatches } from '../src/knocking/LeadsPieces';
 
 const TODAY = '2027-01-11';
 const now = new Date(`${TODAY}T14:30:00`);
@@ -14,18 +14,11 @@ const base = buildSeed(TODAY);
 
 describe('finding people', () => {
   const view = leadsView(base, now);
-  it('finds by name, street, phone and who sent them', () => {
-    const first = view.all[0]!;
-    expect(filterLeads(view.all, first.name.split(' ')[0]!, false, 'name').map((r) => r.id)).toContain(first.id);
-    expect(filterLeads(view.all, 'zzzz nobody', false, 'name')).toHaveLength(0);
-    const withSender = view.all.find((r) => r.sentBy);
-    if (withSender) expect(filterLeads(view.all, withSender.sentBy!.split(' ')[0]!, false, 'name').map((r) => r.id)).toContain(withSender.id);
-  });
-  it('clients only, and A to Z', () => {
-    const clients = filterLeads(view.all, '', true, 'name');
-    expect(clients.every((r) => r.client)).toBe(true);
-    const names = filterLeads(view.all, '', false, 'name').map((r) => r.name);
-    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+  it('offers a call only to people he may call', () => {
+    const rows = Object.values(peopleView(base, now)).flat();
+    expect(rows).toHaveLength(view.all.length);
+    for (const r of rows) if (r.doNotCall || r.lead.do_not_contact || !r.phone) expect(r.callable, r.name).toBe(false);
+    expect(rows.some((r) => r.callable)).toBe(true);
   });
   it('searches the 1-year cards too', () => {
     const card = view.due[0] ?? view.soon[0];

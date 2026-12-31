@@ -6,6 +6,7 @@
  */
 import type { ISODate } from './dates';
 import type { StarterPack } from './starter';
+import type { TextsOnline } from './texts';
 
 export interface MyTeam {
   status: 'active' | 'removed' | 'signed_out';
@@ -77,6 +78,13 @@ export interface TeamApi {
   devices(): Promise<Device[]>;
   signOutDevice(id: string): Promise<void>;
   signOutOthers(): Promise<void>;
+  texts: {
+    /** Null while the account doesn't know about texts yet (its online part hasn't been updated). */
+    state(): Promise<TextsOnline | null>;
+    /** The whole private link for his iPhone Shortcut. Shown once: the account only keeps a fingerprint of it. */
+    newLink(): Promise<string>;
+    linkOff(): Promise<void>;
+  };
   admin: {
     team(): Promise<AdminTeam>;
     invite(email: string, name: string): Promise<void>;

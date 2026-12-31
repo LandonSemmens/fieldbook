@@ -20,10 +20,9 @@ interface Row {
   hint: string;
 }
 
-/** These four sit on the page they are about, so they are not listed twice. Search still opens them. */
+/** These sit on the page they are about, so they are not listed twice. Search still opens them. */
 export const ELSEWHERE: Partial<Record<SettingsPageId, string>> = {
-  messages: 'GroupMe',
-  confirm: 'Texts for tomorrow',
+  confirm: 'Texts',
   printed: 'Print another day',
   rebuttals: 'Call scripts',
 };
@@ -36,14 +35,16 @@ export const SETTINGS_SECTIONS: readonly { title: string; rows: readonly Row[] }
       { id: 'schedule', icon: 'day', hint: 'Days, time slots and seats' },
       { id: 'driving', icon: 'car', hint: 'Map app and where you start' },
       { id: 'reminders', icon: 'bell', hint: 'Visits, callbacks and mornings' },
-      { id: 'goals', icon: 'check', hint: 'Booked, presentations, referrals' },
+      { id: 'goals', icon: 'check', hint: 'Your week, and which numbers show' },
       { id: 'outcomes', icon: 'sign', hint: 'The buttons after a visit' },
+      { id: 'messages', icon: 'chat', hint: 'The message you copy after a visit' },
     ],
   },
   {
     title: 'Calls',
     rows: [
-      { id: 'recording', icon: 'review', hint: 'Record your calls on the PC' },
+      { id: 'callScreen', icon: 'calls', hint: 'What shows around the day sheet' },
+      { id: 'recording', icon: 'review', hint: 'When a call is recorded' },
       { id: 'hours', icon: 'clock', hint: 'Check before an early or late call' },
       { id: 'history', icon: 'calls', hint: 'How long they are remembered' },
     ],
@@ -51,7 +52,7 @@ export const SETTINGS_SECTIONS: readonly { title: string; rows: readonly Row[] }
   {
     title: 'How it looks',
     rows: [
-      { id: 'look', icon: 'eye', hint: 'Light or dark, text size, color' },
+      { id: 'look', icon: 'eye', hint: 'Style, light or dark, text size, color' },
       { id: 'menus', icon: 'menu', hint: 'Which tabs show, and what opens first' },
       { id: 'lists', icon: 'columns', hint: 'Which columns and numbers show' },
     ],

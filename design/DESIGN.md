@@ -438,7 +438,7 @@ These replace anything above that says otherwise. The colors, type and component
 - **Calls on the PC is the day sheet.** The paper fills the page and is edited in place. Above it one line has the sheet's own columns (Time, Name, Address, Phone, Sponsor, Notes). Enter puts them on the sheet. Keys 1 to 5 are the calls with no time. The two-day booking board is gone from Calls; it is still used to book from a door, a check-in and a reschedule.
 - **Two sheets side by side from 1420 px,** tabs with counts under that.
 - **No confirm steps.** An action happens on the tap. One notice says what happened, with Undo in it.
-- **The paper is always black on white,** in dark mode too. Only the row about to be filled is tinted blue, and a row just added is tinted green.
+- **The page that prints is always black on white.** The sheet he types on goes dark in Dark, and stays paper in Navy. Only the row about to be filled is tinted blue, and a row just added is tinted green.
 - **Calls on the phone:** the next person with one blue Call button, then one screen for the call. Open times are 52 px buttons, four across. A time close to another stop comes first, is green, and says the minutes.
 - **Today (id `field`):** the stop he is at or going to is on the page: who, the counts, Closed, the other outcomes. The one blue button in reach drives to the next stop.
 - **Menus:** PC has Calls, Today, Knock, People, Review, More. Phone has Today, Calls, Knock, People, More. What isn't in the menu is a row on More, so nothing is ever out of reach. His own order and hiding win.
@@ -446,3 +446,16 @@ These replace anything above that says otherwise. The colors, type and component
 - **Settings:** Schedule, GroupMe messages, Driving, Reminders and Look first; the rest fold out under More settings.
 - **Every page opens at its top.** `PhoneScreen` and `SheetFrame` do it when the title changes.
 - **Calling from anywhere** goes through `calls/CallLink.tsx`: it dials, and Calls opens with them on the line.
+
+## Additions 2026-12-30 (0.8.0, the redesign)
+
+These replace anything above that says otherwise. Colors, type and components did not change. Drawings: `design/redesign/index.html`.
+
+- **He writes on the sheet itself.** There is no line above it. A blank row opens where he clicked, tinted blue, with bare inputs in the paper's own columns. Moving on to another row saves it, like paper, with Undo.
+- **Around the sheet, only what he picked** (`callScreen` in settings): pushback buttons and Record are on, the script is off. "What shows here" has the same switches as Settings. The call list is a drawer over the sheet, never beside it.
+- **Recording is one call, on his press.** The Record button is the light, the clock and Stop.
+- **Calls on the phone** is the day as a list. A tapped row opens in place with 52 px boxes. Call list and They said are the two buttons at the bottom; They said and Call back are bottom sheets.
+- **People are in groups** (`core/src/standing.ts`): each person once, with one short reason in ink and where they live in muted. Four per group, then "Show all 20".
+- **Scripts are for reading:** 22 px lines on the PC, 20 px on the phone, 34em wide, step names in muted 15 px. Words that were filled in are marked in blue tint. The boxes are behind Edit.
+- **Texts** are plain rows, not cards: name, when, the words, Send this one. The words he sees are the words that go.
+- **Styles** (`data-style`): Paper, Clean, Navy (always dark), Bright sun (strongest contrast). Every one is measured in `contrast.test.ts`.
