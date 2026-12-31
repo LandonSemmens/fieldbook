@@ -48,6 +48,7 @@ describe.each(['pc', 'phone'] as const)('the sheet: %s', (kind) => {
     const same = () => (kind === 'phone' ? rows() : buttons(new RegExp(`^Remove ${who} from the sheet$`)).length);
     const was = same();
     await tap(`Remove ${who} from the sheet`);
+    if (kind === 'pc') await tap(`Yes, take ${who} off the sheet`);
     expect(same()).toBe(was - 1);
     expect(text()).toMatch(/is off .*’s sheet/);
     await tap(/^Undo/);
@@ -77,11 +78,45 @@ describe.each(['pc', 'phone'] as const)('the sheet: %s', (kind) => {
   });
 });
 
+it('the PC: the X asks first. Keep, Escape or clicking away leaves them on', async () => {
+  await sheet('pc');
+  const who = nameOf(buttons(/^Remove .* from the sheet$/)[0]!);
+  const all = buttons(/^Remove .* from the sheet$/).length;
+  const asked = () => buttons(/^Yes, take .* off the sheet$/).length;
+  const x = `Remove ${who} from the sheet`;
+  await tap(x);
+  expect(asked()).toBe(1);
+  expect(text()).not.toMatch(/is off .*’s sheet/);
+  await tap(`Keep ${who} on the sheet`);
+  expect(asked()).toBe(0);
+  await tap(x);
+  await user.keyboard('{Escape}');
+  expect(asked()).toBe(0);
+  await tap(x);
+  await user.click(document.body);
+  expect(asked()).toBe(0);
+  // The Delete key asks the same way.
+  const cell = screen.getAllByRole('gridcell', { name: `Name: ${who}` })[0]!;
+  cell.focus();
+  await user.keyboard('{Delete}');
+  expect(asked()).toBe(1);
+  expect(text()).not.toMatch(/is off .*’s sheet/);
+  await user.keyboard('{Escape}');
+  expect(buttons(/^Remove .* from the sheet$/)).toHaveLength(all);
+  await tap(x);
+  await user.keyboard('{Enter}');
+  expect(buttons(/^Remove .* from the sheet$/)).toHaveLength(all - 1);
+});
+
 it('the PC: someone typed but not saved can be added or cleared from their row', async () => {
   await sheet('pc');
   await user.keyboard('Rosa Whitmore');
   await user.type(screen.getByRole('textbox', { name: 'Time' }), '5:30');
   await tap('Clear Rosa Whitmore, not saved yet');
+  await tap('Keep Rosa Whitmore');
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveProperty('value', 'Rosa Whitmore');
+  await tap('Clear Rosa Whitmore, not saved yet');
+  await tap('Yes, clear Rosa Whitmore');
   expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
   await tap('Put it back');
   await tap('Add Rosa Whitmore');

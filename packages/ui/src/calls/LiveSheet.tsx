@@ -34,6 +34,8 @@ export function LiveSheet({ day, desk, data, now, onFixing, onPerson }: { day: I
   const near = hints.get(day);
   const [open, setOpen] = useState<Open | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Whose X he pressed. Nobody comes off the sheet until he says so. */
+  const [asking, setAsking] = useState<string | null>(null);
   const [pos, setPos] = useState<[number, number]>([0, 1]);
   const table = useRef<HTMLTableElement>(null);
   /** A box he left with something that can't be saved. It stays open with his words until he fixes it or presses Escape. */
@@ -54,6 +56,7 @@ export function LiveSheet({ day, desk, data, now, onFixing, onPerson }: { day: I
   useEffect(() => {
     if (!moving) return;
     setOpen(null);
+    setAsking(null);
     const key = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && stopMove();
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -128,7 +131,7 @@ export function LiveSheet({ day, desk, data, now, onFixing, onPerson }: { day: I
       act(l, LINE_FIELDS[c]!);
     } else if (e.key === 'Delete' && l.id && l.id !== LINE_ID) {
       e.preventDefault();
-      off(l.id);
+      setAsking(l.id);
     }
   };
 
@@ -181,6 +184,8 @@ export function LiveSheet({ day, desk, data, now, onFixing, onPerson }: { day: I
                 save={save}
                 setOpen={setOpen}
                 off={off}
+                asking={asking !== null && asking === l.id}
+                setAsking={setAsking}
                 startMove={startMove}
                 stopMove={stopMove}
                 drop={place}
@@ -230,6 +235,9 @@ interface RowProps {
   save: (id: string, field: LineField, text: string) => boolean;
   setOpen: (o: Open | null) => void;
   off: (id: string) => void;
+  /** The X was pressed on this row. */
+  asking: boolean;
+  setAsking: (id: string | null) => void;
   startMove: (id: string) => void;
   stopMove: () => void;
   drop: (day: ISODate, slot: HHMM) => void;
@@ -244,9 +252,9 @@ interface RowProps {
 }
 
 const same = (a: RowProps, b: RowProps) =>
-  a.r === b.r && a.tab === b.tab && a.fresh === b.fresh && a.more === b.more && a.field === b.field && a.text === b.text && a.near === b.near && a.leadId === b.leadId && a.act === b.act && a.another === b.another && a.save === b.save && a.moving === b.moving && a.drop === b.drop && a.day === b.day && a.l.id === b.l.id && a.l.nth === b.l.nth && a.l.slot.key === b.l.slot.key && (Object.keys(a.l.row) as (keyof PrintRow)[]).every((k) => a.l.row[k] === b.l.row[k]);
+  a.r === b.r && a.tab === b.tab && a.fresh === b.fresh && a.more === b.more && a.field === b.field && a.text === b.text && a.near === b.near && a.leadId === b.leadId && a.asking === b.asking && a.act === b.act && a.another === b.another && a.save === b.save && a.moving === b.moving && a.drop === b.drop && a.day === b.day && a.l.id === b.l.id && a.l.nth === b.l.nth && a.l.slot.key === b.l.slot.key && (Object.keys(a.l.row) as (keyof PrintRow)[]).every((k) => a.l.row[k] === b.l.row[k]);
 
-const Row = memo(function Row({ l, r, tab, near, fresh, more, field, text, leadId, act, another, save, setOpen, off, startMove, stopMove, drop, day, moving, onPerson, focusCell, clearError, stick }: RowProps) {
+const Row = memo(function Row({ l, r, tab, near, fresh, more, field, text, leadId, act, another, save, setOpen, off, asking, setAsking, startMove, stopMove, drop, day, moving, onPerson, focusCell, clearError, stick }: RowProps) {
   const saved = l.id !== null;
   const cls = l.id ? (fresh ? 'fb-live__row fb-live__row--fresh' : 'fb-live__row') : 'fb-live__row fb-live__row--blank';
   const opened = field !== undefined;
@@ -256,7 +264,7 @@ const Row = memo(function Row({ l, r, tab, near, fresh, more, field, text, leadI
       className={cls}
       data-row={r}
       data-moving={moving ?? undefined}
-      draggable={(canDrag && saved && !opened) || undefined}
+      draggable={(canDrag && saved && !opened && !asking) || undefined}
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', who);
@@ -342,12 +350,14 @@ const Row = memo(function Row({ l, r, tab, near, fresh, more, field, text, leadI
             <button type="button" className="fb-live__tool fb-live__tool--main" aria-label={`Move to ${l.row.time}`} onClick={() => drop(day, l.slot.key)}>
               Here
             </button>
-          ) : moving ? null : saved ? (
+          ) : moving ? null : asking ? (
+            <AskOff yes="Take off" label={`Yes, take ${who} off the sheet`} keep={`Keep ${who} on the sheet`} onYes={() => (setAsking(null), setOpen(null), off(l.id!))} onKeep={(back) => (setAsking(null), back && setTimeout(() => focusCell(r, 1)))} />
+          ) : saved ? (
             <>
               <button type="button" className="fb-live__tool" tabIndex={tab === null ? -1 : 0} aria-label={`Move ${who}`} onClick={() => startMove(l.id!)}>
                 Move
               </button>
-              <button type="button" className="fb-live__tool fb-live__tool--x" tabIndex={tab === null ? -1 : 0} aria-label={`Remove ${who} from the sheet`} title="Remove from the sheet" onClick={() => (setOpen(null), off(l.id!))}>
+              <button type="button" className="fb-live__tool fb-live__tool--x" tabIndex={tab === null ? -1 : 0} aria-label={`Remove ${who} from the sheet`} title="Remove from the sheet" onClick={() => setAsking(l.id)}>
                 <Icon name="close" size={16} />
               </button>
             </>
@@ -358,10 +368,34 @@ const Row = memo(function Row({ l, r, tab, near, fresh, more, field, text, leadI
   );
 }, same);
 
+/** After the X: nothing comes off until he says so. Keep sits where the X was, so pressing twice by accident changes nothing. */
+function AskOff({ yes, label, keep, onYes, onKeep }: { yes: string; label: string; keep: string; onYes: () => void; onKeep: (/** The keyboard goes back to the row. */ back: boolean) => void }) {
+  return (
+    <span
+      className="fb-live__ask"
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        onKeep(true);
+      }}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && onKeep(false)}
+    >
+      <button type="button" autoFocus className="fb-live__tool fb-live__tool--off" aria-label={label} onClick={onYes}>
+        {yes}
+      </button>
+      <button type="button" className="fb-live__tool" aria-label={keep} onClick={() => onKeep(true)}>
+        Keep
+      </button>
+    </span>
+  );
+}
+
 /** The row he is writing on: every box is open, like the paper. Nothing is on the sheet until Enter, Add, or a click on another row. */
 function WriteRow({ l, r, desk }: { l: SheetLine; r: number; desk: Desk }) {
   const { line, nobody } = desk;
   const who = l.row.name.trim() || 'them';
+  const [asking, setAsking] = useState(false);
   const keys = (e: KeyboardEvent<HTMLInputElement>, field: LineField) => {
     e.stopPropagation();
     if (e.nativeEvent.isComposing) return;
@@ -410,12 +444,16 @@ function WriteRow({ l, r, desk }: { l: SheetLine; r: number; desk: Desk }) {
         </td>
       ))}
       <td className="fb-live__acts">
-        {nobody ? null : (
+        {nobody ? null : asking ? (
+          <span>
+            <AskOff yes="Clear" label={`Yes, clear ${who}`} keep={`Keep ${who}`} onYes={() => (setAsking(false), desk.clear())} onKeep={() => setAsking(false)} />
+          </span>
+        ) : (
           <span>
             <button type="button" className="fb-live__tool fb-live__tool--main" aria-label={`Add ${who}`} onClick={desk.enter}>
               Add
             </button>
-            <button type="button" className="fb-live__tool fb-live__tool--x" aria-label={`Clear ${who}, not saved yet`} title="Clear" onClick={desk.clear}>
+            <button type="button" className="fb-live__tool fb-live__tool--x" aria-label={`Clear ${who}, not saved yet`} title="Clear" onClick={() => setAsking(true)}>
               <Icon name="close" size={16} />
             </button>
           </span>

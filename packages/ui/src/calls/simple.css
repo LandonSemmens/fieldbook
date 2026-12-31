@@ -843,6 +843,24 @@ a.fb-l__link:not(.fb-btn) {
   border-color: var(--fb-red);
   color: var(--fb-red);
 }
+/* The question after the X. It may reach over the Notes box, so both words always fit. */
+.fb-live__ask {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding-left: 6px;
+  background: var(--fb-print-paper);
+}
+.fb-live__acts .fb-live__ask .fb-live__tool {
+  flex: none;
+}
+.fb-live__tool--off,
+.fb-live__tool--off:hover {
+  border-color: var(--fb-red);
+  color: var(--fb-red);
+}
 .fb-live__tool--main,
 .fb-live__tool--main:hover {
   border-color: var(--fb-blue-fill);
