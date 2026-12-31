@@ -15,6 +15,7 @@ import {
 } from '@fieldbook/core/settings';
 import type { Schedule } from '@fieldbook/core/slots';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo } from 'react';
+import { applySchedule } from './calls/hours';
 import { type AppData, makeCtx, myName } from './data';
 import type { LiveData } from './live';
 import { setStyle } from './theme';
@@ -48,11 +49,13 @@ export function SettingsProvider({ data, live, children }: { data: AppData; live
       // Checked here, before anything is written, so the sentence reaches him at once.
       const problem = groupProblem(group, value);
       if (problem) throw new Error(problem);
+      // New hours: the people ahead go in the slot that now holds their time.
+      if (group === 'schedule') return update((d) => applySchedule(d, value as Settings['schedule'], now()).data);
       update((d) => ({ ...d, settings: saveGroup(d.settings, group, value, makeCtx(d, now())).rows }));
     },
     [update, now],
   );
-  const reset = useCallback((group: GroupId) => update((d) => ({ ...d, settings: resetGroup(d.settings, group, makeCtx(d, now())).rows })), [update, now]);
+  const reset = useCallback((group: GroupId) => update((d) => group === 'schedule' ? applySchedule(d, DEFAULT_SETTINGS.schedule, now()).data : ({ ...d, settings: resetGroup(d.settings, group, makeCtx(d, now())).rows })), [update, now]);
   const api = useMemo<SettingsApi>(() => ({ settings, schedule: scheduleFor(settings), me, save, reset }), [settings, me, save, reset]);
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

@@ -229,24 +229,29 @@ function ownSlot(key) {
 		end: fromMinutes(end)
 	}, false);
 }
+/** Saturday or Sunday: the days that go by the weekend hours. */
+const isWeekend = (day) => weekday(day) === 0 || weekday(day) === 6;
 const built = /* @__PURE__ */ new WeakMap();
 function slotSets(s) {
 	let sets = built.get(s);
 	if (!sets) {
 		const make = (list, compact) => [...list].sort((a, b) => a.start.localeCompare(b.start)).map((r) => makeSlot(r, compact));
+		const days = new Map(Object.entries(s.dayHours ?? {}).map(([d, list]) => [d, make(list, !isWeekend(d))]));
 		sets = {
 			weekday: make(s.weekday, true),
-			weekend: make(s.weekend, false)
+			weekend: make(s.weekend, false),
+			days
 		};
 		built.set(s, sets);
 	}
 	return sets;
 }
 function slotsForDay(day, schedule = DEFAULT_SCHEDULE) {
-	const wd = weekday(day);
-	if (!schedule.days.includes(wd)) return [];
 	const sets = slotSets(schedule);
-	return wd === 0 || wd === 6 ? sets.weekend : sets.weekday;
+	const own = sets.days.get(day);
+	if (own) return own;
+	if (!schedule.days.includes(weekday(day))) return [];
+	return isWeekend(day) ? sets.weekend : sets.weekday;
 }
 function isBookingDay(day, schedule = DEFAULT_SCHEDULE) {
 	return slotsForDay(day, schedule).length > 0;
@@ -336,6 +341,16 @@ function firstOpenSeat(day, slotKey, appointments, schedule = DEFAULT_SCHEDULE) 
 	for (let seat = 1; seat <= schedule.seats; seat++) if (checkSeat(day, slotKey, seat, appointments, void 0, schedule).ok) return seat;
 	return null;
 }
+/** Why these slots can't be used together, in plain words, or null. `name` goes before the word slot. */
+function rangesProblem(list, name = "") {
+	const sorted = [...list].sort((a, b) => a.start.localeCompare(b.start));
+	for (const [i, r] of sorted.entries()) {
+		if (!isHHMM(r.start) || !isHHMM(r.end)) return `A ${name}time isn't a time.`;
+		if (toMinutes(r.end) <= toMinutes(r.start)) return `A ${name}slot has to end after it starts.`;
+		if (i > 0 && toMinutes(r.start) < toMinutes(sorted[i - 1].end)) return `Two ${name}slots overlap.`;
+	}
+	return null;
+}
 /** Why a schedule can't be used, in plain words, or null. */
 function scheduleProblem(s) {
 	if (s.days.length === 0) return "Pick at least one day you book on.";
@@ -343,12 +358,12 @@ function scheduleProblem(s) {
 	if (!Number.isInteger(s.visitMinutes) || s.visitMinutes < 5 || s.visitMinutes > 480) return "A visit can be 5 minutes to 8 hours long.";
 	if (!Number.isInteger(s.blankRows) || s.blankRows < 1 || s.blankRows > 6) return "Rows per slot on the sheet can be 1 to 6.";
 	for (const [name, list] of [["weekday", s.weekday], ["Saturday and Sunday", s.weekend]]) {
-		const sorted = [...list].sort((a, b) => a.start.localeCompare(b.start));
-		for (const [i, r] of sorted.entries()) {
-			if (!isHHMM(r.start) || !isHHMM(r.end)) return `A ${name} time isn't a time.`;
-			if (toMinutes(r.end) <= toMinutes(r.start)) return `A ${name} slot has to end after it starts.`;
-			if (i > 0 && toMinutes(r.start) < toMinutes(sorted[i - 1].end)) return `Two ${name} slots overlap.`;
-		}
+		const problem = rangesProblem(list, `${name} `);
+		if (problem) return problem;
+	}
+	for (const list of Object.values(s.dayHours ?? {})) {
+		const problem = list.length ? rangesProblem(list) : "Keep at least one time slot.";
+		if (problem) return problem;
 	}
 	const usesWeekday = s.days.some((d) => d >= 1 && d <= 5);
 	const usesWeekend = s.days.some((d) => d === 0 || d === 6);
@@ -2818,6 +2833,14 @@ const ranges = (v) => Array.isArray(v) && v.every((r) => isObj$1(r) && typeof r.
 	start: r.start,
 	end: r.end
 })).sort((a, b) => toMinutes(a.start) - toMinutes(b.start)) : null;
+function ownDays(v) {
+	if (!isObj$1(v)) return void 0;
+	const good = Object.keys(v).filter(isISODate).sort().flatMap((d) => {
+		const list = ranges(v[d]);
+		return list?.length && !rangesProblem(list) ? [[d, list]] : [];
+	});
+	return good.length ? Object.fromEntries(good.slice(-370)) : void 0;
+}
 /** An order that holds every id exactly once: his order first, anything he left out at the end. */
 function completeOrder(order, all) {
 	const got = ids(order, all) ?? [];
@@ -2828,10 +2851,12 @@ const readers = {
 		const d = DEFAULT_SETTINGS.schedule;
 		const o = isObj$1(raw) ? raw : {};
 		const days = Array.isArray(o.days) ? [...new Set(o.days.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort() : null;
+		const dayHours = ownDays(o.dayHours);
 		const s = {
 			days: days?.length ? days : clone(d.days),
 			weekday: ranges(o.weekday) ?? clone(d.weekday),
 			weekend: ranges(o.weekend) ?? clone(d.weekend),
+			...dayHours ? { dayHours } : {},
 			seats: int(o.seats, 1, 6, d.seats),
 			visitMinutes: int(o.visitMinutes, 5, 480, d.visitMinutes)
 		};

@@ -35,6 +35,8 @@ export interface Schedule {
   weekday: readonly SlotRange[];
   /** Saturday and Sunday. */
   weekend: readonly SlotRange[];
+  /** Single days with hours of their own. They win over the usual ones, and make any day a booking day. */
+  dayHours?: Readonly<Record<ISODate, readonly SlotRange[]>>;
   /** People who can book the same slot. */
   seats: number;
   /** How long a visit is, until he says otherwise. */
@@ -94,22 +96,33 @@ function ownSlot(key: HHMM): Slot {
   return makeSlot({ start: key, end: fromMinutes(end) }, false);
 }
 
-const built = new WeakMap<Schedule, { weekday: readonly Slot[]; weekend: readonly Slot[] }>();
+/** Saturday or Sunday: the days that go by the weekend hours. */
+export const isWeekend = (day: ISODate): boolean => weekday(day) === 0 || weekday(day) === 6;
+
+const built = new WeakMap<Schedule, { weekday: readonly Slot[]; weekend: readonly Slot[]; days: ReadonlyMap<ISODate, readonly Slot[]> }>();
 function slotSets(s: Schedule) {
   let sets = built.get(s);
   if (!sets) {
     const make = (list: readonly SlotRange[], compact: boolean) => [...list].sort((a, b) => a.start.localeCompare(b.start)).map((r) => makeSlot(r, compact));
-    sets = { weekday: make(s.weekday, true), weekend: make(s.weekend, false) };
+    const days = new Map(Object.entries(s.dayHours ?? {}).map(([d, list]) => [d, make(list, !isWeekend(d))]));
+    sets = { weekday: make(s.weekday, true), weekend: make(s.weekend, false), days };
     built.set(s, sets);
   }
   return sets;
 }
 
 export function slotsForDay(day: ISODate, schedule: Schedule = DEFAULT_SCHEDULE): readonly Slot[] {
-  const wd = weekday(day);
-  if (!schedule.days.includes(wd)) return [];
   const sets = slotSets(schedule);
-  return wd === 0 || wd === 6 ? sets.weekend : sets.weekday;
+  const own = sets.days.get(day);
+  if (own) return own;
+  if (!schedule.days.includes(weekday(day))) return [];
+  return isWeekend(day) ? sets.weekend : sets.weekday;
+}
+
+/** The hours a day's sheet shows. A day with none shows the weekday ones, like the blank paper. */
+export function hoursOn(day: ISODate, schedule: Schedule = DEFAULT_SCHEDULE): SlotRange[] {
+  const slots = slotsForDay(day, schedule);
+  return (slots.length ? slots : slotSets(schedule).weekday).map(({ start, end }) => ({ start, end }));
 }
 
 export function isBookingDay(day: ISODate, schedule: Schedule = DEFAULT_SCHEDULE): boolean {
@@ -124,6 +137,17 @@ export function findSlot(day: ISODate, key: HHMM, schedule: Schedule = DEFAULT_S
 export function slotForTime(day: ISODate, time: HHMM, schedule: Schedule = DEFAULT_SCHEDULE): Slot | null {
   const t = toMinutes(time);
   return slotsForDay(day, schedule).find((s) => t >= toMinutes(s.start) && t < toMinutes(s.end)) ?? null;
+}
+
+/**
+ * A clock time he typed without am or pm (10:30), read the usual way first. When
+ * that half of the day is off the sheet and the other half is on it, he meant
+ * the other one: 10:30 on a weekday that starts at 9 am is the morning.
+ */
+export function meantTime(day: ISODate, time: HHMM, schedule: Schedule = DEFAULT_SCHEDULE): HHMM {
+  if (slotForTime(day, time, schedule)) return time;
+  const other = fromMinutes((toMinutes(time) + 12 * 60) % (24 * 60));
+  return slotForTime(day, other, schedule) ? other : time;
 }
 
 /** The slot for any time at all: the usual one, or that hour's own slot outside the usual times. */
@@ -256,6 +280,17 @@ export function printedRows<T extends SeatHolder>(day: ISODate, appointments: re
   });
 }
 
+/** Why these slots can't be used together, in plain words, or null. `name` goes before the word slot. */
+export function rangesProblem(list: readonly SlotRange[], name = ''): string | null {
+  const sorted = [...list].sort((a, b) => a.start.localeCompare(b.start));
+  for (const [i, r] of sorted.entries()) {
+    if (!isHHMM(r.start) || !isHHMM(r.end)) return `A ${name}time isn't a time.`;
+    if (toMinutes(r.end) <= toMinutes(r.start)) return `A ${name}slot has to end after it starts.`;
+    if (i > 0 && toMinutes(r.start) < toMinutes(sorted[i - 1]!.end)) return `Two ${name}slots overlap.`;
+  }
+  return null;
+}
+
 /** Why a schedule can't be used, in plain words, or null. */
 export function scheduleProblem(s: Schedule): string | null {
   if (s.days.length === 0) return 'Pick at least one day you book on.';
@@ -263,12 +298,12 @@ export function scheduleProblem(s: Schedule): string | null {
   if (!Number.isInteger(s.visitMinutes) || s.visitMinutes < 5 || s.visitMinutes > 480) return 'A visit can be 5 minutes to 8 hours long.';
   if (!Number.isInteger(s.blankRows) || s.blankRows < 1 || s.blankRows > 6) return 'Rows per slot on the sheet can be 1 to 6.';
   for (const [name, list] of [['weekday', s.weekday], ['Saturday and Sunday', s.weekend]] as const) {
-    const sorted = [...list].sort((a, b) => a.start.localeCompare(b.start));
-    for (const [i, r] of sorted.entries()) {
-      if (!isHHMM(r.start) || !isHHMM(r.end)) return `A ${name} time isn't a time.`;
-      if (toMinutes(r.end) <= toMinutes(r.start)) return `A ${name} slot has to end after it starts.`;
-      if (i > 0 && toMinutes(r.start) < toMinutes(sorted[i - 1]!.end)) return `Two ${name} slots overlap.`;
-    }
+    const problem = rangesProblem(list, `${name} `);
+    if (problem) return problem;
+  }
+  for (const list of Object.values(s.dayHours ?? {})) {
+    const problem = list.length ? rangesProblem(list) : 'Keep at least one time slot.';
+    if (problem) return problem;
   }
   const usesWeekday = s.days.some((d) => d >= 1 && d <= 5);
   const usesWeekend = s.days.some((d) => d === 0 || d === 6);

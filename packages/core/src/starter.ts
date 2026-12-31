@@ -48,7 +48,8 @@ export function packFrom(rows: PackRows, myName: string): StarterPack {
       steps: v.steps.map((x) => ({ title: clean(x.title), line: clean(x.line) })),
     })),
     messages: rows.message_templates.map((m) => ({ outcome: m.outcome, body: clean(m.body) })),
-    schedule: s.schedule,
+    // His one-off days are his own.
+    schedule: { ...s.schedule, dayHours: undefined },
     words: s.messages,
   };
 }

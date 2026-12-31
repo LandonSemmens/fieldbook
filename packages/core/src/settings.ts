@@ -11,11 +11,11 @@
  * and the database refuses an AI app's write (limit_ai_apps).
  */
 import type { CallingHours } from './open-on';
-import { isHHMM, toMinutes } from './dates';
+import { isHHMM, type ISODate, isISODate, toMinutes } from './dates';
 import { DEFAULT_REBUTTALS, REBUTTAL_KINDS, type RebuttalKind, type RebuttalSettings } from './rebuttals';
 import type { ReminderOptions } from './reminders';
 import { type Setting, TEXT_STYLES, type TextStyle, type VisitOutcome } from './schema';
-import { MOST_SEATS, type Schedule, scheduleProblem, type SlotRange } from './slots';
+import { isWeekend, MOST_SEATS, rangesProblem, type Schedule, scheduleProblem, type SlotRange } from './slots';
 
 export const GROUPS = ['schedule', 'messages', 'reminders', 'look', 'menus', 'lists', 'outcomes', 'driving', 'printed', 'confirm', 'goals', 'recording', 'rebuttals', 'history', 'callScreen'] as const;
 export type GroupId = (typeof GROUPS)[number];
@@ -45,6 +45,8 @@ export interface ScheduleSettings {
   days: number[];
   weekday: SlotRange[];
   weekend: SlotRange[];
+  /** Single days with hours of their own. Left out when there are none. */
+  dayHours?: Record<ISODate, SlotRange[]>;
   seats: number;
   visitMinutes: number;
 }
@@ -279,6 +281,20 @@ const ranges = (v: unknown): SlotRange[] | null =>
     ? (v as SlotRange[]).map((r) => ({ start: r.start, end: r.end })).sort((a, b) => toMinutes(a.start) - toMinutes(b.start))
     : null;
 
+/** Days with their own hours. A year of them is plenty; the oldest go first. */
+const MOST_OWN_DAYS = 370;
+function ownDays(v: unknown): Record<ISODate, SlotRange[]> | undefined {
+  if (!isObj(v)) return undefined;
+  const good = Object.keys(v)
+    .filter(isISODate)
+    .sort()
+    .flatMap((d) => {
+      const list = ranges(v[d]);
+      return list?.length && !rangesProblem(list) ? [[d, list] as const] : [];
+    });
+  return good.length ? Object.fromEntries(good.slice(-MOST_OWN_DAYS)) : undefined;
+}
+
 /** An order that holds every id exactly once: his order first, anything he left out at the end. */
 export function completeOrder(order: unknown, all: readonly string[]): string[] {
   const got = ids(order, all) ?? [];
@@ -301,10 +317,12 @@ const readers: { [G in GroupId]: (raw: unknown) => Settings[G] } = {
     const d = DEFAULT_SETTINGS.schedule;
     const o = isObj(raw) ? raw : {};
     const days = Array.isArray(o.days) ? [...new Set(o.days.filter((x): x is number => Number.isInteger(x) && x >= 0 && x <= 6))].sort() : null;
+    const dayHours = ownDays(o.dayHours);
     const s: ScheduleSettings = {
       days: days?.length ? days : clone(d.days),
       weekday: ranges(o.weekday) ?? clone(d.weekday),
       weekend: ranges(o.weekend) ?? clone(d.weekend),
+      ...(dayHours ? { dayHours } : {}),
       seats: int(o.seats, 1, MOST_SEATS, d.seats),
       visitMinutes: int(o.visitMinutes, 5, 480, d.visitMinutes),
     };
@@ -510,6 +528,18 @@ export function groupProblem(group: GroupId, value: Settings[GroupId]): string |
 /** The rule's schedule: his days, slots and seats, with the printed sheet's blank rows. */
 export function scheduleOf(s: Settings): Schedule {
   return { ...s.schedule, blankRows: s.printed.blankRows };
+}
+
+/** New hours for one day only. Null puts that day back on the usual ones. */
+export function withDayHours(s: ScheduleSettings, day: ISODate, list: SlotRange[] | null): ScheduleSettings {
+  const { dayHours = {}, ...rest } = s;
+  const { [day]: _was, ...others } = dayHours;
+  const next = list ? { ...others, [day]: list } : others;
+  return Object.keys(next).length ? { ...rest, dayHours: next } : rest;
+}
+/** New hours for every weekday, or every weekend day, whichever this day is. The day itself follows them too. */
+export function withUsualHours(s: ScheduleSettings, day: ISODate, list: SlotRange[]): ScheduleSettings {
+  return { ...withDayHours(s, day, null), [isWeekend(day) ? 'weekend' : 'weekday']: list };
 }
 
 const rowOf = new WeakMap<readonly Setting[], Settings>();

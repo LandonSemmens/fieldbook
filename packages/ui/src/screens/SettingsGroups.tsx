@@ -6,7 +6,7 @@
  */
 import { fillText } from '@fieldbook/core/confirm';
 import { STYLE_NAMES } from '@fieldbook/core/texts';
-import { addDays, formatTime, fromMinutes, toISODate, toMinutes } from '@fieldbook/core/dates';
+import { addDays, formatTime, toISODate } from '@fieldbook/core/dates';
 import { RECORDING_RULES } from '@fieldbook/core/recording';
 import { applyChanges, revertChanges } from '@fieldbook/core/apply';
 import { clearNumber, rememberedNumbers } from '@fieldbook/core/called-before';
@@ -33,6 +33,7 @@ import { type SlotRange, slotsForDay } from '@fieldbook/core/slots';
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { Choices } from '../components/Choices';
+import { HoursEditor } from '../components/HoursEditor';
 import { Icon } from '../components/icons';
 import { Segments } from '../components/Segments';
 import { Stepper } from '../components/Stepper';
@@ -196,44 +197,9 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
 function Hours({ title, hint, ranges, onChange }: { title: string; hint: string; ranges: SlotRange[]; onChange: (r: SlotRange[]) => void }) {
-  const [from, setFrom] = useState('12:00');
-  const [to, setTo] = useState('20:00');
-  const set = (i: number, patch: Partial<SlotRange>) => onChange(ranges.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-  const add = () => {
-    const last = ranges.at(-1);
-    const start = last ? last.end : '12:00';
-    const end = fromMinutes(Math.min(toMinutes(start) + 60, 23 * 60 + 59));
-    onChange([...ranges, { start, end }]);
-  };
-  const hourly = () => {
-    const out: SlotRange[] = [];
-    for (let m = toMinutes(from); m + 60 <= toMinutes(to); m += 60) out.push({ start: fromMinutes(m), end: fromMinutes(m + 60) });
-    if (out.length) onChange(out);
-  };
   return (
     <Setting title={title} hint={hint}>
-      <div className="fb-hours">
-        {ranges.length === 0 ? <p className="fb-muted fb-small">No slots. Nobody can be booked on these days.</p> : null}
-        {ranges.map((r, i) => (
-          <div className="fb-hours__row" key={i}>
-            <input className="fb-field" type="time" aria-label={`${title}, slot ${i + 1} starts`} value={r.start} onChange={(e) => e.target.value && set(i, { start: e.target.value })} />
-            <span className="fb-hours__to">to</span>
-            <input className="fb-field" type="time" aria-label={`${title}, slot ${i + 1} ends`} value={r.end} onChange={(e) => e.target.value && set(i, { end: e.target.value })} />
-            <Button className="fb-btn--square" aria-label={`Take out slot ${i + 1}`} onClick={() => onChange(ranges.filter((_, j) => j !== i))}>
-              <Icon name="minus" strokeWidth={2.2} />
-            </Button>
-          </div>
-        ))}
-        <Button variant="dashed" onClick={add}>
-          <Icon name="plus" size={16} /> Add a slot
-        </Button>
-        <div className="fb-hours__row">
-          <input className="fb-field" type="time" aria-label="Make slots from" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} />
-          <span className="fb-hours__to">to</span>
-          <input className="fb-field" type="time" aria-label="Make slots until" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} />
-          <Button onClick={hourly}>1-hour slots</Button>
-        </div>
-      </div>
+      <HoursEditor name={title} empty="No slots. Nobody can be booked on these days." ranges={ranges} onChange={onChange} />
     </Setting>
   );
 }
@@ -275,7 +241,7 @@ function ScheduleGroup() {
       <Hours title="Monday to Friday slots" hint="Your time slots on weekdays. Set when each slot starts and ends. A slot that starts at 4 and ends at 5 shows as 4–5 on the board." ranges={weekday} onChange={setWeekday} />
       <Hours title="Saturday and Sunday slots" hint="Your time slots on weekends." ranges={weekend} onChange={setWeekend} />
       <div className="fb-settings__section">
-        <p className="fb-settings__hint fb-muted">People already booked stay exactly where they are, even if their time is no longer one of your slots.</p>
+        <p className="fb-settings__hint fb-muted">Changing just one day? Press <b>Hours</b> on that day’s sheet in Calls. People already booked keep their day and time.</p>
         <Problem text={draftProblem && changed ? draftProblem : problem} />
         <div className="fb-settings__actions">
           <Button variant="action" disabled={!changed || Boolean(draftProblem)} onClick={() => put({ weekday, weekend })}>

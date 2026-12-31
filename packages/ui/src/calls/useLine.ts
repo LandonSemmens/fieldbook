@@ -41,12 +41,13 @@ import { normalizePhone } from '@fieldbook/core/duplicates';
 import { penTime, type SheetLine } from '@fieldbook/core/printsheet';
 import type { Appointment, RouteStop } from '@fieldbook/core/schema';
 import { fillLine, listScripts, pickScript, type ScriptBook } from '@fieldbook/core/scripts';
-import { saveGroup, settingsOf } from '@fieldbook/core/settings';
-import { firstOpenSeat, nextBookingDays, slotOfBooking, slotsForDay } from '@fieldbook/core/slots';
+import { groupProblem, saveGroup, settingsOf, withDayHours, withUsualHours } from '@fieldbook/core/settings';
+import { firstOpenSeat, isWeekend, nextBookingDays, type SlotRange, slotOfBooking, slotsForDay } from '@fieldbook/core/slots';
 import { type OutcomeKey, outcomeStatus } from '@fieldbook/core/tries';
 import { type Dispatch, type SetStateAction, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import { type AppData, type CallRow, makeCtx, myName, scheduleOfData } from '../data';
 import { lineStore, type Notice } from './lineStore';
+import { applySchedule } from './hours';
 import { personOf } from './person';
 import { askForNotifications } from './reminders';
 
@@ -173,12 +174,12 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
     if (typing === null) return;
     const { data, schedule, active } = at.current;
     const slotOf = (l: Landing) => slotOfBooking(l.day, l.slot, schedule);
-    const time = typing.trim() || (row ? whenOn(row.day, slotOf(row)) : '');
+    const time = typing.trim() || (row ? whenOn(row.day, slotOf(row), null, schedule) : '');
     const a = aim({ ...store.get().line, time, mode: 'book' }, data.appointments, { ...where(), active: row?.day ?? active });
     store.set({ typing: null });
     if (a.kind !== 'land') return put({ time });
     // Kept with its date: another day in front must not move them.
-    put({ time: whenOn(a.day, slotOf(a), a.exact) });
+    put({ time: whenOn(a.day, slotOf(a), a.exact, schedule) });
     store.set({ row: a });
     showDay(a.day);
   }, [store, put, where, showDay]);
@@ -371,12 +372,35 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
   );
 
   // ---- the sheet
+  /** New hours for one day (null: back to the usual ones), or for every day like it. Why it can't be saved, or null. */
+  const setHours = useCallback(
+    (day: ISODate, ranges: SlotRange[] | null, every: boolean): string | null => {
+      const { data: was, now, update } = at.current;
+      const before = settingsOf(was.settings).schedule;
+      const next = every && ranges ? withUsualHours(before, day, ranges) : withDayHours(before, day, ranges);
+      const wrong = ranges && !ranges.length ? 'Keep at least one time slot.' : groupProblem('schedule', next);
+      if (wrong) return wrong;
+      const { data, moved } = applySchedule(was, next, now);
+      at.current.data = data;
+      update((d) => applySchedule(d, next, now).data);
+      const undo = () => {
+        const back = (d: AppData) => ({ ...revertChanges(d, moved, was), settings: saveGroup(d.settings, 'schedule', before, makeCtx(d, now)).rows });
+        at.current.data = back(at.current.data);
+        update(back);
+        store.set({ notice: null, problem: null });
+      };
+      const whose = every ? (isWeekend(day) ? 'every weekend' : 'every weekday') : formatDay(day);
+      store.set({ problem: null, moving: null, notice: { text: ranges ? `New hours for ${whose}.` : `${whose} is back to your usual hours.`, undo } });
+      return null;
+    },
+    [store],
+  );
   const startRow = useCallback(
     (day: ISODate, slot: HHMM): boolean => {
       const { data, schedule } = at.current;
       const seat = firstOpenSeat(day, slot, data.appointments, schedule);
       if (seat === null) return store.set({ problem: 'That time is full. Pick another.' }), false;
-      put({ mode: 'book', time: whenOn(day, slotOfBooking(day, slot, schedule)) });
+      put({ mode: 'book', time: whenOn(day, slotOfBooking(day, slot, schedule), null, schedule) });
       store.set({ row: { day, slot, seat, exact: null }, moving: null });
       showDay(day);
       return true;
@@ -493,7 +517,7 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
   const setStep = useCallback((n: number) => put({ step: n }), [put]);
 
   /** What the Time box says: the exact time, or his own words while they aren't one. */
-  const time = state.typing ?? (to?.exact && target.kind === 'land' ? timeText(to.day, { start: to.exact, end: to.exact }, to.exact) : target.kind === 'land' ? '' : line.time);
+  const time = state.typing ?? (to?.exact && target.kind === 'land' ? timeText(to.day, { start: to.exact, end: to.exact }, to.exact, schedule) : target.kind === 'land' ? '' : line.time);
 
   return {
     line,
@@ -532,6 +556,7 @@ export function useLine({ data, now, update }: { data: AppData; now: Date; updat
     outcome,
     cbDone,
     cbMove,
+    setHours,
     pickRow,
     startFirst,
     leaveRow,

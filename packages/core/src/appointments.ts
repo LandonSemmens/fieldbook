@@ -6,7 +6,7 @@
 import { addRouteStop, type ChangeSet, type Ctx, emptyChanges, type Existing, RuleError } from './booking';
 import { type HHMM, type ISODate, isHHMM, isISODate, toMinutes } from './dates';
 import type { Appointment, RouteStop } from './schema';
-import { checkSeat } from './slots';
+import { checkSeat, firstOpenSeat, slotForAnyTime } from './slots';
 
 type Booked = Pick<Appointment, 'id' | 'lead_id' | 'kind' | 'day' | 'slot' | 'seat' | 'exact_time' | 'status'>;
 export interface ExistingStops extends Existing {
@@ -49,6 +49,29 @@ export function moveAppointment(a: Booked, to: MoveInput, existing: ExistingStop
   else {
     for (const s of stops) changes.update.route_stops.push({ id: s.id, patch: { status: 'skipped', updated_at: iso } });
     addRouteStop({ leadId: a.lead_id, appointmentId: a.id, day: to.day, arrival: exact, start: to.slot, end }, existing, ctx, changes);
+  }
+  return changes;
+}
+
+/**
+ * After he changed his hours: everyone ahead with an exact time goes in the slot
+ * that now holds it. 2:30 in 12-3 belongs in 2-3 once he works by the hour. Their
+ * day and time stay the same. When that slot is full they stay where they were.
+ * `ctx.schedule` is the new one.
+ */
+export function fitToHours(existing: Omit<ExistingStops, 'appointments'> & { appointments: readonly Booked[] }, today: ISODate, ctx: Ctx): ChangeSet {
+  const changes = emptyChanges();
+  let appointments: readonly Booked[] = existing.appointments;
+  for (const a of existing.appointments) {
+    if (a.status !== 'booked' || a.day < today || !a.slot || !a.exact_time) continue;
+    const slot = slotForAnyTime(a.day, a.exact_time, ctx.schedule).key;
+    if (slot === a.slot) continue;
+    const seat = firstOpenSeat(a.day, slot, appointments, ctx.schedule);
+    if (seat === null) continue;
+    const moved = moveAppointment(a, { day: a.day, slot, seat, exactTime: a.exact_time }, { ...existing, appointments }, ctx);
+    changes.update.appointments.push(...moved.update.appointments);
+    changes.update.route_stops.push(...moved.update.route_stops);
+    appointments = appointments.map((b) => (b.id === a.id ? { ...b, slot, seat } : b));
   }
   return changes;
 }

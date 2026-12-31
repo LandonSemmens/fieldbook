@@ -2573,6 +2573,7 @@ button.fb-line {
 }
 .fb-hours__row .fb-field {
   flex: 1;
+  padding-inline: 8px;
   min-width: 0;
   min-height: var(--fb-target);
 }

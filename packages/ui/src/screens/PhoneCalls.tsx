@@ -9,6 +9,7 @@ import { normalizePhone } from '@fieldbook/core/duplicates';
 import { type Dispatch, type SetStateAction, useEffect, useId, useMemo, useState } from 'react';
 import { type CallGroup, CallLists, nextToDial, useCallGroups } from '../calls/CallLists';
 import { DayTabs } from '../calls/DayTabs';
+import { HoursPanel } from '../calls/HoursPanel';
 import { Pushback, Script, Warnings, Who } from '../calls/Line';
 import { EndButtons, PhoneSheet } from '../calls/PhoneSheet';
 import { AgreedOffer } from '../review/AgreedOffer';
@@ -48,6 +49,7 @@ export function PhoneCalls({
   const virtualFirst = start !== null && 'show' in start && start.show === 'virtual';
   const [page, setPage] = useState<'day' | 'list' | 'scripts'>(virtualFirst ? 'list' : 'day');
   const [pushback, setPushback] = useState(false);
+  const [hours, setHours] = useState(false);
   const pill = <RecorderPill state={recorder} layout="phone" />;
 
   // Once: the tab is made new for every tap on a widget.
@@ -126,6 +128,9 @@ export function PhoneCalls({
         {pieces.script && !desk.nobody ? <Script desk={desk} onScripts={() => setPage('scripts')} phone /> : null}
         <DayTabs desk={desk} />
         <PhoneSheet day={desk.day} desk={desk} data={data} onPerson={onPerson} />
+        <Button aria-expanded={hours} onClick={() => setHours(true)}>
+          Change the hours
+        </Button>
         <Button onClick={onPrint}>
           <Icon name="print" />
           Print or share
@@ -135,6 +140,19 @@ export function PhoneCalls({
         <div className="fb-sheet fb-cbsheet" role="dialog" aria-label="What to say back">
           <Pushback desk={desk} />
           <Button onClick={() => setPushback(false)}>Close</Button>
+        </div>
+      ) : null}
+      {hours ? (
+        <div className="fb-sheet fb-cbsheet" role="dialog" aria-label={`Hours for ${formatDay(desk.day)}`} onKeyDown={(e) => e.key === 'Escape' && setHours(false)}>
+          <div className="fb-ps__head">
+            <h2 className="fb-title" style={{ margin: 0 }}>
+              Hours for {formatDay(desk.day)}
+            </h2>
+            <button type="button" className="fb-l__link" onClick={() => setHours(false)}>
+              Close
+            </button>
+          </div>
+          <HoursPanel key={desk.day} day={desk.day} desk={desk} onClose={() => setHours(false)} />
         </div>
       ) : null}
       {desk.line.mode === 'callback' ? <CallBackSheet desk={desk} /> : null}

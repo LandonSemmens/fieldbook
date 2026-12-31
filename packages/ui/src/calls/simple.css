@@ -1112,6 +1112,32 @@ a.fb-l__link:not(.fb-btn) {
   max-height: 92%;
   overflow-y: auto;
 }
+/* The hours of one day. Save stays in sight under a long list. */
+.fb-hourspanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fb-hourspanel .fb-hours,
+.fb-hourspanel .fb-hours__row {
+  gap: 6px;
+}
+.fb-desk .fb-hourspanel .fb-hours__row .fb-field,
+.fb-desk .fb-hourspanel .fb-btn--square {
+  min-height: 38px;
+  height: 38px;
+}
+.fb-hourspanel__end {
+  position: sticky;
+  bottom: -12px;
+  margin: 0 -2px -12px;
+  padding: 10px 2px 12px;
+  border-top: 1px solid var(--fb-line);
+  background: var(--fb-surface);
+}
+.fb-hourspanel__end .fb-l__problem {
+  margin: 0 0 8px;
+}
 /* A person's row with Call on its end. */
 .fb-callrow {
   display: flex;

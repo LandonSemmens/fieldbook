@@ -4,11 +4,13 @@
  * (Settings, Call screen): what to say when they push back and the Record
  * button to begin with. Everything works from the keyboard (see useQuickKeys).
  */
+import { formatDay, type ISODate } from '@fieldbook/core/dates';
 import { OUTCOME_KEYS } from '@fieldbook/core/tries';
 import { type Dispatch, type ReactNode, type RefObject, type SetStateAction, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { type CallGroup, CallLists, nextToDial, useCallGroups } from '../calls/CallLists';
 import { DayTabs } from '../calls/DayTabs';
+import { HoursPanel } from '../calls/HoursPanel';
 import { CallStatus, focusBox, Pushback, Script } from '../calls/Line';
 import { LiveSheet } from '../calls/LiveSheet';
 import { NoticeLine } from '../calls/NoticeLine';
@@ -60,6 +62,10 @@ export function DesktopCalls({
   const wide = useWide(main, TWO_SHEETS);
   const pressing = useQuickKeys(desk, page);
   const [open, setOpen] = useState<'list' | 'pieces' | null>(null);
+  /** The day whose hours are open. */
+  const [hours, setHours] = useState<ISODate | null>(null);
+  const onHours = useCallback((day: ISODate) => setHours((was) => (was === day ? null : day)), []);
+  const closeHours = useCallback(() => setHours(null), []);
   const [fixing, setFixing] = useState<string | null>(null);
   const close = useCallback(() => setOpen(null), []);
   // Marked the last one: the next person is one press away.
@@ -128,7 +134,7 @@ export function DesktopCalls({
           ) : null}
           <div className="fb-desk__sheets">
             {shown.map((d) => (
-              <LiveSheet key={d} day={d} desk={desk} data={data} now={now} onFixing={setFixing} onPerson={onPerson} />
+              <LiveSheet key={d} day={d} desk={desk} data={data} now={now} onFixing={setFixing} onPerson={onPerson} onHours={onHours} hoursOpen={hours === d} />
             ))}
           </div>
         </main>
@@ -136,6 +142,11 @@ export function DesktopCalls({
         {open === 'pieces' ? (
           <Over className="fb-desk__pop" title="What shows here" onClose={close}>
             <CallPieces />
+          </Over>
+        ) : null}
+        {hours ? (
+          <Over key={hours} className="fb-desk__pop" title={`Hours for ${formatDay(hours)}`} onClose={closeHours}>
+            <HoursPanel day={hours} desk={desk} onClose={closeHours} />
           </Over>
         ) : null}
       </div>

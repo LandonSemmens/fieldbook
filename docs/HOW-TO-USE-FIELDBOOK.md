@@ -24,7 +24,8 @@ Calls is your day sheet. You type right on it, like the paper.
 4. No time? Press how the call ended: **No answer**, **Voicemail**, **Call back**, **Not interested** or **Wrong number**. The row clears, and the call is still saved.
 5. They push back? Press what they said and read the line that comes up.
 6. **Record** records this one call. Nothing is ever recorded unless you press it.
-7. **What shows here** turns the pushback buttons, Record, your script and the call list button on or off.
+7. **Hours**, beside the top of a sheet, changes the times on it. Add an hour earlier or later, take one out, or change when one starts. **Just** that day, or **Every weekday**. **Back to usual** undoes a one-day change later.
+8. **What shows here** turns the pushback buttons, Record, your script and the call list button on or off.
 
 **On the phone**
 
@@ -32,6 +33,7 @@ Calls is your day sheet. You type right on it, like the paper.
 2. **Call list** at the bottom has who to call next. Tap a name, then the time they want.
 3. **They said** has what to say when they push back. **Call ended** has the same five endings.
 4. Tap someone on the sheet to fix them, **Move** them or **Take off the sheet**.
+5. **Change the hours** is under the sheet.
 
 Whatever you do says what happened, with **Undo** right there. On the PC, the **X** on a row asks first: **Take off** or **Keep**. Nobody goes on a day without a time that was picked.
 

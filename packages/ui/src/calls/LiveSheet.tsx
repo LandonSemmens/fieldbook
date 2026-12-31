@@ -28,7 +28,7 @@ interface Open {
   field: LineField | null;
 }
 
-export function LiveSheet({ day, desk, data, now, onFixing, onPerson }: { day: ISODate; desk: Desk; data: AppData; now: Date; /** Whose box is open, or null. */ onFixing: (name: string | null) => void; onPerson: (leadId: string) => void }) {
+export function LiveSheet({ day, desk, data, now, onFixing, onPerson, onHours, hoursOpen }: { /** Opens the hours of this day. */ onHours: (day: ISODate) => void; hoursOpen: boolean; day: ISODate; desk: Desk; data: AppData; now: Date; /** Whose box is open, or null. */ onFixing: (name: string | null) => void; onPerson: (leadId: string) => void }) {
   const { sheetOf, hints, leadsById, pickRow, leaveRow, fix, off, schedule, notice, moving, startMove, stopMove, place } = desk;
   const lines = useMemo(() => sheetOf(day), [sheetOf, day]);
   const near = hints.get(day);
@@ -158,7 +158,13 @@ export function LiveSheet({ day, desk, data, now, onFixing, onPerson }: { day: I
                 {FIELD_NAMES[f]}
               </th>
             ))}
-            <td className="fb-live__acts" />
+            <td className="fb-live__acts">
+              <span>
+                <button type="button" className="fb-live__tool" aria-expanded={hoursOpen} aria-label={`Hours for ${meta.dateLine}`} title="Change the hours on this sheet" onClick={() => onHours(day)}>
+                  Hours
+                </button>
+              </span>
+            </td>
           </tr>
         </thead>
         <tbody>
@@ -207,7 +213,7 @@ export function LiveSheet({ day, desk, data, now, onFixing, onPerson }: { day: I
   function textOf(id: string, field: LineField): string {
     const a = apptOf.get(id);
     const lead = a && leadsById.get(a.lead_id);
-    return a && lead ? cellText(a, lead, field) : '';
+    return a && lead ? cellText(a, lead, field, schedule) : '';
   }
 }
 

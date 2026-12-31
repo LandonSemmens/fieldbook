@@ -92,7 +92,7 @@ export function PhoneSheet({ day, desk, data, onPerson }: { day: ISODate; desk: 
             {opened ? (
               <div className="fb-ps__fix">
                 {LINE_FIELDS.map((f) => (
-                  <FixBox key={f} field={f} at={row.time} text={cellText(a, lead, f)} onSave={(t) => fix(id, f, t)} />
+                  <FixBox key={f} field={f} at={row.time} text={cellText(a, lead, f, schedule)} onSave={(t) => fix(id, f, t)} />
                 ))}
                 <div className="fb-row">
                   <button type="button" className="fb-btn fb-btn--action" onClick={() => setOpen(null)}>

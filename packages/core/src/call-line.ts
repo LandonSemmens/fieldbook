@@ -17,7 +17,7 @@ import { clockFor, parseExact, readNotes } from './notes';
 import { editAppointment, editPerson, personPatch, refuseHealth } from './person-edit';
 import { notesCell, type SheetAppt, type SheetLine, sheetLines, type PrintLead, sponsorCell } from './printsheet';
 import type { Appointment, AppointmentKind, Lead } from './schema';
-import { DEFAULT_SCHEDULE, findSlot, firstOpenSeat, holdsSeat, isBookingDay, type Schedule, type SeatHolder, slotForAnyTime, slotsForDay, slotText } from './slots';
+import { DEFAULT_SCHEDULE, findSlot, firstOpenSeat, holdsSeat, isBookingDay, meantTime, type Schedule, type SeatHolder, slotForAnyTime, slotsForDay, slotText } from './slots';
 
 /** The boxes on the line, in the sheet's order. */
 export const LINE_FIELDS = ['time', 'name', 'address', 'phone', 'sponsor', 'notes'] as const;
@@ -149,6 +149,13 @@ export function readWhen(text: string, w: WhenInput): When {
     return d;
   };
   const named = day !== null || wd !== null;
+  /** The day and time he means by a time typed without am or pm, going by that day's own hours. */
+  const settle = (time: HHMM): [ISODate, HHMM] => {
+    const d = dayFor(time);
+    if (/[ap]m?\b/.test(t) || !/^(0?[1-9]|1[0-2])(\D|\d\d$|$)/.test(t)) return [d, time];
+    const meant = meantTime(d, time, w.schedule);
+    return meant === time ? [d, time] : [dayFor(meant), meant];
+  };
 
   if (!t) {
     const d = dayFor(null);
@@ -165,22 +172,26 @@ export function readWhen(text: string, w: WhenInput): When {
   if (range) {
     const start = clockFor(Number(range[1]), Number(range[2] ?? 0), range[3] ?? (range[6] && Number(range[1]) <= Number(range[4]) && Number(range[4]) !== 12 ? range[6] : undefined), clockDay);
     if (!start) return { kind: 'part', day: named ? dayFor(null) : null, say: 'Type the time like 5:30.' };
-    const d = dayFor(start);
-    if (callback) return { kind: 'when', day: d, time: start, slot: null, callback };
-    return { kind: 'when', day: d, time: null, slot: slotForAnyTime(d, start, w.schedule).key, callback };
+    if (callback) return { kind: 'when', day: dayFor(start), time: start, slot: null, callback };
+    const [d, from] = settle(start);
+    return { kind: 'when', day: d, time: null, slot: slotForAnyTime(d, from, w.schedule).key, callback };
   }
 
   const anySat = '2027-01-16'; // a Saturday: parseExact only looks at the weekday
   const time = parseExact(t, callback ? anySat : wd !== null ? addDays('2027-01-10', wd) : (day ?? w.active));
   if (time === 'bad' || time === null) return { kind: 'part', day: named ? dayFor(null) : null, say: 'Type the time like 5:30.' };
+  if (!callback) {
+    const [day, at] = settle(time);
+    return { kind: 'when', day, time: at, slot: null, callback };
+  }
   let d = dayFor(time);
   // "6" for a callback with no day is tonight, or tomorrow once six has passed.
-  if (callback && !named) d = time > nowClock ? today : addDays(today, 1);
+  if (!named) d = time > nowClock ? today : addDays(today, 1);
   return { kind: 'when', day: d, time, slot: null, callback };
 }
 
 /** A slot the way he would type it: 'fri 5-6'. readWhen reads it back to the same slot. */
-export function whenText(day: ISODate, slot: { start: HHMM; end: HHMM }, exact?: HHMM | null): string {
+export function whenText(day: ISODate, slot: { start: HHMM; end: HHMM }, exact?: HHMM | null, schedule?: Schedule): string {
   const say = (t: HHMM) => {
     const [h, m] = t.split(':').map(Number) as [number, number];
     return `${h % 12 || 12}${m ? `:${pad(m)}` : ''}`;
@@ -188,16 +199,17 @@ export function whenText(day: ISODate, slot: { start: HHMM; end: HHMM }, exact?:
   const d = dayShort(day).toLowerCase();
   if (exact) {
     const plain = say(exact).includes(':') ? say(exact) : `${say(exact)}:00`;
-    return parseExact(plain, day) === exact ? `${d} ${plain}` : `${d} ${formatTime(exact)}`;
+    const read = parseExact(plain, day);
+    return read && read !== 'bad' && meantTime(day, read, schedule) === exact ? `${d} ${plain}` : `${d} ${formatTime(exact)}`;
   }
-  const from = clockFor(Number(say(slot.start).split(':')[0]), Number(slot.start.slice(3)), undefined, weekday(day)) === slot.start;
-  return from ? `${d} ${say(slot.start)}-${say(slot.end)}` : `${d} ${formatTime(slot.start)}-${formatTime(slot.end)}`;
+  const read = clockFor(Number(say(slot.start).split(':')[0]), Number(slot.start.slice(3)), undefined, weekday(day));
+  return read && meantTime(day, read, schedule) === slot.start ? `${d} ${say(slot.start)}-${say(slot.end)}` : `${d} ${formatTime(slot.start)}-${formatTime(slot.end)}`;
 }
 
 /** The same with the whole date, so it means that one day and no other: '1/9/27 5-6'. For what is kept, not what he reads. */
-export const whenOn = (day: ISODate, slot: { start: HHMM; end: HHMM }, exact?: HHMM | null): string => `${Number(day.slice(5, 7))}/${Number(day.slice(8))}/${day.slice(2, 4)} ${timeText(day, slot, exact)}`;
+export const whenOn = (day: ISODate, slot: { start: HHMM; end: HHMM }, exact?: HHMM | null, schedule?: Schedule): string => `${Number(day.slice(5, 7))}/${Number(day.slice(8))}/${day.slice(2, 4)} ${timeText(day, slot, exact, schedule)}`;
 /** A time the way he writes it in the box, with no day: '5:30', or '5-6' for a slot. */
-export const timeText = (day: ISODate, slot: { start: HHMM; end: HHMM }, exact?: HHMM | null): string => whenText(day, slot, exact).split(' ').slice(1).join(' ');
+export const timeText = (day: ISODate, slot: { start: HHMM; end: HHMM }, exact?: HHMM | null, schedule?: Schedule): string => whenText(day, slot, exact, schedule).split(' ').slice(1).join(' ');
 
 // ------------------------------------------------------------------ where they land
 
@@ -408,10 +420,10 @@ function editNotes(a: Appointment, lead: Lead, text: string): { lead: { spotIt?:
 }
 
 /** What a box on the sheet holds when he taps it: the same words as on the sheet, and the time the way he types it. */
-export function cellText(a: Appointment, lead: Lead, field: LineField): string {
+export function cellText(a: Appointment, lead: Lead, field: LineField, schedule?: Schedule): string {
   switch (field) {
     case 'time':
-      return a.exact_time ? timeText(a.day, { start: a.exact_time, end: a.exact_time }, a.exact_time) : '';
+      return a.exact_time ? timeText(a.day, { start: a.exact_time, end: a.exact_time }, a.exact_time, schedule) : '';
     case 'name':
       return lead.name;
     case 'address':
@@ -427,7 +439,7 @@ export function cellText(a: Appointment, lead: Lead, field: LineField): string {
 
 /** Fixes one box on the sheet. An empty change set when nothing changed; a plain sentence when it can't be. */
 export function editCell(a: Appointment, lead: Lead, field: LineField, text: string, existing: ExistingStops, w: Omit<WhenInput, 'active' | 'callback'>, ctx: Ctx): ChangeSet {
-  if (text.trim() === cellText(a, lead, field).trim()) return emptyChanges();
+  if (text.trim() === cellText(a, lead, field, w.schedule).trim()) return emptyChanges();
   switch (field) {
     case 'time': {
       if (!text.trim()) return editAppointment(a, { time: null }, existing, ctx);
